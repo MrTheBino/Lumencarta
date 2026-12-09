@@ -39,6 +39,12 @@ export type Intent =
       readonly h: number;
     }
   | {
+      readonly op: 'placeDoor' | 'moveRoom' | 'toggleDoor';
+      readonly pick: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | {
       readonly op: 'mapProps';
       readonly name: string;
       readonly w: number;
@@ -50,6 +56,12 @@ const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().l
 const small = fc.nat({ max: 20 });
 
 export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
+  fc.record({
+    op: fc.constantFrom('placeDoor' as const, 'moveRoom' as const, 'toggleDoor' as const),
+    pick: small,
+    x: fc.integer({ min: 0, max: 10 }),
+    y: fc.integer({ min: 0, max: 10 }),
+  }),
   fc.record({
     op: fc.constantFrom('addRoom' as const, 'subtractRoom' as const, 'drawWall' as const),
     pick: small,
@@ -186,6 +198,38 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
           ],
         },
       };
+    case 'placeDoor':
+      // near a room corner area, so it often hits a wall (otherwise the command fails cleanly)
+      return {
+        type: 'door.place',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          near: { x: intent.x / 2, y: intent.y / 2 },
+        },
+      };
+    case 'moveRoom': {
+      const rooms = layers.flatMap((l) => l.elements).filter((e) => e.kind === 'room');
+      return {
+        type: 'room.move',
+        params: {
+          id: rooms[intent.pick % Math.max(1, rooms.length)]?.id ?? 'none',
+          dx: intent.x - 5,
+          dy: intent.y - 5,
+          unit: 'px',
+        },
+      };
+    }
+    case 'toggleDoor': {
+      const doors = layers.flatMap((l) => l.elements).filter((e) => e.kind === 'portal');
+      return {
+        type: 'portal.setState',
+        params: {
+          id: doors[intent.pick % Math.max(1, doors.length)]?.id ?? 'none',
+          state: intent.x % 2 === 0 ? 'open' : 'locked',
+        },
+      };
+    }
     case 'mapProps':
       return {
         type: 'map.setProperties',

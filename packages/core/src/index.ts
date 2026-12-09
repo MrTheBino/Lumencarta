@@ -119,3 +119,14 @@ export {
   packWallEndPath,
   type BuiltinTexture,
 } from './elements/builtin-styles';
+export {
+  clampAt,
+  hostLine,
+  hostLines,
+  isPortalElement,
+  nearestHost,
+  portalCentre,
+  portalElementSchema,
+  type HostLine,
+  type PortalElement,
+} from './elements/portal';

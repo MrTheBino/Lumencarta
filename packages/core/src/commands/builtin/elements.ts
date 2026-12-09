@@ -3,7 +3,9 @@ import { assetFields } from '../../elements/asset';
 import { findLayer, insertAt, isIdInUse, removeAt, replaceAt } from '../../model/queries';
 import { elementSchema, idSchema } from '../../model/schema';
 import type { Element, MapState } from '../../model/types';
+import { isPortalElement } from '../../elements/portal';
 import { defineCommand } from '../define';
+import { setLayerElements } from './layer-diff';
 import { fail, succeed } from '../types';
 
 const indexSchema = z.number().int().min(0);
@@ -88,13 +90,26 @@ export const removeElement = defineCommand({
   type: 'element.remove',
   mcpName: 'delete_element',
   title: 'Delete element',
-  description: 'Deletes an element (e.g. a placed asset) from the map.',
+  description:
+    'Deletes an element (a placed asset, a room, a wall, a door or window). Deleting a room or wall also deletes its doors and windows.',
   params: z.object({ id: idSchema }).strict(),
   example: { id: 'id-7' },
   apply(state, p) {
     const found = findElement(state, p.id);
     if (!found)
       return fail('not_found', `No element with ID "${p.id}". Use get_map_state to list elements.`);
+    // Rooms and walls take their portals with them, in the same undo step (ADR-0012).
+    const portals = found.layer.elements.filter(
+      (e) => isPortalElement(e) && e.host.element === p.id,
+    );
+    if (portals.length > 0) {
+      const gone = new Set([found.element, ...portals]);
+      return setLayerElements(
+        state,
+        found.layer.id,
+        found.layer.elements.filter((e) => !gone.has(e)),
+      );
+    }
     const next = withElements(state, found.layer.id, (elements) =>
       removeAt(elements, found.elementIndex),
     );

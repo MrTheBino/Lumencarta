@@ -9,6 +9,8 @@ import type { MapState } from '../model/types';
  * - `id-5` floor "Upper floor" with layer `id-6` "Main"
  * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`
  * - `id-8` room (4×3 cells at cell 2,2, default styles) on layer `id-3`
+ * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
+ * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -30,7 +32,30 @@ export function createExampleMap(): MapState {
     floor: { builtin: 'floor-flagstone' },
     join: 'bevel',
   };
-  const ground = createFloor('id-2', 'Ground floor', { ...main, elements: [room] });
+  const door = {
+    id: 'id-9',
+    kind: 'portal',
+    host: { element: 'id-8', ring: 0 },
+    at: 512,
+    width: 256,
+    texture: { builtin: 'door-wood' },
+    portal: 'door',
+    state: 'closed',
+    bakeState: 'closed',
+    flip: false,
+  };
+  const wall = {
+    id: 'id-10',
+    kind: 'wall',
+    points: [
+      { x: 2560, y: 512 },
+      { x: 2560, y: 1280 },
+    ],
+    closed: false,
+    wall: { builtin: 'wall-stone' },
+    join: 'bevel',
+  };
+  const ground = createFloor('id-2', 'Ground floor', { ...main, elements: [room, door, wall] });
   return {
     id: 'id-1',
     name: 'Example map',

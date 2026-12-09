@@ -1,5 +1,6 @@
 import { BUILTIN_COMMANDS } from '../commands/builtin';
 import { assetElementSchema } from '../elements/asset';
+import { portalElementSchema } from '../elements/portal';
 import { roomElementSchema, wallElementSchema } from '../elements/structure';
 import { ExtensionRegistry } from './registry';
 
@@ -8,6 +9,11 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
   registry.elementKinds.register({ id: 'asset', title: 'Asset', schema: assetElementSchema });
   registry.elementKinds.register({ id: 'room', title: 'Room', schema: roomElementSchema });
   registry.elementKinds.register({ id: 'wall', title: 'Wall', schema: wallElementSchema });
+  registry.elementKinds.register({
+    id: 'portal',
+    title: 'Door or window',
+    schema: portalElementSchema,
+  });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

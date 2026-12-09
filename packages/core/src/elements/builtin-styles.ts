@@ -5,7 +5,7 @@
  */
 export interface BuiltinTexture {
   readonly id: string;
-  readonly kind: 'wall' | 'floor';
+  readonly kind: 'wall' | 'floor' | 'portal';
   readonly title: string;
   readonly width: number;
   readonly height: number;
@@ -32,6 +32,9 @@ export const BUILTIN_TEXTURES: readonly BuiltinTexture[] = [
   },
   { id: 'floor-flagstone', kind: 'floor', title: 'Flagstones (built-in)', width: 512, height: 512 },
   { id: 'floor-wood', kind: 'floor', title: 'Wooden planks (built-in)', width: 512, height: 512 },
+  { id: 'door-wood', kind: 'portal', title: 'Wooden door (built-in)', width: 256, height: 64 },
+  { id: 'door-double', kind: 'portal', title: 'Double door (built-in)', width: 512, height: 64 },
+  { id: 'window-glass', kind: 'portal', title: 'Window (built-in)', width: 256, height: 48 },
 ];
 
 /** File name of a built-in texture or end cap in the `builtin/` folder. */

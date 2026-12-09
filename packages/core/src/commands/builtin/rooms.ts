@@ -24,10 +24,12 @@ import {
 } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
-import type { MapState } from '../../model/types';
+import type { Element, MapState } from '../../model/types';
 import { defineCommand } from '../define';
 import { fail } from '../types';
+import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
+import { reanchorPortals } from './reanchor';
 
 const positive = z.number().positive();
 
@@ -150,12 +152,20 @@ export const addRoom = defineCommand({
       join: p.join,
     };
     // The merged room takes the place of the first room it touched (layer order), else goes on top.
-    const removed = new Set(touching.map((t) => t.id));
-    const elements = found.layer.elements;
-    const index = keep
-      ? elements.slice(0, elements.indexOf(keep)).filter((e) => !removed.has(e.id)).length
-      : elements.length;
-    return patchLayer(state, p.layerId, [...removed], [{ index, element: room }]);
+    const removed = new Set<Element>(touching);
+    const next: Element[] = [];
+    for (const e of found.layer.elements) {
+      if (e === keep) next.push(room);
+      else if (!removed.has(e)) next.push(e);
+    }
+    if (!keep) next.push(room);
+    // Doors of the merged rooms move onto the new outline (ADR-0012).
+    const oldHosts = new Map<string, Element>(touching.map((t) => [t.id, t]));
+    return setLayerElements(
+      state,
+      p.layerId,
+      reanchorPortals(next, oldHosts, [room], state.cellSizePx),
+    );
   },
 });
 
@@ -187,21 +197,27 @@ export const subtractRoom = defineCommand({
         'not_found',
         'The shape does not overlap any room on this layer; nothing was cut.',
       );
-    // Hit rooms are removed and, if something is left, put back at their place with the new area.
-    const insert: { index: number; element: RoomElement }[] = [];
-    let finalIndex = 0;
+    // Hit rooms keep their place with the new area, or disappear when nothing is left.
+    const next: Element[] = [];
+    const newRooms: RoomElement[] = [];
+    const oldHosts = new Map<string, Element>();
     for (const element of found.layer.elements) {
       if (!hit.has(element.id) || !isRoomElement(element)) {
-        finalIndex++;
+        next.push(element);
         continue;
       }
-      const room = element;
-      const rest = subtractArea(room.polygons, cut);
+      oldHosts.set(element.id, element);
+      const rest = subtractArea(element.polygons, cut);
       if (rest.length === 0) continue;
-      insert.push({ index: finalIndex, element: { ...room, polygons: toPolygons(rest) } });
-      finalIndex++;
+      const room: RoomElement = { ...element, polygons: toPolygons(rest) };
+      newRooms.push(room);
+      next.push(room);
     }
-    return patchLayer(state, p.layerId, [...hit], insert);
+    return setLayerElements(
+      state,
+      p.layerId,
+      reanchorPortals(next, oldHosts, newRooms, state.cellSizePx),
+    );
   },
 });
 

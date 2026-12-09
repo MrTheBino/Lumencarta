@@ -32,12 +32,15 @@ export interface FormatSpec {
  *   migration does not change data.
  * - v3 (phase 3): room and wall elements (`kind: "room"`, `kind: "wall"`). v2 files contain
  *   neither, so the migration does not change data.
+ * - v4 (phase 4): portal elements (`kind: "portal"`). v3 files contain none, so the migration
+ *   does not change data.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 3,
+  currentVersion: 4,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
+    { from: 3, migrate: (map) => map },
   ],
 };
 

@@ -12,11 +12,11 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format (version 3)', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v3-example.lumencarta'));
+  it('writes the stable reference format (version 4)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v4-example.lumencarta'));
   });
 
-  it.each(['v1-example.lumencarta', 'v2-example.lumencarta'])(
+  it.each(['v1-example.lumencarta', 'v2-example.lumencarta', 'v3-example.lumencarta'])(
     'migrates the older reference %s without changing its data',
     (file) => {
       const old = JSON.parse(reference(file)) as { map: unknown; version: number };
@@ -46,7 +46,7 @@ describe('serializeMap / parseMap', () => {
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v3-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+    expect(parseMap(reference('v4-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -94,8 +94,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 4),
-      /saved by a newer Lumencarta \(format 4; this version reads up to 3\)/,
+      envelope({}, 5),
+      /saved by a newer Lumencarta \(format 5; this version reads up to 4\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -149,8 +149,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 3 with migrations from versions 1 and 2', () => {
-    expect(CURRENT_FORMAT.currentVersion).toBe(3);
-    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2]);
+  it('the current format is version 4 with migrations from versions 1 to 3', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(4);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3]);
   });
 });
