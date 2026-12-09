@@ -57,3 +57,4 @@ export {
   type PolylinePoint,
 } from './polyline';
 export { pathCurve } from './path-curve';
+export { visibilityPolygon, type Segment } from './visibility';

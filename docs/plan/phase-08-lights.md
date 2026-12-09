@@ -114,3 +114,12 @@ DungeonDraft lights and ambient light; object `block_light`.
 ## Out of scope
 
 Animated lights, Foundry light animations, light from other floors (phase 11), roofs.
+
+## Implementation notes
+
+- **P8-04 (2026-12-09, ahead of the sample):** `visibilityPolygon(origin, radius, segments)` in
+  `packages/geometry/src/visibility.ts`: angular sweep with rays to every segment end (and ±1e-5
+  rad beside it) plus around the circle; nearest blocking hit. Tests: full circle without walls, a
+  wall's shadow passes through its ends, a light in a closed room lights exactly the room, property
+  test (300 runs, repeated 5×) that no lit point lies behind a wall. Building the blocking segments
+  from walls, doors (bake state) and windows comes with the light model (P8-03).
