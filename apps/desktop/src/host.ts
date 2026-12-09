@@ -3,7 +3,14 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { EditorController } from './editor/controller';
 
 export type Scene =
-  'editor' | 'editor-fixture' | 'grid-fixture' | 'perf' | 'terrain-perf' | 'objects-perf';
+  | 'editor'
+  | 'editor-fixture'
+  | 'grid-fixture'
+  | 'perf'
+  | 'terrain-perf'
+  | 'objects-perf'
+  /** Hidden render mode for the MCP server without a running editor (ADR-0017). */
+  | 'render-service';
 
 export interface LaunchOptions {
   readonly scene: Scene;
@@ -42,8 +49,9 @@ export async function launchOptions(): Promise<LaunchOptions> {
   }>('launch_options');
   return {
     scene:
-      (['perf', 'terrain-perf', 'objects-perf'] as const).find((sc) => sc === options.scene) ??
-      'editor',
+      (['perf', 'terrain-perf', 'objects-perf', 'render-service'] as const).find(
+        (sc) => sc === options.scene,
+      ) ?? 'editor',
     perfSprites: parseCount(options.perf_sprites?.toString()),
     smoke: options.smoke,
   };

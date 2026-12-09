@@ -43,6 +43,14 @@ A session request is one of the operations of `sessionRequestSchema` in
 change appears in the editor at once and joins its undo history. If the editor does not answer
 within 30 s, the result is `{ "ok": false, "error": { "code": "app_timeout", … } }`.
 
+## Render mode (ADR-0017)
+
+Without a running editor, the MCP server starts the app with `LUMENCARTA_SCENE=render-service`
+and its own private `LUMENCARTA_DISCOVERY_DIR`. The app writes the discovery file only after the
+frontend listens and the packs are loaded. It accepts one request kind:
+`{"op": "render", "map": <map>, "request": <preview or export session request>}` and answers
+like the editor would. When the MCP server's connection ends, the app exits.
+
 ## Routing in the MCP server
 
 Each tool call checks for a live app first (cached connection, else discovery file). With an

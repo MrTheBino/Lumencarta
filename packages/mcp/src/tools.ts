@@ -168,43 +168,14 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
     }),
     exportTool('png', resolvePath),
     exportTool('dd2vtt', resolvePath),
-    sessionTool({
-      name: 'bake_preview',
-      title: 'Preview the map with light',
-      description:
-        'Returns a small image of the map as it will be exported: one floor, visible layers, with the baked light (lights, ambient light, shadows of walls, closed doors and light-blocking objects). ' +
-        'Use it to check lighting and layout after changes. light false shows it without light; ambient "rrggbb" tries another ambient light (e.g. "4d4d4d" night) without changing the map. ' +
-        'Needs the running Lumencarta app (it renders the image).\n\nExample: {"maxSize":768,"ambient":"4d4d4d"}',
-      inputSchema: z.object({
-        maxSize: z
-          .number()
-          .int()
-          .min(64)
-          .max(2048)
-          .optional()
-          .describe('Longest side of the image in pixels (default 1024)'),
-        floorId: z.string().optional().describe('Floor to show; default: the first floor'),
-        light: z.boolean().optional().describe('With the baked light (default true)'),
-        ambient: z
-          .string()
-          .regex(/^[0-9a-f]{6}$/)
-          .optional()
-          .describe('Ambient light "rrggbb" instead of the map\'s'),
-      }),
-      toRequest: ({ maxSize, floorId, light, ambient }) => ({
-        op: 'preview',
-        ...(typeof maxSize === 'number' && { maxSize }),
-        floorId: typeof floorId === 'string' ? floorId : null,
-        light: light !== false,
-        ambient: typeof ambient === 'string' ? ambient : null,
-      }),
-    }),
+    previewTool('render_preview'),
+    previewTool('bake_preview'),
   ];
 }
 
 /**
- * Export tools (ADR-0013, Q-027): they render the map image, so they need the running app until
- * phase 9; without it they answer with code "needs_app".
+ * Export tools (ADR-0013): they render the map image in the running editor, or without it in the
+ * hidden app (ADR-0017).
  */
 function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => string): ToolSpec {
   const dd2vtt = format === 'dd2vtt';
@@ -216,7 +187,7 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
         ? 'Exports the map as Universal VTT (.dd2vtt) for Foundry VTT: the map image plus walls, doors, windows and lights of the visible layers of one floor. Secret doors are written as walls; windows as doors (dd2vtt has no window type). ' +
           'Lights become Foundry lights (dim radius = range, bright = half); with set_lighting foundry "vision" (default) they are weak, so the baked light is not doubled. '
         : 'Exports the map as a PNG image (visible layers of one floor). ') +
-      'Needs the running Lumencarta app (it renders the image). Large maps take a while. ' +
+      'Works with or without the editor running (without it, the app renders hidden). Large maps take a while. ' +
       `Returns the file path, image size and file size.\n\nExample: {"path":"exports/crypt.${format}","pixelsPerGrid":${dd2vtt ? '140' : '256'}}`,
     inputSchema: z.object({
       path: z.string().min(1).describe(`Output file, ending in .${format}`),
@@ -246,6 +217,62 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
       format,
       pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
       grid: grid === true,
+      floorId: typeof floorId === 'string' ? floorId : null,
+      light: light !== false,
+      ambient: typeof ambient === 'string' ? ambient : null,
+    }),
+  });
+}
+
+/**
+ * The map image as it will be exported (light included), small, as an MCP image. `bake_preview`
+ * is the phase 8 name of the same tool. Without the app running it renders in the hidden app
+ * (ADR-0017).
+ */
+function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
+  return sessionTool({
+    name,
+    title: name === 'render_preview' ? 'Preview the map' : 'Preview the map with light',
+    description:
+      (name === 'bake_preview' ? 'Same as render_preview (its phase 8 name). ' : '') +
+      'Returns an image of the map as it will be exported: one floor, visible layers, with the baked light (lights, ambient light, shadows of walls, closed doors and light-blocking objects). ' +
+      'Use it to check layout, textures and lighting after changes. region (cells) shows only a part, e.g. one room, larger. ' +
+      'light false shows it without light; ambient "rrggbb" tries another ambient light (e.g. "4d4d4d" night) without changing the map. ' +
+      'Works with or without the editor running (without it, the app renders hidden; the first call takes a few seconds).' +
+      '\n\nExample: {"maxSize":768,"region":{"x":4,"y":2,"width":8,"height":6}}',
+    inputSchema: z.object({
+      maxSize: z
+        .number()
+        .int()
+        .min(64)
+        .max(2048)
+        .optional()
+        .describe('Longest side of the image in pixels (default 1024)'),
+      region: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          width: z.number().positive(),
+          height: z.number().positive(),
+        })
+        .optional()
+        .describe(
+          'Part of the map in cells (x, y of the upper left corner); default the whole map',
+        ),
+      floorId: z.string().optional().describe('Floor to show; default: the first floor'),
+      light: z.boolean().optional().describe('With the baked light (default true)'),
+      ambient: z
+        .string()
+        .regex(/^[0-9a-f]{6}$/)
+        .optional()
+        .describe('Ambient light "rrggbb" instead of the map\'s'),
+    }),
+    toRequest: ({ maxSize, region, floorId, light, ambient }) => ({
+      op: 'preview',
+      ...(typeof maxSize === 'number' && { maxSize }),
+      ...(region !== undefined && {
+        region: region as { x: number; y: number; width: number; height: number },
+      }),
       floorId: typeof floorId === 'string' ? floorId : null,
       light: light !== false,
       ambient: typeof ambient === 'string' ? ambient : null,

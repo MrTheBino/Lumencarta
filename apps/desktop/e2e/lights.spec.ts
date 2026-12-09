@@ -225,40 +225,81 @@ test('an object that blocks light casts a light shadow by its outline', async ({
   );
 });
 
+/** Renders a preview in the page and reads the given pixels of the decoded PNG. */
+async function previewPixels(
+  page: Page,
+  options: {
+    maxSize: number;
+    region: { x: number; y: number; width: number; height: number } | null;
+  },
+  points: readonly [number, number][],
+) {
+  return page.evaluate(
+    async ([o, pts]) => {
+      const c = window.__lumencarta?.controller;
+      if (!c) throw new Error('editor not started');
+      const r = (await c.previewImage({ floorId: null, light: true, ambient: null, ...o })) as {
+        ok: boolean;
+        width: number;
+        height: number;
+        image: { mimeType: string; data: string };
+      };
+      const bytes = Uint8Array.from(atob(r.image.data), (ch) => ch.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: r.image.mimeType }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('no 2d context');
+      context.drawImage(bitmap, 0, 0);
+      const px = ([x, y]: readonly [number, number]) =>
+        Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+      return { ok: r.ok, width: r.width, height: r.height, pixels: pts.map(px) };
+    },
+    [options, points] as const,
+  );
+}
+
 test('bake_preview: a small PNG of the map with the baked light', async ({ page }) => {
   await setup(page, 4, 2);
   await dispatch(page, 'light.add', { x: 256, y: 256, range: 1, color: 'ffffff' });
   await settled(page);
-  const result = await page.evaluate(async () => {
-    const c = window.__lumencarta?.controller;
-    if (!c) throw new Error('editor not started');
-    const r = (await c.previewImage({
-      floorId: null,
-      maxSize: 200,
-      light: true,
-      ambient: null,
-    })) as {
-      ok: boolean;
-      width: number;
-      height: number;
-      image: { mimeType: string; data: string };
-    };
-    const bytes = Uint8Array.from(atob(r.image.data), (ch) => ch.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: r.image.mimeType }));
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('no 2d context');
-    context.drawImage(bitmap, 0, 0);
-    const px = (x: number, y: number) =>
-      Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
-    // 50 px per cell: the light's centre (cell 1, 1) and a far corner without light.
-    return { ok: r.ok, width: r.width, height: r.height, centre: px(50, 50), corner: px(195, 95) };
-  });
+  // 50 px per cell: the light's centre (cell 1, 1) and a far corner without light.
+  const result = await previewPixels(page, { maxSize: 200, region: null }, [
+    [50, 50],
+    [195, 95],
+  ]);
   expect(result).toMatchObject({ ok: true, width: 200, height: 100 });
-  expectNear(result.corner, BG, 'outside the light');
+  expectNear(result.pixels[1], BG, 'outside the light');
   expectNear(
-    result.centre,
+    result.pixels[0],
     BG.map((b) => b * 2),
     'at the light (×2)',
+  );
+});
+
+test('render_preview of a region: only that part, at the size asked for', async ({ page }) => {
+  await setup(page, 4, 2);
+  await dispatch(page, 'light.add', { x: 256, y: 256, range: 1, color: 'ffffff' });
+  await settled(page);
+  // Cells 0.5–1.5 at 100 px per cell: the light's centre is the image centre; the corner is
+  // 0.707 cells from it (factor 1 + 1 − 0.707).
+  const result = await previewPixels(
+    page,
+    { maxSize: 100, region: { x: 0.5, y: 0.5, width: 1, height: 1 } },
+    [
+      [50, 50],
+      [0, 0],
+    ],
+  );
+  expect(result).toMatchObject({ ok: true, width: 100, height: 100 });
+  expectNear(
+    result.pixels[0],
+    BG.map((b) => b * 2),
+    'centre',
+  );
+  const r = Math.hypot(0.495, 0.495);
+  expectNear(
+    result.pixels[1],
+    BG.map((b) => b * (2 - r)),
+    'corner',
   );
 });

@@ -1,6 +1,6 @@
 import { createGridLayer } from '@lumencarta/render';
 import { Application } from 'pixi.js';
-import { startBridge } from './editor/bridge';
+import { startBridge, startRenderService } from './editor/bridge';
 import { EditorController } from './editor/controller';
 import { MemoryExportSink, tauriExportSink } from './editor/exporting';
 import { memoryFiles, tauriFiles } from './editor/files';
@@ -105,12 +105,15 @@ export async function startScene(
       app.renderer.on('resize', () => {
         c.resized();
       });
-      stopBridge = await startBridge(c);
+      if (scene === 'render-service') {
+        // Render requests are answered only once the packs are loaded (else objects are missing).
+        stopBridge = await startRenderService(c, c.loadPacks());
+      } else stopBridge = await startBridge(c);
     }
   }
 
   host.appendChild(app.canvas);
-  if (controller) await controller.loadPacks();
+  if (controller && scene !== 'render-service') await controller.loadPacks();
   if (controller && smoke) await selfTest(controller);
   await logRenderer(describeRenderer(app.renderer));
   app.render();

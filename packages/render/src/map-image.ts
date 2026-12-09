@@ -21,6 +21,13 @@ export interface MapImageOptions {
   readonly light?: boolean;
   /** Ambient light `rrggbb` instead of the map's (day and night variants). */
   readonly ambient?: string;
+  /** Only this part of the map, in cells (previews of a region). Default: the whole map. */
+  readonly region?: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
 }
 
 /** Whole rows of the image, RGBA, top to bottom. */
@@ -43,8 +50,15 @@ export async function renderMapImage(
   options: MapImageOptions,
   onRows: (rows: MapImageRows) => Promise<void>,
 ): Promise<ImageSize> {
-  const size = exportImageSize(map, options.pixelsPerGrid);
+  const region = options.region ?? { x: 0, y: 0, width: map.widthCells, height: map.heightCells };
+  const size = exportImageSize(
+    { widthCells: region.width, heightCells: region.height },
+    options.pixelsPerGrid,
+  );
   const scale = options.pixelsPerGrid / map.cellSizePx;
+  // Image pixel (0, 0) is the region's corner.
+  const ox = Math.round(region.x * options.pixelsPerGrid);
+  const oy = Math.round(region.y * options.pixelsPerGrid);
   const scene = new Container({ label: 'export' });
   const world = new Container({ label: 'export-world' });
   scene.addChild(world);
@@ -110,13 +124,13 @@ export async function renderMapImage(
         const rgba = new Uint8Array(size.width * band.height * 4);
         for (const tile of band.tiles) {
           const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
-          world.position.set(pad - tile.x, pad - tile.y);
+          world.position.set(pad - tile.x - ox, pad - tile.y - oy);
           if (lit)
             light.render(
               renderer,
               {
-                x: (tile.x - pad) / scale,
-                y: (tile.y - pad) / scale,
+                x: (tile.x + ox - pad) / scale,
+                y: (tile.y + oy - pad) / scale,
                 width: (tile.width + 2 * pad) / scale,
                 height: (tile.height + 2 * pad) / scale,
               },

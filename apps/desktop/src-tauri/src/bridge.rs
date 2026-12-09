@@ -32,7 +32,8 @@ const EXPORT_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// How long the app may take to answer `request`.
 fn timeout_for(request: &Value) -> Duration {
-    if request.get("op").and_then(Value::as_str) == Some("export") {
+    let op = request.get("op").and_then(Value::as_str);
+    if op == Some("export") || op == Some("render") {
         EXPORT_TIMEOUT
     } else {
         REQUEST_TIMEOUT
@@ -211,7 +212,10 @@ async fn handle_connection(
             // The MCP server process ended without a closing handshake: a normal way to leave.
             Err(WsError::ConnectionClosed)
             | Err(WsError::Protocol(ProtocolError::ResetWithoutClosingHandshake)) => break,
-            Err(e) => return Err(e.into()),
+            Err(e) => {
+                end_render_mode(&app);
+                return Err(e.into());
+            }
         };
         let v: Value = match serde_json::from_str(&text) {
             Ok(v) => v,
@@ -232,7 +236,17 @@ async fn handle_connection(
         };
         ws.send(Message::text(json!({"type": "response", "id": client_id, "result": result}).to_string())).await?;
     }
+    end_render_mode(&app);
     Ok(())
+}
+
+/// The hidden render mode (ADR-0017) serves exactly one MCP server: when its connection ends, the
+/// app ends too, so no invisible app is left behind if the server crashes.
+fn end_render_mode(app: &AppHandle) {
+    if std::env::var("LUMENCARTA_SCENE").is_ok_and(|s| s == "render-service") {
+        println!("[bridge] render mode: the MCP server left; exiting");
+        app.exit(0);
+    }
 }
 
 #[cfg(test)]
@@ -242,6 +256,7 @@ mod tests {
     #[test]
     fn exports_get_a_longer_timeout() {
         assert_eq!(timeout_for(&json!({"op": "export"})), EXPORT_TIMEOUT);
+        assert_eq!(timeout_for(&json!({"op": "render"})), EXPORT_TIMEOUT);
         assert_eq!(timeout_for(&json!({"op": "getState"})), REQUEST_TIMEOUT);
         assert_eq!(timeout_for(&Value::Null), REQUEST_TIMEOUT);
     }

@@ -26,6 +26,8 @@ for (const [file, hint] of [
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'lumencarta-live-check-'));
+/** Files shared by the two parts (the live part's map and image). */
+const shared = mkdtempSync(join(tmpdir(), 'lumencarta-live-check-shared-'));
 const env = { ...process.env, LUMENCARTA_DISCOVERY_DIR: dir };
 const app = spawn(appBinary, [], { env, stdio: ['ignore', 'inherit', 'inherit'] });
 
@@ -130,6 +132,9 @@ try {
   console.log(
     `✓ bake_preview → ${pic.width}×${pic.height} px; at the light ${lum(5, 4)}, in the dark ${lum(18, 11)}`,
   );
+  // The same map is exported again without the editor below; both images must be equal.
+  await call('save_map', { path: join(shared, 'lit.lumencarta') });
+  await call('export_png', { path: join(shared, 'lit-live.png'), pixelsPerGrid: 48 });
   await client.close();
 
   if (process.stdin.isTTY && !process.env.CI) {
@@ -139,7 +144,7 @@ try {
     );
     rl.close();
   }
-  console.log('live-check: ok');
+  console.log('live-check (app running): ok');
 } catch (error) {
   failed = true;
   console.error(`live-check: FAILED – ${error.message}`);
@@ -148,4 +153,82 @@ try {
   await sleep(300);
   rmSync(dir, { recursive: true, force: true });
 }
+
+// Phase 9 (ADR-0017): without a running editor, previews and exports render in the hidden app,
+// which the MCP server starts itself.
+if (!failed) {
+  const empty = mkdtempSync(join(tmpdir(), 'lumencarta-live-check-headless-'));
+  const headlessEnv = {
+    ...process.env,
+    LUMENCARTA_DISCOVERY_DIR: empty,
+    LUMENCARTA_APP: appBinary,
+  };
+  const client = new Client({ name: 'live-check-headless', version: '1.0.0' });
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: 'node',
+        args: [serverBundle],
+        env: headlessEnv,
+        stderr: 'inherit',
+      }),
+    );
+    const call = async (name, args = {}) => {
+      const result = await client.callTool({ name, arguments: args });
+      const data = JSON.parse(result.content[0].text);
+      console.log(`${result.isError ? '✗' : '✓'} ${name} → mode=${data.mode}`);
+      if (result.isError || data.mode !== 'headless')
+        throw new Error(`${name} failed: ${result.content[0].text}`);
+      return { data, content: result.content };
+    };
+    await call('create_map', { name: 'Headless', widthCells: 10, heightCells: 6, force: true });
+    const layerId = (await call('get_map_state')).data.map.floors[0].layers[0].id;
+    await call('add_room', {
+      layerId,
+      shape: { type: 'rectangle', x: 1, y: 1, width: 5, height: 4 },
+    });
+    await call('add_light', { layerId, x: 3.5 * 256, y: 3 * 256, range: 3, color: 'ffb060' });
+    await call('set_lighting', { ambient: '4d4d4d' });
+    const started = Date.now();
+    const { content } = await call('render_preview', { maxSize: 500 });
+    const shot = content.find((c) => c.type === 'image');
+    const pic = PNG.sync.read(Buffer.from(shot.data, 'base64'));
+    const lum = (cx, cy) => {
+      const i = (Math.floor(cy * 50) * pic.width + Math.floor(cx * 50)) * 4;
+      return pic.data[i] + pic.data[i + 1] + pic.data[i + 2];
+    };
+    if (pic.width !== 500 || pic.height !== 300 || lum(3.5, 3) <= lum(8.5, 5))
+      throw new Error(
+        `headless preview: ${pic.width}×${pic.height}, lit ${lum(3.5, 3)}, dark ${lum(8.5, 5)}`,
+      );
+    console.log(`  first headless preview took ${Date.now() - started} ms (starts the hidden app)`);
+    const t = Date.now();
+    await call('render_preview', { maxSize: 200, region: { x: 1, y: 1, width: 5, height: 4 } });
+    console.log(`  second preview took ${Date.now() - t} ms`);
+    const out = join(empty, 'headless.png');
+    await call('export_png', { path: out, pixelsPerGrid: 64 });
+    const png = PNG.sync.read(readFileSync(out));
+    if (png.width !== 640 || png.height !== 384)
+      throw new Error(`headless export is ${png.width}×${png.height}`);
+    // The live part's map, exported without the editor: identical pixels.
+    await call('open_map', { path: join(shared, 'lit.lumencarta'), force: true });
+    await call('export_png', { path: join(shared, 'lit-headless.png'), pixelsPerGrid: 48 });
+    const a = PNG.sync.read(readFileSync(join(shared, 'lit-live.png')));
+    const b = PNG.sync.read(readFileSync(join(shared, 'lit-headless.png')));
+    let differing = 0;
+    for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) differing++;
+    if (a.width !== b.width || a.height !== b.height || differing > 0)
+      throw new Error(`the image without the editor differs: ${differing} bytes`);
+    console.log(`  same map with and without the editor: ${a.width}×${a.height} px, identical`);
+    console.log('live-check (without the editor): ok');
+  } catch (error) {
+    failed = true;
+    console.error(`live-check (without the editor): FAILED – ${error.message}`);
+  } finally {
+    await client.close();
+    rmSync(empty, { recursive: true, force: true });
+    rmSync(shared, { recursive: true, force: true });
+  }
+}
+if (!failed) console.log('live-check: ok');
 process.exit(failed ? 1 : 0);

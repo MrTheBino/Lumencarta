@@ -72,6 +72,7 @@ describe('MCP tools', () => {
         'export_png',
         'export_dd2vtt',
         'bake_preview',
+        'render_preview',
         ...commands,
       ].sort(),
     );

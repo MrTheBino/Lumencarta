@@ -54,6 +54,17 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('preview'),
     floorId: z.string().nullable().default(null),
+    /** Part of the map in cells; null: the whole map. */
+    region: z
+      .object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      })
+      .strict()
+      .nullable()
+      .default(null),
     /** Longest side of the image in pixels. */
     maxSize: z.number().int().min(64).max(2048).default(1024),
     light: z.boolean().default(true),

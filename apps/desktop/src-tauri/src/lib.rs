@@ -6,6 +6,8 @@
 //! - `LUMENCARTA_SCENE=perf`: start the 5,000-sprite performance scene instead of the editor.
 //! - `LUMENCARTA_SCENE=terrain-perf`: terrain brush stroke on a 40×40 map (phase 6).
 //! - `LUMENCARTA_SCENE=objects-perf`: 5,000 objects with shadows, panning and zooming (phase 7).
+//! - `LUMENCARTA_SCENE=render-service`: hidden render mode for the MCP server (ADR-0017): no
+//!   window is shown; the bridge answers render requests that carry the map.
 //! - `LUMENCARTA_PERF_SPRITES=<n>`: sprite count for the performance scene (default 5000).
 //! - `LUMENCARTA_PERF_EXIT=1`: exit after the performance report is printed.
 //! - `LUMENCARTA_NO_BRIDGE=1`: do not start the live MCP bridge.
@@ -38,6 +40,11 @@ fn launch_options() -> LaunchOptions {
             .and_then(|v| v.parse().ok()),
         smoke: env_flag("LUMENCARTA_SMOKE"),
     }
+}
+
+/// The hidden render mode for the MCP server (ADR-0017).
+fn is_render_service() -> bool {
+    env::var("LUMENCARTA_SCENE").is_ok_and(|s| s == "render-service")
 }
 
 /// Prints a diagnostic line from the frontend to stdout (smoke self-test).
@@ -208,6 +215,28 @@ fn bridge_response(pending: tauri::State<'_, bridge::Pending>, bridge_id: u64, r
     }
 }
 
+/// Render mode (ADR-0017): the frontend listens and the packs are loaded; start the bridge, which
+/// writes the discovery file the MCP server waits for. Runs once.
+#[tauri::command]
+fn render_service_ready(
+    app: tauri::AppHandle,
+    pending: tauri::State<'_, bridge::Pending>,
+    started: tauri::State<'_, RenderServiceStarted>,
+) {
+    if !is_render_service() || started.0.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let pending = pending.inner().clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = bridge::serve(app, pending, bridge::discovery_dir()).await {
+            eprintln!("[bridge] render mode bridge unavailable: {e}");
+        }
+    });
+}
+
+#[derive(Default)]
+struct RenderServiceStarted(std::sync::atomic::AtomicBool);
+
 /// Called by the frontend after the first frame is on screen.
 #[tauri::command]
 fn frame_rendered(app: tauri::AppHandle) {
@@ -234,12 +263,23 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(pending.clone())
+        .manage(RenderServiceStarted::default())
         .manage(export::Exports::default())
         .manage(packs::PackState::load(packs::config_dir(), packs::cache_dir()))
         .setup({
             let discovery_dir = discovery_dir.clone();
             move |app| {
-                if env_flag("LUMENCARTA_NO_BRIDGE") {
+                // The window is created hidden (tauri.conf.json) and shown except in render mode, so
+                // the render mode never flashes a window.
+                if !is_render_service() {
+                    use tauri::Manager;
+                    if let Some(window) = app.get_webview_window("main") {
+                        window.show()?;
+                    }
+                }
+                // The render mode starts its bridge when the frontend is ready (render_service_ready),
+                // so no request arrives before anything listens.
+                if env_flag("LUMENCARTA_NO_BRIDGE") || is_render_service() {
                     return Ok(());
                 }
                 let handle = app.handle().clone();
@@ -258,6 +298,7 @@ pub fn run() {
             write_map_file,
             read_import_file,
             bridge_response,
+            render_service_ready,
             get_pack_settings,
             set_packs_dir,
             list_pack_files,

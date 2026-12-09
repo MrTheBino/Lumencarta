@@ -129,6 +129,8 @@ export interface PreviewOptions {
   readonly maxSize: number;
   readonly light: boolean;
   readonly ambient: string | null;
+  /** Part of the map in cells; null: the whole map. */
+  readonly region: { x: number; y: number; width: number; height: number } | null;
 }
 
 /**
@@ -141,8 +143,12 @@ export async function renderPreview(
   map: MapState,
   options: PreviewOptions,
 ): Promise<{ width: number; height: number; image: { mimeType: string; data: string } }> {
-  const pixelsPerGrid = options.maxSize / Math.max(map.widthCells, map.heightCells);
-  const size = exportImageSize(map, pixelsPerGrid);
+  const region = options.region ?? { x: 0, y: 0, width: map.widthCells, height: map.heightCells };
+  const pixelsPerGrid = options.maxSize / Math.max(region.width, region.height);
+  const size = exportImageSize(
+    { widthCells: region.width, heightCells: region.height },
+    pixelsPerGrid,
+  );
   const rgba = new Uint8ClampedArray(size.width * size.height * 4);
   await renderMapImage(
     renderer,
@@ -156,6 +162,7 @@ export async function renderPreview(
       maxBandBytes: MAX_BAND_BYTES,
       light: options.light,
       ...(options.ambient !== null && { ambient: options.ambient }),
+      ...(options.region !== null && { region: options.region }),
     },
     (rows) => {
       rgba.set(rows.rgba, rows.y * size.width * 4);

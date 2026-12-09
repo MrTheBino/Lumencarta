@@ -16,7 +16,7 @@ app.
 - If the app is running, the server connects to it over a WebSocket on localhost and sends the
   same commands the UI uses; the user sees every change live.
 - If the app is not running, the server uses `packages/core` directly on the map file. Image
-  previews in this mode need a windowless render path (phase 9).
+  previews and exports in this mode render in the app's hidden render mode (ADR-0017).
 - The WebSocket listens on localhost only and requires a token the app generates at start.
 
 ## Consequences

@@ -249,7 +249,14 @@ describe('handleSessionRequest', () => {
       },
     );
     expect(seen).toEqual([
-      { op: 'preview', floorId: null, maxSize: 1024, light: true, ambient: '4d4d4d' },
+      {
+        op: 'preview',
+        floorId: null,
+        region: null,
+        maxSize: 1024,
+        light: true,
+        ambient: '4d4d4d',
+      },
     ]);
     expect(await handleSessionRequest(session, { op: 'preview', maxSize: 10 })).toMatchObject({
       ok: false,

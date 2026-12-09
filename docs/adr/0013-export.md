@@ -25,7 +25,7 @@ doors in the dd2vtt file must sit exactly on the image. DungeonDraft's export is
    points in the wall's direction, `closed` is false only for open doors. Lights follow in phase 8.
 4. **Image rendering goes through an interface:** the app renders the map in tiles no larger than
    the GPU allows and hands them to the Rust shell, which streams them into the PNG or WebP file
-   (P5-06). A windowless renderer replaces the app in phase 9.
+   (P5-06). Without the editor, the hidden render mode renders (ADR-0017).
 5. **MCP export works in live mode only** until phase 9 and says so otherwise (Q-027).
 
 ## Consequences

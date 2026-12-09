@@ -119,3 +119,15 @@ Order: block A first (it gives Claude the tools to build maps), then B, then C.
 
 Plugin manager (install, enable, update: phase 10), UI panels and render effects from plugins
 (later; the API leaves room for them), towns and canals generators, publishing packs.
+
+## Implementation notes
+
+- **P9-01/P9-02 (2026-12-09):** ADR-0017. Hidden render mode of the app (window created hidden,
+  shown only outside render mode; bridge opened by `render_service_ready` after the packs; exit
+  when the MCP server's connection ends), `RenderService` in the MCP server (start on demand,
+  private discovery folder, stop after 60 s idle, on exit and on signals). `render_preview` with
+  `region` (cells), `bake_preview` kept as its alias; exports without the editor. Tests: unit
+  tests with a fake app (`render-service.test.ts`), e2e region preview (`lights.spec.ts`),
+  `pnpm live-check` without the editor (preview 1.5 s first, 40 ms later; export; the same map
+  exported with and without the editor gives identical pixels), and a hard kill of the MCP server
+  leaves no app behind (checked by hand).
