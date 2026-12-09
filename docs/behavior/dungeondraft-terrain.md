@@ -3,8 +3,11 @@
 - **Measured on:** 2026-12-09
 - **Versions:** DungeonDraft 1.2.0.1; DungeonDraft's built-in terrain textures (dirt, gravel,
   sand, snow) and built-in path `stone_12`
-- **Measured by:** agent, on `beispiel_terrain` (12×8 cells, made by the maintainer;
-  `.dungeondraft_map` and PNG export at 256 px per cell, grid on; files outside the repository)
+- **Measured by:** agent, on `beispiel_terrain` (12×8 cells) and `beispiel_terrain2` (16×16 cells,
+  pack terrain `FA_Textures_A_v3.59` `Alien_A_01`, `Blood_A_02/03/06`; closed path
+  `FA_Objects_A_v3.52` `Curtain_Black_Path.webp`, 716×128 px), made by the maintainer;
+  `.dungeondraft_map` and PNG exports at 256 px per cell, grid on; files outside the repository.
+  Pack textures were read locally for the comparison and not copied anywhere.
 - **Used by:** phase 6 (ADR-0014, terrain shader, importer)
 
 ## Question
@@ -46,10 +49,26 @@ The texture noise inside areas of one slot is 5.33 (error floor). Bilinear inter
 splat pixel centres with a linear mix of the textures explains the transitions to below that
 noise; extra blurring makes the fit worse.
 
-### Texture scale
+The second sample (`beispiel_terrain2`, pack textures, `smooth_blending: true`) gives the same
+order: bilinear between centres 5.27 (transitions 4.94), nearest 5.45 (5.47), corners 5.80; its
+texture noise floor is higher (5.42), so the margin is smaller but the ranking is the same.
 
-Not measurable from this sample: the export includes the dotted grid (period 8 px dominates the
-autocorrelation), and DungeonDraft's built-in terrain textures are not available to compare with.
+### Texture scale and origin
+
+In `beispiel_terrain2`, a 1024 × 1024 px patch of pure slot 1 (cells 1–5 × 11–15) was correlated
+with the pack texture `Alien_A_01.webp` (1280 × 1280 px) tiled from the map origin:
+
+| Texture scale | Normalised correlation |
+| ------------- | ---------------------- |
+| 0.25          | 0.004                  |
+| 0.5           | 0.011                  |
+| **1**         | **0.992**              |
+| 2             | −0.001                 |
+
+An FFT search for the offset finds the texture origin at map pixel (0, 0). Terrain textures are
+drawn **1:1 at native size, repeated from the map's top-left corner** (at 256 px per cell), like
+tilesets. (`beispiel_terrain` could not show this: DungeonDraft's built-in textures are unknown to
+us, and the dotted grid dominates its autocorrelation.)
 
 ### Paths
 
@@ -66,17 +85,41 @@ Per level, `paths` (one path in the sample):
 | `layer`                                                        | `100`                                    | user layer 1                                      |
 | `fade_in`, `fade_out`, `grow`, `shrink`, `loop`, `block_light` | `false`                                  |                                                   |
 
+### Path curve and width (`beispiel_terrain2`)
+
+A closed path (`loop: true`, `smoothness: 1`, `width: 128`) with 7 edit points. Its pixels (grey,
+unsaturated, against the saturated terrain) were compared with candidate centre lines:
+
+| Centre line through the edit points              | Pixels → line, p50 / p95 | Line → nearest pixel, max |
+| ------------------------------------------------ | ------------------------ | ------------------------- |
+| straight polyline                                | 15.4 / 60.5              | 98.1                      |
+| Catmull-Rom (uniform, centripetal, chordal)      | 63–79 / 103–122          | 98–101                    |
+| cubic Bézier, handles (next − prev) × k          | 42–92 / 88–149           | 99–156                    |
+| cubic uniform B-spline                           | 28.6 / 54.1              | 29.4                      |
+| **quadratic uniform B-spline** (= Chaikin limit) | **9.4 / 22.0**           | **4.7**                   |
+
+The drawn path does **not** pass through the edit points (up to 97 px away); it is the quadratic
+B-spline with the edit points as control points (the curve passes through the midpoints of the
+segments). Chaikin corner cutting converges to the same curve (2 iterations: 10.4 / 21.4, 5.0).
+
+The texture's opaque band is 45 rows (38–83 of 128); the drawn path covers ±22 px around the
+curve: the texture is drawn at **native height across the path**, and `width: 128` equals the
+texture height (scale 1).
+
 ## Conclusion for Lumencarta
 
 - Store terrain weights at 4 × 4 per cell (Q-032), 4 slots (8 with expansion).
 - Render with `smooth_blending`: bilinear interpolation of the weights between splat pixel
   centres, then a linear mix of the slot textures.
+- Terrain textures: native size, repeated from the map origin (× cellSizePx / 256 on maps with
+  another cell size, like all pack images, Q-019).
+- Paths with `smoothness: 1`: quadratic uniform B-spline through the edit points as control points
+  (closed when `loop`); the texture is drawn at native height across the curve; `width` is that
+  height in DungeonDraft units.
 
 ## Open points
 
 - `smooth_blending: false` (sharper or height-based blending?): needs an export with it off.
-- Terrain texture scale and origin: needs an export with **pack** terrain textures and the grid
-  off.
-- Paths: unit of `width`, texture orientation along the curve, end caps, smoothing algorithm:
-  needs a path with a **pack** texture (ours can be compared, DungeonDraft's built-ins cannot).
+- Paths: other `smoothness` values, open paths (ends), how `width` other than the texture height
+  scales the texture, texture repeat and phase along the curve, `fade_in/out`, `grow/shrink`.
 - Water: not in the sample yet.
