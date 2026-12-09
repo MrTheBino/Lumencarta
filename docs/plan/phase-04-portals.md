@@ -131,3 +131,8 @@ still open), free-standing portals.
   geometry counterexample above. Commits are now only made with `pnpm check && git commit`.
 - **Unreproduced e2e failure:** `editor.spec.ts › shows the new map fitted with its grid` failed
   once under load and passed in 5 full repeats and with a cleared Vite cache. Cause unknown; watch.
+- **Comparison with DungeonDraft (P4-09):** the gap rule (wall cut over position ± half width) is
+  taken from the stored `radius` and was checked against the export: the wall outline ends 127 px
+  from the centre of a 256 px door (expected 128). A wider automated comparison like the wall test
+  was not possible: door and window images overlap the wall outline in the export. Screenshot tests
+  cover straight, angled and curved walls, secret doors and a moved room.

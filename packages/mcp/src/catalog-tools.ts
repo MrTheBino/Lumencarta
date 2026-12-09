@@ -42,10 +42,12 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
       description:
         'Lists the wall textures and floor textures (tilesets) that add_room, subtract_room and draw_wall accept: ' +
         'built-in defaults ({"builtin": id}) and those from the loaded packs ({"pack": id, "path": path}). ' +
-        'Pass a ref as "wall" or "floor". Without packs only the built-ins are listed.\n\nExample: {}',
+        'Pass a ref as "wall" or "floor". Also lists the built-in door and window textures (pass as "texture" to place_door/place_window); ' +
+        'pack doors and windows are found with search_assets kind "portals" (use their sizeInCells.width as width). ' +
+        'Without packs only the built-ins are listed.\n\nExample: {}',
       inputSchema: z.object({}),
       run: async () => {
-        const builtin = (kind: 'wall' | 'floor') =>
+        const builtin = (kind: 'wall' | 'floor' | 'portal') =>
           BUILTIN_TEXTURES.filter((t) => t.kind === kind).map((t) => ({
             ref: { builtin: t.id },
             title: t.title,
@@ -61,6 +63,7 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
           ok: true,
           walls: [...builtin('wall'), ...packs.walls],
           floors: [...builtin('floor'), ...packs.floors],
+          portals: builtin('portal'),
           ...(note !== undefined && { note: `Only built-in styles: ${note}` }),
         };
       },

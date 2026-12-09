@@ -238,3 +238,41 @@ describe('list_wall_styles', () => {
     });
   });
 });
+
+describe('doors and windows via MCP', () => {
+  it('Claude puts a door into a round wall, moves the room and opens the door', async () => {
+    const circle = await call('add_room', {
+      layerId: 'id-3',
+      shape: { type: 'ellipse', cx: 6, cy: 6, rx: 2, ry: 2 },
+    });
+    expect(circle.isError).toBe(false);
+    const door = await call('place_door', { layerId: 'id-3', near: { x: 8, y: 6.3 } });
+    expect(door.isError).toBe(false);
+    const state = await call('get_map_state');
+    const elements =
+      (
+        state.data as {
+          map: { floors: { layers: { elements: { id: string; kind: string }[] }[] }[] };
+        }
+      ).map.floors[0]?.layers[0]?.elements ?? [];
+    const room = elements.find((e) => e.kind === 'room');
+    const portal = elements.find((e) => e.kind === 'portal');
+    expect(portal).toMatchObject({ portal: 'door', state: 'closed', host: { element: room?.id } });
+    expect((await call('move_room', { id: room?.id, dx: 3, dy: 0 })).isError).toBe(false);
+    expect(await call('set_portal_state', { id: portal?.id, state: 'open' })).toMatchObject({
+      isError: false,
+    });
+    expect((await call('place_window', { layerId: 'id-3', near: { x: 20, y: 20 } })).text).toMatch(
+      /No wall within 0.75 cells/,
+    );
+  });
+
+  it('list_wall_styles includes the built-in door and window textures', async () => {
+    const { data } = await call('list_wall_styles');
+    expect(data['portals']).toEqual([
+      { ref: { builtin: 'door-wood' }, title: 'Wooden door (built-in)' },
+      { ref: { builtin: 'door-double' }, title: 'Double door (built-in)' },
+      { ref: { builtin: 'window-glass' }, title: 'Window (built-in)' },
+    ]);
+  });
+});
