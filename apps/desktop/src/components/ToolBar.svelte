@@ -12,6 +12,13 @@
 
   const tools: { id: ToolKind; label: string; key: string; title: string }[] = [
     { id: 'navigate', label: '✥', key: 'V', title: 'Navigate: drag to pan' },
+    {
+      id: 'select',
+      label: '⬚',
+      key: 'E',
+      title:
+        'Select: click any element to change it (panel); drag to move; Shift+click adds objects; Delete, X mirror, [ ] order, Ctrl+D duplicate',
+    },
     { id: 'room', label: '▣', key: 'R', title: 'Room: draw a room; overlapping rooms merge' },
     { id: 'subtract', label: '⊟', key: 'C', title: 'Cut: cut a shape out of rooms' },
     {

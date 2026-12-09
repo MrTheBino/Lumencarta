@@ -154,3 +154,13 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   stays on its wall), `water.setStyle`, `asset.replace` (swap the image, keep everything else);
   optional `wallShadow: "none"` on rooms and free walls (file format 9, identity migration;
   reference awaiting approval, Q-047).
+- **P7-06 desktop (2026-12-09):** select tool (E). Click picks the topmost element under the
+  pointer in this order: objects (exact rotated image box; `TextureCache.sizeOf`), doors and
+  windows, paths, free walls, water, rooms. Drag moves objects (several at once), rooms and walls
+  with a live preview, one step on release. Shift+click adds objects; Delete, X (mirror), [ ]
+  (order), Ctrl+D (duplicate, one step), Escape. Properties panel per kind: objects (replace the
+  image by dropping an asset from the browser, rotation, scale, mirror, tint, shadow default /
+  none / own with strength, distance, softness, layer, order), rooms (wall, floor, corners, wall
+  shadow), walls (texture, corners, closed, wall shadow), doors and windows (kind, texture, width,
+  state, flip), paths (texture, width, closed), water (colours, blend, shoreline). Still to do in
+  P7-06: rotate and scale handles on the canvas, box selection.

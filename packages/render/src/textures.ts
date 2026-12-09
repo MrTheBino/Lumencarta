@@ -14,6 +14,8 @@ export function textureKey(ref: TextureRef): string {
  */
 export class TextureCache {
   readonly #cache = new Map<string, Promise<Texture | null>>();
+  /** Image sizes of textures decoded so far (hit tests need them synchronously). */
+  readonly #sizes = new Map<string, { width: number; height: number }>();
   #pending = 0;
   #idle: (() => void)[] = [];
 
@@ -29,13 +31,23 @@ export class TextureCache {
     let texture = this.#cache.get(key);
     if (!texture) {
       this.#pending++;
-      texture = this.#decode(ref, repeat, straight).finally(() => {
-        this.#pending--;
-        if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
-      });
+      texture = this.#decode(ref, repeat, straight)
+        .then((t) => {
+          if (t) this.#sizes.set(textureKey(ref), { width: t.width, height: t.height });
+          return t;
+        })
+        .finally(() => {
+          this.#pending--;
+          if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
+        });
       this.#cache.set(key, texture);
     }
     return texture;
+  }
+
+  /** Size of a texture once it was loaded, else undefined. */
+  sizeOf(ref: TextureRef): { width: number; height: number } | undefined {
+    return this.#sizes.get(textureKey(ref));
   }
 
   /** Resolves when no texture is being loaded (used by screenshot tests). */

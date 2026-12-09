@@ -16,6 +16,14 @@ which the example map does not use).
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
 
+### Q-048 · Phase 7 · Reference image of the selection panel
+
+`apps/desktop/e2e/__reference__/select-object-panel.png`: the properties panel of a selected
+object (image drop zone, rotation 45, scale, mirror on, tint, shadow "None", layer, order and
+duplicate buttons, delete).
+Options: (a) approve as reference – **recommended**; (b) change the panel first.
+Raised by: agent, 2026-12-09.
+
 ## Resolved
 
 ### Q-046 · Phase 7 · Shadow look and updated reference images

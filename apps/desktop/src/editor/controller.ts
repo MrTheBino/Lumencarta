@@ -21,6 +21,10 @@ import {
   type TerrainElement,
   isPathElement,
   type PathElement,
+  isAssetElement,
+  isWaterElement,
+  assetPixelScale,
+  type AssetElement,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -36,6 +40,7 @@ import {
 import { readImageSize } from '@lumencarta/ddpack';
 import {
   curveTolerancePx,
+  ringsOf as ringsOfArea,
   nearestOnPolyline,
   pathCurve,
   pointAtDistance,
@@ -98,6 +103,9 @@ export class EditorController {
   /** Path tool: the selected path, and a control point being dragged. */
   #pathSel: string | null = null;
   #pathDrag: { id: string; index: number; points: Point[] } | null = null;
+  /** Select tool: selected element IDs (several only for objects) and a drag in progress. */
+  #selection: string[] = [];
+  #selectDrag: { from: Point; to: Point; ids: string[]; kind: string } | null = null;
   /** Last left click (time, screen point): PixiJS gives no click count on pointerdown. */
   #lastClick: { time: number; at: Point } | null = null;
   /** Map point under the pointer (brush outline). */
@@ -372,6 +380,9 @@ export class EditorController {
     this.#pathSel = null;
     this.#pathDrag = null;
     this.ui.selectedPath = null;
+    this.#selection = [];
+    this.#selectDrag = null;
+    this.ui.selection = [];
     this.ui.tool = tool;
     this.#drawPreview();
   }
@@ -551,6 +562,285 @@ export class EditorController {
   /** Brush points are never snapped: painting follows the pointer. */
   #brushPoint(screen: Point): Point {
     return screenToWorld(this.#camera, screen);
+  }
+
+  // --- selecting and changing any element -------------------------------------------------
+
+  /** Elements of the shown floor's visible layers, top first, with their layer. */
+  #floorElements(): { element: Element; layerId: string }[] {
+    const floorId = this.activeLayer()?.floorId;
+    const floor = this.session.document.state.floors.find((f) => f.id === floorId);
+    return (floor?.layers ?? [])
+      .filter((l) => l.visible)
+      .flatMap((l) => l.elements.map((element) => ({ element, layerId: l.id })))
+      .reverse();
+  }
+
+  /** True if the map point lies on the drawn image of an asset (rotation, scale, mirror). */
+  #onAsset(a: AssetElement, p: Point): boolean {
+    const map = this.session.document.state;
+    const size = this.#view.textures?.sizeOf({ pack: a.pack, path: a.path }) ?? {
+      width: 256,
+      height: 256,
+    };
+    const f = assetPixelScale(map.cellSizePx, a.scale);
+    const r = (-a.rotation * Math.PI) / 180;
+    const dx = p.x - a.x;
+    const dy = p.y - a.y;
+    const lx = (dx * Math.cos(r) - dy * Math.sin(r)) / f;
+    const ly = (dx * Math.sin(r) + dy * Math.cos(r)) / f;
+    return Math.abs(lx) <= size.width / 2 && Math.abs(ly) <= size.height / 2;
+  }
+
+  /** The topmost element under a screen point: objects, doors, paths, walls, water, rooms. */
+  elementAt(screen: Point): Element | undefined {
+    const map = this.session.document.state;
+    const p = screenToWorld(this.#camera, screen);
+    const near = Math.max(0.15 * map.cellSizePx, 6 / this.#camera.zoom);
+    const all = this.#floorElements();
+    const layerOf = new Map(all.map((x) => [x.element.id, x.layerId]));
+    const byLayer = (id: string) =>
+      all.filter((x) => x.layerId === layerOf.get(id)).map((x) => x.element);
+    const tests: ((e: Element) => boolean)[] = [
+      (e) => isAssetElement(e) && this.#onAsset(e, p),
+      (e) => {
+        if (!isPortalElement(e)) return false;
+        const line = hostLine(
+          byLayer(e.id).find((h) => h.id === e.host.element),
+          e.host.ring,
+        );
+        if (!line) return false;
+        const c = portalCentre(line, e.at);
+        return Math.hypot(p.x - c.x, p.y - c.y) <= Math.max(e.width / 2, near);
+      },
+      (e) => isPathElement(e) && this.#pathAt(screen)?.id === e.id,
+      (e) => isWallElement(e) && nearestOnPolyline(e.points, e.closed, p).offset <= near,
+      (e) => isWaterElement(e) && pointInArea(e.polygons, p),
+      (e) =>
+        isRoomElement(e) &&
+        (pointInArea(e.polygons, p) ||
+          ringsOfArea(e.polygons).some((r) => nearestOnPolyline(r, true, p).offset <= near)),
+    ];
+    for (const test of tests) {
+      const hit = all.find((x) => test(x.element));
+      if (hit) return hit.element;
+    }
+    return undefined;
+  }
+
+  /** The selected elements (select tool). */
+  selected(): Element[] {
+    const ids = new Set(this.#selection);
+    return this.#floorElements()
+      .map((x) => x.element)
+      .filter((e) => ids.has(e.id));
+  }
+
+  /** Selects elements by ID (tests, panels). */
+  select(ids: readonly string[]): void {
+    this.#selection = [...ids];
+    this.ui.selection = [...ids];
+    this.#drawPreview();
+  }
+
+  #selectDown(screen: Point, shift: boolean): void {
+    const hit = this.elementAt(screen);
+    if (!hit) {
+      this.select([]);
+      return;
+    }
+    const assets = this.selected().filter(isAssetElement);
+    if (shift && isAssetElement(hit) && assets.length === this.#selection.length) {
+      // Several objects: Shift adds or removes.
+      const ids = this.#selection.includes(hit.id)
+        ? this.#selection.filter((id) => id !== hit.id)
+        : [...this.#selection, hit.id];
+      this.select(ids);
+    } else if (!this.#selection.includes(hit.id)) {
+      this.select([hit.id]);
+    }
+    if (isAssetElement(hit) || isRoomElement(hit) || isWallElement(hit)) {
+      const at = this.#toolPoint(screen);
+      this.#selectDrag = { from: at, to: at, ids: [...this.#selection], kind: hit.kind };
+    }
+  }
+
+  #selectMove(screen: Point): void {
+    const drag = this.#selectDrag;
+    if (!drag) return;
+    drag.to = this.#toolPoint(screen);
+    const dx = drag.to.x - drag.from.x;
+    const dy = drag.to.y - drag.from.y;
+    const ids = new Set(drag.ids);
+    const map = this.session.document.state;
+    const shift = (q: Point) => ({ x: q.x + dx, y: q.y + dy });
+    this.#shown = {
+      ...map,
+      floors: map.floors.map((f) => ({
+        ...f,
+        layers: f.layers.map((l) => ({
+          ...l,
+          elements: l.elements.map((e): Element => {
+            if (!ids.has(e.id)) return e;
+            if (isAssetElement(e)) return { ...e, x: e.x + dx, y: e.y + dy };
+            if (isWallElement(e)) return { ...e, points: e.points.map(shift) };
+            if (isRoomElement(e))
+              return {
+                ...e,
+                polygons: e.polygons.map((poly) => ({
+                  outer: poly.outer.map(shift),
+                  holes: poly.holes.map((h) => h.map(shift)),
+                })),
+              };
+            return e;
+          }),
+        })),
+      })),
+    };
+    this.#sync();
+    this.#drawPreview();
+  }
+
+  #selectUp(): void {
+    const drag = this.#selectDrag;
+    this.#selectDrag = null;
+    this.#shown = null;
+    if (drag) {
+      const dx = drag.to.x - drag.from.x;
+      const dy = drag.to.y - drag.from.y;
+      if (dx !== 0 || dy !== 0) {
+        if (drag.kind === 'asset')
+          this.dispatch({
+            type: 'asset.update',
+            params: { assets: drag.ids.map((id) => ({ id, dx, dy })) },
+          });
+        else
+          this.dispatch({
+            type: drag.kind === 'room' ? 'room.move' : 'wall.move',
+            params: { id: drag.ids[0], dx, dy, unit: 'px' },
+          });
+      }
+    }
+    this.#sync();
+    this.#drawPreview();
+  }
+
+  /** Deletes the selection as one undo step. */
+  deleteSelection(): void {
+    const ids = [...this.#selection];
+    if (ids.length === 0) return;
+    this.#guard(() => {
+      this.session.document.transaction('Delete', () => {
+        for (const id of ids) {
+          const result = this.session.dispatch({ type: 'element.remove', params: { id } });
+          if (!result.ok) throw new Error(result.error.message);
+        }
+      });
+    });
+    this.select([]);
+  }
+
+  /** Changes the selected objects (several at once): one undo step. */
+  updateSelectedAssets(change: Record<string, unknown>, extra: Record<string, unknown> = {}): void {
+    const assets = this.selected().filter(isAssetElement);
+    if (assets.length === 0) return;
+    const result = this.session.dispatch({
+      type: 'asset.update',
+      params: { assets: assets.map((a) => ({ id: a.id, ...change })), ...extra },
+    });
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+  }
+
+  /** Runs a style command on the selected element; "no change" is not an error. */
+  changeSelected(type: string, params: Record<string, unknown>): void {
+    const [first] = this.selected();
+    if (!first) return;
+    const result = this.session.dispatch({ type, params: { id: first.id, ...params } });
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+  }
+
+  /** Copies the selected objects half a cell to the lower right and selects the copies. */
+  duplicateSelection(): void {
+    const assets = this.selected().filter(isAssetElement);
+    const target = this.activeLayer();
+    if (assets.length === 0 || !target) return;
+    const offset = this.session.document.state.cellSizePx / 2;
+    const ids: string[] = [];
+    this.#guard(() => {
+      this.session.document.transaction('Duplicate', () => {
+        for (const a of assets) {
+          const id = randomIdGenerator();
+          const layerId =
+            this.#floorElements().find((x) => x.element.id === a.id)?.layerId ?? target.layerId;
+          const result = this.session.dispatch({
+            type: 'asset.place',
+            params: {
+              id,
+              layerId,
+              pack: a.pack,
+              path: a.path,
+              x: a.x + offset,
+              y: a.y + offset,
+              rotation: a.rotation,
+              scale: a.scale,
+              mirror: a.mirror,
+              tint: a.tint,
+              shadow: a.shadow,
+            },
+          });
+          if (!result.ok) throw new Error(result.error.message);
+          ids.push(id);
+        }
+      });
+    });
+    this.select(ids);
+  }
+
+  /** Outline of the selection in the overlay. */
+  #drawSelection(g: Graphics): void {
+    const map = this.#shown ?? this.session.document.state;
+    const ids = new Set(this.#selection);
+    const color = 0x6ad0ff;
+    const width = 2 / this.#camera.zoom;
+    const elements = map.floors.flatMap((f) => f.layers).flatMap((l) => l.elements);
+    for (const e of elements) {
+      if (!ids.has(e.id)) continue;
+      if (isAssetElement(e)) {
+        const size = this.#view.textures?.sizeOf({ pack: e.pack, path: e.path }) ?? {
+          width: 256,
+          height: 256,
+        };
+        const f = assetPixelScale(map.cellSizePx, e.scale);
+        const r = (e.rotation * Math.PI) / 180;
+        const corners = [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ].map(([u = 0, v = 0]) => {
+          const x = (u * size.width * f) / 2;
+          const y = (v * size.height * f) / 2;
+          return [e.x + x * Math.cos(r) - y * Math.sin(r), e.y + x * Math.sin(r) + y * Math.cos(r)];
+        });
+        g.poly(corners.flat()).stroke({ color, width });
+      } else if (isRoomElement(e) || isWaterElement(e)) {
+        for (const ring of ringsOfArea(e.polygons))
+          g.poly(ring.flatMap((q) => [q.x, q.y])).stroke({ color, width });
+      } else if (isWallElement(e) || isPathElement(e)) {
+        const [first, ...rest] = e.points;
+        if (!first) continue;
+        g.moveTo(first.x, first.y);
+        for (const q of rest) g.lineTo(q.x, q.y);
+        if (e.closed) g.closePath();
+        g.stroke({ color, width });
+      } else if (isPortalElement(e)) {
+        const host = elements.find((h) => h.id === e.host.element);
+        const line = hostLine(host, e.host.ring);
+        if (!line) continue;
+        const c = portalCentre(line, e.at);
+        g.circle(c.x, c.y, e.width / 2).stroke({ color, width });
+      }
+    }
   }
 
   // --- editing paths ----------------------------------------------------------------------
@@ -799,6 +1089,7 @@ export class EditorController {
   #drawPreview(): void {
     const g = this.#preview;
     g.clear();
+    if (this.ui.tool === 'select') this.#drawSelection(g);
     if (this.ui.tool === 'path' && this.#pathSel) {
       const path = this.#pathDrag
         ? {
@@ -1013,6 +1304,10 @@ export class EditorController {
         this.#lastClick = { time: now, at: screen };
       }
       if (this.ui.tool === 'path' && this.#pathDown(screen, e.button, clicks)) return;
+      if (this.ui.tool === 'select' && e.button === 0) {
+        this.#selectDown(screen, e.shiftKey);
+        return;
+      }
       if (e.button === 2) {
         const id = this.portalAt(screen);
         this.ui.portalMenu = id ? { id, x: screen.x, y: screen.y } : null;
@@ -1052,6 +1347,10 @@ export class EditorController {
         this.#pathMove(screen);
         return;
       }
+      if (this.#selectDrag) {
+        this.#selectMove(screen);
+        return;
+      }
       if (this.ui.tool === 'terrain') {
         this.#pointer = this.#brushPoint(screen);
         if (this.#stroke) this.#extendStroke(this.#pointer);
@@ -1081,6 +1380,10 @@ export class EditorController {
       }
       if (this.#pathDrag) {
         this.#pathUp();
+        return;
+      }
+      if (this.#selectDrag) {
+        this.#selectUp();
         return;
       }
       if (e?.button === 0 && this.#moveDrag) {
@@ -1119,10 +1422,30 @@ export class EditorController {
         if (mod && key === 'o') return run(() => void this.open());
         if (mod && key === 's' && e.shiftKey) return run(() => void this.saveAs());
         if (mod && key === 's') return run(() => void this.save());
+        const selecting = this.ui.tool === 'select' && this.#selection.length > 0;
+        if (mod && key === 'd' && selecting)
+          return run(() => {
+            this.duplicateSelection();
+          });
         if (mod) return false;
+        if (selecting && (key === 'delete' || key === 'backspace'))
+          return run(() => {
+            this.deleteSelection();
+          });
+        if (selecting && key === 'x')
+          return run(() => {
+            const assets = this.selected().filter(isAssetElement);
+            const mirror = !assets.every((a) => a.mirror);
+            this.updateSelectedAssets({ mirror });
+          });
+        if (selecting && (key === '[' || key === ']'))
+          return run(() => {
+            this.updateSelectedAssets({}, { order: key === ']' ? 'forward' : 'backward' });
+          });
         if (key === 'escape')
           return run(() => {
             if (this.#tools.busy) this.#tools.cancel();
+            else if (this.#selection.length > 0) this.select([]);
             else if (this.#pathSel) {
               this.#pathSel = null;
               this.ui.selectedPath = null;
@@ -1149,6 +1472,7 @@ export class EditorController {
           t: 'terrain',
           p: 'path',
           a: 'water',
+          e: 'select',
         };
         const tool = tools[key];
         if (tool)
