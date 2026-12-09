@@ -58,3 +58,4 @@ export {
 } from './polyline';
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
+export { maskOutline, simplifyRing } from './mask-outline';

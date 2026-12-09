@@ -190,3 +190,37 @@ test('lights in the editor: night ambient, light through windows, not through a 
   await settled(page);
   await expect(page.locator('canvas')).toHaveScreenshot('lights.png');
 });
+
+test('an object that blocks light casts a light shadow by its outline', async ({ page }) => {
+  await setup(page, 8, 4);
+  await dispatch(page, 'light.add', { x: 256, y: 512, range: 6, color: 'ffffff' });
+  // The crate image is 256 px, opaque: it covers cells 2..3 × 1.5..2.5 (centre 768, 512).
+  const crate = { pack: 'mini0001', path: 'textures/objects/crate_1x1.png', x: 768, y: 512 };
+  await dispatch(page, 'asset.place', { ...crate, id: 'c', blocksLight: true });
+  await settled(page);
+  // Behind the crate (as seen from the light), and beside it.
+  const behind: [number, number] = [1536, 512];
+  const beside: [number, number] = [1536, 10]; // the line from the light passes above the crate
+  const [dark, lit] = await exportPixels(page, [behind, beside]);
+  expectNear(dark, BG, 'behind the crate');
+  const reach = (p: [number, number]) => 1 - Math.hypot(p[0] - 256, p[1] - 512) / (6 * 256);
+  expectNear(
+    lit,
+    BG.map((b) => b * (1 + reach(beside))),
+    'beside the crate',
+  );
+  // Without blocksLight the same point behind it is lit.
+  await page.evaluate(() =>
+    window.__lumencarta?.controller?.session.dispatch({
+      type: 'asset.update',
+      params: { assets: [{ id: 'c', blocksLight: false }] },
+    }),
+  );
+  await settled(page);
+  const [open] = await exportPixels(page, [behind]);
+  expectNear(
+    open,
+    BG.map((b) => b * (1 + reach(behind))),
+    'behind the crate that does not block',
+  );
+});

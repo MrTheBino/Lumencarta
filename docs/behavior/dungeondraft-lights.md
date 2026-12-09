@@ -77,5 +77,7 @@ variants in each export**. Inside the room only block averages are usable.
 - The **dd2vtt** export: the light fields Foundry receives.
 - **Ambient light dimmed** (for example 30 %): whether ambient multiplies as assumed above.
 - A **closed door and a window** next to a light: how portals block or pass light.
+- An object with `block_light`: whether its shadow follows the image outline and whether the
+  object itself stays lit (Lumencarta: outline at 50 % alpha, the object's far side is dark).
 - Rotation (all lights in the sample have rotation 0) and whether a light with `shadows: false`
   passes walls.

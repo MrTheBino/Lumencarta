@@ -1,16 +1,25 @@
 import {
+  assetPixelScale,
+  isAssetElement,
   isLightElement,
   isPortalElement,
   isRoomElement,
   isWallElement,
   lightBlockers,
+  type AssetElement,
   type Element,
   type Floor,
   type LightElement,
   type Lighting,
   type MapState,
 } from '@lumencarta/core';
-import { visibilityPolygon, type Point, type Segment } from '@lumencarta/geometry';
+import {
+  maskOutline,
+  visibilityPolygon,
+  type Point,
+  type Ring,
+  type Segment,
+} from '@lumencarta/geometry';
 import {
   BufferImageSource,
   Container,
@@ -29,7 +38,7 @@ import {
   type Texture,
   type TextureSource,
 } from 'pixi.js';
-import type { TextureCache } from './textures';
+import { textureKey, type AlphaMask, type TextureCache } from './textures';
 
 /** The built-in texture a light falls back to when its own texture cannot be loaded. */
 const FALLBACK = { builtin: 'light-soft' } as const;
@@ -146,6 +155,15 @@ const rgb = (hex: string, scale = 1): [number, number, number] => {
   ];
 };
 
+/** Outline rings of a mask in image pixels, centred on the image (simplified by 1 mask pixel). */
+function outlineOf(mask: AlphaMask): Ring[] {
+  const sx = mask.imageWidth / mask.width;
+  const sy = mask.imageHeight / mask.height;
+  return maskOutline(mask.alpha, mask.width, mask.height, 128, 1).map((ring) =>
+    ring.map((p) => ({ x: p.x * sx - mask.imageWidth / 2, y: p.y * sy - mask.imageHeight / 2 })),
+  );
+}
+
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
@@ -177,7 +195,12 @@ export class LightMap {
   /** The walls, rooms and portals the blockers were made from (same objects = same blockers). */
   #blockerSources: readonly Element[] = [];
   #lightKey: readonly LightElement[] = [];
-  /** Called when a light texture finished loading (the light map must be drawn again). */
+  /** Outlines of light-blocking objects, by image (pack and path); null = not available. */
+  readonly #outlines = new Map<string, readonly Ring[] | null>();
+  #last: { map: MapState; floorId: string | null } | undefined;
+  /** An outline finished loading since the blockers were made. */
+  #outlinesLoaded = false;
+  /** Called when a light texture or an object outline finished loading (draw the light map again). */
   onChange: (() => void) | undefined;
 
   constructor(private readonly textures: TextureCache) {
@@ -198,6 +221,7 @@ export class LightMap {
 
   /** Rebuilds the lights of the floor that changed. Returns true when the light map must be drawn again. */
   update(map: MapState, floorId: string | null): boolean {
+    this.#last = { map, floorId };
     const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
     if (
       floor === this.#floor &&
@@ -213,11 +237,21 @@ export class LightMap {
     const sources = (floor?.layers ?? [])
       .filter((l) => l.visible)
       .flatMap((l) =>
-        l.elements.filter((e) => isRoomElement(e) || isWallElement(e) || isPortalElement(e)),
+        l.elements.filter(
+          (e) =>
+            isRoomElement(e) ||
+            isWallElement(e) ||
+            isPortalElement(e) ||
+            (isAssetElement(e) && e.blocksLight === true),
+        ),
       );
-    if (!sameList(sources, this.#blockerSources)) {
+    if (!sameList(sources, this.#blockerSources) || this.#outlinesLoaded) {
+      this.#outlinesLoaded = false;
       this.#blockerSources = sources;
-      this.#blockers = floor ? lightBlockers(floor) : [];
+      this.#blockers = [
+        ...(floor ? lightBlockers(floor) : []),
+        ...sources.filter(isAssetElement).flatMap((a) => this.#assetBlockers(a, map.cellSizePx)),
+      ];
       changed = true;
     }
     const seen = new Set<string>();
@@ -346,6 +380,45 @@ export class LightMap {
       this.onChange?.();
     });
     return mesh;
+  }
+
+  /**
+   * The outline of a light-blocking object in map pixels, as closed segments: the image's opaque
+   * part (alpha ≥ 50 %), placed like the object is drawn (centred, mirrored, rotated, scaled).
+   */
+  #assetBlockers(asset: AssetElement, cellSizePx: number): Segment[] {
+    const ref = { pack: asset.pack, path: asset.path };
+    const key = textureKey(ref);
+    if (!this.#outlines.has(key)) {
+      this.#outlines.set(key, null);
+      void this.textures.alphaMask(ref).then((mask) => {
+        if (!mask) {
+          console.warn(`Object ${asset.id}: no image to take its light-blocking outline from.`);
+          return;
+        }
+        this.#outlines.set(key, outlineOf(mask));
+        this.#outlinesLoaded = true;
+        if (this.#last) {
+          this.#floor = undefined; // update() runs again with the outline
+          this.update(this.#last.map, this.#last.floorId);
+        }
+        this.onChange?.();
+      });
+    }
+    const rings = this.#outlines.get(key);
+    if (!rings) return [];
+    const f = assetPixelScale(cellSizePx, asset.scale);
+    const theta = (asset.rotation * Math.PI) / 180;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    const place = (p: Point): Point => {
+      const x = (asset.mirror ? -p.x : p.x) * f;
+      const y = p.y * f;
+      return { x: asset.x + cos * x - sin * y, y: asset.y + sin * x + cos * y };
+    };
+    return rings.flatMap((ring) =>
+      ring.map((p, i) => ({ a: place(p), b: place(ring[(i + 1) % ring.length] ?? p) })),
+    );
   }
 
   async #texture(light: LightElement): Promise<Texture | null> {
