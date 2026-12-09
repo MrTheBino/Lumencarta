@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-065 · Phase 9 · Where plugin code runs and how it changes the map
 
 Options: (a) plugins run in a Web Worker (app) or a `worker_thread` (MCP server); a plugin command
@@ -17,6 +21,7 @@ validates like any command; file and network only through host calls the user pe
 steps and could not add new element kinds); (c) plugins run in the main thread (no sandbox; against
 the roadmap).
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-064 · Phase 9 · Container of the Lumencarta asset pack format
 
@@ -26,6 +31,7 @@ files can be read by offset without unpacking – **recommended**; (b) one SQLit
 as blobs (one file, but a native dependency and large writes); (c) a Godot PCK like DungeonDraft
 (no index, no thumbnails; slow for 10,000+ assets).
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-063 · Phase 9 · Style presets and pack assets
 
@@ -35,6 +41,7 @@ objects by tags and names (e.g. "sarcophagus", "barrel"); with no pack loaded th
 out and say so – **recommended**; (b) presets list fixed assets of particular packs (only useful
 to owners of those packs); (c) built-ins only (no objects).
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-062 · Phase 9 · `render_preview` and export without the app
 
@@ -45,8 +52,7 @@ images are identical, no new dependency – **recommended**; (b) headless Chromi
 the render package (large download for every MCP user; slightly different WebGL); (c) a native
 WebGL for Node (`headless-gl`; native build, WebGL 1 only, PixiJS v8 needs WebGL 2).
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-061 · Phase 8/9 · Start phase 9 before phase 8's acceptance in Foundry
 

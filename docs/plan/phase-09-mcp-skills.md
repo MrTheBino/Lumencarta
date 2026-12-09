@@ -1,6 +1,6 @@
 # Phase 9 – Complete MCP and skills: implementation plan
 
-**Plan state:** draft – waiting for the maintainer's approval
+**Plan state:** approved (maintainer, 2026-12-09; Q-062 to Q-065: recommendations accepted)
 **Roadmap:** [ROADMAP.md – Phase 9](ROADMAP.md#phase-9--complete-mcp-and-skills)
 **Started before phase 8's acceptance:** Q-061 (P8-09 is checked later; faults found there come
 first).
@@ -110,10 +110,10 @@ Order: block A first (it gives Claude the tools to build maps), then B, then C.
 
 ## Open questions for this phase
 
-- **Q-062:** how `render_preview` renders without the app.
-- **Q-063:** style presets with pack assets.
-- **Q-064:** the pack format's container.
-- **Q-065:** where plugin code runs and how a plugin command changes the map.
+- **Q-062:** how `render_preview` renders without the app – resolved: hidden render mode of the app.
+- **Q-063:** style presets with pack assets – resolved: built-ins plus objects found by tags.
+- **Q-064:** the pack format's container – resolved: folder or uncompressed `.lcpack`.
+- **Q-065:** where plugin code runs – resolved: worker, map copy in, new map out, one patch.
 
 ## Out of scope
 

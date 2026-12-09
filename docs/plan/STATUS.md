@@ -8,10 +8,25 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 9 – Complete MCP and skills** · implementation plan:
-[phase-09-mcp-skills.md](phase-09-mcp-skills.md) · plan state: **draft, waiting for approval**
-(Q-062 to Q-065). Started before phase 8's acceptance (Q-061).
+[phase-09-mcp-skills.md](phase-09-mcp-skills.md) · plan state: **approved** (2026-12-09). Started before phase 8's acceptance (Q-061).
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P9-01 | ADR-0017 headless rendering; hidden render mode; `render_preview` regions | Q-062 | in progress | agent:claude | main | 2026-12-09 |
+| P9-02 | Export and preview without the app through the render mode | P9-01 | todo | – | – | 2026-12-09 |
+| P9-03 | `generate_cave` | – | todo | – | – | 2026-12-09 |
+| P9-04 | `generate_rooms` | – | todo | – | – | 2026-12-09 |
+| P9-05 | Style presets and `apply_style` | Q-063 | todo | – | – | 2026-12-09 |
+| P9-06 | MCP review of all tools | – | todo | – | – | 2026-12-09 |
+| P9-07 | Skills and setup guide | P9-01..06 | todo | – | – | 2026-12-09 |
+| P9-08 | Acceptance run: crypt from a description | P9-07 | todo | – | – | 2026-12-09 |
+| P9-09 | ADR-0018 pack format; reader; `lumencarta-pack build` | Q-064 | todo | – | – | 2026-12-09 |
+| P9-10 | 10,000-asset test pack | P9-09 | todo | – | – | 2026-12-09 |
+| P9-11 | ADR-0019 plugin API, sandbox, permissions | Q-065 | todo | – | – | 2026-12-09 |
+| P9-12 | Plugin host in app and MCP server | P9-11 | todo | – | – | 2026-12-09 |
+| P9-13 | Example plugins, template, skill | P9-12 | todo | – | – | 2026-12-09 |
 
 ## Waiting phase
 
