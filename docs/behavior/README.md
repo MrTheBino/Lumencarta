@@ -22,3 +22,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-terrain.md](dungeondraft-terrain.md)             | Terrain splat, blending, paths                                                           | 6     |
 | [perf-terrain-brush.md](perf-terrain-brush.md)                 | Terrain brush at 60 fps on a 40 × 40 map (WebKitGTK)                                     | 6     |
 | [dungeondraft-water.md](dungeondraft-water.md)                 | Water tree, deep/shallow gradient, shoreline                                             | 6     |
+| [dungeondraft-shadows.md](dungeondraft-shadows.md)             | Shadows are our own design (maintainer)                                                  | 7     |
