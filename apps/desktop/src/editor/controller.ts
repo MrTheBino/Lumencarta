@@ -112,6 +112,19 @@ export class EditorController {
   /** Select tool: selected element IDs (several only for objects) and a drag in progress. */
   #selection: string[] = [];
   #selectDrag: { from: Point; to: Point; ids: string[]; kind: string } | null = null;
+  /** Select tool: rotating or scaling one object with its handles. */
+  #transform: {
+    id: string;
+    mode: 'rotate' | 'scale';
+    centre: Point;
+    rotation: number;
+    scale: number;
+    startAngle: number;
+    startDistance: number;
+    value: number;
+  } | null = null;
+  /** Select tool: a selection box dragged on empty space. */
+  #box: { from: Point; to: Point; add: boolean } | null = null;
   /** Last left click (time, screen point): PixiJS gives no click count on pointerdown. */
   #lastClick: { time: number; at: Point } | null = null;
   /** Map point under the pointer (brush outline). */
@@ -408,6 +421,8 @@ export class EditorController {
     this.ui.selectedPath = null;
     this.#selection = [];
     this.#selectDrag = null;
+    this.#transform = null;
+    this.#box = null;
     this.ui.selection = [];
     this.ui.tool = tool;
     this.#drawPreview();
@@ -749,10 +764,65 @@ export class EditorController {
     this.#drawPreview();
   }
 
+  /** Corners and rotate handle of a single selected object, in map pixels. */
+  #handles(): { asset: AssetElement; corners: Point[]; rotate: Point } | null {
+    const [only, more] = this.selected();
+    if (!only || more || !isAssetElement(only)) return null;
+    const map = this.session.document.state;
+    const size = this.#view.textures?.sizeOf({ pack: only.pack, path: only.path }) ?? {
+      width: 256,
+      height: 256,
+    };
+    const f = assetPixelScale(map.cellSizePx, only.scale);
+    const r = (only.rotation * Math.PI) / 180;
+    const at = (u: number, v: number): Point => ({
+      x: only.x + u * Math.cos(r) - v * Math.sin(r),
+      y: only.y + u * Math.sin(r) + v * Math.cos(r),
+    });
+    const hw = (size.width * f) / 2;
+    const hh = (size.height * f) / 2;
+    return {
+      asset: only,
+      corners: [at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)],
+      rotate: at(0, -hh - 24 / this.#camera.zoom),
+    };
+  }
+
+  #transformHandleAt(screenPoint: Point): 'rotate' | 'scale' | null {
+    const h = this.#handles();
+    if (!h) return null;
+    const near = (q: Point) => {
+      const sp = this.toScreen(q);
+      return Math.hypot(sp.x - screenPoint.x, sp.y - screenPoint.y) <= 8;
+    };
+    if (near(h.rotate)) return 'rotate';
+    if (h.corners.some(near)) return 'scale';
+    return null;
+  }
+
   #selectDown(screen: Point, shift: boolean): void {
+    const handle = this.#transformHandleAt(screen);
+    const h = this.#handles();
+    if (handle && h) {
+      const p = screenToWorld(this.#camera, screen);
+      const centre = { x: h.asset.x, y: h.asset.y };
+      this.#transform = {
+        id: h.asset.id,
+        mode: handle,
+        centre,
+        rotation: h.asset.rotation,
+        scale: h.asset.scale,
+        startAngle: Math.atan2(p.y - centre.y, p.x - centre.x),
+        startDistance: Math.max(1, Math.hypot(p.x - centre.x, p.y - centre.y)),
+        value: handle === 'rotate' ? h.asset.rotation : h.asset.scale,
+      };
+      return;
+    }
     const hit = this.elementAt(screen);
     if (!hit) {
-      this.select([]);
+      const p = screenToWorld(this.#camera, screen);
+      this.#box = { from: p, to: p, add: shift };
+      if (!shift) this.select([]);
       return;
     }
     const assets = this.selected().filter(isAssetElement);
@@ -771,7 +841,41 @@ export class EditorController {
     }
   }
 
-  #selectMove(screen: Point): void {
+  #selectMove(screen: Point, snap = false): void {
+    const t = this.#transform;
+    if (t) {
+      const p = screenToWorld(this.#camera, screen);
+      if (t.mode === 'rotate') {
+        let deg =
+          t.rotation +
+          ((Math.atan2(p.y - t.centre.y, p.x - t.centre.x) - t.startAngle) * 180) / Math.PI;
+        if (snap) deg = Math.round(deg / 15) * 15;
+        t.value = Math.round(deg * 10) / 10;
+      } else {
+        const ratio = Math.hypot(p.x - t.centre.x, p.y - t.centre.y) / t.startDistance;
+        t.value = Math.min(20, Math.max(0.05, Math.round(t.scale * ratio * 100) / 100));
+      }
+      const map = this.session.document.state;
+      const field = t.mode === 'rotate' ? 'rotation' : 'scale';
+      this.#shown = {
+        ...map,
+        floors: map.floors.map((f) => ({
+          ...f,
+          layers: f.layers.map((l) => ({
+            ...l,
+            elements: l.elements.map((e) => (e.id === t.id ? { ...e, [field]: t.value } : e)),
+          })),
+        })),
+      };
+      this.#sync();
+      this.#drawPreview();
+      return;
+    }
+    if (this.#box) {
+      this.#box.to = screenToWorld(this.#camera, screen);
+      this.#drawPreview();
+      return;
+    }
     const drag = this.#selectDrag;
     if (!drag) return;
     drag.to = this.#toolPoint(screen);
@@ -808,6 +912,35 @@ export class EditorController {
   }
 
   #selectUp(): void {
+    const t = this.#transform;
+    if (t) {
+      this.#transform = null;
+      this.#shown = null;
+      this.updateSelectedAssets(t.mode === 'rotate' ? { rotation: t.value } : { scale: t.value });
+      this.#sync();
+      this.#drawPreview();
+      return;
+    }
+    const box = this.#box;
+    if (box) {
+      this.#box = null;
+      const x0 = Math.min(box.from.x, box.to.x);
+      const x1 = Math.max(box.from.x, box.to.x);
+      const y0 = Math.min(box.from.y, box.to.y);
+      const y1 = Math.max(box.from.y, box.to.y);
+      const inside = this.#floorElements()
+        .map((x) => x.element)
+        .filter(isAssetElement)
+        .filter((a) => a.x >= x0 && a.x <= x1 && a.y >= y0 && a.y <= y1)
+        .map((a) => a.id);
+      const keep = box.add
+        ? this.selected()
+            .filter(isAssetElement)
+            .map((a) => a.id)
+        : [];
+      this.select([...new Set([...keep, ...inside])]);
+      return;
+    }
     const drag = this.#selectDrag;
     this.#selectDrag = null;
     this.#shown = null;
@@ -902,8 +1035,43 @@ export class EditorController {
     this.select(ids);
   }
 
-  /** Outline of the selection in the overlay. */
+  /** Outline of the selection, the handles of a single object and the selection box. */
   #drawSelection(g: Graphics): void {
+    this.#drawOutlines(g);
+    const z = this.#camera.zoom;
+    if (this.#box) {
+      const b = this.#box;
+      g.rect(
+        Math.min(b.from.x, b.to.x),
+        Math.min(b.from.y, b.to.y),
+        Math.abs(b.to.x - b.from.x),
+        Math.abs(b.to.y - b.from.y),
+      )
+        .fill({ color: 0x6ad0ff, alpha: 0.08 })
+        .stroke({ color: 0x6ad0ff, width: 1, pixelLine: true });
+    }
+    if (this.#selectDrag) return;
+    const h = this.#handles();
+    if (!h) return;
+    const shown = this.#transform;
+    if (shown) return; // the object itself shows the change
+    const top = {
+      x: (h.corners[0]?.x ?? 0) / 2 + (h.corners[1]?.x ?? 0) / 2,
+      y: (h.corners[0]?.y ?? 0) / 2 + (h.corners[1]?.y ?? 0) / 2,
+    };
+    g.moveTo(top.x, top.y)
+      .lineTo(h.rotate.x, h.rotate.y)
+      .stroke({ color: 0x6ad0ff, width: 1, pixelLine: true });
+    g.circle(h.rotate.x, h.rotate.y, 6 / z)
+      .fill({ color: 0x12151b })
+      .stroke({ color: 0x6ad0ff, width: 2 / z });
+    for (const c of h.corners)
+      g.rect(c.x - 5 / z, c.y - 5 / z, 10 / z, 10 / z)
+        .fill({ color: 0x12151b })
+        .stroke({ color: 0x6ad0ff, width: 2 / z });
+  }
+
+  #drawOutlines(g: Graphics): void {
     const map = this.#shown ?? this.session.document.state;
     const ids = new Set(this.#selection);
     const color = 0x6ad0ff;
@@ -1466,8 +1634,8 @@ export class EditorController {
         this.#pathMove(screen);
         return;
       }
-      if (this.#selectDrag) {
-        this.#selectMove(screen);
+      if (this.#selectDrag || this.#transform || this.#box) {
+        this.#selectMove(screen, e.shiftKey);
         return;
       }
       if (this.ui.tool === 'scatter') {
@@ -1507,7 +1675,7 @@ export class EditorController {
         this.#pathUp();
         return;
       }
-      if (this.#selectDrag) {
+      if (this.#selectDrag || this.#transform || this.#box) {
         this.#selectUp();
         return;
       }

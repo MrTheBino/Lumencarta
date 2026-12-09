@@ -131,3 +131,43 @@ test('select tool: Shift adds objects; Ctrl+D duplicates them as one step', asyn
     await page.evaluate(() => window.__lumencarta?.controller?.session.document.history.undoLabel),
   ).toBe('Duplicate');
 });
+
+test('select tool: rotate and scale handles, and a selection box', async ({ page }) => {
+  await scene(page);
+  await dispatch(page, 'asset.place', { id: 'crate2', ...crate, x: 7 * 256, y: 3 * 256 });
+  // Select the crate at (5, 3): one cell wide, so its top edge is at y 2.5 and the corners at ±0.5.
+  let p = await at(page, 5, 3);
+  await page.mouse.click(p.x, p.y);
+  await settled(page);
+  await expect(page.locator('canvas')).toHaveScreenshot('select-handles.png');
+  // Scale: drag the lower right corner from (5.5, 3.5) to (6, 4): twice the distance from the centre.
+  let from = await at(page, 5.5, 3.5);
+  let to = await at(page, 6, 4);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  expect(((await element(page, 'crate')) as unknown as { scale: number }).scale).toBeCloseTo(2, 1);
+  // Rotate: the rotate handle sits above the top edge (now y 2 at scale 2); drag it to the right
+  // of the centre with Shift: a quarter turn, snapped to 15° steps.
+  const top = await at(page, 5, 2);
+  from = { x: top.x, y: top.y - 24 };
+  to = await at(page, 7, 3);
+  await page.keyboard.down('Shift');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  expect(((await element(page, 'crate')) as unknown as { rotation: number }).rotation).toBe(90);
+  // Box: start on empty map area above the room and drag around both crates.
+  from = await at(page, 4.5, 0.3);
+  to = await at(page, 8.5, 4.5);
+  p = await at(page, 11, 1);
+  await page.mouse.click(p.x, p.y); // clear
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByTestId('selection-panel')).toContainText('2 objects');
+});

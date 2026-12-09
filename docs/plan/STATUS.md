@@ -19,7 +19,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P7-03 | Core: asset mirror, tint, shadow; `asset.update`; shadow style; format v8 | P7-02 | done | agent:claude | main | 2026-12-09 |
 | P7-04 | Core: `assets.scatter` with property tests | P7-02 | done | agent:claude | main | 2026-12-09 |
 | P7-05 | Render: tint, object shadows, wall shadows | P7-03 | done | agent:claude | main | 2026-12-09 |
-| P7-06 | Desktop: select tool for all elements, handles, properties panel | P7-03 | in-progress | agent:claude | main | 2026-12-09 |
+| P7-06 | Desktop: select tool for all elements, handles, properties panel | P7-03 | review | agent:claude | main | 2026-12-09 |
 | P7-07 | Desktop: scatter tool; shadow panel | P7-04, P7-05 | done | agent:claude | main | 2026-12-09 |
 | P7-08 | Performance: 5,000 objects with shadows | P7-05 | done | agent:claude | main | 2026-12-09 |
 | P7-09 | MCP tools and tests | P7-03, P7-04 | todo | – | – | 2026-12-09 |

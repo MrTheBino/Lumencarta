@@ -8,7 +8,12 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-051 · Phase 7 · Reference image of the selection handles
+
+`apps/desktop/e2e/__reference__/select-handles.png`: a selected object with its rotate handle and
+four scale handles, the object panel on the left.
+Options: (a) approve as reference – **recommended**; (b) change the handles first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

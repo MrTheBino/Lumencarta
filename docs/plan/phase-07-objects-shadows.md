@@ -175,3 +175,7 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   (`perf-objects.md`). Found on the way: `host.ts` did not map the new scene name from the
   environment, so the app showed the editor instead of the scene (now a list of scene names), and
   the scene's fill loop could loop forever if placing failed (now stops with a message).
+- **P7-06 handles (2026-12-09):** one selected object shows a rotate handle (Shift: 15° steps) and
+  four scale handles; both preview live and are one step on release. Dragging on empty space
+  draws a selection box for objects (centre inside; Shift adds). Reference awaiting approval
+  (Q-051).
