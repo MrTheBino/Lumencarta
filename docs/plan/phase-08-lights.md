@@ -123,3 +123,7 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   wall's shadow passes through its ends, a light in a closed room lights exactly the room, property
   test (300 runs, repeated 5×) that no lit point lies behind a wall. Building the blocking segments
   from walls, doors (bake state) and windows comes with the light model (P8-03).
+- **P8-03 part (2026-12-09, ahead of the sample):** `lightBlockers(floor)` in core: wall pieces
+  after cutting out doors and windows (secret doors keep the wall), plus doors whose bake state is
+  closed; windows and doors baked open let light through; hidden layers do not block. Tested with
+  the visibility polygon: light leaves through a window, not through a closed door.

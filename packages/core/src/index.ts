@@ -180,3 +180,4 @@ export {
   type WaterElement,
 } from './elements/water';
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
+export { lightBlockers } from './elements/light-blockers';
