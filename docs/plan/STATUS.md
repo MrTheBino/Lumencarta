@@ -7,7 +7,10 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 7 – Objects and shadows** · implementation plan: not written yet.
+**Phase 7 – Objects and shadows** · implementation plan:
+[phase-07-objects-shadows.md](phase-07-objects-shadows.md) · plan state: **awaiting maintainer approval**
+
+Needed: a DungeonDraft sample with a tinted coloured object and mirrored objects (P7-01).
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 

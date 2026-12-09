@@ -1,0 +1,120 @@
+# Phase 7 – Objects and shadows: implementation plan
+
+**Plan state:** awaiting maintainer approval
+**Roadmap:** [ROADMAP.md – Phase 7](ROADMAP.md#phase-7--objects-and-shadows)
+**Measurements:** [dungeondraft-objects.md](../behavior/dungeondraft-objects.md),
+[dungeondraft-shadows.md](../behavior/dungeondraft-shadows.md)
+
+## Goal
+
+Furnished rooms with a 3D feel.
+
+## Done when (from the roadmap)
+
+- [ ] 5,000 objects on one map stay smooth.
+- [ ] A screenshot test shows object and wall shadows at the expected strength.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Every new command: execute and undo tests (property tests for scatter) and an MCP tool;
+      zoomed screenshot tests for small visual elements (shadows, handles).
+- [ ] Objects imported from the DungeonDraft samples sit where DungeonDraft draws them (rotation,
+      scale, tint), compared per layer with `dd-compare`.
+
+## What is known
+
+- Assets can already be placed (`asset.place`: position, rotation in degrees clockwise, scale),
+  drawn at native size × cell size / 256 × scale (Q-019), and removed.
+- DungeonDraft's `rotation` has the same sign as ours (radians, clockwise); mask images (red
+  channel only) are tinted as red × tint (measured, `dungeondraft-objects.md`).
+- **Shadows are Lumencarta's own design** (maintainer, `dungeondraft-shadows.md`): DungeonDraft's
+  shadows are poor; map makers fake them with objects and paths. Their look is decided through
+  screenshots, not by comparison with DungeonDraft.
+
+## Measurements needed (P7-01, maintainer)
+
+One small DungeonDraft map exported as PNG at 256 px per cell with:
+
+1. one ordinary coloured object tinted (`custom_color`), and the same object untinted;
+2. one object mirrored, and one mirrored and rotated (for example 30°).
+
+This settles tint on RGB images and the mirror axis for the importer. Everything else in this
+phase can be built before.
+
+## Design (ADR-0015)
+
+### Model (`packages/core`)
+
+- Asset elements gain `mirror` (horizontal, before rotation; to be confirmed by P7-01), `tint`
+  (`rrggbb` or null) and `shadow` (`'default'`, `'none'`, or own values).
+- **Shadow style per map** (Q-044): `shadows.objects` = direction (degrees), distance (cells),
+  softness (cells), strength (0–1), colour; `shadows.walls` = width (cells), strength, colour,
+  on/off. File format version 8: the migration from version 7 **adds the defaults** (first
+  migration that changes data; tested).
+- Commands:
+  - `asset.place` gains `mirror`, `tint`, `shadow`;
+  - `asset.update` (position, rotation, scale, mirror, tint, shadow, layer, order) for one or
+    several assets: one undo step;
+  - `assets.scatter`: a brush stroke or an area, a list of assets, density, random rotation and
+    scale ranges, minimum spacing, seed; creates all objects in **one** command (Q-043);
+  - `map.setShadowStyle`.
+
+### Rendering (`packages/render`)
+
+- **Tint:** multiply per channel (mask images: red × tint, as measured; RGB images after P7-01).
+- **Object shadows** (performance): per layer, all shadow-casting objects are drawn again as black
+  silhouettes into one shadow container, offset by direction × distance, with **one** blur filter
+  for the whole container and the strength as alpha. Objects with their own shadow values get
+  their own group. Shadows fall on everything below the object's layer.
+- **Wall shadows:** a darkness field (like the water colour field): strength × (1 − d / width) by
+  distance to the wall, on the inside of rooms and on both sides of free walls, drawn under the
+  walls and above the floors.
+- **5,000 objects:** a perf scene (`LUMENCARTA_SCENE=objects-perf`) with 5,000 objects, shadows
+  on, panning and zooming; measured in the real app like phase 6.
+
+### Desktop
+
+- **Select tool:** click or drag a box to select objects; move by dragging; handles to rotate and
+  scale; buttons and keys for mirror, delete, bring forward or backward, move to another layer; an
+  object panel with rotation, scale, tint, shadow (default, none, own).
+- **Scatter tool:** paint with the assets chosen in the browser (several can be chosen), with
+  density, rotation and scale ranges; one stroke = one undo step.
+- **Shadow panel** (in the map panel): global object and wall shadow settings with a live preview.
+
+### MCP
+
+`place_asset` (extended), `update_assets`, `scatter_assets`, `set_shadow_style`.
+
+### Import
+
+DungeonDraft objects: position, rotation (radians → degrees), scale, mirror, tint, layer (onto
+layers named like DungeonDraft's). DungeonDraft's `object_shadow` and `wall_shadow` are not
+taken over: imported maps already contain hand-made shadows (`dungeondraft-shadows.md`).
+
+## Tasks
+
+| ID    | Task                                                                                  | Depends on   |
+| ----- | ------------------------------------------------------------------------------------- | ------------ |
+| P7-01 | Measure tint on RGB images and mirror (maintainer's sample)                           | sample       |
+| P7-02 | ADR-0015 objects and shadows                                                          | approval     |
+| P7-03 | Core: asset mirror, tint, shadow; `asset.update`; shadow style; format v8 (migration) | P7-02        |
+| P7-04 | Core: `assets.scatter` (deterministic, seeded, spacing) with property tests           | P7-02        |
+| P7-05 | Render: tint, object shadows (grouped blur), wall shadows                             | P7-03        |
+| P7-06 | Desktop: select tool, handles, object panel                                           | P7-03        |
+| P7-07 | Desktop: scatter tool; shadow panel                                                   | P7-04, P7-05 |
+| P7-08 | Performance: 5,000 objects with shadows in the real app                               | P7-05        |
+| P7-09 | MCP tools and tests                                                                   | P7-03, P7-04 |
+| P7-10 | Import of objects from `.dungeondraft_map`; comparison with `dd-compare`              | P7-01, P7-03 |
+| P7-11 | Screenshot tests (shadows zoomed); maintainer chooses the shadow look; acceptance     | all          |
+
+## Open questions for this phase
+
+- **Q-041:** default shadow look.
+- **Q-042:** keys of the select tool.
+- **Q-043:** scatter as one command.
+- **Q-044:** shadow style per map.
+
+## Out of scope
+
+Lights and baked light (phase 8); shadows cast by lights (phase 8); object groups and prefabs
+(later); the DungeonDraft shadow flags on import (not used).
