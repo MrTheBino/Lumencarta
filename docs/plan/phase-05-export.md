@@ -52,7 +52,7 @@ Additional exit checks derived from CLAUDE.md and the measurements:
   a built-in replacement for DungeonDraft's own textures); their portals become portals anchored
   by `wall_distance`. Floors, objects and other content follow in phase 10 (complete import).
 
-### Comparison tool (`pnpm compare:dd`, local)
+### Comparison tool (local, `pnpm test:packs`)
 
 - For a `.dungeondraft_map` and DungeonDraft's `.dd2vtt` of the same map: import, export our
   dd2vtt, and compare walls and portals point by point (tolerance 1/256 cell); differences are
@@ -93,3 +93,23 @@ Additional exit checks derived from CLAUDE.md and the measurements:
 
 Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), complete
 `.dungeondraft_map` import (phase 10), rendering without the app (phase 9).
+
+## Implementation notes
+
+- **P5-03 (2026-12-09):** `toDd2vtt` in `packages/export/src/dd2vtt.ts`. Wall cutting is shared with
+  the renderer through `cutHostLine` (core). The rectangular room of DungeonDraft's 12×8 test map,
+  rebuilt with commands, gives exactly DungeonDraft's walls and portals
+  (`packages/export/test/dd2vtt.test.ts`). Reference file awaiting approval (Q-028).
+- **P5-04 (2026-12-09):** `importDungeondraftMap` in `packages/export/src/import/`. Each level
+  becomes a floor with a layer "Walls"; walls become free walls, wall portals become doors or
+  windows. A portal's anchor is its `position` projected onto segment `point_index`, because
+  DungeonDraft rounds `wall_distance` to six decimals (an import from `wall_distance` was 0.0005
+  units off); `wall_distance` is the fallback. Windows are recognised by "window" in the texture
+  file name (DungeonDraft's own rule is not measured; it only affects the kind inside Lumencarta).
+  DungeonDraft's built-in textures are replaced by Lumencarta's built-ins with a warning. Corrupt
+  input is fuzzed: it imports or raises `DungeondraftImportError`.
+- **P5-05 (2026-12-09):** `compareDd2vtt` groups differences by layer (walls, portals) and kind
+  (missing, extra, bounds, state). The comparison runs locally in `pnpm test:packs` with
+  `LUMENCARTA_DD_SAMPLES` (pairs `<name>.dungeondraft_map` + `<name>.dd2vtt`) instead of a separate
+  `pnpm compare:dd` command. Result for `beispiel_12x8`: 35 wall segments and 3 portals match, no
+  differences.

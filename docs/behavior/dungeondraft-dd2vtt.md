@@ -60,7 +60,9 @@ The window is exported as an ordinary portal: dd2vtt has no window type (roadmap
 
 `packages/export/test/dd2vtt.test.ts` rebuilds the rectangular room of the test map with
 Lumencarta commands and checks that `toDd2vtt` gives exactly DungeonDraft's walls and portals
-(same points, bounds order and rotations).
+(same points, bounds order and rotations). The local comparison
+(`packages/export/test-packs/dd-dd2vtt.packs.test.ts`) imports the whole test map from its
+`.dungeondraft_map` and matches all 35 wall segments and 3 portals of DungeonDraft's file.
 
 ## Open points
 

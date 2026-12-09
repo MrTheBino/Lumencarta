@@ -15,3 +15,16 @@ export {
   type Dd2vttPoint,
   type Dd2vttPortal,
 } from './dd2vtt';
+export {
+  DungeondraftImportError,
+  importDungeondraftMap,
+  type DungeondraftImport,
+  type DungeondraftImportOptions,
+} from './import/dungeondraft-map';
+export { parsePoolVector2Array, parseVector2, type Vec2 } from './import/godot';
+export {
+  compareDd2vtt,
+  DEFAULT_COMPARE_TOLERANCE,
+  type Dd2vttComparison,
+  type DifferenceGroup,
+} from './compare';
