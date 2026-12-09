@@ -138,6 +138,28 @@ function planks(size, seed) {
   };
 }
 
+// --- portals: seen from above, spanning the wall gap; posts at both ends -----------------------
+function portal({ width, height, leaf, leafColor, outline, seed, leaves = 1, glass = false }) {
+  const n = noise(seed, 8);
+  const post = 14;
+  const mid = height / 2;
+  return (x, y) => {
+    const inPost = x < post || x >= width - post;
+    if (inPost) {
+      if (Math.abs(y - mid) > height / 2 - 6) return [0, 0, 0, 0];
+      const edge = x < 3 || x >= width - 3 || Math.abs(y - mid) > height / 2 - 9;
+      return edge ? [...outline, 255] : [96, 92, 86, 255];
+    }
+    if (Math.abs(y - mid) > leaf / 2) return [0, 0, 0, 0];
+    const edge = Math.abs(y - mid) > leaf / 2 - 3;
+    const seam = leaves === 2 && Math.abs(x - width / 2) < 2;
+    if (edge || seam) return [...outline, 255];
+    if (glass) return [150 + 40 * n(x, y), 196 + 30 * n(x, y), 210 + 30 * n(x, y), 235];
+    const grain = 0.85 + 0.3 * n(x * 0.25, y * 2);
+    return [leafColor[0] * grain, leafColor[1] * grain, leafColor[2] * grain, 255];
+  };
+}
+
 const files = {
   'wall-stone.png': [
     512,
@@ -177,6 +199,44 @@ const files = {
   ],
   'floor-flagstone.png': [512, 512, flagstone(512, 3)],
   'floor-wood.png': [512, 512, planks(512, 4)],
+  'door-wood.png': [
+    256,
+    64,
+    portal({
+      width: 256,
+      height: 64,
+      leaf: 22,
+      leafColor: [140, 92, 52],
+      outline: [30, 20, 12],
+      seed: 5,
+    }),
+  ],
+  'door-double.png': [
+    512,
+    64,
+    portal({
+      width: 512,
+      height: 64,
+      leaf: 22,
+      leafColor: [140, 92, 52],
+      outline: [30, 20, 12],
+      seed: 6,
+      leaves: 2,
+    }),
+  ],
+  'window-glass.png': [
+    256,
+    48,
+    portal({
+      width: 256,
+      height: 48,
+      leaf: 12,
+      leafColor: [0, 0, 0],
+      outline: [28, 26, 24],
+      seed: 7,
+      glass: true,
+    }),
+  ],
 };
 
 for (const [name, [w, h, pixel]] of Object.entries(files)) {

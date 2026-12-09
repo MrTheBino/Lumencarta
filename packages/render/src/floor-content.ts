@@ -2,18 +2,20 @@ import {
   assetPixelScale,
   findBuiltin,
   isAssetElement,
+  isPortalElement,
   isRoomElement,
   isWallElement,
   packWallEndPath,
   type AssetElement,
   type Element,
   type Floor,
+  type PortalElement,
   type MapState,
   type RoomElement,
   type TextureRef,
   type WallElement,
 } from '@lumencarta/core';
-import { wallBand, type Point } from '@lumencarta/geometry';
+import { cutPolyline, pointAtDistance, ringsOf, wallBand, type Point } from '@lumencarta/geometry';
 import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js';
 import type { TextureCache } from './textures';
 
@@ -25,6 +27,8 @@ interface Built {
   /** The element object the display was built from (the model is immutable). */
   readonly element: Element;
   readonly cellSizePx: number;
+  /** For rooms and walls: the portals on them when built (a change rebuilds the host). */
+  readonly portals: readonly PortalElement[];
   /** For rooms: floor and walls are drawn in separate passes. */
   readonly floor?: Container;
   readonly main: Container;
@@ -55,8 +59,17 @@ export class FloorContent {
       const floors = new Container({ label: `${layer.id}:floors` });
       const roomWalls = new Container({ label: `${layer.id}:room-walls` });
       const others = new Container({ label: `${layer.id}:elements` });
+      const portalsByHost = new Map<string, PortalElement[]>();
+      for (const e of layer.elements) {
+        if (isPortalElement(e))
+          portalsByHost.set(e.host.element, [...(portalsByHost.get(e.host.element) ?? []), e]);
+      }
       for (const element of layer.elements) {
-        const built = this.#get(element, map.cellSizePx);
+        if (isPortalElement(element)) {
+          seen.add(element.id); // drawn by its host
+          continue;
+        }
+        const built = this.#get(element, map.cellSizePx, portalsByHost.get(element.id) ?? []);
         if (!built) continue;
         seen.add(element.id);
         if (built.floor) {
@@ -94,17 +107,24 @@ export class FloorContent {
     this.root.destroy({ children: true });
   }
 
-  #get(element: Element, cellSizePx: number): Built | undefined {
+  #get(element: Element, cellSizePx: number, portals: readonly PortalElement[]): Built | undefined {
     const existing = this.#built.get(element.id);
-    if (existing?.element === element && existing.cellSizePx === cellSizePx) return existing;
+    if (
+      existing?.element === element &&
+      existing.cellSizePx === cellSizePx &&
+      existing.portals.length === portals.length &&
+      existing.portals.every((p, i) => p === portals[i])
+    ) {
+      return existing;
+    }
     if (existing) {
       existing.floor?.destroy({ children: true });
       existing.main.destroy({ children: true });
     }
     let built: Built | undefined;
     if (isAssetElement(element)) built = this.#asset(element, cellSizePx);
-    else if (isRoomElement(element)) built = this.#room(element, cellSizePx);
-    else if (isWallElement(element)) built = this.#wall(element, cellSizePx);
+    else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals);
+    else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals);
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
@@ -126,10 +146,10 @@ export class FloorContent {
         main.addChild(cellPlaceholder()); // one cell in DungeonDraft units, scaled with the asset
       }
     });
-    return { element, cellSizePx, main };
+    return { element, cellSizePx, portals: [], main };
   }
 
-  #room(element: RoomElement, cellSizePx: number): Built {
+  #room(element: RoomElement, cellSizePx: number, portals: readonly PortalElement[]): Built {
     const floor = new Container({ label: `${element.id}:floor` });
     const main = new Container({ label: `${element.id}:walls` });
     const s = cellSizePx / 256;
@@ -139,22 +159,91 @@ export class FloorContent {
         floor.addChild(floorFill(element, texture, s));
       });
     }
-    const rings = element.polygons.flatMap((p) => [p.outer, ...p.holes]);
+    const rings = ringsOf(element.polygons);
     void this.#wallTextures(element.wall).then(([texture, end]) => {
       if (main.destroyed) return;
-      for (const ring of rings) main.addChild(wallMesh(ring, true, element.join, texture, end, s));
+      rings.forEach((ring, index) => {
+        this.#drawWallWithPortals(
+          main,
+          ring,
+          true,
+          element.join,
+          texture,
+          end,
+          s,
+          portals.filter((p) => p.host.ring === index),
+        );
+      });
     });
-    return { element, cellSizePx, floor, main };
+    return { element, cellSizePx, portals, floor, main };
   }
 
-  #wall(element: WallElement, cellSizePx: number): Built {
+  #wall(element: WallElement, cellSizePx: number, portals: readonly PortalElement[]): Built {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
     void this.#wallTextures(element.wall).then(([texture, end]) => {
       if (main.destroyed) return;
-      main.addChild(wallMesh(element.points, element.closed, element.join, texture, end, s));
+      this.#drawWallWithPortals(
+        main,
+        element.points,
+        element.closed,
+        element.join,
+        texture,
+        end,
+        s,
+        portals,
+      );
     });
-    return { element, cellSizePx, main };
+    return { element, cellSizePx, portals, main };
+  }
+
+  /**
+   * Draws a wall line cut open where portals sit (secret doors keep the wall closed, Q-024), then
+   * each portal on the chord between its two cut points (flush on curved walls, ADR-0012).
+   */
+  #drawWallWithPortals(
+    container: Container,
+    points: readonly Point[],
+    closed: boolean,
+    join: 'bevel' | 'mitre',
+    texture: Texture | null,
+    end: Texture | null,
+    s: number,
+    portals: readonly PortalElement[],
+  ): void {
+    const open = portals.filter((p) => p.portal !== 'secret-door');
+    const pieces = cutPolyline(
+      points,
+      closed,
+      open.map((p) => ({ start: p.at - p.width / 2, end: p.at + p.width / 2 })),
+    );
+    for (const piece of pieces)
+      container.addChild(wallMesh(piece.points, piece.closed, join, texture, end, s));
+    for (const portal of open) {
+      const a = pointAtDistance(points, closed, portal.at - portal.width / 2).point;
+      const b = pointAtDistance(points, closed, portal.at + portal.width / 2).point;
+      const holder = new Container({ label: portal.id });
+      holder.position.set((a.x + b.x) / 2, (a.y + b.y) / 2);
+      holder.rotation = Math.atan2(b.y - a.y, b.x - a.x);
+      container.addChild(holder);
+      const chord = Math.hypot(b.x - a.x, b.y - a.y);
+      void this.textures.get(portal.texture).then((tex) => {
+        if (holder.destroyed) return;
+        if (!tex) {
+          holder.addChild(
+            new Graphics()
+              .rect(-chord / 2, -8 * s, chord, 16 * s)
+              .fill({ color: PLACEHOLDER, alpha: 0.6 }),
+          );
+          return;
+        }
+        const sprite = new Sprite(tex);
+        sprite.anchor.set(0.5);
+        // Native size across the wall; along the wall exactly the chord, so it meets both wall ends.
+        sprite.scale.set(chord / tex.width, (portal.flip ? -1 : 1) * s);
+        holder.addChild(sprite);
+      });
+    }
   }
 
   async #wallTextures(ref: TextureRef): Promise<[Texture | null, Texture | null]> {
