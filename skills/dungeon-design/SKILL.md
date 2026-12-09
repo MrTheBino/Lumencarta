@@ -19,7 +19,9 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 
 ## 2. Layout
 
-- Many rooms joined by corridors: `generate_rooms` with a region and a seed, then refine.
+- Many rooms joined by corridors: `generate_rooms` with a region and a seed, then refine. It puts
+  doors where a corridor meets a room side square on; other corridor mouths stay open (add a door
+  with `place_door` if one is needed).
   Natural caves: `generate_cave`. Try another `seed` if the layout does not fit the story.
 - Hand-made rooms: `add_room` (rectangle, polygon, ellipse, curve; cells). Overlapping rooms merge.
   Cut with `subtract_room`. Doors and windows: `place_door`, `place_window` with `near` on a wall.
@@ -36,6 +38,9 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 - Objects: find them with `search_assets` (or the lists from `list_styles`), place them with
   `place_asset` (x, y in **map pixels**: cell × 256 + 128 is a cell's centre) or scatter clutter
   with `scatter_assets`. Put objects on a layer above the floor (`add_layer` "Objects").
+- Many pack objects are **red masks** meant to be coloured (folders named "Colorable", or images
+  that look plain red in `render_preview`): give them a colour with `update_assets` `tint`
+  ("rrggbb", e.g. "6e6a64" stone, "a08a6a" clay, "e8dcc0" wax).
 - Less is more: the focal point, a few pieces of furniture that tell what the room is for, and some
   clutter at the walls. Keep the middle of fighting areas mostly free.
 
@@ -52,7 +57,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 
 - `render_preview` for the whole map, and with `region` (cells) to look at a room closely. Look
   for: rooms reachable, doors on walls, objects not in walls, focal points visible, light where
-  intended, nothing empty or overcrowded. Fix what you see and look again.
+  intended (a light outside a room lights nothing useful), red mask objects without tint, nothing
+  empty or overcrowded. Fix what you see and look again.
 - `save_map` to keep the map. For Foundry: `export_dd2vtt` (pixelsPerGrid 140 is a good size).
   Lights go to Foundry as weak vision lights, so the baked light is not doubled.
 - Tell the user what you built (rooms and their focal points) and what you could not do (for

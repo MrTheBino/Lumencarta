@@ -162,3 +162,15 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   mode, problems), skills `skills/dungeon-design` and `skills/adventure-to-map` (worked example:
   the crypt of the acceptance). `tool-descriptions.test.ts` checks that the skills and the guide
   name only existing tools and that each skill has front matter.
+- **P9-08 (2026-12-09):** acceptance run by Claude (the agent of this session) through MCP only
+  (live mode against the real app; each call a separate MCP client), following the skill
+  `dungeon-design`: `create_map` 28 × 20 → `generate_rooms` (5 rooms, seed 3) → `render_preview`
+  → `apply_style` "crypt" → `list_styles` / `search_assets` (sarcophagus, urns, skulls, candles,
+  a pit trap from the maintainer's packs) → `add_layer` "Objects", `add_water` (the basin),
+  `place_asset`, `add_light` → `render_preview` (whole map and a region) → fixes → `save_map`,
+  `export_dd2vtt` (140 px per cell: 3920 × 2800 px, 9 doors, 5 lights, ambient `3a3a48`). The
+  previews caught three faults, all fixed through MCP: a light placed outside the entrance room,
+  objects missing after a failed call, and red mask objects (Colorable) without tint. Files for
+  the maintainer in `tmp/lumencarta_abnahme_phase9/` (outside the repository): `crypt.lumencarta`,
+  `crypt.dd2vtt`, `crypt-preview.png`. The skill now covers masks, open corridor mouths and lights
+  outside rooms.
