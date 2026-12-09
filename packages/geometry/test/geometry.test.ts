@@ -214,3 +214,13 @@ describe('boolean operations – properties (CLAUDE.md: unions without gaps, no 
     );
   });
 });
+
+describe('pointInArea', () => {
+  it('knows inside, outside and holes', async () => {
+    const { pointInArea } = await import('../src/measure');
+    const donut = subtractArea([rectangle(0, 0, 30, 30)], [rectangle(10, 10, 10, 10)]);
+    expect(pointInArea(donut, { x: 5, y: 5 })).toBe(true);
+    expect(pointInArea(donut, { x: 15, y: 15 })).toBe(false); // in the hole
+    expect(pointInArea(donut, { x: 40, y: 5 })).toBe(false);
+  });
+});

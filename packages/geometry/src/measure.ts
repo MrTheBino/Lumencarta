@@ -74,3 +74,22 @@ export function segmentsIntersect(p1: Point, q1: Point, p2: Point, q2: Point): b
   if (o4 === 0 && onSegment(p2, q1, q2)) return true;
   return false;
 }
+
+/** True if `p` lies inside the ring (even-odd rule; points exactly on an edge may go either way). */
+export function pointInRing(ring: Ring, p: Point): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = item(ring, i);
+    const b = item(ring, j);
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
+      inside = !inside;
+  }
+  return inside;
+}
+
+/** True if `p` lies inside the area: inside an outer ring and not inside one of its holes. */
+export function pointInArea(area: Area, p: Point): boolean {
+  return area.some(
+    (poly) => pointInRing(poly.outer, p) && !poly.holes.some((h) => pointInRing(h, p)),
+  );
+}

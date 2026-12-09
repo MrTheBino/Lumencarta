@@ -242,6 +242,9 @@ importers:
       '@lumencarta/ddpack':
         specifier: workspace:*
         version: link:../../packages/ddpack
+      '@lumencarta/geometry':
+        specifier: workspace:*
+        version: link:../../packages/geometry
       '@lumencarta/render':
         specifier: workspace:*
         version: link:../../packages/render

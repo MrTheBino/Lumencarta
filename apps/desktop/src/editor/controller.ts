@@ -14,6 +14,19 @@ import {
   type NewMapOptions,
   type Point,
 } from '@lumencarta/core';
+import {
+  findBuiltin,
+  hostLine,
+  isPortalElement,
+  isRoomElement,
+  isWallElement,
+  nearestHost,
+  portalCentre,
+  type Element,
+  type TextureRef,
+} from '@lumencarta/core';
+import { readImageSize } from '@lumencarta/ddpack';
+import { nearestOnPolyline, pointAtDistance, pointInArea } from '@lumencarta/geometry';
 import { MapView, TextureCache } from '@lumencarta/render';
 import {
   Graphics,
@@ -40,6 +53,11 @@ export class EditorController {
   #panning: { last: Point } | null = null;
   #spaceDown = false;
   readonly #tools = new ToolState();
+  /** Door/window tool: where the portal would go. */
+  #portalHover: { points: readonly Point[]; closed: boolean; at: number; width: number } | null =
+    null;
+  /** Move tool: the room or wall being dragged. */
+  #moveDrag: { id: string; kind: 'room' | 'wall'; from: Point; to: Point } | null = null;
   #preview = new Graphics({ label: 'tool-preview' });
   readonly #cleanup: (() => void)[] = [];
 
@@ -209,6 +227,8 @@ export class EditorController {
 
   setTool(tool: ToolKind): void {
     this.#tools.cancel();
+    this.#portalHover = null;
+    this.#moveDrag = null;
     this.ui.tool = tool;
     this.#drawPreview();
   }
@@ -241,6 +261,104 @@ export class EditorController {
     return this.ui.snap ? snapToGrid(world, map.cellSizePx, 2) : world;
   }
 
+  // --- doors, windows, moving --------------------------------------------------------------
+
+  /** Width of a portal texture along the wall, in map pixels. */
+  async portalWidth(texture: TextureRef): Promise<number> {
+    const s = this.session.document.state.cellSizePx / 256;
+    if ('builtin' in texture) return (findBuiltin(texture.builtin)?.width ?? 256) * s;
+    const bytes = await this.packs.loadBytes(texture.pack, texture.path);
+    const size = bytes ? readImageSize(bytes) : null;
+    return (size?.width ?? 256) * s;
+  }
+
+  /** The active layer's element list. */
+  #layerElements(): readonly Element[] {
+    const target = this.activeLayer();
+    const map = this.session.document.state;
+    return (
+      map.floors.flatMap((f) => f.layers).find((l) => l.id === target?.layerId)?.elements ?? []
+    );
+  }
+
+  /** Nearest wall position for a portal of `width` near a screen point (snapped along the wall). */
+  #portalTarget(
+    screen: Point,
+    width: number,
+  ): {
+    points: readonly Point[];
+    closed: boolean;
+    at: number;
+    width: number;
+    centre: Point;
+  } | null {
+    const target = this.activeLayer();
+    const map = this.session.document.state;
+    const layer = map.floors.flatMap((f) => f.layers).find((l) => l.id === target?.layerId);
+    if (!layer) return null;
+    const world = screenToWorld(this.#camera, screen);
+    const host = nearestHost(layer, world);
+    if (!host || host.offset > 0.75 * map.cellSizePx) return null;
+    const step = map.cellSizePx / 2;
+    const at = this.ui.snap ? Math.round(host.at / step) * step : host.at;
+    const centre = pointAtDistance(host.line.points, host.line.closed, at).point;
+    return { points: host.line.points, closed: host.line.closed, at, width, centre };
+  }
+
+  async #placePortalAt(screen: Point): Promise<void> {
+    const kind = this.ui.tool === 'window' ? 'window' : 'door';
+    const texture = kind === 'window' ? this.ui.windowStyle : this.ui.doorStyle;
+    await this.placePortal(screen, texture, kind);
+  }
+
+  /** Places a door or window from a texture at a screen point (tools and asset drops). */
+  async placePortal(screen: Point, texture: TextureRef, kind: 'door' | 'window'): Promise<boolean> {
+    const width = await this.portalWidth(texture);
+    const target = this.#portalTarget(screen, width);
+    const layerId = this.activeLayer()?.layerId;
+    if (!target || !layerId) {
+      this.#info('Move the pointer onto a wall to place a door or window.');
+      return false;
+    }
+    return this.dispatch({
+      type: kind === 'window' ? 'window.place' : 'door.place',
+      params: { layerId, unit: 'px', near: target.centre, texture, width },
+    });
+  }
+
+  /** The room or free wall under a screen point on the active layer (walls first, then rooms). */
+  #hostAt(screen: Point): { id: string; kind: 'room' | 'wall' } | null {
+    const world = screenToWorld(this.#camera, screen);
+    const near = 0.3 * this.session.document.state.cellSizePx;
+    const elements = [...this.#layerElements()].reverse();
+    for (const e of elements) {
+      if (isWallElement(e) && nearestOnPolyline(e.points, e.closed, world).offset <= near) {
+        return { id: e.id, kind: 'wall' };
+      }
+    }
+    for (const e of elements) {
+      if (isRoomElement(e) && pointInArea(e.polygons, world)) return { id: e.id, kind: 'room' };
+    }
+    return null;
+  }
+
+  /** The door or window under a screen point on the active layer. */
+  portalAt(screen: Point): string | null {
+    const world = screenToWorld(this.#camera, screen);
+    const elements = this.#layerElements();
+    for (const e of elements) {
+      if (!isPortalElement(e)) continue;
+      const line = hostLine(
+        elements.find((h) => h.id === e.host.element),
+        e.host.ring,
+      );
+      if (!line) continue;
+      const c = portalCentre(line, e.at);
+      if (Math.hypot(world.x - c.x, world.y - c.y) <= e.width / 2) return e.id;
+    }
+    return null;
+  }
+
   #runTool(command: Invocation | null): void {
     if (command) this.dispatch(command);
     this.#drawPreview();
@@ -249,6 +367,37 @@ export class EditorController {
   #drawPreview(): void {
     const g = this.#preview;
     g.clear();
+    if (this.#portalHover) {
+      const h = this.#portalHover;
+      const a = pointAtDistance(h.points, h.closed, h.at - h.width / 2).point;
+      const b = pointAtDistance(h.points, h.closed, h.at + h.width / 2).point;
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ color: 0xf0c46a, width: 6 / this.#camera.zoom, alpha: 0.9 });
+      return;
+    }
+    if (this.#moveDrag) {
+      const d = this.#moveDrag;
+      const dx = d.to.x - d.from.x;
+      const dy = d.to.y - d.from.y;
+      const element = this.#layerElements().find((e) => e.id === d.id);
+      const isRoom = element !== undefined && isRoomElement(element);
+      const outlines =
+        element && isRoomElement(element)
+          ? element.polygons.map((p) => p.outer)
+          : element && isWallElement(element)
+            ? [element.points]
+            : [];
+      for (const ring of outlines) {
+        const first = ring[0];
+        if (!first) continue;
+        g.moveTo(first.x + dx, first.y + dy);
+        for (const p of ring.slice(1)) g.lineTo(p.x + dx, p.y + dy);
+        if (isRoom) g.closePath();
+      }
+      g.stroke({ color: 0xf0c46a, width: 2, pixelLine: true });
+      return;
+    }
     const preview = this.#tools.preview(this.#toolContext());
     if (!preview) return;
     const color = this.ui.tool === 'subtract' ? 0xe07a7a : 0xf0c46a;
@@ -371,9 +520,25 @@ export class EditorController {
         this.#panning = { last: { x: e.global.x, y: e.global.y } };
         return;
       }
-      if (e.button === 0) {
-        this.#runTool(this.#tools.down(this.#toolContext(), this.#toolPoint(e.global), e.shiftKey));
+      const screen = { x: e.global.x, y: e.global.y };
+      if (e.button === 2) {
+        const id = this.portalAt(screen);
+        this.ui.portalMenu = id ? { id, x: screen.x, y: screen.y } : null;
+        return;
       }
+      if (e.button !== 0) return;
+      this.ui.portalMenu = null;
+      if (this.ui.tool === 'door' || this.ui.tool === 'window') {
+        void this.#placePortalAt(screen);
+        return;
+      }
+      if (this.ui.tool === 'move') {
+        const host = this.#hostAt(screen);
+        const at = this.#toolPoint(screen);
+        this.#moveDrag = host ? { ...host, from: at, to: at } : null;
+        return;
+      }
+      this.#runTool(this.#tools.down(this.#toolContext(), this.#toolPoint(e.global), e.shiftKey));
     });
     stage.on('pointermove', (e: FederatedPointerEvent) => {
       if (this.#panning) {
@@ -386,14 +551,37 @@ export class EditorController {
         this.#sync();
       }
       this.#updateCursor({ x: e.global.x, y: e.global.y });
-      if (this.ui.tool !== 'navigate') {
+      const screen = { x: e.global.x, y: e.global.y };
+      if (this.ui.tool === 'door' || this.ui.tool === 'window') {
+        const texture = this.ui.tool === 'window' ? this.ui.windowStyle : this.ui.doorStyle;
+        const s = this.session.document.state.cellSizePx / 256;
+        const width =
+          'builtin' in texture ? (findBuiltin(texture.builtin)?.width ?? 256) * s : 256 * s;
+        this.#portalHover = this.#portalTarget(screen, width);
+        this.#drawPreview();
+      } else if (this.#moveDrag) {
+        this.#moveDrag = { ...this.#moveDrag, to: this.#toolPoint(screen) };
+        this.#drawPreview();
+      } else if (this.ui.tool !== 'navigate' && this.ui.tool !== 'move') {
         this.#tools.move(this.#toolContext(), this.#toolPoint(e.global), e.shiftKey);
         this.#drawPreview();
       }
     });
     const stopPan = (e?: FederatedPointerEvent): void => {
       this.#panning = null;
-      if (e?.button === 0 && this.ui.tool !== 'navigate') {
+      if (e?.button === 0 && this.#moveDrag) {
+        const d = { ...this.#moveDrag, to: this.#toolPoint(e.global) };
+        this.#moveDrag = null;
+        const dx = d.to.x - d.from.x;
+        const dy = d.to.y - d.from.y;
+        if (dx !== 0 || dy !== 0) {
+          const type = d.kind === 'room' ? 'room.move' : 'wall.move';
+          this.dispatch({ type, params: { id: d.id, dx, dy, unit: 'px' } });
+        }
+        this.#drawPreview();
+        return;
+      }
+      if (e?.button === 0 && this.ui.tool !== 'navigate' && this.ui.tool !== 'move') {
         this.#runTool(this.#tools.up(this.#toolContext(), this.#toolPoint(e.global)));
       }
     };
@@ -438,6 +626,9 @@ export class EditorController {
           r: 'room',
           c: 'subtract',
           w: 'wall',
+          d: 'door',
+          o: 'window',
+          m: 'move',
         };
         const tool = tools[key];
         if (tool)

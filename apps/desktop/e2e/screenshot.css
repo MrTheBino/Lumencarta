@@ -1,5 +1,6 @@
 /* Applied only while taking screenshots: the map canvas is compared, not the DOM controls on top
    of it (their fonts differ between systems). */
-[data-testid='toolbar'] {
+[data-testid='toolbar'],
+[data-testid='portal-menu'] {
   visibility: hidden !important;
 }

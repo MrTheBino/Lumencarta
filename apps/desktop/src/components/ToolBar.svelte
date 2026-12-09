@@ -20,6 +20,14 @@
       key: 'W',
       title: 'Wall: click points, Enter for an open wall, click the first point to close',
     },
+    { id: 'door', label: '⊓', key: 'D', title: 'Door: click on a wall (also curved walls)' },
+    { id: 'window', label: '▯', key: 'O', title: 'Window: click on a wall' },
+    {
+      id: 'move',
+      label: '⇲',
+      key: 'M',
+      title: 'Move: drag a room or wall; its doors move with it',
+    },
   ];
   const shapes: { id: ShapeKind; label: string; title: string }[] = [
     { id: 'rectangle', label: '▭', title: 'Rectangle: drag' },
@@ -121,6 +129,27 @@
         data-testid="wall-style"
       >
         {#each styles.walls as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
+      </select>
+    </label>
+  {/if}
+  {#if ui.tool === 'door' || ui.tool === 'window'}
+    <hr />
+    <label
+      title="Door or window texture (pack doors: drag them from the asset browser onto a wall)"
+    >
+      {ui.tool === 'door' ? 'Door' : 'Window'}
+      <select
+        data-testid="portal-style"
+        value={ui.tool === 'door' ? keyOf(ui.doorStyle) : keyOf(ui.windowStyle)}
+        onchange={(e) => {
+          const ref = { builtin: e.currentTarget.value.slice(2) };
+          if (ui.tool === 'door') ui.doorStyle = ref;
+          else ui.windowStyle = ref;
+        }}
+      >
+        {#each BUILTIN_TEXTURES.filter((t) => t.kind === 'portal') as t (t.id)}
+          <option value={keyOf({ builtin: t.id })}>{t.title}</option>
+        {/each}
       </select>
     </label>
   {/if}

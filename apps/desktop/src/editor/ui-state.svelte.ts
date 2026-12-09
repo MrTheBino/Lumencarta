@@ -37,6 +37,11 @@ export class EditorUiState {
   /** Whether the asset browser is shown. */
   browserOpen = $state(true);
   tool = $state<ToolKind>('navigate');
+  /** Texture for new doors and windows. */
+  doorStyle = $state<TextureRef>({ builtin: 'door-wood' });
+  windowStyle = $state<TextureRef>({ builtin: 'window-glass' });
+  /** Right-click menu of a door or window, in screen pixels relative to the canvas. */
+  portalMenu = $state<{ id: string; x: number; y: number } | null>(null);
   shape = $state<ShapeKind>('rectangle');
   wallStyle = $state<TextureRef>(DEFAULT_WALL);
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);

@@ -28,7 +28,7 @@
   function dragStart(event: DragEvent): void {
     event.dataTransfer?.setData(
       'application/x-lumencarta-asset',
-      JSON.stringify({ pack: entry.packId, path: entry.path }),
+      JSON.stringify({ pack: entry.packId, path: entry.path, kind: entry.kind }),
     );
     event.dataTransfer?.setData('text/plain', `${entry.packId}/${entry.path}`);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';

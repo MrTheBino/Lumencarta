@@ -9,6 +9,8 @@ export const PACKAGE_NAME = '@lumencarta/geometry';
 export type { Area, Point, Polygon, Ring } from './types';
 export {
   areaOf,
+  pointInArea,
+  pointInRing,
   polygonArea,
   ringSelfIntersects,
   ringsOf,

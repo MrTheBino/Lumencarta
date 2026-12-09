@@ -5,6 +5,7 @@
   import AssetBrowser from './components/AssetBrowser.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
+  import PortalMenu from './components/PortalMenu.svelte';
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
@@ -74,8 +75,12 @@
     if (!data || !controller) return;
     event.preventDefault();
     const rect = canvasHost.getBoundingClientRect();
-    const asset = JSON.parse(data) as { pack: string; path: string };
-    controller.placeAssetAt({ x: event.clientX - rect.left, y: event.clientY - rect.top }, asset);
+    const asset = JSON.parse(data) as { pack: string; path: string; kind?: string };
+    const at = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    // Portal assets go onto the nearest wall as doors (phase 4); everything else is placed freely.
+    if (asset.kind === 'portals')
+      void controller.placePortal(at, { pack: asset.pack, path: asset.path }, 'door');
+    else controller.placeAssetAt(at, { pack: asset.pack, path: asset.path });
   }
 </script>
 
@@ -90,6 +95,7 @@
     <div class="canvas-area">
       {#if controller && isEditor}
         <ToolBar {controller} {ui} />
+        <PortalMenu {controller} {ui} />
       {/if}
       <div
         class="canvas"
@@ -97,6 +103,9 @@
         bind:this={canvasHost}
         ondragover={dragOver}
         ondrop={drop}
+        oncontextmenu={(e) => {
+          e.preventDefault();
+        }}
         role="application"
         data-testid="map-canvas"
       ></div>
