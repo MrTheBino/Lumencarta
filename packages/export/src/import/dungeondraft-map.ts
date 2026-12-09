@@ -5,6 +5,8 @@ import {
   randomIdGenerator,
   type Element,
   type IdGenerator,
+  type LightElement,
+  type Lighting,
   type MapState,
   type TextureRef,
   DEFAULT_LIGHTING,
@@ -47,8 +49,9 @@ const isObject = (v: unknown): v is Json =>
  * Imports walls, doors, terrain and paths of a `.dungeondraft_map` (phases 5 and 6). Every
  * DungeonDraft level becomes a floor with a layer "Ground" (terrain, paths) and a layer "Walls";
  * walls become free walls, portals on walls become doors or windows anchored on them (ADR-0012).
- * Everything else (objects, floors, lights, …) follows with the complete import in phase 10 and is
- * reported in `warnings`.
+ * Objects, water and lights (a layer "Lights" on top, ambient light from the first level) are
+ * imported too. Everything else follows with the complete import in phase 10 and is reported in
+ * `warnings`.
  *
  * Textures from packs keep their pack ID and path (CLAUDE.md rule 5). DungeonDraft's own built-in
  * textures are not available to Lumencarta; they are replaced by Lumencarta's built-ins.
@@ -83,6 +86,7 @@ export function importDungeondraftMap(
   const warnings = new Warnings();
   const replacedBuiltins = new Set<string>();
   const floors: MapState['floors'][number][] = [];
+  let lighting: Lighting | undefined;
 
   const levels = Object.entries(world['levels']).sort(([a], [b]) => Number(a) - Number(b));
   for (const [levelKey, level] of levels) {
@@ -172,7 +176,18 @@ export function importDungeondraftMap(
     const objectLayers = importObjects(level, ids, (m) => {
       warnings.add(`${label}: ${m}`);
     });
-    const skipped = ['lights', 'texts', 'patterns'].filter(
+    const lights = importLights(level['lights'], ids, replacedBuiltins, (m) => {
+      warnings.add(`${label}: ${m}`);
+    });
+    const environment = importEnvironment(level['environment']);
+    if (environment) {
+      if (!lighting) lighting = environment;
+      else if (JSON.stringify(environment) !== JSON.stringify(lighting))
+        warnings.add(
+          `${label}: its ambient light differs from the first level's; Lumencarta has one ambient light per map (the first level's is used).`,
+        );
+    }
+    const skipped = ['texts', 'patterns'].filter(
       (key) => Array.isArray(level[key]) && (level[key] as unknown[]).length > 0,
     );
     if (skipped.length > 0)
@@ -191,6 +206,9 @@ export function importDungeondraftMap(
         ...objectLayers.filter((l) => l.order < 700).map((l) => l.layer),
         { id: ids(), name: 'Walls', visible: true, elements },
         ...objectLayers.filter((l) => l.order >= 700).map((l) => l.layer),
+        ...(lights.length > 0
+          ? [{ id: ids(), name: 'Lights', visible: true, elements: lights }]
+          : []),
       ],
     });
   }
@@ -212,8 +230,7 @@ export function importDungeondraftMap(
       objects: { ...DEFAULT_SHADOWS.objects, enabled: false },
       walls: { ...DEFAULT_SHADOWS.walls, enabled: false },
     },
-    // DungeonDraft's ambient light and lights are imported in P8-08.
-    lighting: DEFAULT_LIGHTING,
+    lighting: lighting ?? DEFAULT_LIGHTING,
   };
   const problems = [...checkInvariants(map), ...checkElements(map, createBuiltinRegistry())];
   if (problems.length > 0) {
@@ -222,6 +239,83 @@ export function importDungeondraftMap(
     );
   }
   return { map, warnings: warnings.list };
+}
+
+/** DungeonDraft's own light textures; `soft` is measured and rebuilt exactly (dungeondraft-lights.md). */
+const BUILTIN_LIGHTS: Readonly<Record<string, string>> = { soft: 'light-soft' };
+
+/**
+ * Lights of a level (dungeondraft-lights.md): position in world units (= map pixels at 256 per
+ * cell), range in cells, intensity, colour ARGB, a light texture, rotation and the shadow switch.
+ */
+function importLights(
+  raw: unknown,
+  ids: IdGenerator,
+  replaced: Set<string>,
+  warn: (message: string) => void,
+): Element[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Element[] = [];
+  let unreadable = 0;
+  let rotated = 0;
+  let translucent = 0;
+  for (const l of raw) {
+    const position = isObject(l) ? parseVector2(l['position']) : undefined;
+    const color = isObject(l) ? argb(l['color']) : undefined;
+    if (!isObject(l) || !position || !color) {
+      unreadable++;
+      continue;
+    }
+    const num = (key: string, fallback: number) =>
+      typeof l[key] === 'number' && Number.isFinite(l[key]) ? l[key] : fallback;
+    const path = typeof l['texture'] === 'string' ? l['texture'] : '';
+    const pack = /^res:\/\/packs\/([^/]+)\/(textures\/.+)$/.exec(path);
+    const own = /^res:\/\/textures\/lights\/([^/]+)\.[a-z]+$/i.exec(path)?.[1];
+    let texture: LightElement['texture'];
+    if (pack?.[1] && pack[2]) texture = { pack: pack[1], path: pack[2] };
+    else {
+      const builtin = own ? BUILTIN_LIGHTS[own] : undefined;
+      if (!builtin) replaced.add(path.replace(/^res:\/\//, '') || 'light without texture');
+      texture = { builtin: builtin ?? 'light-soft' };
+    }
+    const rotation = num('rotation', 0);
+    if (rotation !== 0) rotated++;
+    if (color.alpha !== 255) translucent++;
+    out.push({
+      id: ids(),
+      kind: 'light',
+      x: position.x,
+      y: position.y,
+      range: Math.min(100, Math.max(0.1, num('range', 5))),
+      intensity: Math.min(10, Math.max(0, num('intensity', 1))),
+      color: color.rgb,
+      texture,
+      // Not measured for lights; converted like object rotation (radians, clockwise).
+      rotation: Math.round(((rotation * 180) / Math.PI) * 1e4) / 1e4,
+      shadows: l['shadows'] !== false,
+      bake: true,
+      export: true,
+    } satisfies LightElement);
+  }
+  if (unreadable > 0) warn(`${String(unreadable)} light(s) not readable; skipped.`);
+  if (rotated > 0)
+    warn(
+      `${String(rotated)} rotated light(s): DungeonDraft's light rotation is not measured yet; converted like object rotation.`,
+    );
+  if (translucent > 0)
+    warn(`${String(translucent)} light colour(s) have transparency, which Lumencarta ignores.`);
+  return out;
+}
+
+/** `environment` of a level: ambient light (ARGB) and whether light is baked. */
+function importEnvironment(raw: unknown): Lighting | undefined {
+  if (!isObject(raw)) return undefined;
+  const ambient = argb(raw['ambient_light']);
+  return {
+    ambient: ambient?.rgb ?? DEFAULT_LIGHTING.ambient,
+    baked: raw['baked_lighting'] !== false,
+    foundry: DEFAULT_LIGHTING.foundry,
+  };
 }
 
 function isCount(v: unknown): v is number {
@@ -523,6 +617,7 @@ function importObjects(
     if (tint) tinted++;
     const mirror = o['mirror'] === true;
     if (mirror) mirrored++;
+    const blocksLight = o['block_light'] === true;
     const layer = typeof o['layer'] === 'number' ? o['layer'] : 100;
     const list = byLayer.get(layer) ?? [];
     list.push({
@@ -537,6 +632,7 @@ function importObjects(
       mirror,
       tint,
       shadow: 'default',
+      ...(blocksLight && { blocksLight: true }),
     });
     byLayer.set(layer, list);
   }

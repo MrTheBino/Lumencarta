@@ -178,8 +178,138 @@ describe('importDungeondraftMap', () => {
       'Ground, wall 3, portal 4: scale -1×1 is drawn at 1×1.',
       'Ground: 1 free-standing portal(s) skipped (not supported yet).',
       'Ground: 1 object(s) not readable; skipped.',
-      'Ground: lights are not imported yet (complete import in phase 10).',
+      'Ground: 1 light(s) not readable; skipped.',
     ]);
+  });
+
+  // The light fields as measured in dungeondraft-lights.md (the `licht` sample's values).
+  it('imports lights on a layer "Lights" on top, with their textures, and the ambient light', () => {
+    const lights = [
+      {
+        position: 'Vector2( 964, 650 )',
+        rotation: 0,
+        range: 5,
+        intensity: 1,
+        color: 'ffeccd8b',
+        texture: 'res://textures/lights/soft.png',
+        shadows: true,
+      },
+      {
+        position: 'Vector2( 3248, 666 )',
+        rotation: 0,
+        range: 3.3,
+        intensity: 2,
+        color: 'ff80beff',
+        texture: 'res://packs/FA35OB01/textures/lights/Circle_A.png',
+        shadows: false,
+      },
+      {
+        position: 'Vector2( 848, 2914 )',
+        rotation: -3.141593,
+        range: 5,
+        intensity: 1,
+        color: '804dd569',
+        texture: 'res://textures/lights/fragments.png',
+        shadows: true,
+      },
+    ];
+    const { map, warnings } = importDungeondraftMap(
+      JSON.stringify(
+        ddMap({ lights, environment: { baked_lighting: true, ambient_light: 'ff4d4d4d' } }),
+      ),
+      { ids: ids() },
+    );
+    const layers = map.floors[0]?.layers ?? [];
+    expect(layers.at(-1)?.name).toBe('Lights');
+    expect(layers.at(-1)?.elements).toEqual([
+      expect.objectContaining({
+        kind: 'light',
+        x: 964,
+        y: 650,
+        range: 5,
+        intensity: 1,
+        color: 'eccd8b',
+        texture: { builtin: 'light-soft' },
+        rotation: 0,
+        shadows: true,
+        bake: true,
+        export: true,
+      }),
+      expect.objectContaining({
+        x: 3248,
+        intensity: 2,
+        texture: { pack: 'FA35OB01', path: 'textures/lights/Circle_A.png' },
+        shadows: false,
+      }),
+      expect.objectContaining({
+        color: '4dd569',
+        rotation: -180,
+        texture: { builtin: 'light-soft' },
+      }),
+    ]);
+    expect(map.lighting).toEqual({ ambient: '4d4d4d', baked: true, foundry: 'vision' });
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        "Ground: 1 rotated light(s): DungeonDraft's light rotation is not measured yet; converted like object rotation.",
+        'Ground: 1 light colour(s) have transparency, which Lumencarta ignores.',
+        expect.stringContaining('textures/lights/fragments.png'),
+      ]),
+    );
+    // dd2vtt writes them back as DungeonDraft does.
+    expect(toDd2vtt(map).lights[0]).toEqual({
+      position: { x: 3.765625, y: 2.539063 },
+      range: 5,
+      intensity: 1,
+      color: 'ffeccd8b',
+      shadows: true,
+    });
+  });
+
+  it('imports block_light of objects as blocksLight', () => {
+    const object = (block: boolean) => ({
+      position: 'Vector2( 512, 512 )',
+      rotation: 0,
+      scale: 'Vector2( 1, 1 )',
+      mirror: false,
+      layer: 100,
+      texture: 'res://packs/mini0001/textures/objects/crate_1x1.png',
+      block_light: block,
+    });
+    const { map } = importDungeondraftMap(
+      JSON.stringify(ddMap({ objects: [object(true), object(false)] })),
+      { ids: ids() },
+    );
+    const assets = (map.floors[0]?.layers ?? [])
+      .flatMap((l) => l.elements)
+      .filter((e) => e.kind === 'asset');
+    expect(assets.map((a) => a['blocksLight'])).toEqual([true, undefined]);
+  });
+
+  it("keeps the first level's ambient light and says so when others differ; default without one", () => {
+    const source = ddMap();
+    const level = source.world.levels['0'];
+    const twoLevels = {
+      ...source,
+      world: {
+        ...source.world,
+        levels: {
+          '0': { ...level, environment: { baked_lighting: false, ambient_light: 'ff808080' } },
+          '1': {
+            ...level,
+            label: 'Up',
+            environment: { baked_lighting: true, ambient_light: 'ffffffff' },
+          },
+        },
+      },
+    };
+    const { map, warnings } = importDungeondraftMap(JSON.stringify(twoLevels), { ids: ids() });
+    expect(map.lighting).toEqual({ ambient: '808080', baked: false, foundry: 'vision' });
+    expect(warnings).toContainEqual(expect.stringContaining('Up: its ambient light differs'));
+    expect(importDungeondraftMap(JSON.stringify(ddMap()), { ids: ids() }).map.lighting).toEqual({
+      ambient: 'ffffff',
+      baked: true,
+      foundry: 'vision',
+    });
   });
 
   it('turns levels into floors in level order', () => {

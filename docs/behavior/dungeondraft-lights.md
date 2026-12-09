@@ -1,6 +1,6 @@
 # DungeonDraft: lights
 
-- **Measured on:** 2026-12-09 (storage; light map with white ambient light)
+- **Measured on:** 2026-12-09 (storage; light map with white ambient light; dd2vtt)
 - **Versions:** DungeonDraft 1.2.0.1; pack FA_Objects_A_v3.52 (light textures)
 - **Measured by:** agent, on `licht` (16 × 16 cells, made by the maintainer; `.dungeondraft_map`
   and two PNGs at 256 px per cell, `licht.png` with and `licht_ohne.png` without baked lighting;
@@ -92,6 +92,18 @@ several maps; `dragonbane_the_haunted_tombs` also has the `.dungeondraft_map` of
 - DungeonDraft's built-in light textures (`soft`, `fragments` and others) are not in any pack:
   `soft` is measured exactly (linear radial falloff) and is rebuilt as a CC0 texture; the others
   get our own CC0 textures of similar character.
+
+## Verified in Lumencarta
+
+- `e2e/lights.spec.ts`: exported pixels follow the model (ambient, colour, intensity, linear
+  `soft` falloff), walls and closed doors stop light, windows and doors baked open let it through.
+- `dd-compare licht` (2026-12-09, local, with `licht_ohne.png`): the sample imported through the
+  app and exported with and without light; the light factor lit / unlit per pixel against
+  DungeonDraft's. Outside the room (four lights with `soft` and FA pack textures): mean difference
+  0.006, p95 0.013; lit in only one of the two images 0.65 % / 0.48 % of the lit pixels (edges).
+  `Canopy_A1` alone: mean 0.025, p95 0.079 (its sharp leaf edges; resampling). Inside the room the
+  light uses DungeonDraft's built-in `fragments` texture, which Lumencarta does not have (replaced
+  by `soft`, with an import warning): mean 0.263 there, as expected.
 
 ## Open points
 

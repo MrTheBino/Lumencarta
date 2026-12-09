@@ -1,6 +1,8 @@
 // Local only: compares Lumencarta's rendering of a DungeonDraft map with DungeonDraft's own PNG
 // export, per layer (CLAUDE.md). Starts the built app, imports <name>.dungeondraft_map over the
 // live MCP bridge, exports a PNG at the same resolution and compares terrain and paths.
+// With <name>_ohne.png (DungeonDraft's export without baked light) it also compares the light
+// layer alone: the factor lit / unlit per pixel, ours against DungeonDraft's.
 // Needs: pnpm smoke, pnpm build:mcp, the pack folder set in the app, and
 //   LUMENCARTA_DD_SAMPLES=<folder with <name>.dungeondraft_map and <name>.png> node … <name>
 import { spawn } from 'node:child_process';
@@ -51,6 +53,56 @@ function blocks(png, cell) {
   return { w, h, data: out };
 }
 
+/**
+ * The light layer alone: per pixel and channel the factor lit / unlit, ours against DungeonDraft's,
+ * where both unlit images are bright enough for a stable ratio (every second pixel). Reports the
+ * factor difference and how many pixels are lit in one image but not in the other (shadow shapes).
+ */
+function compareLight(oursLit, oursUnlit, ddLit, ddUnlit) {
+  const diffs = [];
+  let litOnlyOurs = 0;
+  let litOnlyDd = 0;
+  let lit = 0;
+  for (let y = 0; y < oursLit.height; y += 2)
+    for (let x = 0; x < oursLit.width; x += 2) {
+      const i = (y * oursLit.width + x) * 4;
+      let d = 0;
+      let fo = 0;
+      let fd = 0;
+      let ok = true;
+      for (let k = 0; k < 3; k++) {
+        const uo = oursUnlit.data[i + k];
+        const ud = ddUnlit.data[i + k];
+        if (uo < 24 || ud < 24 || oursLit.data[i + k] >= 254 || ddLit.data[i + k] >= 254) {
+          ok = false;
+          break;
+        }
+        const a = oursLit.data[i + k] / uo;
+        const b = ddLit.data[i + k] / ud;
+        d += Math.abs(a - b) / 3;
+        fo = Math.max(fo, a);
+        fd = Math.max(fd, b);
+      }
+      if (!ok) continue;
+      const oursOn = fo > 1.03;
+      const ddOn = fd > 1.03;
+      if (oursOn || ddOn) {
+        lit++;
+        diffs.push(d);
+        if (oursOn && !ddOn) litOnlyOurs++;
+        if (ddOn && !oursOn) litOnlyDd++;
+      }
+    }
+  diffs.sort((p, q) => p - q);
+  const q = (p) =>
+    (diffs[Math.min(diffs.length - 1, Math.floor(p * diffs.length))] ?? 0).toFixed(3);
+  const mean = (diffs.reduce((sum, v) => sum + v, 0) / Math.max(1, diffs.length)).toFixed(3);
+  console.log(
+    `light layer: factor lit/unlit, ${lit} lit sample pixels: |ours − DungeonDraft| mean ${mean}, p50 ${q(0.5)}, p95 ${q(0.95)}, p99 ${q(0.99)}; ` +
+      `lit only in ours ${((litOnlyOurs / Math.max(1, lit)) * 100).toFixed(2)} %, only in DungeonDraft ${((litOnlyDd / Math.max(1, lit)) * 100).toFixed(2)} %`,
+  );
+}
+
 let failed = false;
 try {
   for (let i = 0; i < 100 && !existsSync(join(dir, 'app.json')); i++) await sleep(100);
@@ -72,7 +124,25 @@ try {
   console.log(`imported ${name}; warnings:\n  ${imported.warnings.join('\n  ') || '(none)'}`);
   const out = join(dir, `${name}.png`);
   await call('export_png', { path: out, pixelsPerGrid: 256, grid: false });
+  const unlitTheirs = join(samples, `${name}_ohne.png`);
+  const unlitOurs = join(dir, `${name}-unlit.png`);
+  const lightLayer = existsSync(unlitTheirs);
+  if (lightLayer)
+    await call('export_png', { path: unlitOurs, pixelsPerGrid: 256, grid: false, light: false });
   await client.close();
+  if (lightLayer) {
+    compareLight(
+      PNG.sync.read(readFileSync(out)),
+      PNG.sync.read(readFileSync(unlitOurs)),
+      PNG.sync.read(readFileSync(join(samples, `${name}.png`))),
+      PNG.sync.read(readFileSync(unlitTheirs)),
+    );
+    if (process.env.LUMENCARTA_DD_COMPARE_OUT)
+      copyFileSync(
+        unlitOurs,
+        join(process.env.LUMENCARTA_DD_COMPARE_OUT, `${name}-lumencarta-unlit.png`),
+      );
+  }
 
   if (process.env.LUMENCARTA_DD_COMPARE_OUT)
     copyFileSync(out, join(process.env.LUMENCARTA_DD_COMPARE_OUT, `${name}-lumencarta.png`));

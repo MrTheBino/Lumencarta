@@ -188,3 +188,9 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   environment, and checks `bake_preview` through the real app (passed: 400×240 px, lit 363 vs
   dark 38 summed RGB). The MCP tools `add_light`, `update_lights`, `set_lighting` come from the
   commands (P8-03).
+- **P8-08 (2026-12-09):** the importer reads DungeonDraft's lights (a layer "Lights" on top of
+  each floor; `soft` → `light-soft`, pack textures kept, other built-in light textures replaced
+  with a warning; rotation converted like objects, with a warning because it is not measured),
+  the first level's environment (ambient, baked; a warning when other levels differ) and
+  `block_light` of objects. `dd-compare` compares the light layer when `<name>_ohne.png` exists;
+  result for `licht` in `dungeondraft-lights.md` ("Verified in Lumencarta").
