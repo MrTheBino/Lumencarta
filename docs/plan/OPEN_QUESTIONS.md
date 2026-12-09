@@ -8,14 +8,17 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-030 · Phase 5 · Reference images of the import and export dialogs
 
 `apps/desktop/e2e/__reference__/import.png` (walls, a door and a window imported from a
 hand-written DungeonDraft map) and `export-panel.png` (export panel refusing WebP above 16383 px).
 Options: (a) approve as references – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as references.
 
 ### Q-029 · Phase 5 · Tolerance of the tiled-export test
 

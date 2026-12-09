@@ -219,9 +219,9 @@ How it is built:
 
 **Done when:**
 
-- [ ] A test map with round and angled walls stands in Foundry, and walls and doors sit exactly
+- [x] A test map with round and angled walls stands in Foundry, and walls and doors sit exactly
       on the image.
-- [ ] A test checks the dd2vtt file against a stored reference file.
+- [x] A test checks the dd2vtt file against a stored reference file.
 
 ---
 

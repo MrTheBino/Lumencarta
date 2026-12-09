@@ -7,10 +7,13 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 5 – Export v1: PNG and Universal VTT** · implementation plan:
-[phase-05-export.md](phase-05-export.md) · plan state: **approved** (2026-12-09)
+**Phase 6 – Terrain brush and paths** · implementation plan: not written yet.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Completed phases
+
+### Phase 5 – Export v1: PNG and Universal VTT (done 2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,11 +23,9 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P5-04 | `.dungeondraft_map` importer for walls and doors | P5-02 | done | agent:claude | main | 2026-12-09 |
 | P5-05 | Comparison tool against DungeonDraft's dd2vtt | P5-03, P5-04 | done | agent:claude | main | 2026-12-09 |
 | P5-06 | Tiled rendering, stitching in Rust, PNG/WebP/dd2vtt files | P5-03 | done | agent:claude | main | 2026-12-09 |
-| P5-07 | Export and import dialogs | P5-06 | review | agent:claude | main | 2026-12-09 |
+| P5-07 | Export and import dialogs | P5-06 | done | agent:claude | main | 2026-12-09 |
 | P5-08 | MCP `export_png`, `export_dd2vtt` | P5-06 | done | agent:claude | main | 2026-12-09 |
 | P5-09 | Acceptance in Foundry V14 | P5-07 | done | maintainer | main | 2026-12-09 |
-
-## Completed phases
 
 ### Phase 4 – Doors and windows (done 2026-12-09)
 

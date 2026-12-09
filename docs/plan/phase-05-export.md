@@ -1,6 +1,6 @@
 # Phase 5 – Export v1: PNG and Universal VTT: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer on 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 5](ROADMAP.md#phase-5--export-v1-png-and-universal-vtt)
 **Measurements:** [docs/behavior/dungeondraft-dd2vtt.md](../behavior/dungeondraft-dd2vtt.md)
 
