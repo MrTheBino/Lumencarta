@@ -155,6 +155,18 @@ export class EditorController {
     this.#sync();
   }
 
+  /** Pans by screen pixels and zooms around the screen centre (performance scene, tests). */
+  moveCamera(dx: number, dy: number, zoomFactor = 1): void {
+    this.#camera = panBy(this.#camera, dx, dy);
+    if (zoomFactor !== 1)
+      this.#camera = zoomAt(
+        this.#camera,
+        { x: this.app.screen.width / 2, y: this.app.screen.height / 2 },
+        zoomFactor,
+      );
+    this.#sync();
+  }
+
   toggleGrid(): void {
     this.ui.gridVisible = !this.ui.gridVisible;
     this.#sync();

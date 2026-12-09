@@ -15,6 +15,17 @@ strength 80 %, other defaults; walls on).
 Options: (a) approve as reference – **recommended**; (b) change the panel first.
 Raised by: agent, 2026-12-09.
 
+### Q-050 · Phase 7 · Occasional screenshot timeouts in the full e2e run
+
+Under load (31–35 tests, 4 workers, software rendering with blur filters), a screenshot test
+sometimes fails with "Timeout 5000ms exceeded" while waiting for two equal screenshots, never with
+a pixel difference. It happened 3 times in about 15 full runs (different tests each time); the
+tests pass alone and in repeated runs. This blocks `pnpm check` now and then.
+Options: (a) raise only the screenshot wait (`expect.toHaveScreenshot` timeout) from 5 s to 15 s;
+pixel tolerances stay as they are – **recommended**; (b) run e2e with 2 workers instead of 4
+(slower check); (c) leave it.
+Raised by: agent, 2026-12-09.
+
 ## Resolved
 
 ### Q-048 · Phase 7 · Reference image of the selection panel

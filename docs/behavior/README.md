@@ -24,3 +24,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-water.md](dungeondraft-water.md)                 | Water tree, deep/shallow gradient, shoreline                                             | 6     |
 | [dungeondraft-shadows.md](dungeondraft-shadows.md)             | Shadows are our own design (maintainer)                                                  | 7     |
 | [dungeondraft-objects.md](dungeondraft-objects.md)             | Object rotation sign, tint of mask images                                                | 7     |
+| [perf-objects.md](perf-objects.md)                             | 5,000 objects with shadows (WebKitGTK)                                                   | 7     |

@@ -170,3 +170,8 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   the preview equals the result (e2e compares the canvas); release = one step. Shadow panel
   ("Shadows…" in the top bar): object and wall shadows of the map, each change one step. Reference
   image awaiting approval (Q-049).
+- **P7-08 (2026-12-09):** `LUMENCARTA_SCENE=objects-perf`: 5,241 objects with shadows at 59.8–59.9
+  fps, work 13.4–13.9 ms per frame (p99 20–22 ms): smooth on average, little headroom
+  (`perf-objects.md`). Found on the way: `host.ts` did not map the new scene name from the
+  environment, so the app showed the editor instead of the scene (now a list of scene names), and
+  the scene's fill loop could loop forever if placing failed (now stops with a message).
