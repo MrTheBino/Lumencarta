@@ -385,6 +385,7 @@ export class EditorController {
       wall: this.ui.wallStyle,
       floor: this.ui.floorStyle,
       pathTexture: this.ui.pathStyle,
+      waterCut: this.ui.waterCut,
       closeDistance: 10 / this.#camera.zoom,
     };
   }
@@ -689,7 +690,12 @@ export class EditorController {
     }
     const preview = this.#tools.preview(this.#toolContext());
     if (!preview) return;
-    const color = this.ui.tool === 'subtract' ? 0xe07a7a : 0xf0c46a;
+    const color =
+      this.ui.tool === 'subtract' || (this.ui.tool === 'water' && this.ui.waterCut)
+        ? 0xe07a7a
+        : this.ui.tool === 'water'
+          ? 0x6ad0d8
+          : 0xf0c46a;
     if (preview.kind === 'box') {
       let w = preview.to.x - preview.from.x;
       let h = preview.to.y - preview.from.y;
@@ -947,6 +953,7 @@ export class EditorController {
           m: 'move',
           t: 'terrain',
           p: 'path',
+          a: 'water',
         };
         const tool = tools[key];
         if (tool)

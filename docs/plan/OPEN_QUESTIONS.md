@@ -8,7 +8,14 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-039 · Phase 6 · Reference files for water
+
+`apps/desktop/e2e/__reference__/water.png` (a lake with an island and shoreline merged with a
+square basin, and a blue pond without shoreline, on sand) and
+`packages/core/test/file/__reference__/v7-example.lumencarta` (example map with the pond `id-13`).
+Options: (a) approve as references – **recommended**; (b) change the look first (e.g. fewer or
+lighter ripple lines).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

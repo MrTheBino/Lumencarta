@@ -9,6 +9,7 @@ export const PACKAGE_NAME = '@lumencarta/geometry';
 export type { Area, Point, Polygon, Ring } from './types';
 export {
   areaOf,
+  distanceToEdges,
   pointInArea,
   pointInRing,
   polygonArea,
@@ -22,6 +23,7 @@ export {
   CLIPPER_SCALE,
   intersectAreas,
   normalizeArea,
+  offsetArea,
   subtractArea,
   unionAreas,
 } from './boolean';

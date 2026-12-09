@@ -52,6 +52,22 @@ Changed pixels lie
 - inside the water at 40–150 px from the shore (none at 8–40 px, none beyond 160 px): thinner,
   hand-drawn-looking, broken ripple lines roughly parallel to the shore.
 
+### Lumencarta against DungeonDraft
+
+Both maps imported into the running app (`dd-compare.mjs`), exported at 256 px per cell; only
+pixels inside DungeonDraft's water polygons (grid lines masked) are compared, per zone:
+
+| Map             | Zone                      | Mean colour ours    | Mean colour DD      | Mean abs diff |
+| --------------- | ------------------------- | ------------------- | ------------------- | ------------- |
+| border disabled | water > 160 px from shore | 65.0, 147.9, 137.3  | 66.1, 148.2, 137.6  | 2.50          |
+| border disabled | shore zone 0–160 px       | 103.2, 168.7, 147.7 | 103.3, 168.5, 147.4 | 2.42          |
+| border enabled  | water > 160 px from shore | 65.0, 147.9, 137.3  | 66.1, 148.2, 137.5  | 2.58          |
+| border enabled  | shore zone 0–160 px       | 97.0, 158.7, 139.5  | 97.4, 159.4, 139.5  | 12.51         |
+
+The fill matches within the mottled pattern's noise. With the shoreline, the zone's mean colour
+matches (about as much dark line as DungeonDraft); the per-pixel difference comes from our own
+ripple lines lying elsewhere than DungeonDraft's drawn ones.
+
 ## Conclusion for Lumencarta
 
 - Water bodies are polygons with holes (islands), with deep and shallow colour and a blend

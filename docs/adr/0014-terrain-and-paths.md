@@ -38,9 +38,14 @@ and run at 60 fps on a 40 × 40 map.
 6. **Paths** are elements of kind `path`: control points (map pixels), closed flag, texture and
    width (default: the texture height). They are drawn along the quadratic uniform B-spline of the
    control points (Chaikin limit), flattened to a polyline, as a band like walls.
-7. **Water** follows in this phase after its own measurement and gets an addendum to this ADR.
-8. **File format version 5** adds the `terrain` kind and **version 6** the `path` kind; older files
-   migrate unchanged.
+7. **Water** (addendum after the measurement, `dungeondraft-water.md`): elements of kind `water`
+   with merged polygons (holes are islands), deep and shallow colour, blend distance in cells and a
+   shoreline switch. Touching water on a layer merges (`water.add`), islands are cut
+   (`water.subtract`). The fill is a colour field sampled every 32 px at 256 px per cell
+   (shallow → deep, linear over the blend distance, × 0.867) and filtered linearly; the shoreline
+   is a 12 px outline plus our own broken ripple lines 56–136 px inside. File format version 7.
+8. **File format version 5** adds the `terrain` kind, **version 6** the `path` kind and
+   **version 7** the `water` kind; older files migrate unchanged.
 
 ## Consequences
 

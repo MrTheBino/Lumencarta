@@ -173,3 +173,25 @@ describe('ToolState: path', () => {
     expect(t.finish(ctx({ tool: 'path', layerId: null }))).toBeNull();
   });
 });
+
+describe('ToolState: water', () => {
+  it('adds water with any shape, or cuts an island when waterCut is on', () => {
+    const t = new ToolState();
+    const water = ctx({ tool: 'water' });
+    t.down(water, p(0, 0), false);
+    expect(t.up(water, p(100, 50))).toEqual({
+      type: 'water.add',
+      params: {
+        layerId: 'L',
+        unit: 'px',
+        shape: { type: 'rectangle', x: 0, y: 0, width: 100, height: 50 },
+      },
+    });
+    const cut = ctx({ tool: 'water', waterCut: true, shape: 'ellipse' });
+    t.down(cut, p(0, 0), false);
+    expect(t.up(cut, p(40, 40))).toMatchObject({
+      type: 'water.subtract',
+      params: { shape: { type: 'ellipse' } },
+    });
+  });
+});

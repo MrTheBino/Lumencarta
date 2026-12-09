@@ -93,3 +93,21 @@ export function pointInArea(area: Area, p: Point): boolean {
     (poly) => pointInRing(poly.outer, p) && !poly.holes.some((h) => pointInRing(h, p)),
   );
 }
+
+/** Distance from `p` to the nearest edge of any ring of the area (0 on an edge). */
+export function distanceToEdges(area: Area, p: Point): number {
+  let best = Infinity;
+  for (const ring of ringsOf(area)) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % ring.length];
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const l2 = dx * dx + dy * dy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+      best = Math.min(best, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+    }
+  }
+  return best;
+}

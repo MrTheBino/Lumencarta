@@ -8,6 +8,7 @@ import {
   isRoomElement,
   isTerrainElement,
   isWallElement,
+  isWaterElement,
   packWallEndPath,
   type AssetElement,
   type Element,
@@ -18,9 +19,27 @@ import {
   type RoomElement,
   type TextureRef,
   type WallElement,
+  type WaterElement,
 } from '@lumencarta/core';
-import { curveTolerancePx, pathCurve, ringsOf, wallBand, type Point } from '@lumencarta/geometry';
-import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js';
+import {
+  curveTolerancePx,
+  offsetArea,
+  pathCurve,
+  ringsOf,
+  wallBand,
+  type Point,
+} from '@lumencarta/geometry';
+import {
+  BufferImageSource,
+  Container,
+  Graphics,
+  Matrix,
+  Mesh,
+  MeshGeometry,
+  Sprite,
+  Texture,
+} from 'pixi.js';
+import { dashes, waterField } from './water-field';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
@@ -106,7 +125,7 @@ export class FloorContent {
         if (built.floor) {
           floors.addChild(built.floor);
           roomWalls.addChild(built.main);
-        } else if (isPathElement(element)) {
+        } else if (isPathElement(element) || isWaterElement(element)) {
           floors.addChild(built.main); // over terrain and earlier room floors, under walls
         } else {
           others.addChild(built.main);
@@ -167,6 +186,7 @@ export class FloorContent {
     else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals);
     else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals);
     else if (isPathElement(element)) built = this.#path(element, cellSizePx);
+    else if (isWaterElement(element)) built = this.#water(element, cellSizePx);
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
@@ -237,6 +257,65 @@ export class FloorContent {
       );
     });
     return { element, cellSizePx, portals, main };
+  }
+
+  /**
+   * Water (dungeondraft-water.md): the colour field filled into the polygons (islands cut out),
+   * then the shoreline: a dark outline about 12 px wide on the shore and broken ripple lines
+   * 40–150 px inside (at 256 px per cell).
+   */
+  #water(element: WaterElement, cellSizePx: number): Built {
+    const main = new Container({ label: element.id });
+    const s = cellSizePx / 256;
+    const field = waterField(
+      element.polygons,
+      element.deep,
+      element.shallow,
+      element.blend * cellSizePx,
+      32 * s,
+    );
+    const texture = new Texture({
+      source: new BufferImageSource({
+        resource: field.rgba,
+        width: field.width,
+        height: field.height,
+        alphaMode: 'no-premultiply-alpha',
+        scaleMode: 'linear',
+      }),
+    });
+    const fill = new Graphics();
+    // Texture pixel i covers map x from field.x + i × step (PixiJS inverts this matrix).
+    const matrix = new Matrix().scale(field.step, field.step).translate(field.x, field.y);
+    for (const polygon of element.polygons) {
+      fill.poly(polygon.outer.flatMap((p) => [p.x, p.y]));
+      fill.fill({ texture, textureSpace: 'global', matrix });
+      for (const hole of polygon.holes) fill.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+    }
+    main.addChild(fill);
+    if (element.shoreline) {
+      const shore = new Graphics();
+      let seed = 1;
+      for (const inset of [56, 96, 136]) {
+        for (const ring of ringsOf(offsetArea(element.polygons, -inset * s))) {
+          for (const line of dashes(ring, 220 * s, 90 * s, seed++)) {
+            const [first, ...rest] = line;
+            if (!first) continue;
+            shore.moveTo(first.x, first.y);
+            for (const p of rest) shore.lineTo(p.x, p.y);
+          }
+        }
+      }
+      shore.stroke({ color: 0x14181b, width: 3.5 * s, alpha: 0.85, cap: 'round', join: 'round' });
+      for (const ring of ringsOf(element.polygons)) {
+        shore.poly(ring.flatMap((p) => [p.x, p.y]));
+      }
+      shore.stroke({ color: 0x14181b, width: 12 * s, join: 'round' });
+      main.addChild(shore);
+    }
+    main.on('destroyed', () => {
+      texture.destroy(true);
+    });
+    return { element, cellSizePx, portals: [], main };
   }
 
   /** A path: a band along its smoothed curve, texture 1:1 along the length (ADR-0014). */

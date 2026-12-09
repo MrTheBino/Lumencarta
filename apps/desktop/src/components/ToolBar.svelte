@@ -36,6 +36,13 @@
         'Path: click points of a smooth road or river; Enter ends it, clicking the first point closes it',
     },
     {
+      id: 'water',
+      label: '≈',
+      key: 'A',
+      title:
+        'Water: draw a lake (shapes like rooms); touching water merges. "Cut island" cuts instead',
+    },
+    {
       id: 'terrain',
       label: '◍',
       key: 'T',
@@ -129,7 +136,7 @@
       {t.label}
     </button>
   {/each}
-  {#if ui.tool === 'room' || ui.tool === 'subtract'}
+  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water'}
     <hr />
     {#each shapes as s (s.id)}
       <button
@@ -178,6 +185,12 @@
           <option value={keyOf({ builtin: t.id })}>{t.title}</option>
         {/each}
       </select>
+    </label>
+  {/if}
+  {#if ui.tool === 'water'}
+    <label title="Cut islands out of the water instead of adding water">
+      <input type="checkbox" bind:checked={ui.waterCut} data-testid="water-cut" />
+      Cut island
     </label>
   {/if}
   {#if ui.tool === 'path'}

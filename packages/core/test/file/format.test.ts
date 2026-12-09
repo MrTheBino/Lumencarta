@@ -12,8 +12,8 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format (version 6)', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v6-example.lumencarta'));
+  it('writes the stable reference format (version 7)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v7-example.lumencarta'));
   });
 
   it.each([
@@ -22,6 +22,7 @@ describe('serializeMap / parseMap', () => {
     'v3-example.lumencarta',
     'v4-example.lumencarta',
     'v5-example.lumencarta',
+    'v6-example.lumencarta',
   ])('migrates the older reference %s without changing its data', (file) => {
     const old = JSON.parse(reference(file)) as { map: unknown; version: number };
     expect(parseMap(reference(file), CURRENT_FORMAT, registry)).toEqual({
@@ -49,7 +50,7 @@ describe('serializeMap / parseMap', () => {
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v6-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+    expect(parseMap(reference('v7-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -97,8 +98,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 7),
-      /saved by a newer Lumencarta \(format 7; this version reads up to 6\)/,
+      envelope({}, 8),
+      /saved by a newer Lumencarta \(format 8; this version reads up to 7\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -152,8 +153,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 6 with migrations from versions 1 to 5', () => {
-    expect(CURRENT_FORMAT.currentVersion).toBe(6);
-    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5]);
+  it('the current format is version 7 with migrations from versions 1 to 6', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(7);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

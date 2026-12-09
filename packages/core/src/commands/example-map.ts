@@ -16,6 +16,7 @@ import { SplatRaster } from '../terrain/raster';
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
  * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16)
+ * - `id-13` water on layer `id-3` (a 4 × 3 cell pond at cell 22,13, default colours)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -91,9 +92,28 @@ export function createExampleMap(): MapState {
     texture: { builtin: 'path-trail' },
     width: null,
   };
+  const water = {
+    id: 'id-13',
+    kind: 'water',
+    polygons: [
+      {
+        outer: [
+          { x: 5632, y: 3328 },
+          { x: 6656, y: 3328 },
+          { x: 6656, y: 4096 },
+          { x: 5632, y: 4096 },
+        ],
+        holes: [],
+      },
+    ],
+    deep: '3aa19a',
+    shallow: '8bceb0',
+    blend: 1.5,
+    shoreline: true,
+  };
   const ground = createFloor('id-2', 'Ground floor', {
     ...main,
-    elements: [terrain, room, door, wall, path],
+    elements: [terrain, water, room, door, wall, path],
   });
   return {
     id: 'id-1',

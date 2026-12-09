@@ -21,9 +21,9 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P6-05 | Render: splat shader, incremental tile upload | P6-04 | done | agent:claude | main | 2026-12-09 |
 | P6-06 | Desktop: terrain tool, live preview, performance measurement | P6-05 | done | agent:claude | main | 2026-12-09 |
 | P6-07 | Paths: model, command, rendering, tool | P6-02 | done | agent:claude | main | 2026-12-09 |
-| P6-08 | Water: model, command, rendering with shoreline, tool | P6-02 | todo | – | – | 2026-12-09 |
-| P6-09 | MCP tools and tests | P6-04, P6-07, P6-08 | in-progress | agent:claude | main | 2026-12-09 |
-| P6-10 | Import terrain, paths, water; per-layer comparison | P6-04, P6-07, P6-08 | in-progress | agent:claude | main | 2026-12-09 |
+| P6-08 | Water: model, command, rendering with shoreline, tool | P6-02 | review | agent:claude | main | 2026-12-09 |
+| P6-09 | MCP tools and tests | P6-04, P6-07, P6-08 | done | agent:claude | main | 2026-12-09 |
+| P6-10 | Import terrain, paths, water; per-layer comparison | P6-04, P6-07, P6-08 | done | agent:claude | main | 2026-12-09 |
 | P6-11 | Screenshot tests; acceptance | all | todo | maintainer | – | 2026-12-09 |
 
 ## Completed phases

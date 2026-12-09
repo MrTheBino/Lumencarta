@@ -1,7 +1,10 @@
 import {
   booleanOpWithPolyTree,
   ClipType,
+  EndType,
   FillRule,
+  inflatePaths,
+  JoinType,
   PolyTree64,
   type Path64,
   type Paths64,
@@ -156,4 +159,22 @@ export function areasConnect(a: Area, b: Area): boolean {
   const nb = normalizeArea(b);
   if (na.length === 0 || nb.length === 0) return false;
   return unionAreas(na, nb).length < na.length + nb.length;
+}
+
+/**
+ * The area grown (delta > 0) or shrunk (delta < 0) by `delta` map pixels, with round corners.
+ * Holes shrink when the area grows and vice versa. Parts that vanish are dropped.
+ */
+export function offsetArea(area: Area, delta: number): Area {
+  const paths = inflatePaths(
+    toPaths(normalizeArea(area)),
+    delta * CLIPPER_SCALE,
+    JoinType.Round,
+    EndType.Polygon,
+    2,
+    0.25 * CLIPPER_SCALE,
+  );
+  const tree = new PolyTree64();
+  booleanOpWithPolyTree(ClipType.Union, paths, [], tree, FillRule.NonZero);
+  return fromTree(tree);
 }

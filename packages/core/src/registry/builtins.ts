@@ -4,6 +4,7 @@ import { portalElementSchema } from '../elements/portal';
 import { roomElementSchema, wallElementSchema } from '../elements/structure';
 import { terrainElementSchema } from '../elements/terrain';
 import { pathElementSchema } from '../elements/path';
+import { waterElementSchema } from '../elements/water';
 import { ExtensionRegistry } from './registry';
 
 /** Registers all built-in extensions into `registry`. */
@@ -22,6 +23,7 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
     schema: terrainElementSchema,
   });
   registry.elementKinds.register({ id: 'path', title: 'Path', schema: pathElementSchema });
+  registry.elementKinds.register({ id: 'water', title: 'Water', schema: waterElementSchema });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

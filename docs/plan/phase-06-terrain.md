@@ -174,3 +174,10 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   `e2e/terrain-alpha.spec.ts` (fails without the fix: 17, 30, 11 instead of 90, 160, 60).
   Result: terrain mean 3.1 levels, path area 4.0 (`dungeondraft-terrain.md`). Water follows with
   P6-08.
+- **P6-08 (2026-12-09):** water element, `water.add` / `add_water` (merges touching water),
+  `water.subtract` / `subtract_water` (islands), file format 7, water tool (A) with "Cut island".
+  Rendering per ADR-0014 item 7; `offsetArea` and `distanceToEdges` in geometry. The importer reads
+  the water tree (islands as holes, water inside islands as separate bodies; island winding in the
+  file may match the lake's, so islands are subtracted). Compared with DungeonDraft: fill within
+  2.5 levels, shoreline zone same mean colour (`dungeondraft-water.md`). Reference images await
+  approval (Q-039).

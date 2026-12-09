@@ -1,7 +1,16 @@
 import type { Invocation, Point, TextureRef } from '@lumencarta/core';
 
 export type ToolKind =
-  'navigate' | 'room' | 'subtract' | 'wall' | 'door' | 'window' | 'move' | 'terrain' | 'path';
+  | 'navigate'
+  | 'room'
+  | 'subtract'
+  | 'wall'
+  | 'door'
+  | 'window'
+  | 'move'
+  | 'terrain'
+  | 'path'
+  | 'water';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -31,6 +40,8 @@ export interface ToolContext {
   readonly floor: TextureRef | null;
   /** Path texture and width (map pixels; null = texture height). */
   readonly pathTexture?: TextureRef;
+  /** Water tool: cut islands instead of adding water. */
+  readonly waterCut?: boolean;
   /** Distance in map pixels within which a click on the first point closes a shape. */
   readonly closeDistance: number;
 }
@@ -190,6 +201,10 @@ export class ToolState {
     if (!ctx.layerId) return null;
     if (ctx.tool === 'subtract')
       return { type: 'room.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } };
+    if (ctx.tool === 'water')
+      return ctx.waterCut
+        ? { type: 'water.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } }
+        : { type: 'water.add', params: { layerId: ctx.layerId, unit: 'px', shape } };
     return {
       type: 'room.add',
       params: { layerId: ctx.layerId, unit: 'px', shape, wall: ctx.wall, floor: ctx.floor },

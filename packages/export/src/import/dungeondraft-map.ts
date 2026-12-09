@@ -13,6 +13,7 @@ import {
   SPLAT_PER_CELL,
   SPLAT_TILE,
 } from '@lumencarta/core';
+import { normalizeArea, subtractArea } from '@lumencarta/geometry';
 import { parsePoolByteArray, parsePoolVector2Array, parseVector2, type Vec2 } from './godot';
 
 /** DungeonDraft world units per grid cell (docs/behavior/dungeondraft-map-and-scale.md). */
@@ -154,6 +155,11 @@ export function importDungeondraftMap(
       warnings.add(`${label}: ${m}`);
     });
     if (terrain) ground.push(terrain);
+    ground.push(
+      ...importWater(level['water'], ids, (m) => {
+        warnings.add(`${label}: ${m}`);
+      }),
+    );
     const paths = Array.isArray(level['paths']) ? level['paths'] : [];
     paths.forEach((path, index) => {
       const element = importPath(path, ids, replacedBuiltins, (m) => {
@@ -390,4 +396,69 @@ function importPath(
     texture: texture(raw['texture'], 'path-trail', replaced),
     width,
   };
+}
+
+/** ARGB hex (`ff3aa19a`) to `{ alpha, rgb }`; undefined if not readable. */
+function argb(value: unknown): { alpha: number; rgb: string } | undefined {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}$/i.test(value)) return undefined;
+  return { alpha: parseInt(value.slice(0, 2), 16), rgb: value.slice(2).toLowerCase() };
+}
+
+/**
+ * Water of a level (docs/behavior/dungeondraft-water.md): a tree whose coloured nodes are water
+ * bodies; their transparent children are islands (holes), and coloured nodes inside islands are
+ * water bodies again. `disable_border` turns the shoreline off for all of them.
+ */
+function importWater(raw: unknown, ids: IdGenerator, warn: (message: string) => void): Element[] {
+  if (!isObject(raw) || !isObject(raw['tree'])) return [];
+  const shoreline = raw['disable_border'] !== true;
+  const out: Element[] = [];
+  const children = (node: Json): Json[] =>
+    Array.isArray(node['children']) ? node['children'].filter(isObject) : [];
+  const ring = (node: Json): Vec2[] => dedupe(parsePoolVector2Array(node['polygon']) ?? []);
+  const visitBody = (node: Json): void => {
+    const deep = argb(node['deep_color']);
+    const shallow = argb(node['shallow_color']);
+    if (node['is_open'] === true) {
+      warn('open water (rivers) is not supported yet; skipped.');
+      return;
+    }
+    const outer = ring(node);
+    if (!deep || !shallow || outer.length < 3) {
+      warn('a water body without readable colours or outline was skipped.');
+      return;
+    }
+    const islands = children(node).filter((c) => (argb(c['deep_color'])?.alpha ?? 0) === 0);
+    const holes = islands.map(ring).filter((r) => r.length >= 3);
+    // Islands are cut out (their winding in the file may match the lake's, so no plain union).
+    const polygons = subtractArea(
+      normalizeArea([{ outer, holes: [] }]),
+      normalizeArea(holes.map((h) => ({ outer: h, holes: [] }))),
+    );
+    const blendRaw = node['blend_distance'];
+    const blend = typeof blendRaw === 'number' && blendRaw > 0 ? Math.min(blendRaw, 100) : 1.5;
+    if (!(typeof blendRaw === 'number' && blendRaw > 0))
+      warn('a water body had no blend distance; 1.5 cells is used.');
+    if (polygons.length > 0)
+      out.push({
+        id: ids(),
+        kind: 'water',
+        polygons: polygons.map((p) => ({ outer: [...p.outer], holes: p.holes.map((h) => [...h]) })),
+        deep: deep.rgb,
+        shallow: shallow.rgb,
+        blend,
+        shoreline,
+      });
+    // Water inside islands, and water nested directly (unusual) are bodies of their own.
+    for (const island of islands) for (const inner of children(island)) visitBody(inner);
+    for (const c of children(node)) if (!islands.includes(c)) visitBody(c);
+  };
+  for (const body of children(raw['tree'])) {
+    if ((argb(body['deep_color'])?.alpha ?? 0) === 0) {
+      for (const inner of children(body)) visitBody(inner);
+      continue;
+    }
+    visitBody(body);
+  }
+  return out;
 }

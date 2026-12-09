@@ -6,6 +6,7 @@ import { placeDoor, placeWindow, setPortalState } from './portals';
 import { addRoom, drawWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
 import { drawPath } from './paths';
+import { addWater, subtractWater } from './water';
 import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor } from './floors';
 import {
   addLayer,
@@ -44,6 +45,8 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   fillTerrain,
   setTerrainSlot,
   drawPath,
+  addWater,
+  subtractWater,
   setPortalState,
   moveRoom,
   moveWall,

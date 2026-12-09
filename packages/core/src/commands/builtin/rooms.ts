@@ -66,7 +66,7 @@ export const shapeSchema = z.discriminatedUnion('type', [
 
 export type Shape = z.infer<typeof shapeSchema>;
 
-const unitSchema = z.enum(['cells', 'px']).default('cells');
+export const unitSchema = z.enum(['cells', 'px']).default('cells');
 
 /** Builds the area of a shape in map pixels. */
 export function shapeArea(shape: Shape, unit: 'cells' | 'px', cellSizePx: number): Area {
