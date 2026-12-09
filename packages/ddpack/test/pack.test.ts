@@ -148,7 +148,7 @@ describe('loadLibrary', () => {
         },
         packFile('f-allowed.dungeondraft_pack', miniPack({ id: 'fff', allow: true })),
       ],
-      (done, total, name) => progress.push(`${done}/${total} ${name}`),
+      { onProgress: (done, total, name) => progress.push(`${done}/${total} ${name}`) },
     );
     expect(statuses.map((s) => [s.fileName, s.status])).toEqual([
       ['a.dungeondraft_pack', 'loaded'],

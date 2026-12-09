@@ -40,3 +40,23 @@ describe('openFileSource', () => {
     }
   });
 });
+
+describe('listPackFiles and directoryIndexCache', () => {
+  it('lists packs with stamps and caches pack contents on disk', async () => {
+    const { listPackFiles, directoryIndexCache } = await import('../src/node/pack-folder');
+    const { loadLibrary } = await import('../src/pack/library');
+    await writeFile(
+      join(dir, 'a.dungeondraft_pack'),
+      buildPck([{ path: 'packs/a/pack.json', data: '{"id":"a","name":"A","version":"1"}' }]),
+    );
+    await writeFile(join(dir, 'notes.txt'), 'ignored');
+    const files = await listPackFiles(dir);
+    expect(files.map((f) => f.fileName)).toEqual(['a.dungeondraft_pack']);
+    expect(files[0]?.stamp).toMatch(/^\d+@\d+$/);
+    const cache = directoryIndexCache(join(dir, 'cache'));
+    expect(await cache.get('missing')).toBeNull();
+    const cold = await loadLibrary(files, { cache });
+    const warm = await loadLibrary(files, { cache });
+    expect(warm).toEqual(cold);
+  });
+});

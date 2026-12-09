@@ -1,3 +1,4 @@
+import { parsePackContents, serializePackContents, type IndexCache } from '../catalog/index-cache';
 import type { ByteSource } from '../pck/byte-source';
 import { PackError } from '../pck/errors';
 import { loadPack } from './load-pack';
@@ -6,7 +7,15 @@ import type { PackContents, PackInfo } from './types';
 /** A pack file that can be opened (from disk in Node, through Rust in the app). */
 export interface PackFile {
   readonly fileName: string;
+  /** Changes whenever the file changes (e.g. size and modification time); enables the index cache. */
+  readonly stamp?: string;
   open(): Promise<ByteSource & { close?(): Promise<void> }>;
+}
+
+export interface LoadLibraryOptions {
+  readonly onProgress?: (done: number, total: number, fileName: string) => void;
+  /** Cache of parsed pack contents, keyed by file name and stamp (ADR-0010). */
+  readonly cache?: IndexCache;
 }
 
 export type PackStatus =
@@ -32,24 +41,34 @@ export type PackStatus =
  */
 export async function loadLibrary(
   files: readonly PackFile[],
-  onProgress?: (done: number, total: number, fileName: string) => void,
+  options: LoadLibraryOptions = {},
 ): Promise<PackStatus[]> {
+  const { onProgress, cache } = options;
   const sorted = [...files].sort((a, b) => a.fileName.localeCompare(b.fileName));
   const loadedIds = new Map<string, string>();
   const result: PackStatus[] = [];
   for (const [i, file] of sorted.entries()) {
     onProgress?.(i, sorted.length, file.fileName);
-    result.push(await loadOne(file, loadedIds));
+    result.push(await loadOne(file, loadedIds, cache));
   }
   onProgress?.(sorted.length, sorted.length, '');
   return result;
 }
 
-async function loadOne(file: PackFile, loadedIds: Map<string, string>): Promise<PackStatus> {
+async function loadOne(
+  file: PackFile,
+  loadedIds: Map<string, string>,
+  cache: IndexCache | undefined,
+): Promise<PackStatus> {
   let source: (ByteSource & { close?(): Promise<void> }) | undefined;
   try {
-    source = await file.open();
-    const pack = await loadPack(source, file.fileName);
+    const cacheKey = file.stamp === undefined ? undefined : `${file.fileName}\n${file.stamp}`;
+    let pack = cacheKey && cache ? parsePackContents((await cache.get(cacheKey)) ?? '') : null;
+    if (!pack) {
+      source = await file.open();
+      pack = await loadPack(source, file.fileName);
+      if (cacheKey && cache) await cache.set(cacheKey, serializePackContents(pack));
+    }
     const { info } = pack;
     if (info.allowThirdParty === false) {
       return {

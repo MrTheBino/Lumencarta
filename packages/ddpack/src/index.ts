@@ -13,7 +13,12 @@ export { readEntry, readPckIndex, type PckEntry, type PckIndex } from './pck/rea
 
 export { parseTolerantJson } from './pack/tolerant-json';
 export { loadPack } from './pack/load-pack';
-export { loadLibrary, type PackFile, type PackStatus } from './pack/library';
+export {
+  loadLibrary,
+  type LoadLibraryOptions,
+  type PackFile,
+  type PackStatus,
+} from './pack/library';
 export {
   ASSET_KINDS,
   type AssetKind,
@@ -23,3 +28,18 @@ export {
   type TilesetDefinition,
   type WallDefinition,
 } from './pack/types';
+export {
+  Catalog,
+  displayName,
+  type CatalogEntry,
+  type CatalogPage,
+  type CatalogQuery,
+  type CatalogSummary,
+  type Footprint,
+} from './catalog/catalog';
+export {
+  INDEX_CACHE_VERSION,
+  parsePackContents,
+  serializePackContents,
+  type IndexCache,
+} from './catalog/index-cache';

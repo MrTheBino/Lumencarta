@@ -31,9 +31,9 @@ DungeonDraft is known to struggle with very large packs; Lumencarta should not. 
 on `FA_Objects_A_v3.52` (258,246 files) on the maintainer's machine and recorded in
 `docs/behavior/` (proposals, adjusted by measurement with the maintainer's approval):
 
-- [ ] Catalog load, cold (first time): under 30 s, with visible progress.
-- [ ] Catalog load, warm (index cache): under 1 s.
-- [ ] Memory for the catalog of all 50 local packs: under 500 MB.
+- [x] Catalog load, cold (first time): under 30 s, with visible progress. _(2.8 s; progress UI in P2-09)_
+- [x] Catalog load, warm (index cache): under 1 s. _(0.70 s incl. catalog build)_
+- [x] Memory for the catalog of all 50 local packs: under 500 MB. _(≈ 112 MB)_
 - [ ] Asset browser scrolls at 60 fps; thumbnails of a visible page appear within 0.5 s (warm).
 
 ## Design
