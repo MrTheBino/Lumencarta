@@ -160,3 +160,4 @@ export {
   type BrushStroke,
 } from './terrain/brush';
 export { fromBase64, toBase64 } from './util/base64';
+export { DEFAULT_PATH, isPathElement, pathElementSchema, type PathElement } from './elements/path';

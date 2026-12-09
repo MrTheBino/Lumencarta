@@ -49,9 +49,10 @@ describe('wallBand', () => {
       false,
       { thickness: 10 },
     );
-    // inner corner joined at the offset intersection: each arm is 100 long, inner edges 95, outer 100;
-    // area = 2 × (100+95)/2 × 10 + bevel triangle (5 × 5 / 2)
-    expect(totalArea(band)).toBeCloseTo(2 * 975 + 12.5, 6);
+    // Inner corner joined at the offset intersection; each arm is 100 long.
+    // Two straight parts of 95 × 10, the 10 × 10 corner square, minus the bevelled 5 × 5 / 2
+    // triangle (Q-038: the old value 2 × 975 + 12.5 left out two slivers at the corner).
+    expect(totalArea(band)).toBeCloseTo(2 * 950 + 100 - 12.5, 6);
   });
 
   it('keeps the texture perpendicular: u of every quad vertex is its projection onto its segment', () => {
@@ -91,7 +92,7 @@ describe('wallBand', () => {
       false,
       { thickness: 10, join: 'mitre' },
     );
-    expect(totalArea(band)).toBeCloseTo(2 * 975 + 25, 6); // full 5 × 5 square at the corner
+    expect(totalArea(band)).toBeCloseTo(2 * 950 + 100, 6); // full 10 × 10 corner square (Q-038)
   });
 
   it('falls back to a bevel when the mitre would be too long', () => {
@@ -115,7 +116,8 @@ describe('wallBand', () => {
     const band = wallBand(square, true, { thickness: 10 });
     expect(band.caps).toEqual([]);
     expect(band.length).toBe(400);
-    expect(totalArea(band)).toBeCloseTo(4 * 950 + 4 * 12.5, 6); // inner edges 90, outer 100 ⇒ avg 95
+    // Ring 110² − 90² minus four bevelled 5 × 5 / 2 corners (Q-038).
+    expect(totalArea(band)).toBeCloseTo(110 * 110 - 90 * 90 - 4 * 12.5, 6);
   });
 
   it('ignores duplicate points (DungeonDraft stores some) and degenerate input', () => {

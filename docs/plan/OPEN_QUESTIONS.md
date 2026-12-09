@@ -12,6 +12,19 @@ _None._
 
 ## Resolved
 
+### Q-038 · Phase 6 · Gap at band corners; corrected tests and references
+
+`wallBand` (walls and paths) left two slivers uncovered at every corner: the outer corner
+triangle had its apex on the centre line while the segment quads end at the inner mitre point.
+Visible as cracks across paths and dark notches at room corners (also in the approved
+`secret-door-marker.png`). Fix: the apex is the inner mitre point; regression test
+`packages/geometry/test/wall-band-coverage.test.ts` fails without it. Three area expectations in
+`wall-band.test.ts` contained the gap (1962.5 → 1987.5, 1975 → 2000, 3850 → 3950, checked by
+hand); `secret-door-marker.png` is regenerated; new references `paths.png` and
+`v6-example.lumencarta`.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved (tests corrected, references updated and approved).
+
 ### Q-037 · Phase 6 · Reference image of the terrain panel
 
 `apps/desktop/e2e/__reference__/terrain-tool.png`: the terrain tool panel (slots 1–8, slot 3

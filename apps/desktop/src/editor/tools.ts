@@ -1,7 +1,7 @@
 import type { Invocation, Point, TextureRef } from '@lumencarta/core';
 
 export type ToolKind =
-  'navigate' | 'room' | 'subtract' | 'wall' | 'door' | 'window' | 'move' | 'terrain';
+  'navigate' | 'room' | 'subtract' | 'wall' | 'door' | 'window' | 'move' | 'terrain' | 'path';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -19,6 +19,8 @@ export type Preview =
       readonly cursor: Point | null;
       readonly curve: boolean;
       readonly closedLoop: boolean;
+      /** Draw the smoothed path curve of the points (path tool). */
+      readonly path: boolean;
     };
 
 export interface ToolContext {
@@ -27,6 +29,8 @@ export interface ToolContext {
   readonly layerId: string | null;
   readonly wall: TextureRef;
   readonly floor: TextureRef | null;
+  /** Path texture and width (map pixels; null = texture height). */
+  readonly pathTexture?: TextureRef;
   /** Distance in map pixels within which a click on the first point closes a shape. */
   readonly closeDistance: number;
 }
@@ -126,13 +130,18 @@ export class ToolState {
       kind: 'points',
       points: this.#points,
       cursor: this.#cursor,
-      curve: ctx.tool !== 'wall' && ctx.shape === 'curve',
-      closedLoop: ctx.tool !== 'wall',
+      curve: ctx.tool !== 'wall' && ctx.tool !== 'path' && ctx.shape === 'curve',
+      closedLoop: ctx.tool !== 'wall' && ctx.tool !== 'path',
+      path: ctx.tool === 'path',
     };
   }
 
   #usesDrag(ctx: ToolContext): boolean {
-    return ctx.tool !== 'wall' && (ctx.shape === 'rectangle' || ctx.shape === 'ellipse');
+    return (
+      ctx.tool !== 'wall' &&
+      ctx.tool !== 'path' &&
+      (ctx.shape === 'rectangle' || ctx.shape === 'ellipse')
+    );
   }
 
   #finish(ctx: ToolContext, closed: boolean): Invocation | null {
@@ -143,6 +152,19 @@ export class ToolState {
       return {
         type: 'wall.draw',
         params: { layerId: ctx.layerId, unit: 'px', points, closed, wall: ctx.wall },
+      };
+    }
+    if (ctx.tool === 'path') {
+      if (points.length < (closed ? 3 : 2) || !ctx.layerId) return null;
+      return {
+        type: 'path.draw',
+        params: {
+          layerId: ctx.layerId,
+          unit: 'px',
+          points,
+          closed,
+          ...(ctx.pathTexture && { texture: ctx.pathTexture }),
+        },
       };
     }
     if (points.length < 3) return null;

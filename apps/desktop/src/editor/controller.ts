@@ -32,7 +32,13 @@ import {
   type TextureRef,
 } from '@lumencarta/core';
 import { readImageSize } from '@lumencarta/ddpack';
-import { nearestOnPolyline, pointAtDistance, pointInArea } from '@lumencarta/geometry';
+import {
+  curveTolerancePx,
+  nearestOnPolyline,
+  pathCurve,
+  pointAtDistance,
+  pointInArea,
+} from '@lumencarta/geometry';
 import { MapView, TextureCache } from '@lumencarta/render';
 import {
   Graphics,
@@ -369,6 +375,7 @@ export class EditorController {
       layerId: this.activeLayer()?.layerId ?? null,
       wall: this.ui.wallStyle,
       floor: this.ui.floorStyle,
+      pathTexture: this.ui.pathStyle,
       closeDistance: 10 / this.#camera.zoom,
     };
   }
@@ -690,9 +697,17 @@ export class EditorController {
       g.fill({ color, alpha: 0.15 }).stroke({ color, width: 2, pixelLine: true });
       return;
     }
-    const pts = preview.cursor ? [...preview.points, preview.cursor] : [...preview.points];
+    const raw = preview.cursor ? [...preview.points, preview.cursor] : [...preview.points];
+    const map = this.session.document.state;
+    const pts = preview.path ? pathCurve(raw, false, curveTolerancePx(map.cellSizePx)) : raw;
     const first = pts[0];
     if (!first) return;
+    if (preview.path) {
+      // The control polygon, faint, under the smoothed path.
+      g.moveTo(raw[0]?.x ?? first.x, raw[0]?.y ?? first.y);
+      for (const p of raw.slice(1)) g.lineTo(p.x, p.y);
+      g.stroke({ color, width: 1, pixelLine: true, alpha: 0.35 });
+    }
     g.moveTo(first.x, first.y);
     for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
     if (preview.closedLoop && pts.length > 2) g.closePath().fill({ color, alpha: 0.12 });
@@ -922,6 +937,7 @@ export class EditorController {
           o: 'window',
           m: 'move',
           t: 'terrain',
+          p: 'path',
         };
         const tool = tools[key];
         if (tool)

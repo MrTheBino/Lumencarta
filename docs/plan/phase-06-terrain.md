@@ -156,3 +156,9 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   Performance: 60 fps (`perf-terrain-brush.md`). Also fixed: the floor style list offered door,
   window (and now terrain and path) textures (e2e test fails without the fix). Reference image of
   the panel awaiting approval (Q-037).
+- **P6-07 (2026-12-09):** `pathCurve` (geometry): quadratic uniform B-spline, open paths clamped to
+  their end points (measured, `dungeondraft-terrain.md`). Element `path` (points, closed, texture,
+  width or null = texture height), command `path.draw` / MCP `draw_path`, file format version 6.
+  Drawn as a band (mitre joins) in the floor pass: over terrain and room floors in element order,
+  under walls. Path tool (P): click points, Enter or click the first point; preview shows the
+  smoothed curve. Found and fixed a gap at band corners (Q-038).

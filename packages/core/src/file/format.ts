@@ -36,14 +36,17 @@ export interface FormatSpec {
  *   does not change data.
  * - v5 (phase 6): terrain elements (`kind: "terrain"`, ADR-0014). v4 files contain none, so the
  *   migration does not change data.
+ * - v6 (phase 6): path elements (`kind: "path"`, ADR-0014). v5 files contain none, so the
+ *   migration does not change data.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 5,
+  currentVersion: 6,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
     { from: 3, migrate: (map) => map },
     { from: 4, migrate: (map) => map },
+    { from: 5, migrate: (map) => map },
   ],
 };
 

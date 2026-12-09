@@ -5,6 +5,7 @@ import { patchLayerElements } from './patch';
 import { placeDoor, placeWindow, setPortalState } from './portals';
 import { addRoom, drawWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
+import { drawPath } from './paths';
 import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor } from './floors';
 import {
   addLayer,
@@ -42,6 +43,7 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   paintTerrain,
   fillTerrain,
   setTerrainSlot,
+  drawPath,
   setPortalState,
   moveRoom,
   moveWall,

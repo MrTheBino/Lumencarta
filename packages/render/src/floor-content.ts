@@ -4,6 +4,7 @@ import {
   findBuiltin,
   isAssetElement,
   isPortalElement,
+  isPathElement,
   isRoomElement,
   isTerrainElement,
   isWallElement,
@@ -11,13 +12,14 @@ import {
   type AssetElement,
   type Element,
   type Floor,
+  type PathElement,
   type PortalElement,
   type MapState,
   type RoomElement,
   type TextureRef,
   type WallElement,
 } from '@lumencarta/core';
-import { ringsOf, wallBand, type Point } from '@lumencarta/geometry';
+import { curveTolerancePx, pathCurve, ringsOf, wallBand, type Point } from '@lumencarta/geometry';
 import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
@@ -104,6 +106,8 @@ export class FloorContent {
         if (built.floor) {
           floors.addChild(built.floor);
           roomWalls.addChild(built.main);
+        } else if (isPathElement(element)) {
+          floors.addChild(built.main); // over terrain and earlier room floors, under walls
         } else {
           others.addChild(built.main);
         }
@@ -162,6 +166,7 @@ export class FloorContent {
     if (isAssetElement(element)) built = this.#asset(element, cellSizePx);
     else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals);
     else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals);
+    else if (isPathElement(element)) built = this.#path(element, cellSizePx);
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
@@ -234,6 +239,19 @@ export class FloorContent {
     return { element, cellSizePx, portals, main };
   }
 
+  /** A path: a band along its smoothed curve, texture 1:1 along the length (ADR-0014). */
+  #path(element: PathElement, cellSizePx: number): Built {
+    const main = new Container({ label: element.id });
+    const s = cellSizePx / 256;
+    const line = pathCurve(element.points, element.closed, curveTolerancePx(cellSizePx));
+    void this.textures.get(element.texture, true).then((texture) => {
+      if (main.destroyed) return;
+      // Mitre joins: the flattened curve bends by tiny angles; bevels would add seams at every vertex.
+      main.addChild(wallMesh(line, element.closed, 'mitre', texture, null, s, element.width));
+    });
+    return { element, cellSizePx, portals: [], main };
+  }
+
   /**
    * Draws a wall line cut open where portals sit (secret doors keep the wall closed, Q-024), then
    * each portal on the chord between its two cut points (flush on curved walls, ADR-0012).
@@ -302,9 +320,11 @@ function wallMesh(
   texture: Texture | null,
   end: Texture | null,
   s: number,
+  /** Band width in map pixels; default the texture height (walls, paths without a width). */
+  width: number | null = null,
 ): Container {
   const container = new Container();
-  const thickness = (texture ? texture.height : PLACEHOLDER_WALL_DD) * s;
+  const thickness = width ?? (texture ? texture.height : PLACEHOLDER_WALL_DD) * s;
   const band = wallBand(points, closed, { thickness, join });
   if (band.indices.length === 0) return container;
   const tileLength = (texture ? texture.width : 256) * s;

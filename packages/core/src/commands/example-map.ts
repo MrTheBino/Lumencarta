@@ -15,6 +15,7 @@ import { SplatRaster } from '../terrain/raster';
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
+ * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -78,9 +79,21 @@ export function createExampleMap(): MapState {
     slots: [...DEFAULT_TERRAIN_SLOTS],
     tiles: raster.toTiles(),
   };
+  const path = {
+    id: 'id-12',
+    kind: 'path',
+    points: [
+      { x: 256, y: 3840 },
+      { x: 1536, y: 3072 },
+      { x: 3072, y: 4096 },
+    ],
+    closed: false,
+    texture: { builtin: 'path-trail' },
+    width: null,
+  };
   const ground = createFloor('id-2', 'Ground floor', {
     ...main,
-    elements: [terrain, room, door, wall],
+    elements: [terrain, room, door, wall, path],
   });
   return {
     id: 'id-1',

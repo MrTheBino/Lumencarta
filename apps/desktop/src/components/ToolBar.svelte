@@ -29,6 +29,13 @@
       title: 'Move: drag a room or wall; its doors move with it',
     },
     {
+      id: 'path',
+      label: '〰',
+      key: 'P',
+      title:
+        'Path: click points of a smooth road or river; Enter ends it, clicking the first point closes it',
+    },
+    {
       id: 'terrain',
       label: '◍',
       key: 'T',
@@ -85,6 +92,19 @@
     }
     return { walls, floors };
   });
+
+  const pathStyles = $derived.by((): Style[] => [
+    ...BUILTIN_TEXTURES.filter((t) => t.kind === 'path').map((t) => ({
+      key: keyOf({ builtin: t.id }),
+      ref: { builtin: t.id },
+      title: t.title,
+    })),
+    ...ui.catalog.searchAll({ kinds: ['paths'] }).map((e) => ({
+      key: keyOf({ pack: e.packId, path: e.path }),
+      ref: { pack: e.packId, path: e.path },
+      title: `${e.name} (${e.packId})`,
+    })),
+  ]);
 
   function chooseWall(key: string): void {
     const style = styles.walls.find((s) => s.key === key);
@@ -157,6 +177,22 @@
         {#each BUILTIN_TEXTURES.filter((t) => t.kind === 'portal') as t (t.id)}
           <option value={keyOf({ builtin: t.id })}>{t.title}</option>
         {/each}
+      </select>
+    </label>
+  {/if}
+  {#if ui.tool === 'path'}
+    <hr />
+    <label title="Path texture (built-in or from your packs)">
+      Path
+      <select
+        data-testid="path-style"
+        value={keyOf(ui.pathStyle)}
+        onchange={(e) => {
+          const choice = pathStyles.find((s) => s.key === e.currentTarget.value);
+          if (choice) ui.pathStyle = choice.ref;
+        }}
+      >
+        {#each pathStyles as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
       </select>
     </label>
   {/if}

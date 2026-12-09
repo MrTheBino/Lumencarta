@@ -54,3 +54,4 @@ export {
   type NearestPoint,
   type PolylinePoint,
 } from './polyline';
+export { pathCurve } from './path-curve';

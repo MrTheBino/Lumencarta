@@ -137,3 +137,39 @@ describe('smoothAnchors', () => {
     expect(a[1]).toEqual({ point: p(60, 0), in: p(50, -10), out: p(70, 10) });
   });
 });
+
+describe('ToolState: path', () => {
+  const path = ctx({ tool: 'path', pathTexture: { builtin: 'path-cobble' } });
+
+  it('click points, Enter: one open path.draw with the chosen texture; preview shows the curve', () => {
+    const t = new ToolState();
+    t.down(path, p(0, 0), false);
+    t.down(path, p(100, 0), false);
+    t.move(path, p(100, 100), false);
+    expect(t.preview(path)).toMatchObject({ kind: 'points', path: true, closedLoop: false });
+    t.down(path, p(100, 100), false);
+    expect(t.finish(path)).toEqual({
+      type: 'path.draw',
+      params: {
+        layerId: 'L',
+        unit: 'px',
+        points: [p(0, 0), p(100, 0), p(100, 100)],
+        closed: false,
+        texture: { builtin: 'path-cobble' },
+      },
+    });
+    expect(t.busy).toBe(false);
+  });
+
+  it('clicking the first point after three points closes the path; one point is not a path', () => {
+    const t = new ToolState();
+    for (const q of [p(0, 0), p(100, 0), p(100, 100)]) t.down(path, q, false);
+    expect(t.down(path, p(3, 2), false)).toMatchObject({
+      type: 'path.draw',
+      params: { closed: true, points: [p(0, 0), p(100, 0), p(100, 100)] },
+    });
+    t.down(path, p(5, 5), false);
+    expect(t.finish(path)).toBeNull();
+    expect(t.finish(ctx({ tool: 'path', layerId: null }))).toBeNull();
+  });
+});

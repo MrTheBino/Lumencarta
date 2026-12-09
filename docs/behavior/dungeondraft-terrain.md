@@ -106,6 +106,16 @@ The texture's opaque band is 45 rows (38–83 of 128); the drawn path covers ±2
 curve: the texture is drawn at **native height across the path**, and `width: 128` equals the
 texture height (scale 1).
 
+### Open path ends (`beispiel_terrain`)
+
+The open path in the first sample (11 edit points, the last one stored twice, `width: 51`,
+built-in texture) has drawn pixels 2 px from its first and 1 px from its last edit point. A
+quadratic B-spline that runs only between segment midpoints would start 192 px away from the first
+point. The open path is therefore **clamped**: a straight piece from the first point to the first
+segment midpoint, the quadratic B-spline between midpoints, and a straight piece from the last
+midpoint to the last point (the curve follows the drawn pixels within 4.7 px). The doubled last
+point adds a zero-length piece and changes nothing.
+
 ## Conclusion for Lumencarta
 
 - Store terrain weights at 4 × 4 per cell (Q-032), 4 slots (8 with expansion).
@@ -114,12 +124,12 @@ texture height (scale 1).
 - Terrain textures: native size, repeated from the map origin (× cellSizePx / 256 on maps with
   another cell size, like all pack images, Q-019).
 - Paths with `smoothness: 1`: quadratic uniform B-spline through the edit points as control points
-  (closed when `loop`); the texture is drawn at native height across the curve; `width` is that
-  height in DungeonDraft units.
+  (closed when `loop`; open paths clamped to their first and last points); the texture is drawn at
+  native height across the curve; `width` is that height in DungeonDraft units.
 
 ## Open points
 
 - `smooth_blending: false` (sharper or height-based blending?): needs an export with it off.
-- Paths: other `smoothness` values, open paths (ends), how `width` other than the texture height
+- Paths: other `smoothness` values, how `width` other than the texture height
   scales the texture, texture repeat and phase along the curve, `fade_in/out`, `grow/shrink`.
 - Water: not in the sample yet.

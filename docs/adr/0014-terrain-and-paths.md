@@ -39,8 +39,8 @@ and run at 60 fps on a 40 × 40 map.
    width (default: the texture height). They are drawn along the quadratic uniform B-spline of the
    control points (Chaikin limit), flattened to a polyline, as a band like walls.
 7. **Water** follows in this phase after its own measurement and gets an addendum to this ADR.
-8. **File format version 5** adds the `terrain` and `path` kinds; version 4 files migrate
-   unchanged.
+8. **File format version 5** adds the `terrain` kind and **version 6** the `path` kind; older files
+   migrate unchanged.
 
 ## Consequences
 
