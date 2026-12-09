@@ -21,12 +21,13 @@ import {
   textureRefSchema,
   wallJoinSchema,
   type RoomElement,
+  type TextureRef,
 } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
 import type { Element, MapState } from '../../model/types';
 import { defineCommand } from '../define';
-import { fail } from '../types';
+import { fail, type CommandOutcome } from '../types';
 import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
 import { reanchorPortals } from './reanchor';
@@ -100,6 +101,57 @@ export function shapeArea(shape: Shape, unit: 'cells' | 'px', cellSizePx: number
 const roomsOn = (state: MapState, layerId: string): RoomElement[] =>
   (findLayer(state, layerId)?.layer.elements ?? []).filter(isRoomElement);
 
+/**
+ * Adds an area (map pixels) as a room: rooms on the layer that it overlaps or touches merge with
+ * it into one room (it keeps the first one's ID and place), and their doors move onto the new
+ * outline (ADR-0012). Shared by `room.add` and the generators.
+ */
+export function addRoomArea(
+  state: MapState,
+  p: {
+    readonly id: string;
+    readonly layerId: string;
+    readonly area: Area;
+    readonly wall: TextureRef;
+    readonly floor: TextureRef | null;
+    readonly join: z.infer<typeof wallJoinSchema>;
+  },
+): CommandOutcome {
+  const found = findLayer(state, p.layerId);
+  if (!found)
+    return fail('not_found', `No layer with ID "${p.layerId}". Use get_map_state to list layers.`);
+  const added = p.area;
+  const touching = roomsOn(state, p.layerId).filter((r) => areasConnect(r.polygons, added));
+  const merged = touching.reduce<Area>((area, r) => unionAreas(area, r.polygons), added);
+  const keep = touching[0];
+  const id = keep?.id ?? p.id;
+  if (!keep && isIdInUse(state, p.id))
+    return fail('conflict', `ID "${p.id}" is already used in this map.`);
+  const room: RoomElement = {
+    id,
+    kind: 'room',
+    polygons: toPolygons(merged),
+    wall: p.wall,
+    floor: p.floor,
+    join: p.join,
+  };
+  // The merged room takes the place of the first room it touched (layer order), else goes on top.
+  const removed = new Set<Element>(touching);
+  const next: Element[] = [];
+  for (const e of found.layer.elements) {
+    if (e === keep) next.push(room);
+    else if (!removed.has(e)) next.push(e);
+  }
+  if (!keep) next.push(room);
+  // Doors of the merged rooms move onto the new outline (ADR-0012).
+  const oldHosts = new Map<string, Element>(touching.map((t) => [t.id, t]));
+  return setLayerElements(
+    state,
+    p.layerId,
+    reanchorPortals(next, oldHosts, [room], state.cellSizePx),
+  );
+}
+
 export const addRoom = defineCommand({
   type: 'room.add',
   mcpName: 'add_room',
@@ -128,8 +180,7 @@ export const addRoom = defineCommand({
     shape: { type: 'rectangle', x: 6, y: 3, width: 4, height: 3 },
   },
   apply(state, p) {
-    const found = findLayer(state, p.layerId);
-    if (!found)
+    if (!findLayer(state, p.layerId))
       return fail(
         'not_found',
         `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
@@ -137,35 +188,7 @@ export const addRoom = defineCommand({
     const added = shapeArea(p.shape, p.unit, state.cellSizePx);
     if (added.length === 0)
       return fail('invalid_params', 'The shape has no area (are its points all on one line?).');
-    const touching = roomsOn(state, p.layerId).filter((r) => areasConnect(r.polygons, added));
-    const merged = touching.reduce<Area>((area, r) => unionAreas(area, r.polygons), added);
-    const keep = touching[0];
-    const id = keep?.id ?? p.id;
-    if (!keep && isIdInUse(state, p.id))
-      return fail('conflict', `ID "${p.id}" is already used in this map.`);
-    const room: RoomElement = {
-      id,
-      kind: 'room',
-      polygons: toPolygons(merged),
-      wall: p.wall,
-      floor: p.floor,
-      join: p.join,
-    };
-    // The merged room takes the place of the first room it touched (layer order), else goes on top.
-    const removed = new Set<Element>(touching);
-    const next: Element[] = [];
-    for (const e of found.layer.elements) {
-      if (e === keep) next.push(room);
-      else if (!removed.has(e)) next.push(e);
-    }
-    if (!keep) next.push(room);
-    // Doors of the merged rooms move onto the new outline (ADR-0012).
-    const oldHosts = new Map<string, Element>(touching.map((t) => [t.id, t]));
-    return setLayerElements(
-      state,
-      p.layerId,
-      reanchorPortals(next, oldHosts, [room], state.cellSizePx),
-    );
+    return addRoomArea(state, { ...p, area: added });
   },
 });
 

@@ -131,3 +131,11 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   `pnpm live-check` without the editor (preview 1.5 s first, 40 ms later; export; the same map
   exported with and without the editor gives identical pixels), and a hard kill of the MCP server
   leaves no app behind (checked by hand).
+- **P9-03 (2026-12-09):** `generate.cave` (`generate_cave`, `packages/core/src/commands/builtin/generators.ts`):
+  cellular automaton on `resolution` grid squares per cell in a region (usual cave rule: rock
+  stays with ≥ 4 rock neighbours, open ground turns to rock with ≥ 5; edge always rock), only the
+  largest 4-connected open area kept, outline merged, rounded (two rounds of Chaikin), simplified
+  and normalised; added with `addRoomArea` (extracted from `room.add`, so caves merge with rooms
+  they touch). Seeded (default seed 1). Tests: execute/undo, determinism, merging, errors,
+  connectivity of the grid, property test (150 runs: one piece, no self-intersection, inside the
+  region, or the "solid rock" error); screenshot `generate-cave.png` (Q-066).

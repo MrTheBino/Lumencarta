@@ -8,7 +8,16 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-066 · Phase 9 · Reference image of a generated cave
+
+`apps/desktop/e2e/__reference__/generate-cave.png`: `generate_cave` over a whole 16 × 10 map
+(seed 4, defaults: fill 0.45, 4 steps, 2 grid squares per cell), drawn with the default room
+textures: one connected cave with rounded walls, a rock tongue reaching in from the left and
+bays along the edge. (A first version with a wrong automaton rule came out nearly empty inside;
+the screenshot shows the corrected rule.)
+Options: (a) approve as reference – **recommended**; (b) change the look first (e.g. finer
+outline, other defaults).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 
