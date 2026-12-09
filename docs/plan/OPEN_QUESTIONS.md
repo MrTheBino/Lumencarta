@@ -8,7 +8,17 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-016 · Phase 2 · Packs that do not allow third-party software
+
+`pack.json` can contain `allow_3rd_party_mapping_software_to_read`. In the maintainer's 50 packs,
+one sets it to `false`, 49 do not contain it, none sets it to `true`
+([measurement](../behavior/dungeondraft-pack-format.md)). Public sources disagree whether a
+missing key means "allowed" or "not allowed"; the original statement could not be verified.
+Options: (a) refuse packs with `false` (clear message naming the pack), load packs without the
+key, and revisit when the meaning of a missing key is confirmed – **recommended**; (b) load only
+packs with `true` (today: none of the 50); (c) ignore the flag (not recommended: it disregards
+the creator's stated wish).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

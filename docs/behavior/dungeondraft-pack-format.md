@@ -1,0 +1,89 @@
+# DungeonDraft: pack file format and asset scale
+
+- **Measured on:** 2026-12-09
+- **Versions:** 50 `.dungeondraft_pack` files from the maintainer's local collection (creators:
+  Forgotten Adventures, HellScape, Krager, Lost Lands, PeaPu, Skront, Dyson-style, TygerBar), built
+  with Godot 3.1.0 to 3.4.2
+- **Measured by:** agent (Claude Code), read-only Python inspection outside the repository
+- **Used by:** `packages/ddpack` (phase 2), Q-013 (default cell size)
+
+No pack content is reproduced here; only structure, field names and counts.
+
+## Question
+
+How are DungeonDraft packs structured, which metadata do they carry, and at how many pixels per
+grid cell are assets authored?
+
+## Container
+
+- All 50 packs are Godot PCK **format version 1** (`GDPC` magic, version, Godot major/minor/patch,
+  16 reserved 32-bit words, file count, then per file: path length, path (`res://…`, NUL-padded),
+  64-bit offset, 64-bit size, 16-byte MD5). No pack uses PCK version 2.
+- File counts range from 19 to 258,246 (FA Objects A). The reader must stream the file table and
+  must not load whole packs into memory (largest collection total: 11 GB for 50 packs).
+
+## Layout inside a pack
+
+Paths are under `res://packs/<pack id>/`:
+
+| Path                                              | Content                                                                                                          | Seen in  |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
+| `pack.json`                                       | `name`, `id`, `version`, `author`; optional `custom_color_overrides`, `allow_3rd_party_mapping_software_to_read` | 50/50    |
+| `res://packs/<id>.json` (outside the pack folder) | Same content as `pack.json`                                                                                      | 50/50    |
+| `data/default.dungeondraft_tags`                  | `{ "tags": { tag: [texture paths] }, "sets": { set: [tag names] } }`                                             | 49/50    |
+| `data/walls/*.dungeondraft_wall`                  | `{ "path", "color" }`                                                                                            | 26 files |
+| `data/tilesets/*.dungeondraft_tileset`            | `{ "path", "name", "type", "color" }`                                                                            | 37 files |
+| `textures/<kind>/…`                               | Images (`.png`, `.webp`, a few `.jpg`/`.JPG`)                                                                    | all      |
+| `thumbnails/<32 hex>.png`                         | One thumbnail per texture (FA packs)                                                                             | FA       |
+| `preview.png`                                     | Pack preview                                                                                                     | some     |
+
+Texture kinds by top folder (file counts over all packs): `objects` 166,141, `paths` 2,578,
+`patterns` 2,317, `terrain` 2,242, `portals` 706, `walls` 558, `tilesets` 364, `lights` 192,
+`roofs` 80, `materials` 44, `caves` 10. The asset kind is given by this folder; there are no data
+files for objects, paths, portals, lights or terrain.
+
+## Deviations a reader must tolerate
+
+- **Invalid JSON:** `FA_Objects_A_v3.52` has a trailing comma inside an array in its tags file
+  (line 54,072). Strict JSON parsers reject it; DungeonDraft evidently accepts it.
+- **Line endings and tabs:** both CRLF and LF, tabs and spaces occur.
+- **Duplicate pack IDs:** `Skronts-Village.dungeondraft_pack` and `Skronts-Village (1).dungeondraft_pack`
+  share ID `MjkMDtW0` and version `1` (a duplicated download).
+- **Upper-case extensions:** `.JPG` occurs.
+
+## Third-party permission flag
+
+`pack.json` may contain `allow_3rd_party_mapping_software_to_read`. In this collection:
+
+- 1 pack sets it explicitly to `false` (PeaPu Tokens Cyberpunk 01 Policing, author PeaPu).
+- 49 packs do not contain the key.
+- No pack sets it to `true`.
+
+What DungeonDraft and pack creators intend when the key is **absent** is not measured. Public
+discussion of the DungeonDraft 1.0.4 release (November 2022) describes the setting, but the
+sources found disagree about the default, and the original thread could not be read. See Q-016.
+
+## Asset scale (pixels per grid cell)
+
+Forgotten Adventures encodes the footprint in object file names (`…_2x3.webp`). For 400 randomly
+chosen such objects in `FA_Objects_B_v3.81`, 399 have exactly **256 px per cell** in both
+directions (e.g. `1x1` → 256×256, `2x3` → 512×768); one image deviates. Other creators do not put
+footprints in file names; their object images have arbitrary sizes (e.g. 295×295).
+
+## Conclusion for Lumencarta
+
+- Default `cellSizePx = 256` (Q-013) matches how the largest pack creator authors assets.
+- The PCK reader handles version 1, streams the file table, and fails with a clear error on
+  anything else (fuzzed, CLAUDE.md).
+- The metadata parser accepts trailing commas and reports, never crashes.
+- Duplicate pack IDs are detected and reported; only one copy is loaded.
+- The permission flag needs a maintainer decision (Q-016) before phase 2 loads packs.
+
+## Open points
+
+- Confirm 256 px per cell against DungeonDraft itself: export a map from DungeonDraft and compare
+  the image size with the map size in cells (needs the maintainer and DungeonDraft).
+- How DungeonDraft scales objects from other creators (e.g. 295 px images): measure in
+  DungeonDraft before implementing object placement.
+- Meaning of a missing `allow_3rd_party_mapping_software_to_read` key.
+- Meaning of `thumbnails/<hash>.png` names (which hash of which path).

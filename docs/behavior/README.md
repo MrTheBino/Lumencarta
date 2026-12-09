@@ -10,6 +10,7 @@ One file per topic, named `<system>-<topic>.md`, e.g. `dungeondraft-wall-mitre.m
 Never commit purchased pack content or images extracted from it. Describe the asset by pack name
 and path; screenshots of our own test maps are fine.
 
-| File                                               | Topic                                                            | Phase |
-| -------------------------------------------------- | ---------------------------------------------------------------- | ----- |
-| [perf-linux-webkitgtk.md](perf-linux-webkitgtk.md) | WebGL performance with many sprites on WebKitGTK; PixiJS and CSP | 0     |
+| File                                                       | Topic                                                                  | Phase |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------- | ----- |
+| [perf-linux-webkitgtk.md](perf-linux-webkitgtk.md)         | WebGL performance with many sprites on WebKitGTK; PixiJS and CSP       | 0     |
+| [dungeondraft-pack-format.md](dungeondraft-pack-format.md) | Pack container, metadata, deviations, permission flag, 256 px per cell | 2     |
