@@ -165,9 +165,9 @@ How it is built:
 
 **Done when:**
 
-- [ ] At least three real packs from different creators load without errors.
-- [ ] An object asset can be dragged from the browser onto the map.
-- [ ] Tests with a self-made mini pack run without real packs.
+- [x] At least three real packs from different creators load without errors.
+- [x] An object asset can be dragged from the browser onto the map.
+- [x] Tests with a self-made mini pack run without real packs.
 
 ---
 

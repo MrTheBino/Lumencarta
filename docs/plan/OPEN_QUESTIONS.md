@@ -171,3 +171,10 @@ agent.
 Editor screenshots `apps/desktop/e2e/__reference__/editor-{new-map,grid-hidden,zoomed,10x10}.png`
 and the hand-written format reference `packages/core/test/file/__reference__/v1-example.lumencarta`.
 **Decision (maintainer, 2026-12-09):** approved as references.
+
+### Q-020 · Phase 2 · Reference files of phase 2
+
+`packages/core/test/file/__reference__/v2-example.lumencarta` (format 2, hand-written),
+`apps/desktop/e2e/__reference__/assets-dropped-crate.png` and
+`apps/desktop/e2e/__reference__/assets-sizes-rotation-placeholder.png`.
+**Decision (maintainer, 2026-12-09):** approved as references.

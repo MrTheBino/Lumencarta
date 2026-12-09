@@ -7,10 +7,14 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 2 – DungeonDraft packs and asset browser** · implementation plan:
-[phase-02-packs.md](phase-02-packs.md) · plan state: **approved** (maintainer, 2026-12-09)
+**Phase 3 – Rooms and walls** · implementation plan: [phase-03-rooms-walls.md](phase-03-rooms-walls.md)
+· plan state: **draft – measurements in DungeonDraft needed first**
 
-## Tasks – phase 2
+Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Completed phases
+
+### Phase 2 – DungeonDraft packs and asset browser (done 2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,17 +24,15 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | done | agent:claude | main | 2026-12-09 |
 | P2-05 | Catalog: entries, search and filters, index cache, measurement on FA | P2-04 | done | agent:claude | main | 2026-12-09 |
 | P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | done | agent:claude | main | 2026-12-09 |
-| P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | review | agent:claude | main | 2026-12-09 |
+| P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | done | agent:claude | main | 2026-12-09 |
 | P2-08 | `AssetLayer` in render with `TextureProvider`, size rule, placeholder | P2-07 | done | agent:claude | main | 2026-12-09 |
 | P2-09 | Desktop: settings, Rust range reader and cache, catalog loading, pack report | P2-05 | done | agent:claude | main | 2026-12-09 |
 | P2-10 | Desktop: asset browser, active layer selector, drag and drop | P2-08, P2-09 | done | agent:claude | main | 2026-12-09 |
 | P2-11 | MCP: `list_packs`, `search_assets`, catalog resource, `place_asset`, `delete_element` | P2-05, P2-07 | done | agent:claude | main | 2026-12-09 |
-| P2-12 | Screenshot and e2e tests with the mini pack | P2-10 | review | agent:claude | main | 2026-12-09 |
+| P2-12 | Screenshot and e2e tests with the mini pack | P2-10 | done | agent:claude | main | 2026-12-09 |
 | P2-13 | Acceptance: three real packs, drag and drop, Claude places via MCP live | P2-06, P2-11, P2-12 | done | maintainer | main | 2026-12-09 |
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
-
-## Completed phases
 
 ### Phase 1 – Core: data model, commands, camera (done 2026-12-09)
 
@@ -80,4 +82,5 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | --- | --- | --- | --- |
 | 0 – Project scaffold | 2026-12-09 | 2026-12-09 | Linux-first; Windows/macOS deferred (Q-010) |
 | 1 – Core: data model, commands, camera | 2026-12-09 | 2026-12-09 | Live MCP bridge; accepted after live check |
-| 2 – DungeonDraft packs and asset browser | 2026-12-09 | – | – |
+| 2 – DungeonDraft packs and asset browser | 2026-12-09 | 2026-12-09 | 174,466 assets; refuses explicit permission false |
+| 3 – Rooms and walls | 2026-12-09 | – | – |

@@ -1,6 +1,6 @@
 # Phase 2 – DungeonDraft packs and asset browser: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 2](ROADMAP.md#phase-2--dungeondraft-packs-and-asset-browser)
 **Measurements:** [docs/behavior/dungeondraft-pack-format.md](../behavior/dungeondraft-pack-format.md)
 
