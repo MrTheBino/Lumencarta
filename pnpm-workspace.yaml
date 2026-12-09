@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+  - plugins/*
+permissions:
+  pixi.js:
+    skills: false

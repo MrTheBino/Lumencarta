@@ -1,0 +1,42 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Screenshot tests run the Vite-served frontend in headless Chromium with software WebGL
+ * (SwiftShader), so the output does not depend on the GPU. One reference set for all systems
+ * (decision Q-001). References in e2e/__reference__/ change only with maintainer approval.
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  snapshotPathTemplate: '{testDir}/__reference__/{arg}{ext}',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env['CI']),
+  retries: 0,
+  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
+  expect: {
+    toHaveScreenshot: {
+      // Fixed tolerance: per-pixel colour threshold and at most 0.1 % differing pixels.
+      threshold: 0.02,
+      maxDiffPixelRatio: 0.001,
+      animations: 'disabled',
+    },
+  },
+  use: { baseURL: 'http://localhost:1420' },
+  projects: [
+    {
+      name: 'chromium-swiftshader',
+      use: {
+        ...devices['Desktop Chrome'],
+        deviceScaleFactor: 1,
+        launchOptions: {
+          args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+        },
+      },
+    },
+  ],
+  webServer: {
+    command: 'pnpm vite:dev',
+    url: 'http://localhost:1420',
+    reuseExistingServer: !process.env['CI'],
+    timeout: 60_000,
+  },
+});

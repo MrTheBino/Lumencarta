@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+**/src-tauri/target/
+**/src-tauri/gen/
+**/coverage/
+**/reports/
+**/__reference__/
+**/test-results/
+**/playwright-report/
+.stryker-tmp/
+# Task board rows change often; column padding would turn every claim into a whole-table diff.
+docs/plan/STATUS.md

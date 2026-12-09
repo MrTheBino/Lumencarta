@@ -1,0 +1,9 @@
+import { describe, expect, it } from 'vitest';
+import { PACKAGE_NAME } from '../src/index';
+
+describe('@lumencarta/ddpack', () => {
+  it('loads in Node without a window', () => {
+    expect(PACKAGE_NAME).toBe('@lumencarta/ddpack');
+    expect('document' in globalThis).toBe(false);
+  });
+});

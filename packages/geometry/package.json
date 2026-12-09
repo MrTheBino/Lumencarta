@@ -1,0 +1,13 @@
+{
+  "name": "@lumencarta/geometry",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Polygons, curves, walls, Clipper2 binding and visibility polygons.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

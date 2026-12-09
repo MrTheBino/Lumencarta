@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tauri system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint (ESLint, dependency-cruiser, types, repository files)
+        run: pnpm lint
+
+      - name: Unit and property tests with coverage
+        run: pnpm test:unit
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @lumencarta/desktop exec playwright install --with-deps chromium
+
+      - name: Screenshot tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.os }}
+          path: apps/desktop/playwright-report
+          retention-days: 7
+
+      - name: Build desktop app (no installers yet)
+        run: pnpm --filter @lumencarta/desktop tauri build --no-bundle
+
+      # Decision Q-002: automated launch check on Linux and Windows; macOS is checked manually.
+      - name: Launch smoke test (Linux)
+        if: runner.os == 'Linux'
+        env:
+          LUMENCARTA_SMOKE: '1'
+        run: timeout 120 xvfb-run -a apps/desktop/src-tauri/target/release/lumencarta-desktop
+
+      - name: Launch smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          LUMENCARTA_SMOKE: '1'
+        run: |
+          $p = Start-Process -FilePath apps/desktop/src-tauri/target/release/lumencarta-desktop.exe -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'App did not render its first frame within 120 s' }
+          if ($p.ExitCode -ne 0) { throw "App exited with code $($p.ExitCode)" }

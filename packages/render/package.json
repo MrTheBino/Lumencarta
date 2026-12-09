@@ -1,0 +1,16 @@
+{
+  "name": "@lumencarta/render",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PixiJS rendering: grid, terrain, shadows and light. May use the DOM and PixiJS.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "pixi.js": "8.23.0"
+  }
+}

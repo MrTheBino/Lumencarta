@@ -1,0 +1,13 @@
+{
+  "name": "@lumencarta/export",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PNG and dd2vtt export. Rendering goes through an interface implemented by render.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

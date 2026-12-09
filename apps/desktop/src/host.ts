@@ -1,0 +1,74 @@
+// Bridge to the Tauri shell. In a plain browser (Playwright, vite dev) the calls are no-ops.
+import { invoke, isTauri } from '@tauri-apps/api/core';
+
+export type Scene = 'editor' | 'grid-fixture' | 'perf';
+
+export interface LaunchOptions {
+  readonly scene: Scene;
+  /** Sprite count for the performance scene. */
+  readonly perfSprites: number;
+}
+
+const DEFAULT_PERF_SPRITES = 5000;
+
+function parseCount(value: string | null | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_PERF_SPRITES;
+}
+
+function sceneFromQuery(): Scene {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('fixture') === 'grid') return 'grid-fixture';
+  if (params.get('scene') === 'perf') return 'perf';
+  return 'editor';
+}
+
+export async function launchOptions(): Promise<LaunchOptions> {
+  if (!isTauri()) {
+    const sprites = new URLSearchParams(window.location.search).get('sprites');
+    return { scene: sceneFromQuery(), perfSprites: parseCount(sprites) };
+  }
+  const options = await invoke<{ scene: string | null; perf_sprites: number | null }>(
+    'launch_options',
+  );
+  return {
+    scene: options.scene === 'perf' ? 'perf' : 'editor',
+    perfSprites: parseCount(options.perf_sprites?.toString()),
+  };
+}
+
+export async function logRenderer(info: string): Promise<void> {
+  console.info(`[renderer] ${info}`);
+  if (isTauri()) await invoke('log_renderer', { info });
+}
+
+/** Forwards uncaught errors to the shell's stderr; in a browser they stay in the console. */
+export function installErrorForwarding(): void {
+  const forward = (message: string): void => {
+    if (isTauri()) void invoke('log_frontend_error', { message });
+  };
+  window.addEventListener('error', (event) => {
+    forward(`${event.message} at ${event.filename}:${event.lineno}:${event.colno}`);
+  });
+  window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+    const reason: unknown = event.reason;
+    forward(reason instanceof Error ? `${reason.message}\n${reason.stack ?? ''}` : String(reason));
+  });
+}
+
+export async function frameRendered(): Promise<void> {
+  window.__lumencartaReady = true;
+  if (isTauri()) await invoke('frame_rendered');
+}
+
+export async function reportPerf(report: string): Promise<void> {
+  console.info(`[perf] ${report}`);
+  if (isTauri()) await invoke('report_perf', { report });
+}
+
+declare global {
+  interface Window {
+    /** Set after the first frame is on screen; used by screenshot tests. */
+    __lumencartaReady?: boolean;
+  }
+}
