@@ -6,6 +6,7 @@ import { setShadowStyle, updateAssets } from './objects';
 import { scatterAssets } from './scatter';
 import { addLight, setLighting, updateLights } from './lights';
 import { generateCave, generateRooms } from './generators';
+import { applyStyle, restoreStyle } from './presets';
 import { addPattern, erasePattern, setPatternStyle } from './patterns';
 import { replaceAsset, setPortalStyle, setRoomStyle, setWallStyle, setWaterStyle } from './styles';
 import { placeDoor, placeWindow, setPortalState } from './portals';
@@ -74,4 +75,6 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   setLighting,
   generateCave,
   generateRooms,
+  applyStyle,
+  restoreStyle,
 ];

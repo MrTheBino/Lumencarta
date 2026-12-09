@@ -1,4 +1,4 @@
-import { BUILTIN_TEXTURES } from '@lumencarta/core';
+import { BUILTIN_TEXTURES, STYLE_PRESETS } from '@lumencarta/core';
 import { ASSET_KINDS } from '@lumencarta/ddpack';
 import { z } from 'zod';
 import type { CatalogService } from './catalog-service';
@@ -71,6 +71,57 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
           lights: builtin('light'),
           ...(note !== undefined && { note: `Only built-in styles: ${note}` }),
         };
+      },
+    },
+    {
+      name: 'list_styles',
+      title: 'List style presets',
+      description:
+        'Lists the style presets for apply_style (crypt, tavern, cave, castle): their textures, ambient light and light colour and range (for add_light), ' +
+        'and for each search term objects from the loaded packs that fit (pack and path for place_asset; up to perStyle per term). ' +
+        'Without packs the object lists are empty and a note says so.\n\nExample: {"style":"crypt","perTerm":3}',
+      inputSchema: z.object({
+        style: z
+          .enum(STYLE_PRESETS.map((p) => p.id) as [string, ...string[]])
+          .optional()
+          .describe('Only this preset'),
+        perTerm: z
+          .number()
+          .int()
+          .min(0)
+          .max(10)
+          .optional()
+          .describe('Objects per search term (default 3)'),
+      }),
+      run: async (args) => {
+        const perTerm = typeof args['perTerm'] === 'number' ? args['perTerm'] : 3;
+        let note: string | undefined;
+        const presets = STYLE_PRESETS.filter(
+          (p) => args['style'] === undefined || p.id === args['style'],
+        );
+        const styles = [];
+        for (const preset of presets) {
+          const objects: Record<string, { pack: string; path: string; name: string }[]> = {};
+          for (const term of preset.objects) {
+            if (perTerm === 0 || note !== undefined) {
+              objects[term] = [];
+              continue;
+            }
+            try {
+              const found = await service.search({ query: term, kind: 'objects', limit: perTerm });
+              objects[term] = found.items.map((i) => ({
+                pack: i.pack,
+                path: i.path,
+                name: i.name,
+              }));
+            } catch (error) {
+              note = `No objects: ${error instanceof Error ? error.message : String(error)}`;
+              objects[term] = [];
+            }
+          }
+          styles.push({ ...preset, objects });
+        }
+        return { ok: true, styles, ...(note !== undefined && { note }) };
       },
     },
   ];

@@ -342,3 +342,42 @@ describe('doors and windows via MCP', () => {
     ]);
   });
 });
+
+describe('list_styles', () => {
+  it('lists the presets with their looks and the fitting objects of the loaded packs', async () => {
+    const { data } = await call('list_styles', { style: 'crypt', perTerm: 2 });
+    const styles = data['styles'] as {
+      id: string;
+      wall: unknown;
+      ambient: string;
+      objects: Record<string, unknown[]>;
+    }[];
+    expect(styles.map((s) => s.id)).toEqual(['crypt']);
+    expect(styles[0]).toMatchObject({ wall: { builtin: 'wall-stone' }, ambient: '3a3a48' });
+    // The mini pack has no crypt objects: every term is listed, with what was found.
+    expect(Object.keys(styles[0]?.objects ?? {})).toContain('sarcophagus');
+    expect(data['note']).toBeUndefined();
+    const all = await call('list_styles');
+    expect((all.data['styles'] as unknown[]).length).toBe(4);
+  });
+
+  it('finds objects by their search term', async () => {
+    const { data } = await call('list_styles', { style: 'tavern' });
+    const objects = (
+      data['styles'] as { objects: Record<string, { pack: string; path: string }[]> }[]
+    )[0]?.objects;
+    // The mini pack has a table and a barrel.
+    expect(objects?.['table']).toEqual([
+      expect.objectContaining({ pack: 'mini0001', path: 'textures/objects/table_2x1.png' }),
+    ]);
+    expect(objects?.['barrel']?.[0]?.pack).toBe('mini0001');
+    expect(objects?.['fireplace']).toEqual([]);
+  });
+
+  it('says so when no pack folder is set', async () => {
+    packsDir = null;
+    await connect();
+    const { data } = await call('list_styles', { style: 'tavern' });
+    expect(data['note']).toMatch(/No objects/);
+  });
+});

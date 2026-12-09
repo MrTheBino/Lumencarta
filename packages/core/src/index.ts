@@ -198,3 +198,4 @@ export {
   type LightElement,
   type LightTexture,
 } from './elements/light';
+export { findStylePreset, STYLE_PRESETS, type StylePreset } from './styles/presets';

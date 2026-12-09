@@ -146,3 +146,11 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   `door.place` applied in turn, returned as one layer patch = one undo step). Tests: execute/undo,
   determinism, `doors: false`, errors, property test (100 runs: rooms apart and inside, one
   connected room, every door on a room side); screenshot `generate-rooms.png` (approved, Q-067).
+- **P9-05 (2026-12-09):** style presets (`STYLE_PRESETS`: crypt, tavern, cave, castle; built-in
+  textures, ambient, light colour and range, object search terms; Q-063). `style.apply`
+  (`apply_style`): one undo step for a layer's rooms, free walls, doors, windows and lights plus
+  the ambient light (inverse `style.restore`, internal: layer patches and lighting).
+  `list_styles` (MCP, catalog): the presets with objects found in the loaded packs per term, or a
+  note without packs. New built-in texture `floor-cave`. Tests: execute/undo, options, preset
+  validity; MCP list_styles with the mini pack and without packs; screenshot `style-cave.png`
+  (Q-068). The editor UI for presets is left out (MCP feature in this phase).

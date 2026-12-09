@@ -8,7 +8,18 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-068 · Phase 9 · Style presets: look and reference image
+
+Four presets (`packages/core/src/styles/presets.ts`), all with built-in textures; the light values
+are our own design (no DungeonDraft reference): crypt (stone, flagstones, ambient `3a3a48`, candle
+light `ffb060` range 3), tavern (wood, ambient `7a7068`, `ffb060` range 4 × 1.2), cave (stone
+walls, a new built-in `floor-cave`, ambient `33302c`, torch `ff9a40` range 4), castle (stone,
+double doors, ambient `d8d8e0`, `ffe6b4` range 5). Reference
+`apps/desktop/e2e/__reference__/style-cave.png`: the generated cave of Q-066 with two lights and
+`apply_style` "cave".
+Options: (a) approve the presets and the reference; tune values later on screenshots –
+**recommended**; (b) change values first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

@@ -18,7 +18,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P9-02 | Export and preview without the app through the render mode | P9-01 | done | agent:claude | main | 2026-12-09 |
 | P9-03 | `generate_cave` | – | done | agent:claude | main | 2026-12-09 |
 | P9-04 | `generate_rooms` | – | done | agent:claude | main | 2026-12-09 |
-| P9-05 | Style presets and `apply_style` | Q-063 | in progress | agent:claude | main | 2026-12-09 |
+| P9-05 | Style presets and `apply_style` | Q-063 | review (Q-068) | agent:claude | main | 2026-12-09 |
 | P9-06 | MCP review of all tools | – | todo | – | – | 2026-12-09 |
 | P9-07 | Skills and setup guide | P9-01..06 | todo | – | – | 2026-12-09 |
 | P9-08 | Acceptance run: crypt from a description | P9-07 | todo | – | – | 2026-12-09 |

@@ -329,6 +329,12 @@ function softLight(size) {
   };
 }
 files['light-soft.png'] = [512, 512, softLight(512)];
+// A rough cave floor (style preset "cave", phase 9): packed earth with darker stone.
+files['floor-cave.png'] = [
+  512,
+  512,
+  terrain({ base: [112, 100, 86], dark: [62, 56, 50], seed: 21, speckle: 700 }),
+];
 
 for (const [name, [w, h, pixel]] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), png(w, h, pixel));
