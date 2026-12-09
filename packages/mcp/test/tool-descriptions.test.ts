@@ -1,6 +1,8 @@
 import { createBuiltinRegistry } from '@lumencarta/core';
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CatalogService } from '../src/catalog-service';
 import { catalogTools } from '../src/catalog-tools';
 import { commandTools, sessionTools } from '../src/tools';
@@ -35,5 +37,34 @@ describe('MCP tool descriptions', () => {
     const names = tools.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
     for (const n of names) expect(n).toMatch(/^[a-z]+(_[a-z0-9]+)*$/);
+  });
+});
+
+describe('skills and the setup guide', () => {
+  const root = join(import.meta.dirname, '../../..');
+  const files = [
+    join(root, 'docs/setup-claude.md'),
+    ...readdirSync(join(root, 'skills'), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => join(root, 'skills', d.name, 'SKILL.md')),
+  ];
+  // Tool names, plus error codes the texts may mention.
+  const names = new Set([...tools.map((t) => t.name), 'needs_app']);
+
+  it.each(files.map((f) => [f.slice(root.length + 1), f] as const))(
+    '%s names only tools that exist',
+    (_name, file) => {
+      const text = readFileSync(file, 'utf8');
+      const mentioned = [...text.matchAll(/`([a-z]+(?:_[a-z0-9]+)+)`/g)].map((m) => m[1] ?? '');
+      expect(mentioned.length).toBeGreaterThan(0);
+      expect(mentioned.filter((n) => !names.has(n))).toEqual([]);
+    },
+  );
+
+  it('every skill has a name and a description in its front matter', () => {
+    for (const file of files.filter((f) => f.endsWith('SKILL.md'))) {
+      const text = readFileSync(file, 'utf8');
+      expect(text).toMatch(/^---\nname: [a-z-]+\ndescription: .{40,}\n---\n/);
+    }
   });
 });

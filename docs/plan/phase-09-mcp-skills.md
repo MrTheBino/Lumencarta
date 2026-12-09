@@ -158,3 +158,7 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   example (only `get_map_state` lacked one). `tool-descriptions.test.ts` keeps it so: each
   example must parse with the tool's own input schema; names unique and snake_case. Units are
   stated per tool (cells for shapes and generators, map pixels for objects and lights).
+- **P9-07 (2026-12-09):** `docs/setup-claude.md` (Claude Code, Claude Desktop, live and headless
+  mode, problems), skills `skills/dungeon-design` and `skills/adventure-to-map` (worked example:
+  the crypt of the acceptance). `tool-descriptions.test.ts` checks that the skills and the guide
+  name only existing tools and that each skill has front matter.
