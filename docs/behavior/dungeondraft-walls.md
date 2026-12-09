@@ -67,6 +67,20 @@ next best 128 px with 0.234). The circular room and its wall lie over these cell
 correlation. Tileset images are therefore drawn 1:1 in world units (a 1024 px tile covers 4×4
 cells), repeating from the world origin.
 
+### Comparison with Lumencarta's wall geometry (P3-10)
+
+`packages/geometry/test-packs/dd-walls.packs.test.ts` (local, `pnpm test:packs` with
+`LUMENCARTA_DD_SAMPLES`) takes the wall lines of the test map, builds Lumencarta's wall bands with
+the pack texture's height, and measures the drawn wall edges in the DungeonDraft export across the
+wall (dark outline pixels) at 30 %, 45 % and 60 % of each segment longer than 300 units.
+
+- Result (2026-12-09): 16 samples on walls 0, 2 and 4, **mean deviation 1.22 px, max 3.0 px**.
+- Profiles that cross a dotted grid line of the export are skipped: the first run showed outliers of
+  11–31 px, and inspecting the export showed grid dots inside the profile. The axis-parallel walls
+  of this map lie on grid lines and are therefore not sampled.
+- The texture's top may face either side of the wall line; the better orientation is taken
+  (which side DungeonDraft uses is still open).
+
 ## Conclusion for Lumencarta
 
 - Store walls explicitly as polylines with a closed flag and a texture reference, like DungeonDraft;
