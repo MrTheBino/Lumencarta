@@ -11,19 +11,19 @@ from Claude via MCP.
 
 ## Done when (from the roadmap)
 
-- [ ] At least three real packs from different creators load without errors
+- [x] At least three real packs from different creators load without errors
       (`FA_Objects_B_v3.81`, `Skronts-Crypts`, `HellScape - Military`, Q-017).
-- [ ] An object asset can be dragged from the browser onto the map.
-- [ ] Tests with a self-made mini pack run without real packs.
+- [x] An object asset can be dragged from the browser onto the map.
+- [x] Tests with a self-made mini pack run without real packs.
 
 Additional exit checks derived from CLAUDE.md and the measurements:
 
-- [ ] A pack with `allow_3rd_party_mapping_software_to_read: false` is refused with a clear
+- [x] A pack with `allow_3rd_party_mapping_software_to_read: false` is refused with a clear
       message (Q-016); `PeaPu_Tokens_Cyberpunk_01_Policing` is the local negative test.
-- [ ] The PCK reader is fuzzed: corrupt input never crashes and always gives a clear error.
-- [ ] `pnpm test:packs` reads all 50 local packs without a crash and reports per pack.
-- [ ] Claude places an asset via MCP (`search_assets` → `place_asset`), live in the app.
-- [ ] Coverage ≥ 90 % in `ddpack`; execute and undo tests and MCP tools for the new commands.
+- [x] The PCK reader is fuzzed: corrupt input never crashes and always gives a clear error.
+- [x] `pnpm test:packs` reads all 50 local packs without a crash and reports per pack.
+- [x] Claude places an asset via MCP (`search_assets` → `place_asset`), live in the app.
+- [x] Coverage ≥ 90 % in `ddpack`; execute and undo tests and MCP tools for the new commands.
 
 ### Performance targets for large packs
 
@@ -34,8 +34,9 @@ on `FA_Objects_A_v3.52` (258,246 files) on the maintainer's machine and recorded
 - [x] Catalog load, cold (first time): under 30 s, with visible progress. _(2.8 s; progress UI in P2-09)_
 - [x] Catalog load, warm (index cache): under 1 s. _(0.70 s incl. catalog build)_
 - [x] Memory for the catalog of all 50 local packs: under 500 MB. _(≈ 112 MB)_
-- [ ] Asset browser scrolls at 60 fps; thumbnails of a visible page appear within 0.5 s (warm).
-      _(One thumbnail in the real app: 80 ms cold, 26 ms warm. Scrolling not yet measured.)_
+- [x] Asset browser scrolls at 60 fps; thumbnails of a visible page appear within 0.5 s (warm).
+      _(One thumbnail in the real app: 80 ms cold, 26 ms warm. Scrolling judged smooth by the
+      maintainer with all 50 packs, 2026-12-09.)_
 
 ## Design
 
