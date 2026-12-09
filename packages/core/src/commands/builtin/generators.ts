@@ -17,7 +17,9 @@ import { idSchema } from '../../model/schema';
 import { seededRandom } from '../../util/random';
 import { defineCommand } from '../define';
 import { fail } from '../types';
-import { addRoomArea } from './rooms';
+import { setLayerElements } from './layer-diff';
+import { placeDoor } from './portals';
+import { addRoomArea, drawWall } from './rooms';
 
 /** A rectangle of the map in whole cells. */
 export const cellRegionSchema = z
@@ -212,5 +214,240 @@ export const generateCave = defineCommand({
         'The cave came out solid rock: use a lower fill, fewer steps or another seed.',
       );
     return addRoomArea(state, { ...p, area });
+  },
+});
+
+/** A rectangle in cells. */
+export interface CellRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+export interface RoomsOptions {
+  readonly region: CellRegion;
+  readonly rooms: number;
+  readonly minSize: number;
+  readonly maxSize: number;
+  readonly corridorWidth: number;
+  readonly seed: number;
+}
+
+export interface RoomsLayout {
+  readonly rooms: CellRect[];
+  readonly corridors: CellRect[];
+  /** Where a corridor meets a room's side: a door goes here (cells, along the side). */
+  readonly mouths: { a: Point; b: Point }[];
+}
+
+/**
+ * A room complex in cells: rooms placed at random without touching (one cell apart at least),
+ * joined along a minimum spanning tree of their centres plus a few loops, each by an L-shaped
+ * corridor. A door goes where a corridor leaves its first room and where it enters its last one,
+ * when the corridor meets that room's side square on. Undefined when the rooms do not fit.
+ */
+export function roomsLayout(o: RoomsOptions): RoomsLayout | undefined {
+  const random = seededRandom(o.seed);
+  const int = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const r = o.region;
+  const rooms: CellRect[] = [];
+  for (let attempt = 0; attempt < o.rooms * 200 && rooms.length < o.rooms; attempt++) {
+    const w = int(o.minSize, Math.min(o.maxSize, r.width - 2));
+    const h = int(o.minSize, Math.min(o.maxSize, r.height - 2));
+    if (w < o.minSize || h < o.minSize) return undefined;
+    const x = r.x + 1 + int(0, r.width - w - 2);
+    const y = r.y + 1 + int(0, r.height - h - 2);
+    const apart = rooms.every(
+      (q) => x + w + 1 <= q.x || q.x + q.w + 1 <= x || y + h + 1 <= q.y || q.y + q.h + 1 <= y,
+    );
+    if (apart) rooms.push({ x, y, w, h });
+  }
+  if (rooms.length < o.rooms) return undefined;
+  const centre = (q: CellRect) => ({ x: q.x + Math.floor(q.w / 2), y: q.y + Math.floor(q.h / 2) });
+  const roomAt = (i: number): CellRect => {
+    const q = rooms[i];
+    if (!q) throw new RangeError(`No room ${String(i)}`);
+    return q;
+  };
+  const dist = (i: number, j: number) => {
+    const a = centre(roomAt(i));
+    const b = centre(roomAt(j));
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  // Prim's minimum spanning tree, then about one loop per four rooms.
+  const edges: [number, number][] = [];
+  const inTree = new Set([0]);
+  while (inTree.size < rooms.length) {
+    let best: [number, number] | undefined;
+    for (const i of inTree)
+      for (let j = 0; j < rooms.length; j++)
+        if (!inTree.has(j) && (!best || dist(i, j) < dist(best[0], best[1]))) best = [i, j];
+    if (!best) break;
+    edges.push(best);
+    inTree.add(best[1]);
+  }
+  const others: [number, number][] = [];
+  for (let i = 0; i < rooms.length; i++)
+    for (let j = i + 1; j < rooms.length; j++)
+      if (!edges.some(([a, b]) => (a === i && b === j) || (a === j && b === i)))
+        others.push([i, j]);
+  others.sort((p, q) => dist(p[0], p[1]) - dist(q[0], q[1]));
+  edges.push(...others.slice(0, Math.floor(rooms.length / 4)));
+
+  const w = o.corridorWidth;
+  const corridors: CellRect[] = [];
+  const mouths: { a: Point; b: Point }[] = [];
+  /** The door where the strip at `at` (width w, running across the side) meets room q. */
+  const mouth = (q: CellRect, side: 'left' | 'right' | 'top' | 'bottom', at: number) => {
+    if (side === 'left' || side === 'right') {
+      if (at < q.y || at + w > q.y + q.h) return;
+      const x = side === 'left' ? q.x : q.x + q.w;
+      mouths.push({ a: { x, y: at }, b: { x, y: at + w } });
+    } else {
+      if (at < q.x || at + w > q.x + q.w) return;
+      const y = side === 'top' ? q.y : q.y + q.h;
+      mouths.push({ a: { x: at, y }, b: { x: at + w, y } });
+    }
+  };
+  for (const [i, j] of edges) {
+    const A = roomAt(i);
+    const B = roomAt(j);
+    const a = centre(A);
+    const b = centre(B);
+    const horizontalFirst = random() < 0.5;
+    // The corner of the L.
+    const c = horizontalFirst ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+    const strip = (p: Point, q: Point): CellRect => ({
+      x: Math.min(p.x, q.x),
+      y: Math.min(p.y, q.y),
+      w: Math.abs(p.x - q.x) + w,
+      h: Math.abs(p.y - q.y) + w,
+    });
+    corridors.push(strip(a, c), strip(c, b));
+    // Leaving A: through the side the first leg crosses (or, if it stays inside A, the second).
+    const leaves = (q: CellRect, from: Point, to: Point) => {
+      if (from.y === to.y && (to.x < q.x || to.x >= q.x + q.w)) {
+        mouth(q, to.x < from.x ? 'left' : 'right', from.y);
+        return true;
+      }
+      if (from.x === to.x && (to.y < q.y || to.y >= q.y + q.h)) {
+        mouth(q, to.y < from.y ? 'top' : 'bottom', from.x);
+        return true;
+      }
+      return false;
+    };
+    if (!leaves(A, a, c)) leaves(A, c, b);
+    if (!leaves(B, b, c)) leaves(B, c, a);
+  }
+  // A mouth on a side reached by two corridors is kept once.
+  const unique = new Map(mouths.map((m) => [`${m.a.x},${m.a.y},${m.b.x},${m.b.y}`, m]));
+  return { rooms, corridors, mouths: [...unique.values()] };
+}
+
+export const generateRooms = defineCommand({
+  type: 'generate.rooms',
+  mcpName: 'generate_rooms',
+  title: 'Generate rooms',
+  description:
+    'Generates a complex of rooms joined by corridors inside a region of the map (whole cells: x, y, width, height): rooms (count, default 6) of ' +
+    'minSize to maxSize cells per side (default 3–6), corridors of corridorWidth cells (default 1) along the shortest connections plus a few loops, ' +
+    'and doors (doors, default true) where corridors meet rooms. Everything is one undo step: rooms and corridors become one room outline, doors sit in short walls across the corridor mouths. ' +
+    'The same seed gives the same layout: change seed for another one. wall, floor and door choose textures. Refine it afterwards (add_room, subtract_room, place_door) and check it with render_preview.',
+  params: z
+    .object({
+      id: idSchema,
+      layerId: idSchema,
+      region: cellRegionSchema,
+      rooms: z.number().int().min(2).max(40).default(6),
+      minSize: z.number().int().min(3).max(30).default(3),
+      maxSize: z.number().int().min(3).max(30).default(6),
+      corridorWidth: z.number().int().min(1).max(4).default(1),
+      doors: z.boolean().default(true),
+      seed: z.number().int().default(1),
+      wall: textureRefSchema.default(DEFAULT_WALL),
+      floor: textureRefSchema.nullable().default(DEFAULT_FLOOR),
+      door: textureRefSchema.default({ builtin: 'door-wood' }),
+      join: wallJoinSchema.default('bevel'),
+    })
+    .strict(),
+  generatedIds: ['id'],
+  example: {
+    id: 'crypt',
+    layerId: 'id-3',
+    region: { x: 1, y: 1, width: 28, height: 18 },
+    rooms: 5,
+    seed: 3,
+  },
+  apply(state, p) {
+    const found = findLayer(state, p.layerId);
+    if (!found)
+      return fail(
+        'not_found',
+        `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
+      );
+    const r = p.region;
+    if (r.x + r.width > state.widthCells || r.y + r.height > state.heightCells)
+      return fail(
+        'invalid_params',
+        `The region reaches beyond the map (${String(state.widthCells)} × ${String(state.heightCells)} cells).`,
+      );
+    if (p.maxSize < p.minSize) return fail('invalid_params', 'maxSize must be at least minSize.');
+    if (p.corridorWidth > p.minSize - 2)
+      return fail(
+        'invalid_params',
+        'corridorWidth must be at most minSize − 2, so a corridor meets a room side square on.',
+      );
+    const layout = roomsLayout({ ...p, rooms: p.rooms });
+    if (!layout)
+      return fail(
+        'invalid_params',
+        `${String(p.rooms)} rooms of ${String(p.minSize)}–${String(p.maxSize)} cells do not fit into the region: use a larger region, fewer or smaller rooms.`,
+      );
+    const k = state.cellSizePx;
+    const area = normalizeArea(
+      [...layout.rooms, ...layout.corridors].map((q) => ({
+        outer: [
+          { x: q.x * k, y: q.y * k },
+          { x: (q.x + q.w) * k, y: q.y * k },
+          { x: (q.x + q.w) * k, y: (q.y + q.h) * k },
+          { x: q.x * k, y: (q.y + q.h) * k },
+        ],
+        holes: [],
+      })),
+    );
+    let outcome = addRoomArea(state, { ...p, area });
+    if (!p.doors) return outcome;
+    layout.mouths.forEach((m, index) => {
+      if (!outcome.ok) return;
+      const n = String(index + 1);
+      const walled = drawWall.apply(
+        outcome.state,
+        drawWall.params.parse({
+          id: `${p.id}-door-wall-${n}`,
+          layerId: p.layerId,
+          points: [m.a, m.b],
+          wall: p.wall,
+        }),
+      );
+      if (!walled.ok) {
+        outcome = walled;
+        return;
+      }
+      outcome = placeDoor.apply(
+        walled.state,
+        placeDoor.params.parse({
+          id: `${p.id}-door-${n}`,
+          layerId: p.layerId,
+          near: { x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2 },
+          width: p.corridorWidth,
+          texture: p.door,
+        }),
+      );
+    });
+    if (!outcome.ok) return outcome;
+    // One undo step: the layer before → the layer after.
+    const after = findLayer(outcome.state, p.layerId);
+    return setLayerElements(state, p.layerId, after?.layer.elements ?? found.layer.elements);
   },
 });

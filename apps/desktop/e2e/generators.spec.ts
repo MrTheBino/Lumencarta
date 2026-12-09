@@ -15,3 +15,21 @@ test('generate_cave: a natural cave with smooth walls, one connected piece', asy
   await settled(page);
   await expect(page.locator('canvas')).toHaveScreenshot('generate-cave.png');
 });
+
+test('generate_rooms: rooms joined by corridors, doors where corridors meet rooms', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.evaluate(() => {
+    const c = window.__lumencarta?.controller;
+    c?.session.dispatch({ type: 'map.setProperties', params: { widthCells: 24, heightCells: 16 } });
+    c?.fit();
+  });
+  await dispatch(page, 'generate.rooms', {
+    region: { x: 0, y: 0, width: 24, height: 16 },
+    rooms: 6,
+    seed: 2,
+  });
+  await settled(page);
+  await expect(page.locator('canvas')).toHaveScreenshot('generate-rooms.png');
+});

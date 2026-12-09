@@ -8,6 +8,15 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-067 · Phase 9 · Reference image of a generated room complex
+
+`apps/desktop/e2e/__reference__/generate-rooms.png`: `generate_rooms` over a whole 24 × 16 map
+(6 rooms, seed 2, defaults): six rooms one cell apart at least, joined by one-cell L-shaped
+corridors along the shortest connections plus one loop, and a wooden door in a short wall at
+every corridor mouth that meets a room side square on.
+Options: (a) approve as reference – **recommended**; (b) change the look first.
+Raised by: agent, 2026-12-09.
+
 ### Q-066 · Phase 9 · Reference image of a generated cave
 
 `apps/desktop/e2e/__reference__/generate-cave.png`: `generate_cave` over a whole 16 × 10 map

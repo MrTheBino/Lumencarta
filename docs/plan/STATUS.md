@@ -17,7 +17,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P9-01 | ADR-0017 headless rendering; hidden render mode; `render_preview` regions | Q-062 | done | agent:claude | main | 2026-12-09 |
 | P9-02 | Export and preview without the app through the render mode | P9-01 | done | agent:claude | main | 2026-12-09 |
 | P9-03 | `generate_cave` | – | review (Q-066) | agent:claude | main | 2026-12-09 |
-| P9-04 | `generate_rooms` | – | todo | – | – | 2026-12-09 |
+| P9-04 | `generate_rooms` | – | review (Q-067) | agent:claude | main | 2026-12-09 |
 | P9-05 | Style presets and `apply_style` | Q-063 | todo | – | – | 2026-12-09 |
 | P9-06 | MCP review of all tools | – | todo | – | – | 2026-12-09 |
 | P9-07 | Skills and setup guide | P9-01..06 | todo | – | – | 2026-12-09 |

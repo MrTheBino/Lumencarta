@@ -5,7 +5,7 @@ import { patchLayerElements, patchManyLayers } from './patch';
 import { setShadowStyle, updateAssets } from './objects';
 import { scatterAssets } from './scatter';
 import { addLight, setLighting, updateLights } from './lights';
-import { generateCave } from './generators';
+import { generateCave, generateRooms } from './generators';
 import { addPattern, erasePattern, setPatternStyle } from './patterns';
 import { replaceAsset, setPortalStyle, setRoomStyle, setWallStyle, setWaterStyle } from './styles';
 import { placeDoor, placeWindow, setPortalState } from './portals';
@@ -73,4 +73,5 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   updateLights,
   setLighting,
   generateCave,
+  generateRooms,
 ];

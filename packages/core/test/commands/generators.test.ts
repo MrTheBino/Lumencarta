@@ -2,7 +2,7 @@ import { areaOf, ringSelfIntersects, ringsOf } from '@lumencarta/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyInvocation } from '../../src/commands/dispatch';
-import { caveGrid } from '../../src/commands/builtin/generators';
+import { caveGrid, roomsLayout } from '../../src/commands/builtin/generators';
 import { isRoomElement } from '../../src/elements/structure';
 import type { MapState } from '../../src/model/types';
 import { executeAndUndo, freshMap, registry, run, runFailing } from '../helpers';
@@ -133,6 +133,112 @@ describe('generate.cave', () => {
         },
       ),
       { numRuns: 150 },
+    );
+  });
+});
+
+describe('generate.rooms', () => {
+  const complex = (params: Record<string, unknown>) => ({
+    id: 'crypt',
+    layerId: 'id-3',
+    region: { x: 1, y: 1, width: 28, height: 18 },
+    ...params,
+  });
+  const elements = (m: MapState) => m.floors[0]?.layers[0]?.elements ?? [];
+
+  it('adds rooms joined by corridors as one room, with doors in walls across the mouths; undo restores exactly', () => {
+    const before = freshMap();
+    const r = executeAndUndo(before, 'generate.rooms', complex({ rooms: 5, seed: 3 }));
+    const kinds = elements(r.after).map((e) => e.kind);
+    expect(kinds.filter((k) => k === 'room')).toHaveLength(1);
+    const doors = kinds.filter((k) => k === 'portal').length;
+    expect(doors).toBeGreaterThanOrEqual(4); // at least one per tree corridor
+    expect(kinds.filter((k) => k === 'wall')).toHaveLength(doors);
+    expect(rooms(r.after)[0]?.polygons).toHaveLength(1);
+    expect(r.undone).toEqual(before);
+  });
+
+  it('is deterministic for a seed; doors: false leaves the corridors open', () => {
+    const a = run(freshMap(), 'generate.rooms', complex({ seed: 9 })).state;
+    const b = run(freshMap(), 'generate.rooms', complex({ seed: 9 })).state;
+    expect(elements(a)).toEqual(elements(b));
+    const open = run(freshMap(), 'generate.rooms', complex({ seed: 9, doors: false })).state;
+    expect(elements(open).map((e) => e.kind)).toEqual(['room']);
+  });
+
+  it('explains what does not fit', () => {
+    expect(
+      runFailing(freshMap(), 'generate.rooms', complex({ rooms: 40, minSize: 8, maxSize: 8 }))
+        .message,
+    ).toMatch(/do not fit/);
+    expect(runFailing(freshMap(), 'generate.rooms', complex({ corridorWidth: 2 })).message).toMatch(
+      /corridorWidth/,
+    );
+    expect(
+      runFailing(freshMap(), 'generate.rooms', complex({ minSize: 5, maxSize: 4 })).message,
+    ).toMatch(/maxSize/);
+    expect(
+      runFailing(
+        freshMap(),
+        'generate.rooms',
+        complex({ region: { x: 10, y: 0, width: 28, height: 5 } }),
+      ).message,
+    ).toMatch(/beyond the map/);
+  });
+
+  it('property: rooms apart and inside the region, all connected, every door on a room side', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 7 }),
+        fc.integer({ min: 3, max: 5 }),
+        fc.integer(),
+        (count, minSize, seed) => {
+          const layout = roomsLayout({
+            region: { x: 1, y: 1, width: 28, height: 18 },
+            rooms: count,
+            minSize,
+            maxSize: minSize + 2,
+            corridorWidth: 1,
+            seed,
+          });
+          if (!layout) return;
+          expect(layout.rooms).toHaveLength(count);
+          layout.rooms.forEach((q, i) => {
+            expect(q.x).toBeGreaterThanOrEqual(2);
+            expect(q.y).toBeGreaterThanOrEqual(2);
+            expect(q.x + q.w).toBeLessThanOrEqual(28);
+            expect(q.y + q.h).toBeLessThanOrEqual(18);
+            for (const o of layout.rooms.slice(i + 1))
+              expect(
+                q.x + q.w + 1 <= o.x ||
+                  o.x + o.w + 1 <= q.x ||
+                  q.y + q.h + 1 <= o.y ||
+                  o.y + o.h + 1 <= q.y,
+              ).toBe(true);
+          });
+          for (const m of layout.mouths) {
+            const onSide = layout.rooms.some(
+              (q) =>
+                (m.a.x === m.b.x &&
+                  (m.a.x === q.x || m.a.x === q.x + q.w) &&
+                  m.a.y >= q.y &&
+                  m.b.y <= q.y + q.h) ||
+                (m.a.y === m.b.y &&
+                  (m.a.y === q.y || m.a.y === q.y + q.h) &&
+                  m.a.x >= q.x &&
+                  m.b.x <= q.x + q.w),
+            );
+            expect(onSide).toBe(true);
+          }
+          const state = applyInvocation(registry, freshMap(), {
+            type: 'generate.rooms',
+            params: complex({ rooms: count, minSize, maxSize: minSize + 2, seed }),
+          });
+          expect(state.ok).toBe(true);
+          if (state.ok) expect(rooms(state.state)[0]?.polygons).toHaveLength(1);
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });
