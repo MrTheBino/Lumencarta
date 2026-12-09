@@ -64,6 +64,12 @@
         'Scatter: paint objects chosen in the browser (click; Ctrl+click adds) – one stroke = one undo step',
     },
     {
+      id: 'light',
+      label: '☀',
+      key: 'I',
+      title: 'Light: click to place a light, drag to set its range (light shows in the map)',
+    },
+    {
       id: 'terrain',
       label: '◍',
       key: 'T',
@@ -290,6 +296,10 @@
     z-index: 4;
     display: flex;
     flex-direction: column;
+    /* Scrolls inside the map area in small windows instead of making the page longer. */
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+    box-sizing: border-box;
     gap: 4px;
     padding: 6px;
     background: #12151bdd;

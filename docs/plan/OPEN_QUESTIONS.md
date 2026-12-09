@@ -12,6 +12,19 @@ _None._
 
 ## Resolved
 
+### Q-059 · Phase 8 · Reference images of the light tool and the object panel
+
+- New: `apps/desktop/e2e/__reference__/light-markers.png`: the editor's light markers (a sun in
+  the light's colour, above the grid and unlit) with the light tool, at ambient `808080`.
+- Changed: `select-object-panel.png` and `select-handles.png`: the object panel gains the
+  "Blocks light" checkbox (one row; the rest of the panel moves down). Nothing else changes: the
+  map part of `select-handles.png` is identical.
+  Proposed images: the test output `select-object-panel-actual.png` and `select-handles-actual.png`
+  (`apps/desktop/test-results/select-*`).
+  Options: (a) approve and update the two references – **recommended**; (b) change something first.
+  Raised by: agent, 2026-12-09.
+  **Decision (maintainer, 2026-12-09):** approved; references updated.
+
 ### Q-058 · Phase 8 · Reference image of lights in the editor
 
 `apps/desktop/e2e/__reference__/lights.png`: a 12 × 8 cell map at night (ambient `4d4d4d`), a

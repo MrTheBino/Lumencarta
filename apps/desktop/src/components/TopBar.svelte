@@ -136,6 +136,14 @@
       Shadows…
     </button>
     <button
+      class:active={ui.lightingOpen}
+      onclick={() => (ui.lightingOpen = !ui.lightingOpen)}
+      title="Ambient light, baking and how lights go to Foundry"
+      data-testid="lighting-button"
+    >
+      Lighting…
+    </button>
+    <button
       class:active={ui.gridVisible}
       onclick={() => {
         controller.toggleGrid();

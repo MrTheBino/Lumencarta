@@ -8,11 +8,14 @@
     isRoomElement,
     isWallElement,
     isWaterElement,
+    isLightElement,
     type Element,
     type TextureRef,
   } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
+  import LightFields from './LightFields.svelte';
+  import type { LightChange } from '../editor/light-options';
 
   interface Props {
     controller: EditorController;
@@ -31,6 +34,10 @@
   });
   const first = $derived(selected[0]);
   const assets = $derived(selected.filter(isAssetElement));
+  const lights = $derived(selected.filter(isLightElement));
+  function changeLights(change: LightChange): void {
+    controller.updateSelectedLights(change);
+  }
   const layers = $derived(
     (ui.map?.floors ?? []).flatMap((f) =>
       f.layers.map((l) => ({ id: l.id, name: `${f.name} / ${l.name}` })),
@@ -188,6 +195,16 @@
           <option value="own">Own</option>
         </select>
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={assets.every((a) => a.blocksLight === true)}
+          onchange={(e) => {
+            controller.updateSelectedAssets({ blocksLight: e.currentTarget.checked });
+          }}
+          data-testid="asset-blocks-light"
+        /> Blocks light
+      </label>
       {#if typeof assets[0]?.shadow === 'object'}
         {@const own = assets[0].shadow}
         {@const base = ui.map?.shadows.objects}
@@ -276,6 +293,9 @@
           Duplicate
         </button>
       </div>
+    {:else if lights.length > 0 && lights[0]}
+      <h2>{lights.length > 1 ? `${String(lights.length)} lights` : 'Light'}</h2>
+      <LightFields {ui} values={lights[0]} onchange={changeLights} />
     {:else if isRoomElement(first)}
       <h2>Room</h2>
       <label>

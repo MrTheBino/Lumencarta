@@ -162,3 +162,15 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
 - **P8-05 cost (2026-12-09):** visibility polygons for 50 lights against 400 wall segments take
   about 18 ms in Node; they are rebuilt only when walls, rooms, portals, light-blocking objects or
   lights change (not when painting terrain, placing other objects or moving the camera).
+- **P8-06 (2026-12-09):** light tool (key I, `☀`): a click places a light with the tool panel's
+  values (colour, range, intensity, texture: built-in or pack `textures/lights/…`), a drag sets
+  the range; the light is shown live while dragging (the same command on a copy, light map
+  included). Select tool: lights are picked by their marker (first, they are small), dragged
+  (`update_lights` dx, dy), changed in the panel (`LightFields`, shared with the tool panel) and
+  deleted. Light markers (`LightMarkers`, render) only with the light and select tools, above the
+  lit map. Lighting panel (top bar "Lighting…", or "Ambient light…" in the light panel): bake on
+  or off, ambient colour, Day and Night presets, Foundry mode. Object panel: "Blocks light".
+  Export panel: "Light" (as in the map, without, day, night) when the map has light. Duplicating
+  objects keeps `blocksLight`. The toolbar scrolls inside the map area when it is taller than the
+  window (the 14th tool made it taller than the test window; a click on a low control scrolled the
+  page). Tests: `e2e/light-tool.spec.ts`; references approved (Q-059).

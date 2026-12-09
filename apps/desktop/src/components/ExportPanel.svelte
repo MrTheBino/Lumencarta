@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { isLightElement } from '@lumencarta/core';
   import { exportImageSize } from '@lumencarta/render';
+  import { AMBIENT_PRESETS } from '../editor/light-options';
   import { untrack } from 'svelte';
   import type { EditorController } from '../editor/controller';
   import type { ExportFormat } from '../editor/exporting';
@@ -20,6 +22,14 @@
   let pixelsPerGrid = $state(untrack(() => ui.map?.cellSizePx ?? 256));
   let grid = $state(false);
   let floorId = $state(untrack(() => ui.map?.floors[0]?.id ?? ''));
+  /** Light in the image: as the map has it, without, or with a day or night ambient light. */
+  let light = $state<'map' | 'none' | (typeof AMBIENT_PRESETS)[number]['id']>('map');
+  const hasLight = $derived(
+    ui.map !== null &&
+      ui.map.lighting.baked &&
+      (ui.map.lighting.ambient !== 'ffffff' ||
+        ui.map.floors.some((f) => f.layers.some((l) => l.elements.some(isLightElement)))),
+  );
 
   const size = $derived(
     ui.map && pixelsPerGrid > 0 ? exportImageSize(ui.map, pixelsPerGrid) : { width: 0, height: 0 },
@@ -34,6 +44,11 @@
       pixelsPerGrid,
       grid,
       floorId: floorId === '' ? null : floorId,
+      ...(light === 'none' && { light: false }),
+      ...(light !== 'none' &&
+        light !== 'map' && {
+          ambient: AMBIENT_PRESETS.find((p) => p.id === light)?.ambient ?? 'ffffff',
+        }),
     });
     if (result) ui.exportOpen = false;
   }
@@ -66,6 +81,16 @@
   <label class="check">
     <input type="checkbox" bind:checked={grid} /> Draw the grid into the image
   </label>
+  {#if hasLight}
+    <label>
+      Light
+      <select bind:value={light} data-testid="export-light">
+        <option value="map">As in the map</option>
+        <option value="none">Without light</option>
+        {#each AMBIENT_PRESETS as p (p.id)}<option value={p.id}>{p.title}</option>{/each}
+      </select>
+    </label>
+  {/if}
   <p class="hint" data-testid="export-size">
     {size.width} × {size.height} px.
     {#if format === 'dd2vtt'}

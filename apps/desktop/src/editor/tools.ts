@@ -13,7 +13,8 @@ export type ToolKind =
   | 'water'
   | 'select'
   | 'scatter'
-  | 'floor';
+  | 'floor'
+  | 'light';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -70,7 +71,8 @@ export class ToolState {
       ctx.tool === 'move' ||
       ctx.tool === 'terrain' ||
       ctx.tool === 'select' ||
-      ctx.tool === 'scatter'
+      ctx.tool === 'scatter' ||
+      ctx.tool === 'light'
     )
       return null;
     if (this.#usesDrag(ctx)) {
@@ -134,7 +136,8 @@ export class ToolState {
       ctx.tool === 'move' ||
       ctx.tool === 'terrain' ||
       ctx.tool === 'select' ||
-      ctx.tool === 'scatter'
+      ctx.tool === 'scatter' ||
+      ctx.tool === 'light'
     )
       return null;
     if (this.#drag) {

@@ -2,6 +2,8 @@ import {
   DEFAULT_FLOOR,
   DEFAULT_WALL,
   type HistorySummary,
+  DEFAULT_LIGHT,
+  type LightTexture,
   type MapState,
   type TextureRef,
 } from '@lumencarta/core';
@@ -60,6 +62,15 @@ export class EditorUiState {
   scatterRotation = $state<[number, number]>([0, 360]);
   scatterScale = $state<[number, number]>([0.8, 1.2]);
   scatterMirror = $state(false);
+  /** Light tool: values of new lights (range in cells). */
+  lightStyle = $state<{ range: number; intensity: number; color: string; texture: LightTexture }>({
+    range: DEFAULT_LIGHT.range,
+    intensity: DEFAULT_LIGHT.intensity,
+    color: DEFAULT_LIGHT.color,
+    texture: DEFAULT_LIGHT.texture,
+  });
+  /** Whether the map's lighting panel is open. */
+  lightingOpen = $state(false);
   /** Whether the map's shadow settings panel is open. */
   shadowsOpen = $state(false);
   /** Select tool: IDs of the selected elements. */

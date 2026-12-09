@@ -2,6 +2,7 @@ import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
 import { FloorContent } from './floor-content';
 import { LightMap } from './light-map';
+import { LightMarkers } from './light-markers';
 import type { TextureCache } from './textures';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
@@ -11,6 +12,8 @@ export interface ViewState {
   readonly gridVisible: boolean;
   /** Floor shown in the editor; null = the first floor. */
   readonly floorId: string | null;
+  /** Show markers of lights (the light and select tools). */
+  readonly lightMarkers?: boolean;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -30,6 +33,7 @@ export class MapView {
   /** Map, content and grid: what the light map multiplies (the light acts on the finished image). */
   readonly #lit = new Container({ label: 'lit' });
   readonly #light: LightMap | undefined;
+  readonly #markers = new LightMarkers();
   #lightDirty = false;
   /** Drawn above the map in map pixels (tool previews). */
   readonly overlay = new Container({ label: 'overlay' });
@@ -61,7 +65,7 @@ export class MapView {
         this.#lit.addChild(this.#light.sprite);
       }
     }
-    this.#world.addChild(this.#lit, this.overlay);
+    this.#world.addChild(this.#lit, this.#markers.root, this.overlay);
     this.root.addChild(this.#world);
   }
 
@@ -84,6 +88,7 @@ export class MapView {
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
+    this.#markers.update(map, view.floorId, view.lightMarkers ?? false);
     this.#content?.setZoom(view.camera.zoom);
     if (this.#light?.update(map, view.floorId)) this.#lightDirty = true;
     this.#mapSize = { width, height };

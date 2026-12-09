@@ -19,8 +19,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P8-03 | Core: light element, lighting, `blocksLight`; commands; format 11 | P8-02 | done | agent:claude | main | 2026-12-09 |
 | P8-04 | Geometry: visibility polygons with property tests | P8-02 | done | agent:claude | main | 2026-12-09 |
 | P8-05 | Render: light map, soft edges, multiply, preview, export variants | P8-03, P8-04 | done | agent:claude | main | 2026-12-09 |
-| P8-06 | Desktop: light tool, panels, select tool support | P8-05 | in progress | agent:claude | main | 2026-12-09 |
-| P8-07 | dd2vtt lights, Foundry export mode; MCP tools | P8-03 | todo | – | – | 2026-12-09 |
+| P8-06 | Desktop: light tool, panels, select tool support | P8-05 | done | agent:claude | main | 2026-12-09 |
+| P8-07 | dd2vtt lights, Foundry export mode; MCP tools | P8-03 | in progress | agent:claude | main | 2026-12-09 |
 | P8-08 | Import of DungeonDraft lights; comparison | P8-01, P8-05 | todo | – | – | 2026-12-09 |
 | P8-09 | Acceptance in Foundry V14 | all | todo | maintainer | – | 2026-12-09 |
 

@@ -28,6 +28,8 @@ import {
   applyInvocation,
   type ExtensionRegistry,
   isPatternElement,
+  isLightElement,
+  type LightElement,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -126,6 +128,8 @@ export class EditorController {
   } | null = null;
   /** Select tool: a selection box dragged on empty space. */
   #box: { from: Point; to: Point; add: boolean } | null = null;
+  /** Light tool: a light being placed (centre, and the point that sets its range). */
+  #lightDrag: { from: Point; to: Point } | null = null;
   /** Last left click (time, screen point): PixiJS gives no click count on pointerdown. */
   #lastClick: { time: number; at: Point } | null = null;
   /** Map point under the pointer (brush outline). */
@@ -428,7 +432,10 @@ export class EditorController {
     this.#transform = null;
     this.#box = null;
     this.ui.selection = [];
+    this.#lightDrag = null;
+    this.#shown = null;
     this.ui.tool = tool;
+    this.#sync(); // light markers follow the tool
     this.#drawPreview();
   }
 
@@ -656,6 +663,67 @@ export class EditorController {
     this.#scatterPreview();
   }
 
+  /** Range of the light being placed: the drag distance in cells, or the tool's range for a click. */
+  #lightRange(): number {
+    const d = this.#lightDrag;
+    const cell = this.session.document.state.cellSizePx;
+    if (!d) return this.ui.lightStyle.range;
+    const dragged = Math.hypot(d.to.x - d.from.x, d.to.y - d.from.y) / cell;
+    return dragged >= 0.25
+      ? Math.min(100, Math.round(dragged * 100) / 100)
+      : this.ui.lightStyle.range;
+  }
+
+  #lightInvocation(id: string): Invocation | null {
+    const d = this.#lightDrag;
+    const layer = this.activeLayer();
+    if (!d || !layer) return null;
+    const s = this.ui.lightStyle;
+    return {
+      type: 'light.add',
+      params: {
+        id,
+        layerId: layer.layerId,
+        x: d.from.x,
+        y: d.from.y,
+        range: this.#lightRange(),
+        intensity: s.intensity,
+        color: s.color,
+        texture: s.texture,
+      },
+    };
+  }
+
+  /** Shows the light live while it is placed: the same command on a copy (light map included). */
+  #lightPreview(): void {
+    const invocation = this.#lightInvocation('light-preview');
+    const outcome = invocation
+      ? applyInvocation(this.#registry, this.session.document.state, invocation)
+      : null;
+    this.#shown = outcome?.ok ? outcome.state : null;
+    this.#sync();
+  }
+
+  #lightUp(): void {
+    const invocation = this.#lightInvocation(randomIdGenerator());
+    this.#lightDrag = null;
+    this.#shown = null;
+    if (invocation) this.dispatch(invocation);
+    this.#sync();
+    this.#drawPreview();
+  }
+
+  /** Changes the selected lights (several at once): one undo step. */
+  updateSelectedLights(change: Record<string, unknown>): void {
+    const lights = this.selected().filter(isLightElement);
+    if (lights.length === 0) return;
+    const result = this.session.dispatch({
+      type: 'light.update',
+      params: { lights: lights.map((l) => ({ id: l.id, ...change })) },
+    });
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+  }
+
   /** Shows the scatter result live: the same command on a copy, without touching the history. */
   #scatterPreview(): void {
     const stroke = this.#scatter;
@@ -729,6 +797,10 @@ export class EditorController {
     const byLayer = (id: string) =>
       all.filter((x) => x.layerId === layerOf.get(id)).map((x) => x.element);
     const tests: ((e: Element) => boolean)[] = [
+      // Lights first: their marker is small and drawn above everything.
+      (e) =>
+        isLightElement(e) &&
+        Math.hypot(p.x - e.x, p.y - e.y) <= Math.max(0.2 * map.cellSizePx, 10 / this.#camera.zoom),
       (e) => isAssetElement(e) && this.#onAsset(e, p),
       (e) => {
         if (!isPortalElement(e)) return false;
@@ -842,7 +914,7 @@ export class EditorController {
     } else if (!this.#selection.includes(hit.id)) {
       this.select([hit.id]);
     }
-    if (isAssetElement(hit) || isRoomElement(hit) || isWallElement(hit)) {
+    if (isAssetElement(hit) || isRoomElement(hit) || isWallElement(hit) || isLightElement(hit)) {
       const at = this.#toolPoint(screen);
       this.#selectDrag = { from: at, to: at, ids: [...this.#selection], kind: hit.kind };
     }
@@ -899,7 +971,7 @@ export class EditorController {
           ...l,
           elements: l.elements.map((e): Element => {
             if (!ids.has(e.id)) return e;
-            if (isAssetElement(e)) return { ...e, x: e.x + dx, y: e.y + dy };
+            if (isAssetElement(e) || isLightElement(e)) return { ...e, x: e.x + dx, y: e.y + dy };
             if (isWallElement(e)) return { ...e, points: e.points.map(shift) };
             if (isRoomElement(e))
               return {
@@ -959,6 +1031,11 @@ export class EditorController {
           this.dispatch({
             type: 'asset.update',
             params: { assets: drag.ids.map((id) => ({ id, dx, dy })) },
+          });
+        else if (drag.kind === 'light')
+          this.dispatch({
+            type: 'light.update',
+            params: { lights: drag.ids.map((id) => ({ id, dx, dy })) },
           });
         else
           this.dispatch({
@@ -1032,6 +1109,7 @@ export class EditorController {
               mirror: a.mirror,
               tint: a.tint,
               shadow: a.shadow,
+              blocksLight: a.blocksLight === true,
             },
           });
           if (!result.ok) throw new Error(result.error.message);
@@ -1078,6 +1156,18 @@ export class EditorController {
         .stroke({ color: 0x6ad0ff, width: 2 / z });
   }
 
+  /** A selected light: its reach (range) and a ring around its marker. */
+  #lightOutline(
+    g: Graphics,
+    light: LightElement,
+    cellSizePx: number,
+    color: number,
+    width: number,
+  ): void {
+    g.circle(light.x, light.y, light.range * cellSizePx).stroke({ color, width, alpha: 0.6 });
+    g.circle(light.x, light.y, 0.22 * cellSizePx).stroke({ color, width });
+  }
+
   #drawOutlines(g: Graphics): void {
     const map = this.#shown ?? this.session.document.state;
     const ids = new Set(this.#selection);
@@ -1104,6 +1194,8 @@ export class EditorController {
           return [e.x + x * Math.cos(r) - y * Math.sin(r), e.y + x * Math.sin(r) + y * Math.cos(r)];
         });
         g.poly(corners.flat()).stroke({ color, width });
+      } else if (isLightElement(e)) {
+        this.#lightOutline(g, e, map.cellSizePx, color, width);
       } else if (isRoomElement(e) || isWaterElement(e) || isPatternElement(e)) {
         for (const ring of ringsOfArea(e.polygons))
           g.poly(ring.flatMap((q) => [q.x, q.y])).stroke({ color, width });
@@ -1401,6 +1493,18 @@ export class EditorController {
       });
       return;
     }
+    if (this.ui.tool === 'light') {
+      const centre = this.#lightDrag?.from ?? this.#pointer;
+      if (centre) {
+        const r = this.#lightRange() * this.session.document.state.cellSizePx;
+        g.circle(centre.x, centre.y, r).stroke({
+          color: 0xf0c46a,
+          width: 1.5 / this.#camera.zoom,
+          alpha: 0.9,
+        });
+      }
+      return;
+    }
     if (this.ui.tool === 'terrain' && this.#pointer) {
       const r = (this.ui.brushSize * this.session.document.state.cellSizePx) / 2;
       g.circle(this.#pointer.x, this.#pointer.y, r)
@@ -1535,6 +1639,7 @@ export class EditorController {
       camera: this.#camera,
       gridVisible: this.ui.gridVisible,
       floorId: this.activeLayer()?.floorId ?? null,
+      lightMarkers: this.ui.tool === 'light' || this.ui.tool === 'select',
     });
     this.ui.map = map;
     this.ui.path = this.session.path;
@@ -1619,6 +1724,12 @@ export class EditorController {
         this.#startStroke(this.#brushPoint(screen));
         return;
       }
+      if (this.ui.tool === 'light') {
+        const at = this.#toolPoint(screen);
+        this.#lightDrag = { from: at, to: at };
+        this.#lightPreview();
+        return;
+      }
       if (this.ui.tool === 'move') {
         const host = this.#hostAt(screen);
         const at = this.#toolPoint(screen);
@@ -1659,6 +1770,15 @@ export class EditorController {
         this.#drawPreview();
         return;
       }
+      if (this.ui.tool === 'light') {
+        this.#pointer = this.#toolPoint(screen);
+        if (this.#lightDrag) {
+          this.#lightDrag = { ...this.#lightDrag, to: this.#pointer };
+          this.#lightPreview();
+        }
+        this.#drawPreview();
+        return;
+      }
       if (this.ui.tool === 'door' || this.ui.tool === 'window') {
         const texture = this.ui.tool === 'window' ? this.ui.windowStyle : this.ui.doorStyle;
         const s = this.session.document.state.cellSizePx / 256;
@@ -1690,6 +1810,10 @@ export class EditorController {
       }
       if (this.#scatter) {
         this.#scatterEnd();
+        return;
+      }
+      if (this.#lightDrag) {
+        this.#lightUp();
         return;
       }
       if (e?.button === 0 && this.#moveDrag) {
@@ -1781,6 +1905,7 @@ export class EditorController {
           e: 'select',
           b: 'scatter',
           l: 'floor',
+          i: 'light',
         };
         const tool = tools[key];
         if (tool)
