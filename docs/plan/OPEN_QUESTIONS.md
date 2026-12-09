@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-035 · Phase 6 · Reference file of format version 5
 
 `packages/core/test/file/__reference__/v5-example.lumencarta`: the example map with the new
@@ -15,6 +19,7 @@ terrain element `id-11` (built-in slots dirt, grass, sand, rock; one soft grass 
 1,8 to 6,10, stored as one run-length encoded tile). Version 4 files migrate unchanged (test).
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-036 · Phase 6 · Reference image of terrain rendering
 
@@ -23,8 +28,7 @@ stroke, a hard round sand stroke, a frayed rock stroke, a sand fill with a soft 
 drawn on top. Weights are interpolated bilinearly between splat pixel centres (as measured).
 Options: (a) approve as reference – **recommended**; (b) change the look first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-032 · Phase 6 · Splat resolution
 
