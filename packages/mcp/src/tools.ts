@@ -99,7 +99,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       title: 'Get map state',
       description:
         'Returns the open map (floors, layers, elements with their IDs), its file path, and the undo history (canUndo, canRedo, step labels, unsaved changes). ' +
-        `Call this before editing to learn the real IDs. (For orientation, command examples use: ${EXAMPLE_MAP_SUMMARY}.)`,
+        `Call this before editing to learn the real IDs. (For orientation, command examples use: ${EXAMPLE_MAP_SUMMARY}.)\n\nExample: {}`,
       inputSchema: z.object({}),
       toRequest: () => ({ op: 'getState' }),
     }),

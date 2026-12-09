@@ -154,3 +154,7 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   note without packs. New built-in texture `floor-cave`. Tests: execute/undo, options, preset
   validity; MCP list_styles with the mini pack and without packs; screenshot `style-cave.png`
   (Q-068). The editor UI for presets is left out (MCP feature in this phase).
+- **P9-06 (2026-12-09):** review of all 60 MCP tools: every one has a title, a description and an
+  example (only `get_map_state` lacked one). `tool-descriptions.test.ts` keeps it so: each
+  example must parse with the tool's own input schema; names unique and snake_case. Units are
+  stated per tool (cells for shapes and generators, map pixels for objects and lights).
