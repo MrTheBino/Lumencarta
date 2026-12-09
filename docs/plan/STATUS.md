@@ -15,8 +15,8 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P2-01 | ADR-0010 pack access (byte ranges, no full extraction, caches, permission flag, settings) | – | done | agent:claude | main | 2026-12-09 |
-| P2-02 | PCK reader over `ByteSource`, limits, `PackError`; Node `ByteSource` | P2-01 | todo | – | – | – |
-| P2-03 | Mini pack builder, fixtures, fuzz tests for the reader | P2-02 | todo | – | – | – |
+| P2-02 | PCK reader over `ByteSource`, limits, `PackError`; Node `ByteSource` | P2-01 | done | agent:claude | main | 2026-12-09 |
+| P2-03 | Mini pack builder, fixtures, fuzz tests for the reader | P2-02 | done | agent:claude | main | 2026-12-09 |
 | P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | todo | – | – | – |
 | P2-05 | Catalog: entries, search and filters, index cache, measurement on FA | P2-04 | todo | – | – | – |
 | P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | todo | – | – | – |

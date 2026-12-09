@@ -5,9 +5,13 @@
   "type": "module",
   "description": "Reader for .dungeondraft_pack files (Godot PCK) and the asset catalog.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./node": "./src/node/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/node/tsconfig.json && tsc -p test/tsconfig.json && tsc -p test-packs/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
   }
 }

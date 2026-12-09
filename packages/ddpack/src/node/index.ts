@@ -1,0 +1,2 @@
+/** Node-only helpers for @lumencarta/ddpack (file access). Not for the browser. */
+export { openFileSource, type FileByteSource } from './file-source';
