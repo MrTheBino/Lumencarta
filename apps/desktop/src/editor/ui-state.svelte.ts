@@ -32,6 +32,8 @@ export class EditorUiState {
   message = $state<{ kind: 'error' | 'info'; text: string } | null>(null);
   /** Whether the "Map properties" panel is open. */
   propertiesOpen = $state(false);
+  /** Whether the export panel is open. */
+  exportOpen = $state(false);
   /** Whether the pack settings and report panel is open. */
   packsOpen = $state(false);
   /** Whether the asset browser is shown. */

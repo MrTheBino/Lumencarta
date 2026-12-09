@@ -75,6 +75,27 @@ describe('EditorSession', () => {
     expect(session.snapshot().history.canUndo).toBe(false);
   });
 
+  it('adopts an imported map without a path, but not over unsaved changes unless forced', () => {
+    const session = newSession();
+    const imported = { ...freshMap(), name: 'Imported' };
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Cellar' } });
+    expect(session.adoptMap(imported)).toMatchObject({
+      ok: false,
+      error: { code: 'unsaved_changes' },
+    });
+    expect(session.adoptMap(imported, true)).toMatchObject({
+      ok: true,
+      map: { name: 'Imported' },
+      path: null,
+    });
+    expect(session.snapshot().history.canUndo).toBe(false);
+    expect(session.adoptMap({ ...imported, widthCells: 0 })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_map' },
+    });
+    expect(session.snapshot().map.name).toBe('Imported');
+  });
+
   it('rejects invalid map options with a clear message', () => {
     const result = newSession().createMap({ widthCells: 0 });
     expect(result).toMatchObject({ ok: false, error: { code: 'invalid_options' } });

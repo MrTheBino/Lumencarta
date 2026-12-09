@@ -120,3 +120,8 @@ Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), comp
   16383 px per side) in memory. Exports are renamed into place when complete; nothing remains after
   a cancel or error. Tiles differ from a one-pass render by at most one step per channel (GPU
   rounding, Q-029); the e2e test checks that and the orientation.
+- **P5-07 (2026-12-09):** Top bar buttons **Import…** (`.dungeondraft_map`, read by the Rust
+  command `read_import_file`) and **Export…** (panel: format, pixels per grid cell, floor, grid,
+  image size, WebP limit, progress). Imported maps replace the open map through
+  `EditorSession.adoptMap` (no path, fresh history); import warnings are listed one per line in the
+  message banner. Reference images await approval (Q-030).

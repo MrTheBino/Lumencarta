@@ -3,6 +3,7 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import AssetBrowser from './components/AssetBrowser.svelte';
+  import ExportPanel from './components/ExportPanel.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
@@ -113,6 +114,9 @@
   </div>
   {#if controller && ui.propertiesOpen}
     <MapPropertiesPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.exportOpen}
+    <ExportPanel {controller} {ui} />
   {/if}
   {#if controller && ui.packsOpen}
     <PacksPanel {controller} {ui} />

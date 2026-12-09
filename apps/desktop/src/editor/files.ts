@@ -58,3 +58,35 @@ export async function confirmDiscard(): Promise<boolean> {
     cancelLabel: 'Cancel',
   });
 }
+
+/** Asks for a DungeonDraft map to import and reads it. `null` when cancelled or outside Tauri. */
+export async function chooseImportFile(): Promise<{ path: string; text: string } | null> {
+  if (!isTauri()) return null;
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'DungeonDraft map', extensions: ['dungeondraft_map'] }],
+  });
+  if (typeof path !== 'string') return null;
+  return { path, text: await invoke<string>('read_import_file', { path }) };
+}
+
+const EXPORT_FILTERS = {
+  png: { name: 'PNG image', extensions: ['png'] },
+  webp: { name: 'WebP image', extensions: ['webp'] },
+  dd2vtt: { name: 'Universal VTT (Foundry)', extensions: ['dd2vtt'] },
+} as const;
+
+/** Asks where to export. Adds the extension if the user left it out. */
+export async function chooseExportPath(
+  format: keyof typeof EXPORT_FILTERS,
+  suggestedName: string,
+): Promise<string | null> {
+  if (!isTauri()) return null;
+  const path = await save({
+    filters: [{ ...EXPORT_FILTERS[format], extensions: [...EXPORT_FILTERS[format].extensions] }],
+    defaultPath: `${suggestedName}.${format}`,
+  });
+  if (path === null) return null;
+  return path.toLowerCase().endsWith(`.${format}`) ? path : `${path}.${format}`;
+}

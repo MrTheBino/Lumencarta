@@ -22,6 +22,9 @@
     gap: 12px;
     align-items: center;
     max-width: 70%;
+    max-height: 40vh;
+    overflow: auto;
+    white-space: pre-line; /* one line per item, e.g. import warnings */
     padding: 8px 12px;
     border-radius: 6px;
     font:

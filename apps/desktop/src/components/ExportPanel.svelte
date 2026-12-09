@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { exportImageSize } from '@lumencarta/render';
+  import { untrack } from 'svelte';
+  import type { EditorController } from '../editor/controller';
+  import type { ExportFormat } from '../editor/exporting';
+  import type { EditorUiState } from '../editor/ui-state.svelte';
+
+  interface Props {
+    controller: EditorController;
+    ui: EditorUiState;
+  }
+  let { controller, ui }: Props = $props();
+
+  /** WebP's format limit, and a size above which PNG files get unwieldy. */
+  const WEBP_MAX = 16383;
+  const LARGE = 16384;
+
+  let format = $state<ExportFormat>('dd2vtt');
+  // Start values only: the panel keeps the user's choices while it is open.
+  let pixelsPerGrid = $state(untrack(() => ui.map?.cellSizePx ?? 256));
+  let grid = $state(false);
+  let floorId = $state(untrack(() => ui.map?.floors[0]?.id ?? ''));
+
+  const size = $derived(
+    ui.map && pixelsPerGrid > 0 ? exportImageSize(ui.map, pixelsPerGrid) : { width: 0, height: 0 },
+  );
+  const tooLarge = $derived(format === 'webp' && (size.width > WEBP_MAX || size.height > WEBP_MAX));
+  const running = $derived(ui.exportProgress !== null);
+
+  async function submit(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    const result = await controller.exportWithDialog({
+      format,
+      pixelsPerGrid,
+      grid,
+      floorId: floorId === '' ? null : floorId,
+    });
+    if (result) ui.exportOpen = false;
+  }
+</script>
+
+<form class="panel" data-testid="export-panel" onsubmit={(e) => void submit(e)}>
+  <h2>Export</h2>
+  <label>
+    Format
+    <select bind:value={format} data-testid="export-format">
+      <option value="dd2vtt">Universal VTT (.dd2vtt) – Foundry</option>
+      <option value="png">PNG image</option>
+      <option value="webp">WebP image</option>
+    </select>
+  </label>
+  <label>
+    Pixels per grid cell
+    <input type="number" bind:value={pixelsPerGrid} min="16" max="1024" required />
+  </label>
+  {#if (ui.map?.floors.length ?? 0) > 1}
+    <label>
+      Floor
+      <select bind:value={floorId}>
+        {#each ui.map?.floors ?? [] as floor (floor.id)}
+          <option value={floor.id}>{floor.name}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
+  <label class="check">
+    <input type="checkbox" bind:checked={grid} /> Draw the grid into the image
+  </label>
+  <p class="hint" data-testid="export-size">
+    {size.width} × {size.height} px.
+    {#if format === 'dd2vtt'}
+      Walls and doors of the visible layers are included; Foundry draws its own grid.
+    {/if}
+    {#if tooLarge}
+      <strong>WebP allows at most {WEBP_MAX} px per side: lower the pixels per grid cell.</strong>
+    {:else if size.width > LARGE || size.height > LARGE}
+      <strong>A very large image: Foundry may load it slowly.</strong>
+    {/if}
+  </p>
+  {#if running}
+    <progress max="1" value={ui.exportProgress ?? 0}></progress>
+  {/if}
+  <div class="actions">
+    <button type="button" onclick={() => (ui.exportOpen = false)} disabled={running}>Cancel</button>
+    <button type="submit" disabled={running || tooLarge}>Export…</button>
+  </div>
+</form>
+
+<style>
+  .panel {
+    position: absolute;
+    top: 52px;
+    right: 12px;
+    z-index: 5;
+    display: grid;
+    gap: 8px;
+    width: 280px;
+    padding: 12px;
+    background: #1a1e26;
+    border: 1px solid #343b47;
+    border-radius: 6px;
+    color: #d6dae2;
+    font:
+      13px system-ui,
+      sans-serif;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 14px;
+  }
+  label {
+    display: grid;
+    gap: 3px;
+  }
+  label.check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  input,
+  select {
+    background: #12151b;
+    color: inherit;
+    border: 1px solid #343b47;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font: inherit;
+  }
+  option {
+    background: #12151b;
+    color: #d6dae2;
+  }
+  .hint {
+    margin: 0;
+    color: #9aa3b2;
+  }
+  .hint strong {
+    color: #f0c46a;
+    font-weight: normal;
+  }
+  progress {
+    width: 100%;
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  button {
+    background: #222832;
+    color: inherit;
+    border: 1px solid #343b47;
+    border-radius: 4px;
+    padding: 4px 9px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+</style>

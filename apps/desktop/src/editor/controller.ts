@@ -36,7 +36,15 @@ import {
   type FederatedWheelEvent,
 } from 'pixi.js';
 import { exportMap, type ExportRequest, type ExportResult, type ExportSink } from './exporting';
-import { chooseFileToOpen, chooseFileToSave, chooseFolder, confirmDiscard } from './files';
+import {
+  chooseExportPath,
+  chooseFileToOpen,
+  chooseFileToSave,
+  chooseFolder,
+  chooseImportFile,
+  confirmDiscard,
+} from './files';
+import { importDungeondraftMap } from '@lumencarta/export';
 import type { PackService } from './packs';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import type { EditorUiState } from './ui-state.svelte';
@@ -254,6 +262,51 @@ export class EditorController {
       return null;
     } finally {
       this.ui.exportProgress = null;
+    }
+  }
+
+  /** Asks for a file name, then exports (the Export panel). */
+  async exportWithDialog(request: Omit<ExportRequest, 'path'>): Promise<ExportResult | null> {
+    const path = await chooseExportPath(request.format, this.session.document.state.name);
+    if (path === null) return null;
+    return this.exportMap({ ...request, path });
+  }
+
+  /** Imports walls and doors of a DungeonDraft map chosen by the user (P5-04). */
+  async importDungeondraft(): Promise<void> {
+    if (!(await this.#mayDiscard())) return;
+    let chosen: { path: string; text: string } | null;
+    try {
+      chosen = await chooseImportFile();
+    } catch (error) {
+      this.#error(`Cannot read the map: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (chosen === null) return;
+    const name = (chosen.path.split(/[\\/]/).at(-1) ?? 'Imported map').replace(
+      /\.dungeondraft_map$/,
+      '',
+    );
+    this.importDungeondraftText(chosen.text, name);
+  }
+
+  /** Replaces the map with the walls and doors of a DungeonDraft map; reports what was skipped. */
+  importDungeondraftText(text: string, name: string): boolean {
+    try {
+      const { map, warnings } = importDungeondraftMap(text, { name, ids: randomIdGenerator });
+      const result = this.session.adoptMap(map, true);
+      if (!result.ok) {
+        this.#error(result.error.message);
+        return false;
+      }
+      this.#info(
+        `Imported walls and doors of "${name}".` +
+          (warnings.length > 0 ? `\n${warnings.map((w) => `• ${w}`).join('\n')}` : ''),
+      );
+      return true;
+    } catch (error) {
+      this.#error(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     }
   }
 

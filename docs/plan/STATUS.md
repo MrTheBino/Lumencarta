@@ -20,7 +20,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P5-04 | `.dungeondraft_map` importer for walls and doors | P5-02 | done | agent:claude | main | 2026-12-09 |
 | P5-05 | Comparison tool against DungeonDraft's dd2vtt | P5-03, P5-04 | done | agent:claude | main | 2026-12-09 |
 | P5-06 | Tiled rendering, stitching in Rust, PNG/WebP/dd2vtt files | P5-03 | done | agent:claude | main | 2026-12-09 |
-| P5-07 | Export and import dialogs | P5-06 | todo | – | – | 2026-12-09 |
+| P5-07 | Export and import dialogs | P5-06 | review | agent:claude | main | 2026-12-09 |
 | P5-08 | MCP `export_png`, `export_dd2vtt` | P5-06 | todo | – | – | 2026-12-09 |
 | P5-09 | Acceptance in Foundry V14 | P5-07 | todo | maintainer | – | 2026-12-09 |
 

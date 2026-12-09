@@ -5,6 +5,8 @@ import type { HistoryLimits } from '../document/history';
 import { FILE_EXTENSION, parseMap, serializeMap, type FileErrorCode } from '../file/format';
 import { createMap, NEW_MAP_DEFAULTS, type NewMapOptions } from '../model/factory';
 import type { IdGenerator } from '../model/ids';
+import { checkElements } from '../elements/validate';
+import { checkInvariants } from '../model/invariants';
 import type { MapState } from '../model/types';
 import type { ExtensionRegistry } from '../registry/registry';
 
@@ -20,6 +22,7 @@ export type SessionErrorCode =
   | 'wrong_extension'
   | 'file_error'
   | 'invalid_options'
+  | 'invalid_map'
   | 'command_failed';
 
 export interface SessionError {
@@ -86,6 +89,21 @@ export class EditorSession {
         `Invalid map options: ${check.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
       );
     }
+    this.document.replace(map);
+    this.#path = null;
+    return { ok: true, ...this.snapshot() };
+  }
+
+  /**
+   * Replaces the open map with one made elsewhere (an importer). It has no file path until saved
+   * and a fresh history. Refuses to discard unsaved changes unless `force` is set.
+   */
+  adoptMap(map: MapState, force = false): SessionResult<SessionSnapshot> {
+    const guard = this.#guardUnsaved(force);
+    if (guard) return guard;
+    const problems = [...checkInvariants(map), ...checkElements(map, this.options.registry)];
+    if (problems.length > 0)
+      return fail('invalid_map', `The map is not valid: ${problems.slice(0, 3).join('; ')}`);
     this.document.replace(map);
     this.#path = null;
     return { ok: true, ...this.snapshot() };
