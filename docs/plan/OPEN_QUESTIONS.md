@@ -8,7 +8,15 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-060 · Phase 8 · Strength of "full light" in Foundry
+
+Foundry's importer sets a light's colour strength to `0.05 × intensity` and nothing else
+(`docs/behavior/foundry-lights.md`). "Weak vision light" (default) writes DungeonDraft's
+intensity unchanged. For "full light" (meant for images exported without light) the only lever is
+a higher intensity. Implemented for now: ten times the intensity (alpha 0.5 at intensity 1).
+Options: (a) keep ten times and judge it in Foundry during the acceptance (P8-09) –
+**recommended**; (b) another factor; (c) drop the full mode.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

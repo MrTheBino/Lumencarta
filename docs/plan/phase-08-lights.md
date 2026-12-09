@@ -174,3 +174,10 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   objects keeps `blocksLight`. The toolbar scrolls inside the map area when it is taller than the
   window (the 14th tool made it taller than the test window; a click on a low control scrolled the
   page). Tests: `e2e/light-tool.spec.ts`; references approved (Q-059).
+- **P8-07 part (2026-12-09):** dd2vtt lights measured on DungeonDraft's own exports in the
+  maintainer's map folder (`dungeondraft-lights.md`, dd2vtt section) and Foundry's side read from
+  the importer's code (`foundry-lights.md`). `toDd2vtt` writes the exported lights of the visible
+  layers (cells, range, intensity, `ff` + colour, shadows) and `environment` from the lighting and
+  the image variant (without light → `baked_lighting: false`). Full Foundry mode: intensity × 10
+  (Q-060). `export_png` and `export_dd2vtt` (MCP) and the session protocol take `light` and
+  `ambient`.

@@ -42,6 +42,14 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
     pixelsPerGrid: z.number().min(16).max(1024).nullable().default(null),
     grid: z.boolean().default(false),
     floorId: z.string().nullable().default(null),
+    /** Bake the map's light into the image (false: the image without light). */
+    light: z.boolean().default(true),
+    /** Ambient light `rrggbb` instead of the map's (day and night variants); null: the map's. */
+    ambient: z
+      .string()
+      .regex(/^[0-9a-f]{6}$/)
+      .nullable()
+      .default(null),
   }),
 ]);
 

@@ -142,7 +142,12 @@ export async function exportMap(
   const dd2vtt =
     request.format === 'dd2vtt'
       ? serializeDd2vtt(
-          toDd2vtt(map, { ...(floorId ? { floorId } : {}), pixelsPerGrid: request.pixelsPerGrid }),
+          toDd2vtt(map, {
+            ...(floorId ? { floorId } : {}),
+            pixelsPerGrid: request.pixelsPerGrid,
+            ...(request.light !== undefined && { light: request.light }),
+            ...(request.ambient !== undefined && { ambient: request.ambient }),
+          }),
         )
       : null;
   const id = await sink.begin(request.path, request.format, size.width, size.height, dd2vtt);

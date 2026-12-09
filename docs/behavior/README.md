@@ -26,3 +26,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-objects.md](dungeondraft-objects.md)             | Object rotation sign, tint of mask images                                                | 7     |
 | [perf-objects.md](perf-objects.md)                             | 5,000 objects with shadows (WebKitGTK)                                                   | 7     |
 | [dungeondraft-lights.md](dungeondraft-lights.md)               | Light storage (image measurement pending)                                                | 8     |
+| [foundry-lights.md](foundry-lights.md)                         | How the dd2vtt importer turns lights into Foundry lights                                 | 8     |

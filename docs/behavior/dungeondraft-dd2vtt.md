@@ -70,4 +70,5 @@ Lumencarta commands and checks that `toDd2vtt` gives exactly DungeonDraft's wall
   checked by the maintainer on 2026-12-09 (phase 5 acceptance, Lumencarta export): doors are
   correct doors, walls and doors sit on the image, **windows become doors** (as expected: dd2vtt has
   no window type; a real window type needs the own Foundry module).
-- How DungeonDraft writes secret doors, open doors and lights (not in this export).
+- How DungeonDraft writes secret doors and open doors (not in this export). Lights: measured in
+  `dungeondraft-lights.md` (dd2vtt section).

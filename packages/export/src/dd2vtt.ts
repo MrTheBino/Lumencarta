@@ -1,5 +1,6 @@
 import {
   cutHostLine,
+  isLightElement,
   isPortalElement,
   isRoomElement,
   isWallElement,
@@ -24,6 +25,18 @@ export interface Dd2vttPortal {
   readonly freestanding: boolean;
 }
 
+/** A light as DungeonDraft writes it (docs/behavior/dungeondraft-lights.md). */
+export interface Dd2vttLight {
+  /** Centre, cells. */
+  readonly position: Dd2vttPoint;
+  /** Radius, cells. */
+  readonly range: number;
+  readonly intensity: number;
+  /** `aarrggbb`. */
+  readonly color: string;
+  readonly shadows: boolean;
+}
+
 /** Universal VTT file, format 0.3, as DungeonDraft writes it (docs/behavior/dungeondraft-dd2vtt.md). */
 export interface Dd2vttFile {
   readonly format: 0.3;
@@ -36,7 +49,7 @@ export interface Dd2vttFile {
   readonly objects_line_of_sight: readonly (readonly Dd2vttPoint[])[];
   readonly portals: readonly Dd2vttPortal[];
   readonly environment: { readonly baked_lighting: boolean; readonly ambient_light: string };
-  readonly lights: readonly never[];
+  readonly lights: readonly Dd2vttLight[];
   readonly image: string;
 }
 
@@ -47,7 +60,18 @@ export interface Dd2vttOptions {
   readonly pixelsPerGrid?: number;
   /** The rendered map image (PNG bytes) at `pixelsPerGrid`. Omitted: an empty image string. */
   readonly png?: Uint8Array;
+  /** Whether the image has the light baked in (false: exported without light). Default true. */
+  readonly light?: boolean;
+  /** Ambient light `rrggbb` the image was made with, instead of the map's. */
+  readonly ambient?: string;
 }
+
+/**
+ * Foundry's Universal Battlemap Importer turns a light's intensity into its colour strength
+ * (`alpha = 0.05 × intensity`, docs/behavior/foundry-lights.md). Weak vision light writes
+ * DungeonDraft's values; full light writes ten times the intensity (Q-060).
+ */
+const FULL_LIGHT_FACTOR = 10;
 
 /** DungeonDraft writes six decimals; so do we, which also removes float noise. */
 function round(v: number): number {
@@ -66,6 +90,8 @@ export function toDd2vtt(map: MapState, options: Dd2vttOptions = {}): Dd2vttFile
   const toCell = (p: Point): Dd2vttPoint => ({ x: round(p.x / cell), y: round(p.y / cell) });
   const lineOfSight: Dd2vttPoint[][] = [];
   const portals: Dd2vttPortal[] = [];
+  const lights: Dd2vttLight[] = [];
+  const intensity = map.lighting.foundry === 'full' ? FULL_LIGHT_FACTOR : 1;
 
   for (const layer of floor.layers) {
     if (!layer.visible) continue;
@@ -76,6 +102,14 @@ export function toDd2vtt(map: MapState, options: Dd2vttOptions = {}): Dd2vttFile
     }
     const lines: { points: readonly Point[]; closed: boolean; portals: PortalElement[] }[] = [];
     for (const e of layer.elements) {
+      if (isLightElement(e) && e.export)
+        lights.push({
+          position: toCell(e),
+          range: round(e.range),
+          intensity: round(e.intensity * intensity),
+          color: `ff${e.color}`,
+          shadows: e.shadows,
+        });
       const own = byHost.get(e.id) ?? [];
       if (isRoomElement(e)) {
         ringsOf(e.polygons).forEach((points, ring) =>
@@ -115,8 +149,11 @@ export function toDd2vtt(map: MapState, options: Dd2vttOptions = {}): Dd2vttFile
     line_of_sight: lineOfSight,
     objects_line_of_sight: [],
     portals,
-    environment: { baked_lighting: true, ambient_light: 'ffffffff' },
-    lights: [],
+    environment: {
+      baked_lighting: map.lighting.baked && options.light !== false,
+      ambient_light: `ff${options.ambient ?? map.lighting.ambient}`,
+    },
+    lights,
     image: options.png ? toBase64(options.png) : '',
   };
 }

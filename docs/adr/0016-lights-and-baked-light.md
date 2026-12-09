@@ -20,8 +20,8 @@ shadows now (Q-056). The editor previews the light map at a quarter of the resol
    texture `{pack, path}` or a built-in `{builtin}`), `rotation` (degrees clockwise), `shadows`
    (walls block it), `bake` (part of the baked image) and `export` (written to dd2vtt). This
    replaces the plan's "bright and dim radius, falloff": DungeonDraft has neither; the falloff is the
-   texture. Foundry's bright and dim radii are derived on export (P8-07, after the dd2vtt
-   measurement).
+   texture. Foundry's bright and dim radii are derived by Foundry's importer from `range`
+   (`foundry-lights.md`); dd2vtt carries range, intensity, colour and shadows like DungeonDraft.
 2. **Built-in light textures:** `light-soft` is DungeonDraft's `soft` as measured (linear radial
    falloff to the edge), self-made and CC0 like the other built-ins. DungeonDraft's other built-in
    light textures are not in any pack and get CC0 look-alikes when needed.

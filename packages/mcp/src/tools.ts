@@ -182,7 +182,8 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
     title: dd2vtt ? 'Export Universal VTT (.dd2vtt)' : 'Export PNG',
     description:
       (dd2vtt
-        ? 'Exports the map as Universal VTT (.dd2vtt) for Foundry VTT: the map image plus walls, doors and windows of the visible layers of one floor. Secret doors are written as walls; windows as doors (dd2vtt has no window type). '
+        ? 'Exports the map as Universal VTT (.dd2vtt) for Foundry VTT: the map image plus walls, doors, windows and lights of the visible layers of one floor. Secret doors are written as walls; windows as doors (dd2vtt has no window type). ' +
+          'Lights become Foundry lights (dim radius = range, bright = half); with set_lighting foundry "vision" (default) they are weak, so the baked light is not doubled. '
         : 'Exports the map as a PNG image (visible layers of one floor). ') +
       'Needs the running Lumencarta app (it renders the image). Large maps take a while. ' +
       `Returns the file path, image size and file size.\n\nExample: {"path":"exports/crypt.${format}","pixelsPerGrid":${dd2vtt ? '140' : '256'}}`,
@@ -196,14 +197,27 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
         .describe("Pixels per grid cell in the image; default: the map's cell size"),
       grid: z.boolean().optional().describe('Draw the grid into the image (default false)'),
       floorId: z.string().optional().describe('Floor to export; default: the first floor'),
+      light: z
+        .boolean()
+        .optional()
+        .describe("Bake the map's light into the image (default true; false: without light)"),
+      ambient: z
+        .string()
+        .regex(/^[0-9a-f]{6}$/)
+        .optional()
+        .describe(
+          'Ambient light "rrggbb" for this image instead of the map\'s, e.g. "ffffff" day, "4d4d4d" night',
+        ),
     }),
-    toRequest: ({ path, pixelsPerGrid, grid, floorId }) => ({
+    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient }) => ({
       op: 'export',
       path: resolvePath(String(path)),
       format,
       pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
       grid: grid === true,
       floorId: typeof floorId === 'string' ? floorId : null,
+      light: light !== false,
+      ambient: typeof ambient === 'string' ? ambient : null,
     }),
   });
 }

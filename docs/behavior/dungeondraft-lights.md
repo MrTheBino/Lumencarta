@@ -60,6 +60,27 @@ variants in each export**. Inside the room only block averages are usable.
   wall's centre line (x = 512 px): from 0 outside to full value inside within one pixel, no
   penumbra. The inner half of the wall band is lit, the outer half is not.
 
+### dd2vtt
+
+Measured on DungeonDraft's own dd2vtt exports in the maintainer's map folder (408 lights in
+several maps; `dragonbane_the_haunted_tombs` also has the `.dungeondraft_map` of the same state):
+
+```json
+{
+  "position": { "x": 3.48425, "y": 4.950049 },
+  "range": 5,
+  "intensity": 1,
+  "color": "ffeccd8b",
+  "shadows": true
+}
+```
+
+- Always exactly these five keys. `position` is in cells (world units / 256, six decimals),
+  `range`, `intensity`, `color` (ARGB) and `shadows` are the map file's values unchanged.
+- The light texture and rotation are not written.
+- Lights outside the map are written too (one at x = −2); the importer skips them.
+- `environment` is the level's `{baked_lighting, ambient_light}` (one map: `ffd9d4ff`).
+
 ## Conclusion for Lumencarta
 
 - Light element: texture (pack path or our own built-in), position, range (radius in cells),
@@ -74,7 +95,6 @@ variants in each export**. Inside the room only block averages are usable.
 
 ## Open points
 
-- The **dd2vtt** export: the light fields Foundry receives.
 - **Ambient light dimmed** (for example 30 %): whether ambient multiplies as assumed above.
 - A **closed door and a window** next to a light: how portals block or pass light.
 - An object with `block_light`: whether its shadow follows the image outline and whether the

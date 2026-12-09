@@ -170,6 +170,49 @@ describe('toDd2vtt', () => {
     expect(toDd2vtt(map).resolution.pixels_per_grid).toBe(100);
   });
 
+  // DungeonDraft writes lights as position (cells), range, intensity, colour aarrggbb and shadows
+  // (dungeondraft-lights.md, measured on its own dd2vtt exports).
+  it('writes the lights of the visible layers that are exported, as DungeonDraft does', () => {
+    const map = build(freshMap(), [
+      ['light.add', { id: 'a', layerId: 'id-3', x: 892, y: 1267.2, range: 3.3, color: '4dd569' }],
+      ['light.add', { id: 'b', layerId: 'id-3', x: 256, y: 256, intensity: 2, shadows: false }],
+      ['light.add', { id: 'off', layerId: 'id-3', x: 0, y: 0, export: false }],
+      ['layer.add', { id: 'hidden', floorId: 'id-2', name: 'Hidden' }],
+      ['light.add', { id: 'h', layerId: 'hidden', x: 0, y: 0 }],
+      ['layer.setVisible', { id: 'hidden', visible: false }],
+    ]);
+    const file = toDd2vtt(map);
+    expect(file.lights).toEqual([
+      {
+        position: { x: 3.484375, y: 4.95 },
+        range: 3.3,
+        intensity: 1,
+        color: 'ff4dd569',
+        shadows: true,
+      },
+      { position: { x: 1, y: 1 }, range: 5, intensity: 2, color: 'ffffe6b4', shadows: false },
+    ]);
+    // Full Foundry light (Q-060): ten times the intensity; positions and the rest unchanged.
+    const full = toDd2vtt(build(map, [['map.setLighting', { foundry: 'full' }]]));
+    expect(full.lights.map((l) => l.intensity)).toEqual([10, 20]);
+  });
+
+  it('writes the environment from the map lighting and the image variant', () => {
+    const map = build(freshMap(), [['map.setLighting', { ambient: '4d4d4d' }]]);
+    expect(toDd2vtt(map).environment).toEqual({ baked_lighting: true, ambient_light: 'ff4d4d4d' });
+    expect(toDd2vtt(map, { light: false }).environment).toEqual({
+      baked_lighting: false,
+      ambient_light: 'ff4d4d4d',
+    });
+    expect(toDd2vtt(map, { ambient: 'ffffff' }).environment.ambient_light).toBe('ffffffff');
+    const unbaked = build(map, [['map.setLighting', { baked: false }]]);
+    expect(toDd2vtt(unbaked).environment.baked_lighting).toBe(false);
+    expect(toDd2vtt(freshMap()).environment).toEqual({
+      baked_lighting: true,
+      ambient_light: 'ffffffff',
+    });
+  });
+
   it('serializes with the keys in DungeonDraft order', () => {
     const text = serializeDd2vtt(toDd2vtt(freshMap()));
     expect(Object.keys(JSON.parse(text) as object)).toEqual([

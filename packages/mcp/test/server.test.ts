@@ -264,7 +264,14 @@ describe('MCP tools', () => {
     await other.callTool({ name: 'export_dd2vtt', arguments: { path: 'a.dd2vtt' } });
     await other.callTool({
       name: 'export_png',
-      arguments: { path: 'b.png', pixelsPerGrid: 100, grid: true, floorId: 'id-5' },
+      arguments: {
+        path: 'b.png',
+        pixelsPerGrid: 100,
+        grid: true,
+        floorId: 'id-5',
+        light: false,
+        ambient: '4d4d4d',
+      },
     });
     expect(requests).toEqual([
       {
@@ -274,6 +281,8 @@ describe('MCP tools', () => {
         pixelsPerGrid: null,
         grid: false,
         floorId: null,
+        light: true,
+        ambient: null,
       },
       {
         op: 'export',
@@ -282,6 +291,8 @@ describe('MCP tools', () => {
         pixelsPerGrid: 100,
         grid: true,
         floorId: 'id-5',
+        light: false,
+        ambient: '4d4d4d',
       },
     ]);
     await other.close();
