@@ -7,14 +7,17 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 7 – Objects and shadows** · implementation plan:
-[phase-07-objects-shadows.md](phase-07-objects-shadows.md) · plan state: **approved** (2026-12-09)
+**Phase 8 – Lights and baked light** · implementation plan: not written yet.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
+## Completed phases
+
+### Phase 7 – Objects and shadows (done 2026-12-09)
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P7-01 | Measure tint on RGB images and mirror | sample | blocked (sample) | maintainer | – | 2026-12-09 |
+| P7-01 | Measure tint on RGB images and mirror | sample | deferred to phase 10 | maintainer | – | 2026-12-09 |
 | P7-02 | ADR-0015 objects and shadows | approval | done | agent:claude | main | 2026-12-09 |
 | P7-03 | Core: asset mirror, tint, shadow; `asset.update`; shadow style; format v8 | P7-02 | done | agent:claude | main | 2026-12-09 |
 | P7-04 | Core: `assets.scatter` with property tests | P7-02 | done | agent:claude | main | 2026-12-09 |
@@ -23,10 +26,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P7-07 | Desktop: scatter tool; shadow panel | P7-04, P7-05 | done | agent:claude | main | 2026-12-09 |
 | P7-08 | Performance: 5,000 objects with shadows | P7-05 | done | agent:claude | main | 2026-12-09 |
 | P7-09 | MCP tools and tests | P7-03, P7-04 | done | agent:claude | main | 2026-12-09 |
-| P7-10 | Import of objects; comparison | P7-01, P7-03 | review | agent:claude | main | 2026-12-09 |
-| P7-11 | Screenshot tests; shadow look; acceptance | all | review | maintainer | main | 2026-12-09 |
-
-## Completed phases
+| P7-10 | Import of objects; comparison | P7-01, P7-03 | done | agent:claude | main | 2026-12-09 |
+| P7-11 | Screenshot tests; shadow look; acceptance | all | done | maintainer | main | 2026-12-09 |
 
 ### Phase 6 – Terrain brush and paths (done 2026-12-09)
 

@@ -255,8 +255,8 @@ How it is built:
 
 **Done when:**
 
-- [ ] 5,000 objects on one map stay smooth.
-- [ ] A screenshot test shows object and wall shadows at the expected strength.
+- [x] 5,000 objects on one map stay smooth.
+- [x] A screenshot test shows object and wall shadows at the expected strength.
 
 ### Phase 8 – Lights and baked light
 
@@ -316,6 +316,8 @@ How it is built:
 
 **Goal:** Installable versions for all three systems.
 
+- Measure and apply DungeonDraft's mirror axis and tint of coloured objects (deferred from
+  phase 7, P7-01)
 - Installers: MSI or NSIS (Windows), DMG signed and notarized (macOS), AppImage and .deb (Linux)
 - Automatic updates through the Tauri updater
 - Keyboard shortcuts, settings, crash reports, autosave
