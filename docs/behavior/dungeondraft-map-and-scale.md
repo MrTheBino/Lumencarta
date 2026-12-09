@@ -66,7 +66,7 @@ treats a missing key as `false`.
 
 ## Open points
 
-- Sign convention of `rotation` (clockwise or counter-clockwise on screen) and the effect of
-  `mirror`: measure before the phase 5 importer.
+- ~~Sign convention of `rotation`~~: measured in `dungeondraft-objects.md` (clockwise, radians).
+  The effect of `mirror` is still open.
 - Exports at other pixel-per-cell settings (e.g. 100) to confirm linear scaling.
 - Assets from Skront and HellScape packs were not part of this test map.
