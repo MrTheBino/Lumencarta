@@ -194,3 +194,11 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   the first level's environment (ambient, baked; a warning when other levels differ) and
   `block_light` of objects. `dd-compare` compares the light layer when `<name>_ohne.png` exists;
   result for `licht` in `dungeondraft-lights.md` ("Verified in Lumencarta").
+- **P8-09 prepared (2026-12-09):** acceptance files made through MCP in the real app, outside the
+  repository in the maintainer's `tmp/lumencarta_abnahme_phase8/`: `tavern.lumencarta` (18 × 12
+  cells, wooden room, windows north and south, closed door west, fireplace and two lanterns
+  inside, a blue light outside, night ambient `4d4d4d`), `tavern.dd2vtt` and `tavern.png` (140 px
+  per cell, light baked, weak vision lights) and `tavern-full-light.dd2vtt` (image without light,
+  full Foundry lights, for Q-060). To check in Foundry V14 (Universal Battlemap Importer): lights
+  sit on the image (fireplace at the north wall), no double brightness with `tavern.dd2vtt`, light
+  through the windows but not through the closed door, and how `tavern-full-light.dd2vtt` looks.

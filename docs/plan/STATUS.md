@@ -22,7 +22,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P8-06 | Desktop: light tool, panels, select tool support | P8-05 | done | agent:claude | main | 2026-12-09 |
 | P8-07 | dd2vtt lights, Foundry export mode; MCP tools | P8-03 | done (full mode: Q-060) | agent:claude | main | 2026-12-09 |
 | P8-08 | Import of DungeonDraft lights; comparison | P8-01, P8-05 | done | agent:claude | main | 2026-12-09 |
-| P8-09 | Acceptance in Foundry V14 | all | todo | maintainer | – | 2026-12-09 |
+| P8-09 | Acceptance in Foundry V14 | all | waiting (files prepared, see plan) | maintainer | – | 2026-12-09 |
 
 ## Completed phases
 
