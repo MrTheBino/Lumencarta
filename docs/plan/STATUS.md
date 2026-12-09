@@ -18,8 +18,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | --- | --- | --- | --- | --- | --- | --- |
 | P3-01 | Measure walls, rooms and floors in DungeonDraft | – | done | agent:claude | main | 2026-12-09 |
 | P3-02 | ADR-0011 room and wall model | approval | done | agent:claude | main | 2026-12-09 |
-| P3-03 | Geometry: Clipper2 binding, shape builders, curve flattening, property tests | P3-02 | todo | – | – | – |
-| P3-04 | Geometry: wall band (bevel/mitre corners, square ends, 1:1 `u`) | P3-03 | todo | – | – | – |
+| P3-03 | Geometry: Clipper2 binding, shape builders, curve flattening, property tests | P3-02 | done | agent:claude | main | 2026-12-09 |
+| P3-04 | Geometry: wall band (bevel/mitre corners, square ends, 1:1 `u`) | P3-03 | done | agent:claude | main | 2026-12-09 |
 | P3-05 | Model and commands: room and wall elements, add/subtract room, draw wall; format v3 | P3-03 | todo | – | – | – |
 | P3-06 | Default wall and floor textures (self-made), style references | P3-05 | todo | – | – | – |
 | P3-07 | Rendering: walls and floors | P3-04, P3-06 | todo | – | – | – |

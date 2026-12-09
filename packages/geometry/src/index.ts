@@ -1,7 +1,43 @@
 /**
  * @lumencarta/geometry
  *
- * Polygons, curves, walls, Clipper2 binding and visibility polygons.
- * Must run in Node without a window: no PixiJS, no DOM (enforced by dependency-cruiser and tsconfig).
+ * Polygons, curves, walls, Clipper2 binding and visibility polygons. Pure functions over plain
+ * point arrays. Must run in Node without a window: no PixiJS, no DOM.
  */
 export const PACKAGE_NAME = '@lumencarta/geometry';
+
+export type { Area, Point, Polygon, Ring } from './types';
+export {
+  areaOf,
+  polygonArea,
+  ringSelfIntersects,
+  ringsOf,
+  segmentsIntersect,
+  signedArea,
+} from './measure';
+export {
+  areasConnect,
+  CLIPPER_SCALE,
+  intersectAreas,
+  normalizeArea,
+  subtractArea,
+  unionAreas,
+} from './boolean';
+export {
+  circleSegments,
+  curveTolerancePx,
+  DEFAULT_CURVE_TOLERANCE_DD,
+  ellipse,
+  flattenClosedCurve,
+  flattenCubic,
+  polygon,
+  rectangle,
+} from './shapes';
+export {
+  cleanPolyline,
+  wallBand,
+  type WallBand,
+  type WallBandOptions,
+  type WallCap,
+  type WallJoin,
+} from './wall-band';

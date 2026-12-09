@@ -24,8 +24,10 @@ outer corners.
 3. **Free walls** are explicit `wall` elements: a polyline, open or closed, with a wall style.
 4. **Curves are flattened at creation** with an adjustable precision; a one-cell circle gets 28
    segments by default, matching DungeonDraft.
-5. **Geometry** lives in `packages/geometry`: Clipper2 (JS port) on integer coordinates for
-   boolean operations; shape builders; wall band triangulation with bevel (default, Q-022) or
+5. **Geometry** lives in `packages/geometry`: Clipper2 (TypeScript port `clipper2-ts`, Boost
+   licence, no dependencies) on integer coordinates (1/100 px) for boolean operations. The older
+   `clipper2-js` was rejected: last updated 2024 and it pulls in Angular as peer dependencies.
+   Points on straight edges are removed after each operation so walls get no needless kinks; shape builders; wall band triangulation with bevel (default, Q-022) or
    mitre corners and square ends; texture `u` 1:1 along the length.
 6. **Styles** reference a pack texture (pack ID and path) or a Lumencarta built-in default
    (Q-021). Wall thickness comes from the wall texture's height.
