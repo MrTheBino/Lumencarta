@@ -1,9 +1,10 @@
 # DungeonDraft: lights
 
-- **Measured on:** 2026-12-09 (storage only; the image measurement needs more exports)
+- **Measured on:** 2026-12-09 (storage; light map with white ambient light)
 - **Versions:** DungeonDraft 1.2.0.1; pack FA_Objects_A_v3.52 (light textures)
 - **Measured by:** agent, on `licht` (16 × 16 cells, made by the maintainer; `.dungeondraft_map`
-  and a PNG at 256 px per cell with baked lighting; files outside the repository)
+  and two PNGs at 256 px per cell, `licht.png` with and `licht_ohne.png` without baked lighting;
+  files outside the repository). Pack light textures were extracted only into a temporary folder.
 - **Used by:** phase 8 (P8-01)
 
 ## Question
@@ -20,7 +21,7 @@ Per level, `lights`; five in the sample:
 | ----------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
 | `position`  | `Vector2( 964, 650 )`                                                            | centre, world units                        |
 | `rotation`  | `0`                                                                              | the light texture can be rotated           |
-| `range`     | `5`, `3.3`                                                                       | probably cells (not yet measured)          |
+| `range`     | `5`, `3.3`                                                                       | radius in cells (measured below)           |
 | `intensity` | `1`, `2`                                                                         |                                            |
 | `color`     | `ffeccd8b`, `ff4dd569`, `ff80beff`                                               | ARGB hex                                   |
 | `texture`   | `res://textures/lights/fragments.png`, `soft.png`; pack `textures/lights/…` (FA) | **every light is a texture**: its shape    |
@@ -32,17 +33,49 @@ was not dimmed in this sample). The level has one room wall, no doors or windows
 In the export, each light is visible as a coloured, textured glow (the "fragments" light shows its
 texture's fragment pattern); the warm light inside the room stays inside its walls.
 
-## Conclusion for Lumencarta (so far)
+### Light map (white ambient light)
 
-A DungeonDraft light is a coloured **light texture** scaled by `range`, with an intensity and an
-optional wall shadow. Lumencarta's light element needs a texture (DungeonDraft's built-in textures
-`soft`, `fragments` etc. are not available: own CC0 replacements), range, intensity, colour,
-rotation and the shadow switch.
+Method: per pixel, `lit / unlit − 1` divided by the light colour gives the light texture value the
+pixel received. Outside the room the two exports are identical where no light falls; inside the
+room they differ even without light, because DungeonDraft picks **different random floor-tile
+variants in each export**. Inside the room only block averages are usable.
 
-## Open points (needed for P8-01)
+- **Combination: multiplicative, additive between lights.** For every pixel
+  `lit = clamp(unlit × (ambient + Σ intensity × colour × texture), 0, 255)` with ambient = 1 here.
+  At the centre of `Circle_A` (intensity 2, texture value 1) the factor is 2.00 in every channel;
+  at the centre of `soft` (intensity 1, colour `4dd569`) it is `1 + colour` = (1.30, 1.83, 1.41).
+  Overexposed pixels clip at 255.
+- **Everything is lit:** floor, terrain, grid lines and walls are multiplied alike (the light acts
+  on the finished image).
+- **Size:** the square light texture is scaled to **2 × `range` cells** and centred on `position`
+  (`range` is the radius in cells). `soft` with range 5 falls off exactly linearly from the centre
+  to 0 at 5 cells (1280 px): measured 0.90, 0.80, 0.60, 0.40, 0.20, 0.10, 0.05 at 0.5 … 4.75 cells,
+  model `1 − r / range`.
+- **Texture value:** red channel × alpha of the light texture (the FA light textures are grey with
+  opaque alpha). Model for `Circle_A`, `Canopy_A1`, `Overlay_Ice3_D2` (FA_Objects_A 3.52, bilinear
+  scaling) plus `soft` as linear falloff, over the whole image outside the room: mean error
+  0.13 levels, 99.9 % ≤ 1.9 levels, max 9.6 levels (sharp leaf edges of `Canopy_A1`; the
+  difference in resampling).
+- **Walls cut the light hard.** The room light (`fragments`, inside the room) ends exactly at the
+  wall's centre line (x = 512 px): from 0 outside to full value inside within one pixel, no
+  penumbra. The inner half of the wall band is lit, the outer half is not.
 
-- The same map exported **without** baked lighting: only then the light contribution can be
-  separated from the image (texture scale per `range`, falloff, how colour and intensity combine).
+## Conclusion for Lumencarta
+
+- Light element: texture (pack path or our own built-in), position, range (radius in cells),
+  intensity, colour, rotation, shadow switch.
+- Light map: `ambient + Σ intensity × colour × texture(scaled to 2 × range, centred)`, clipped per
+  light by its visibility polygon from the light's centre against the blockers (wall centre lines)
+  when `shadows` is on; the final image is the unlit image multiplied by the light map, then
+  clamped.
+- DungeonDraft's built-in light textures (`soft`, `fragments` and others) are not in any pack:
+  `soft` is measured exactly (linear radial falloff) and is rebuilt as a CC0 texture; the others
+  get our own CC0 textures of similar character.
+
+## Open points
+
 - The **dd2vtt** export: the light fields Foundry receives.
-- **Ambient light dimmed** (for example 30 %), and a **closed door and a window** next to a light:
-  how ambient scales the image and how portals block or pass light.
+- **Ambient light dimmed** (for example 30 %): whether ambient multiplies as assumed above.
+- A **closed door and a window** next to a light: how portals block or pass light.
+- Rotation (all lights in the sample have rotation 0) and whether a light with `shadows: false`
+  passes walls.
