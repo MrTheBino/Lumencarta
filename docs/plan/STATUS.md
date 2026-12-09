@@ -7,10 +7,26 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 2 – DungeonDraft packs and asset browser** · implementation plan: not written yet.
+**Phase 2 – DungeonDraft packs and asset browser** · implementation plan:
+[phase-02-packs.md](phase-02-packs.md) · plan state: **awaiting maintainer approval**
 
-Before the plan: measure DungeonDraft's pixels per grid cell from a real pack (Q-013) and
-document it in `docs/behavior/`.
+## Tasks – phase 2
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P2-01 | ADR-0010 pack access (byte ranges, no full extraction, caches, permission flag, settings) | – | todo | – | – | – |
+| P2-02 | PCK reader over `ByteSource`, limits, `PackError`; Node `ByteSource` | P2-01 | todo | – | – | – |
+| P2-03 | Mini pack builder, fixtures, fuzz tests for the reader | P2-02 | todo | – | – | – |
+| P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | todo | – | – | – |
+| P2-05 | Catalog: entries, search and filters, index cache, measurement on FA | P2-04 | todo | – | – | – |
+| P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | todo | – | – | – |
+| P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | todo | – | – | – |
+| P2-08 | `AssetLayer` in render with `TextureProvider`, size rule, placeholder | P2-07 | todo | – | – | – |
+| P2-09 | Desktop: settings, Rust range reader and cache, catalog loading, pack report | P2-05 | todo | – | – | – |
+| P2-10 | Desktop: asset browser, active layer selector, drag and drop | P2-08, P2-09 | todo | – | – | – |
+| P2-11 | MCP: `list_packs`, `search_assets`, catalog resource, `place_asset`, `delete_element` | P2-05, P2-07 | todo | – | – | – |
+| P2-12 | Screenshot and e2e tests with the mini pack | P2-10 | todo | – | – | – |
+| P2-13 | Acceptance: three real packs, drag and drop, Claude places via MCP live | P2-06, P2-11, P2-12 | todo | – | – | – |
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
@@ -64,4 +80,4 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | --- | --- | --- | --- |
 | 0 – Project scaffold | 2026-12-09 | 2026-12-09 | Linux-first; Windows/macOS deferred (Q-010) |
 | 1 – Core: data model, commands, camera | 2026-12-09 | 2026-12-09 | Live MCP bridge; accepted after live check |
-| 2 – DungeonDraft packs and asset browser | – | – | – |
+| 2 – DungeonDraft packs and asset browser | 2026-12-09 | – | – |

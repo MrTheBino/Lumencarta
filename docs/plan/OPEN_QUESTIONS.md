@@ -8,6 +8,25 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-018 · Phase 2 · Extract all images, or read them from the packs?
+
+The roadmap says "extract images once into a cache, with thumbnails". The 50 local packs hold
+11 GB; extracting all images would double that.
+Options: (a) read full images from the packs by byte range, cache only thumbnails (FA ships its
+own) – **recommended**; (b) extract every image once into the cache, as worded in the roadmap.
+Raised by: agent, 2026-12-09.
+
+### Q-019 · Phase 2 · Size of assets on the map
+
+Measured: FA assets are authored at 256 px per cell. Not measured: how DungeonDraft sizes assets
+of other creators.
+Options: (a) draw at `image size × cellSizePx / 256 × scale` and verify against a DungeonDraft
+export (phase 5 at the latest) – **recommended**; (b) wait for a DungeonDraft measurement before
+placing assets.
+Raised by: agent, 2026-12-09.
+
+## Resolved
+
 ### Q-016 · Phase 2 · Packs that do not allow third-party software
 
 `pack.json` can contain `allow_3rd_party_mapping_software_to_read`. In the maintainer's 50 packs,
@@ -19,8 +38,14 @@ key, and revisit when the meaning of a missing key is confirmed – **recommende
 packs with `true` (today: none of the 50); (c) ignore the flag (not recommended: it disregards
 the creator's stated wish).
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** option (a): refuse packs with `false` with a clear message, load packs without the key, revisit when the meaning of a missing key is confirmed.
 
-## Resolved
+### Q-017 · Phase 2 · Real packs for the phase 2 acceptance
+
+Three packs from different creators, plus one negative test.
+**Decision (maintainer, 2026-12-09):** `FA_Objects_B_v3.81` (Forgotten Adventures),
+`Skronts-Crypts` (Skront), `HellScape - Military` (HellScape); `PeaPu_Tokens_Cyberpunk_01_Policing`
+must be refused (Q-016).
 
 ### Q-011 · Phase 1 · File extension for maps
 
