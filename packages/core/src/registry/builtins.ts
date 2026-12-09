@@ -2,6 +2,7 @@ import { BUILTIN_COMMANDS } from '../commands/builtin';
 import { assetElementSchema } from '../elements/asset';
 import { portalElementSchema } from '../elements/portal';
 import { roomElementSchema, wallElementSchema } from '../elements/structure';
+import { terrainElementSchema } from '../elements/terrain';
 import { ExtensionRegistry } from './registry';
 
 /** Registers all built-in extensions into `registry`. */
@@ -13,6 +14,11 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
     id: 'portal',
     title: 'Door or window',
     schema: portalElementSchema,
+  });
+  registry.elementKinds.register({
+    id: 'terrain',
+    title: 'Terrain',
+    schema: terrainElementSchema,
   });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }

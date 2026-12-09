@@ -8,7 +8,13 @@ export interface Invocation {
 }
 
 export type CommandErrorCode =
-  'unknown_command' | 'invalid_params' | 'not_found' | 'conflict' | 'invariant_violation';
+  | 'unknown_command'
+  | 'invalid_params'
+  | 'not_found'
+  | 'conflict'
+  | 'invariant_violation'
+  /** The command would not change the map (e.g. painting over terrain already painted). */
+  | 'no_change';
 
 /** A failed command. The message tells the caller what is wrong and how to fix it. */
 export interface CommandError {

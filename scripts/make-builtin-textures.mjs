@@ -1,4 +1,4 @@
-// Generates Lumencarta's built-in default wall and floor textures (Q-021). Self-made, procedural,
+// Generates Lumencarta's built-in default wall, floor, portal, terrain and path textures (Q-021). Self-made, procedural,
 // released under CC0 with the project. Deterministic: rerunning produces identical files.
 // Run: node scripts/make-builtin-textures.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -160,6 +160,48 @@ function portal({ width, height, leaf, leafColor, outline, seed, leaves = 1, gla
   };
 }
 
+// --- terrain: seamless 512 px squares, repeated 1:1 from the map origin (ADR-0014) ---------------
+// Value noise wraps every 64 × scale px; scales 8, 4, 2, 1 divide 512, so every octave tiles.
+function fbm(seed) {
+  const octaves = [8, 4, 2, 1].map((scale, i) => [noise(seed + i * 17, scale), 0.5 ** i]);
+  const total = octaves.reduce((sum, [, w]) => sum + w, 0);
+  return (x, y) => octaves.reduce((sum, [n, w]) => sum + n(x, y) * w, 0) / total;
+}
+
+function terrain({ base, dark, seed, speckle = 0 }) {
+  const n = fbm(seed);
+  const s = rng(seed + 99);
+  const specks = new Set(
+    Array.from({ length: speckle }, () => `${Math.floor(s() * 512)},${Math.floor(s() * 512)}`),
+  );
+  return (x, y) => {
+    const v = n(x, y);
+    const mix = [0, 1, 2].map((k) => dark[k] + (base[k] - dark[k]) * v);
+    if (specks.has(`${x},${y}`) || specks.has(`${x - 1},${y}`)) return [...dark, 255];
+    return [...mix, 255];
+  };
+}
+
+// --- paths: horizontal strips repeated along the curve; height = width across the path ---------
+function trail({ height, band, base, edge, seed, stones = false }) {
+  const n = noise(seed, 4);
+  const mid = height / 2;
+  return (x, y) => {
+    const d = Math.abs(y - mid);
+    const wobble = (n(x, 0) - 0.5) * 8;
+    if (d > band / 2 + wobble) return [0, 0, 0, 0];
+    if (stones) {
+      const cell = 32;
+      const cx = (x % cell) - cell / 2;
+      const cy = ((y + (Math.floor(x / cell) % 2) * 16) % cell) - cell / 2;
+      if (Math.hypot(cx, cy) > cell / 2 - 3) return [...edge, 255];
+    }
+    const v = 0.8 + 0.35 * n(x, y);
+    const fade = d > band / 2 + wobble - 4 ? 0.75 : 1;
+    return [base[0] * v * fade, base[1] * v * fade, base[2] * v * fade, 255];
+  };
+}
+
 const files = {
   'wall-stone.png': [
     512,
@@ -238,6 +280,43 @@ const files = {
     }),
   ],
 };
+
+Object.assign(files, {
+  'terrain-dirt.png': [512, 512, terrain({ base: [132, 104, 74], dark: [84, 64, 44], seed: 11 })],
+  'terrain-grass.png': [
+    512,
+    512,
+    terrain({ base: [104, 132, 64], dark: [58, 84, 38], seed: 12, speckle: 900 }),
+  ],
+  'terrain-sand.png': [
+    512,
+    512,
+    terrain({ base: [214, 190, 140], dark: [176, 150, 104], seed: 13 }),
+  ],
+  'terrain-rock.png': [
+    512,
+    512,
+    terrain({ base: [140, 138, 132], dark: [78, 76, 72], seed: 14, speckle: 600 }),
+  ],
+  'path-trail.png': [
+    512,
+    96,
+    trail({ width: 512, height: 96, band: 72, base: [120, 92, 62], edge: [70, 52, 34], seed: 15 }),
+  ],
+  'path-cobble.png': [
+    512,
+    96,
+    trail({
+      width: 512,
+      height: 96,
+      band: 80,
+      base: [150, 146, 136],
+      edge: [60, 58, 54],
+      seed: 16,
+      stones: true,
+    }),
+  ],
+});
 
 for (const [name, [w, h, pixel]] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), png(w, h, pixel));

@@ -134,3 +134,22 @@ export {
   type PortalChord,
   type PortalElement,
 } from './elements/portal';
+
+export {
+  DEFAULT_TERRAIN_SLOTS,
+  isTerrainElement,
+  terrainElementSchema,
+  type TerrainElement,
+} from './elements/terrain';
+export {
+  decodeTile,
+  defaultTile,
+  encodeTile,
+  isDefaultTile,
+  SPLAT_PER_CELL,
+  SPLAT_TILE,
+  TILE_KEY,
+} from './terrain/codec';
+export { SplatRaster } from './terrain/raster';
+export { fillArea, mixPixel, paintStroke, strokeCoverage, type BrushStroke } from './terrain/brush';
+export { fromBase64, toBase64 } from './util/base64';

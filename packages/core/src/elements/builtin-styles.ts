@@ -5,7 +5,7 @@
  */
 export interface BuiltinTexture {
   readonly id: string;
-  readonly kind: 'wall' | 'floor' | 'portal';
+  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path';
   readonly title: string;
   readonly width: number;
   readonly height: number;
@@ -35,6 +35,12 @@ export const BUILTIN_TEXTURES: readonly BuiltinTexture[] = [
   { id: 'door-wood', kind: 'portal', title: 'Wooden door (built-in)', width: 256, height: 64 },
   { id: 'door-double', kind: 'portal', title: 'Double door (built-in)', width: 512, height: 64 },
   { id: 'window-glass', kind: 'portal', title: 'Window (built-in)', width: 256, height: 48 },
+  { id: 'terrain-dirt', kind: 'terrain', title: 'Dirt (built-in)', width: 512, height: 512 },
+  { id: 'terrain-grass', kind: 'terrain', title: 'Grass (built-in)', width: 512, height: 512 },
+  { id: 'terrain-sand', kind: 'terrain', title: 'Sand (built-in)', width: 512, height: 512 },
+  { id: 'terrain-rock', kind: 'terrain', title: 'Rock (built-in)', width: 512, height: 512 },
+  { id: 'path-trail', kind: 'path', title: 'Dirt trail (built-in)', width: 512, height: 96 },
+  { id: 'path-cobble', kind: 'path', title: 'Cobblestone path (built-in)', width: 512, height: 96 },
 ];
 
 /** File name of a built-in texture or end cap in the `builtin/` folder. */

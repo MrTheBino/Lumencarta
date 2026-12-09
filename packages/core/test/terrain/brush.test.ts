@@ -1,0 +1,124 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { fillArea, mixPixel, paintStroke, strokeCoverage } from '../../src/terrain/brush';
+import { SplatRaster } from '../../src/terrain/raster';
+
+const stroke = (over: Partial<Parameters<typeof paintStroke>[2]> = {}) => ({
+  points: [
+    { x: 256, y: 256 },
+    { x: 768, y: 256 },
+  ],
+  radius: 128,
+  softness: 0.5,
+  opacity: 1,
+  fray: 0,
+  seed: 1,
+  slot: 1,
+  ...over,
+});
+
+describe('mixPixel', () => {
+  it('always sums to 255 and moves towards the slot', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.nat(255), { minLength: 4, maxLength: 4 }),
+        fc.integer({ min: 0, max: 3 }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        (raw, slot, strength) => {
+          const total = raw.reduce((a, b) => a + b, 0) || 1;
+          const w = raw.map((v) => Math.floor((v * 255) / total));
+          w[0] = (w[0] ?? 0) + 255 - w.reduce((a, b) => a + b, 0);
+          const out = mixPixel(Uint8Array.from(w), slot, strength);
+          expect(out.reduce((a, b) => a + b, 0)).toBe(255);
+          expect(out.every((v) => v >= 0 && v <= 255)).toBe(true);
+          expect(out[slot]).toBeGreaterThanOrEqual((w[slot] ?? 0) - 1);
+        },
+      ),
+    );
+    expect(mixPixel(Uint8Array.from([255, 0, 0, 0]), 2, 1)).toEqual([0, 0, 255, 0]);
+    expect(mixPixel(Uint8Array.from([255, 0, 0, 0]), 2, 0.5)).toEqual([127, 0, 128, 0]);
+  });
+});
+
+describe('paintStroke', () => {
+  it('paints a hard core, a soft edge and nothing beyond the radius', () => {
+    const raster = new SplatRaster(10, 10, 4, {});
+    const changed = paintStroke(raster, 256, stroke());
+    expect(changed).toBeGreaterThan(0);
+    // Splat pixel centres at (i + 0.5) × 64 px. Pixel (7, 3) is on the line (x 480, y 224 → d 32).
+    expect(Array.from(raster.get(7, 3))).toEqual([0, 255, 0, 0]);
+    // Pixel (7, 5): d = 352 - 256 = 96, in the soft band (inner 64, outer 128).
+    const soft = raster.get(7, 5)[1] ?? 0;
+    expect(soft).toBeGreaterThan(0);
+    expect(soft).toBeLessThan(255);
+    // Pixel (7, 6): d = 160 > 128, untouched.
+    expect(Array.from(raster.get(7, 6))).toEqual([255, 0, 0, 0]);
+  });
+
+  it('does not depend on how densely the stroke is sampled', () => {
+    const a = new SplatRaster(10, 10, 4, {});
+    const b = new SplatRaster(10, 10, 4, {});
+    paintStroke(a, 256, stroke());
+    paintStroke(
+      b,
+      256,
+      stroke({ points: [0, 1, 2, 3, 4].map((i) => ({ x: 256 + i * 128, y: 256 })) }),
+    );
+    expect(a.toTiles()).toEqual(b.toTiles());
+  });
+
+  it('is deterministic with fray, and the seed changes the edge only', () => {
+    const run = (seed: number) => {
+      const r = new SplatRaster(10, 10, 4, {});
+      paintStroke(r, 256, stroke({ fray: 1, seed }));
+      return r.toTiles();
+    };
+    expect(run(7)).toEqual(run(7));
+    expect(run(7)).not.toEqual(run(8));
+    expect(strokeCoverage(stroke({ points: [] }), { x: 0, y: 0 })).toBe(0);
+  });
+
+  it('erases back to slot 1 and drops tiles that become default', () => {
+    const raster = new SplatRaster(10, 10, 4, {});
+    paintStroke(raster, 256, stroke());
+    const painted = raster.toTiles();
+    expect(Object.keys(painted)).toEqual(['0,0']);
+    const again = new SplatRaster(10, 10, 4, painted);
+    paintStroke(again, 256, stroke({ slot: 0, radius: 400, softness: 0 }));
+    expect(again.toTiles()).toEqual({});
+  });
+
+  it('clips to the map and ignores empty strokes', () => {
+    const raster = new SplatRaster(2, 2, 4, {});
+    expect(paintStroke(raster, 256, stroke({ points: [{ x: 5000, y: 5000 }] }))).toBe(0);
+    expect(paintStroke(raster, 256, stroke({ points: [] }))).toBe(0);
+    expect(paintStroke(raster, 256, stroke({ radius: 0 }))).toBe(0);
+    expect(paintStroke(raster, 256, stroke({ points: [{ x: 0, y: 0 }] }))).toBeGreaterThan(0);
+  });
+});
+
+describe('fillArea', () => {
+  const square = [
+    {
+      outer: [
+        { x: 0, y: 0 },
+        { x: 512, y: 0 },
+        { x: 512, y: 512 },
+        { x: 0, y: 512 },
+      ],
+      holes: [],
+    },
+  ];
+
+  it('fills inside only, hard or with a soft edge', () => {
+    const hard = new SplatRaster(4, 4, 4, {});
+    expect(fillArea(hard, 256, square, 2, 1, 0)).toBe(64); // 8 × 8 splat pixels
+    expect(Array.from(hard.get(0, 0))).toEqual([0, 0, 255, 0]);
+    expect(Array.from(hard.get(8, 0))).toEqual([255, 0, 0, 0]);
+    const soft = new SplatRaster(4, 4, 4, {});
+    fillArea(soft, 256, square, 2, 1, 128);
+    expect(soft.get(0, 0)[2]).toBeLessThan(255);
+    expect(Array.from(soft.get(4, 4))).toEqual([0, 0, 255, 0]);
+    expect(fillArea(soft, 256, [], 2, 1, 0)).toBe(0);
+  });
+});

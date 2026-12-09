@@ -1,5 +1,8 @@
 import { createFloor, createLayer } from '../model/factory';
 import type { MapState } from '../model/types';
+import { DEFAULT_TERRAIN_SLOTS } from '../elements/terrain';
+import { paintStroke } from '../terrain/brush';
+import { SplatRaster } from '../terrain/raster';
 
 /**
  * The map every command `example` refers to. Shown to MCP clients so the examples make sense.
@@ -11,6 +14,7 @@ import type { MapState } from '../model/types';
  * - `id-8` room (4×3 cells at cell 2,2, default styles) on layer `id-3`
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
+ * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -55,7 +59,29 @@ export function createExampleMap(): MapState {
     wall: { builtin: 'wall-stone' },
     join: 'bevel',
   };
-  const ground = createFloor('id-2', 'Ground floor', { ...main, elements: [room, door, wall] });
+  const raster = new SplatRaster(30, 20, 4, {});
+  paintStroke(raster, 256, {
+    points: [
+      { x: 256, y: 2048 },
+      { x: 1536, y: 2560 },
+    ],
+    radius: 256,
+    softness: 0.5,
+    opacity: 1,
+    fray: 0,
+    seed: 1,
+    slot: 1,
+  });
+  const terrain = {
+    id: 'id-11',
+    kind: 'terrain',
+    slots: [...DEFAULT_TERRAIN_SLOTS],
+    tiles: raster.toTiles(),
+  };
+  const ground = createFloor('id-2', 'Ground floor', {
+    ...main,
+    elements: [terrain, room, door, wall],
+  });
   return {
     id: 'id-1',
     name: 'Example map',

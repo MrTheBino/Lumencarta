@@ -8,7 +8,13 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-035 · Phase 6 · Reference file of format version 5
+
+`packages/core/test/file/__reference__/v5-example.lumencarta`: the example map with the new
+terrain element `id-11` (built-in slots dirt, grass, sand, rock; one soft grass stroke from cell
+1,8 to 6,10, stored as one run-length encoded tile). Version 4 files migrate unchanged (test).
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

@@ -123,3 +123,19 @@ runs locally against the maintainer's DungeonDraft exports.
 
 Lighting and shadows on terrain (phase 8), cave tool, materials (`textures/materials`, a later
 phase), terrain in the dd2vtt image (works automatically through the map image).
+
+## Implementation notes
+
+- **P6-01 (2026-12-09):** measured in `docs/behavior/dungeondraft-terrain.md` from
+  `beispiel_terrain` and `beispiel_terrain2`. Still open: `smooth_blending: false`, open paths and
+  path options, water.
+- **P6-03 (2026-12-09):** built-ins `terrain-dirt`, `terrain-grass`, `terrain-sand`,
+  `terrain-rock` (512 px, seamless: every noise octave wraps at a divisor of 512) and
+  `path-trail`, `path-cobble` (512 × 96 strips) in `scripts/make-builtin-textures.mjs`.
+- **P6-04 (2026-12-09):** `packages/core/src/terrain/` (codec, raster, brush) and
+  `elements/terrain.ts`; commands `terrain.paint`, `terrain.fill`, `terrain.setSlot`. A stroke's
+  coverage comes from the distance to the whole polyline, so point density does not matter (test).
+  Rounding ties go to the painted slot. Commands that would change nothing fail with the new code
+  `no_change` instead of adding an empty undo step. Format version 5; the example map gained the
+  terrain `id-11` (reference awaiting approval, Q-035). Base64 moved to core (export re-exports
+  it).
