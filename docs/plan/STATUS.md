@@ -7,40 +7,57 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 0 – Project scaffold** · implementation plan:
-[phase-00-scaffold.md](phase-00-scaffold.md) · plan state: **approved** (maintainer, 2026-12-09)
+**Phase 1 – Core: data model, commands, camera** · implementation plan:
+[phase-01-core.md](phase-01-core.md) · plan state: **awaiting maintainer approval**
 
-## Tasks – phase 0
+Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Tasks – phase 1
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P0-01 | Repository docs, plan, ADRs, contribution workflow | – | review | agent:claude | `p0-01-repo-docs` | 2026-12-09 |
-| P0-02 | Toolchain pinning and root workspace | P0-01 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-03 | TypeScript, ESLint, Prettier base config | P0-02 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-04 | Package skeletons with smoke tests | P0-03 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-05 | Package boundaries with dependency-cruiser | P0-04 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-06 | Vitest workspace, coverage thresholds, fast-check, Stryker config | P0-04 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-07 | Grid rendering in `packages/render` | P0-04 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-08 | Tauri 2 + Svelte 5 desktop app showing the grid | P0-07 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-09 | Playwright screenshot test of the grid | P0-08 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-10 | Linux WebGL performance spike (5,000 sprites) | P0-08 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-11 | GitHub Actions: lint, test, build on 3 OS | P0-05, P0-06, P0-09 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-12 | `test:packs` entry point and pack-safety guards | P0-06 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P1-01 | ADR-0008 commands and model, ADR-0009 file format | – | todo | – | – | – |
+| P1-02 | Model types, IDs, `checkInvariants` | P1-01 | todo | – | – | – |
+| P1-03 | Command framework: definitions, validation, errors, dispatch | P1-02 | todo | – | – | – |
+| P1-04 | `MapDocument` and history: undo/redo, transactions, limits, dirty | P1-03 | todo | – | – | – |
+| P1-05 | Extension registry; built-ins register through it | P1-03 | todo | – | – | – |
+| P1-06 | Built-in commands with execute and undo tests | P1-04, P1-05 | todo | – | – | – |
+| P1-07 | Property tests: random command sequences, undo/redo round trips | P1-06 | todo | – | – | – |
+| P1-08 | Save/load, migrations, clear file errors | P1-02 | todo | – | – | – |
+| P1-09 | Camera and snapping math with property tests | P1-02 | todo | – | – | – |
+| P1-10 | `MapView` in render: bounds, grid from the model, camera | P1-09 | todo | – | – | – |
+| P1-11 | Desktop: document wiring, camera input, shortcuts, history bar, new/open/save | P1-04, P1-08, P1-10 | todo | – | – | – |
+| P1-12 | MCP server, headless mode: generated tools, session tools, bundle, `.mcp.json` | P1-06, P1-08 | todo | – | – | – |
+| P1-13 | Live mode: WebSocket bridge in the app, discovery file, token, MCP client | P1-11, P1-12 | todo | – | – | – |
+| P1-14 | Screenshot tests: map bounds, grid on/off, zoomed camera, history bar | P1-11 | todo | – | – | – |
+| P1-15 | Acceptance run: Claude Code creates, reads, undoes, redoes live; screenshots | P1-13, P1-14 | todo | – | – | – |
+
+## Completed phases
+
+### Phase 0 – Project scaffold (done 2026-12-09)
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0-01 | Repository docs, plan, ADRs, contribution workflow | – | done | agent:claude | `p0-01-repo-docs` | 2026-12-09 |
+| P0-02 | Toolchain pinning and root workspace | P0-01 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-03 | TypeScript, ESLint, Prettier base config | P0-02 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-04 | Package skeletons with smoke tests | P0-03 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-05 | Package boundaries with dependency-cruiser | P0-04 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-06 | Vitest workspace, coverage thresholds, fast-check, Stryker config | P0-04 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-07 | Grid rendering in `packages/render` | P0-04 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-08 | Tauri 2 + Svelte 5 desktop app showing the grid | P0-07 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-09 | Playwright screenshot test of the grid | P0-08 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-10 | Linux WebGL performance spike (5,000 sprites) | P0-08 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-11 | GitHub Actions: lint, test, build on 3 OS | P0-05, P0-06, P0-09 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-12 | `test:packs` entry point and pack-safety guards | P0-06 | done | agent:claude | `p0-scaffold` | 2026-12-09 |
 | P0-13 | Name check: trademark, GitHub, domain | – | done | maintainer | – | 2026-12-09 |
 
-## Notes
-
-- P0-02 to P0-12 were implemented together on branch `p0-scaffold` (stacked on
-  `p0-01-repo-docs`), one commit per area, because they could only be verified together on a
-  fresh setup. Later phases use one branch per task as described in CONTRIBUTING.md.
-- Maintainer decisions 2026-12-09: grid reference image approved, ADR-0007 accepted (stay on
-  Tauri), name "Lumencarta" cleared (P0-13).
-- Linux-first and solo mode since 2026-12-09 (Q-010): local `pnpm check` is the gate, CI on
-  Linux is a non-blocking safety net, Windows and macOS are deferred.
-- Open for the phase exit: maintainer accepts the phase 0 result (P0-01 to P0-12).
+Notes on phase 0: P0-02 to P0-12 were built together on one branch before solo mode existed.
+Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 
 ## Phase history
 
 | Phase | Started | Done | Notes |
 | --- | --- | --- | --- |
-| 0 – Project scaffold | 2026-12-09 | – | – |
+| 0 – Project scaffold | 2026-12-09 | 2026-12-09 | Linux-first; Windows/macOS deferred (Q-010) |
+| 1 – Core: data model, commands, camera | 2026-12-09 | – | – |

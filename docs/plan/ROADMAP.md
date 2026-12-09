@@ -126,9 +126,9 @@ How it is built:
 
 **Done when:**
 
-- [ ] The app starts on all three systems and shows a grid. _(Linux-first: Windows and macOS
+- [x] The app starts on all three systems and shows a grid. _(Linux-first: Windows and macOS
       deferred until the release at the latest, decision Q-010.)_
-- [ ] `pnpm test` passes, including the screenshot test.
+- [x] `pnpm test` passes, including the screenshot test.
 
 ### Phase 1 – Core: data model, commands, camera
 

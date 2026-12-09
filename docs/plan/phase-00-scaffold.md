@@ -1,6 +1,6 @@
 # Phase 0 – Project scaffold: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 0](ROADMAP.md#phase-0--project-scaffold)
 
 ## Goal
@@ -10,15 +10,15 @@ lint, boundaries, tests, screenshots, CI) works, so every later phase can rely o
 
 ## Done when (from the roadmap)
 
-- [ ] The app starts on Linux and shows a grid. Windows and macOS are deferred (Q-010).
-- [ ] `pnpm test` passes, including the screenshot test.
+- [x] The app starts on Linux and shows a grid. Windows and macOS are deferred (Q-010).
+- [x] `pnpm test` passes, including the screenshot test.
 
 Additional exit checks derived from the roadmap (risk table and quality tools):
 
-- [ ] The Linux WebGL performance spike (P0-10) is measured and documented, and the Tauri vs.
+- [x] The Linux WebGL performance spike (P0-10) is measured and documented, and the Tauri vs.
       Electron decision is recorded as an ADR.
-- [ ] `pnpm lint` fails on a deliberate boundary violation (e.g. `core` importing `pixi.js`).
-- [ ] CI runs lint, tests, a build and a launch check on Linux after each push (safety net,
+- [x] `pnpm lint` fails on a deliberate boundary violation (e.g. `core` importing `pixi.js`).
+- [x] CI runs lint, tests, a build and a launch check on Linux after each push (safety net,
       not blocking; Q-010). Windows and macOS can be started by hand.
 
 ## Principles for this phase

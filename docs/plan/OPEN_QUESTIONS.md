@@ -8,7 +8,33 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-011 · Phase 1 · File extension for maps
+
+Options: (a) `.lumencarta` – **recommended**, unambiguous; (b) a short extension such as `.lmc`.
+Raised by: agent, 2026-12-09.
+
+### Q-012 · Phase 1 · Element commands now or with the first element kind?
+
+Phase 1 has no element kinds yet (assets come in phase 2, rooms in phase 3).
+Options: (a) phase 1 builds the element container and ID rules; element commands arrive with the
+first kind in phase 2 – **recommended**, no invented test-only kinds in the product; (b) a
+simple built-in kind (e.g. a text label) now, to exercise element commands early.
+Raised by: agent, 2026-12-09.
+
+### Q-013 · Phase 1 · Default cell size in pixels
+
+DungeonDraft assets are, as far as the agent knows, authored at 256 px per grid cell. This is
+not measured yet.
+Options: (a) default `cellSizePx = 256`, and measure DungeonDraft's value from a real pack
+before phase 2 (`docs/behavior/`) – **recommended**; (b) another default.
+Raised by: agent, 2026-12-09.
+
+### Q-014 · Phase 1 · MCP tools beyond the roadmap: `open_map`, `save_map`
+
+The roadmap lists `create_map`, `get_map_state`, `undo`, `redo` for phase 1. Without save and
+open, Claude cannot persist a map in headless mode.
+Options: (a) add `open_map` and `save_map` in phase 1 – **recommended**; (b) wait for phase 9.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 
