@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { parseMap, serializeMap } from '../../src/file/format';
+import { sequentialIdGenerator } from '../../src/model/ids';
+import { handleSessionRequest } from '../../src/session/protocol';
+import { EditorSession, type FileAccess } from '../../src/session/session';
+import { freshMap, registry } from '../helpers';
+
+class MemoryFiles implements FileAccess {
+  readonly files = new Map<string, string>();
+  failWrites = false;
+  read(path: string): Promise<string> {
+    const text = this.files.get(path);
+    return text === undefined ? Promise.reject(new Error('No such file')) : Promise.resolve(text);
+  }
+  write(path: string, text: string): Promise<void> {
+    if (this.failWrites) return Promise.reject(new Error('Disk full'));
+    this.files.set(path, text);
+    return Promise.resolve();
+  }
+}
+
+const newSession = (files = new MemoryFiles()) =>
+  new EditorSession({ registry, ids: sequentialIdGenerator(), files });
+
+describe('EditorSession', () => {
+  it('starts with a default map, no path and a clean history', () => {
+    const s = newSession().snapshot();
+    expect(s.map).toEqual(freshMap());
+    expect(s.path).toBeNull();
+    expect(s.history.isDirty).toBe(false);
+  });
+
+  it('dispatches commands and fills in generated IDs', () => {
+    const session = newSession();
+    const result = session.dispatch({ type: 'floor.add', params: { name: 'Upper' } });
+    expect(result.ok && result.map.floors[1]).toMatchObject({
+      id: 'id-4',
+      name: 'Upper',
+      layers: [{ id: 'id-5' }],
+    });
+  });
+
+  it('passes command errors through and handles unknown commands', () => {
+    const session = newSession();
+    expect(session.dispatch({ type: 'floor.remove', params: { id: 'id-2' } })).toMatchObject({
+      ok: false,
+      error: { code: 'conflict' },
+    });
+    expect(session.dispatch({ type: 'nope', params: {} })).toMatchObject({
+      ok: false,
+      error: { code: 'unknown_command' },
+    });
+  });
+
+  it('undoes and redoes with labels', () => {
+    const session = newSession();
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Cellar' } });
+    expect(session.undo()).toMatchObject({ ok: true, undone: ['Rename floor'] });
+    expect(session.redo()).toMatchObject({ ok: true, redone: ['Rename floor'] });
+  });
+
+  it('creates a new map, but not over unsaved changes unless forced', () => {
+    const session = newSession();
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Cellar' } });
+    expect(session.createMap({ name: 'Crypt' })).toMatchObject({
+      ok: false,
+      error: { code: 'unsaved_changes' },
+    });
+    const created = session.createMap({ name: 'Crypt', widthCells: 12 }, true);
+    expect(created).toMatchObject({
+      ok: true,
+      map: { name: 'Crypt', widthCells: 12, heightCells: 20 },
+      path: null,
+    });
+    expect(session.snapshot().history.canUndo).toBe(false);
+  });
+
+  it('rejects invalid map options with a clear message', () => {
+    const result = newSession().createMap({ widthCells: 0 });
+    expect(result).toMatchObject({ ok: false, error: { code: 'invalid_options' } });
+    if (!result.ok) expect(result.error.message).toMatch(/widthCells/);
+  });
+
+  it('saves, marks clean, and saves again to the same path', async () => {
+    const files = new MemoryFiles();
+    const session = newSession(files);
+    expect(await session.save()).toMatchObject({ ok: false, error: { code: 'no_path' } });
+    expect(await session.save('/maps/crypt.json')).toMatchObject({
+      ok: false,
+      error: { code: 'wrong_extension' },
+    });
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Cellar' } });
+    expect(await session.save('/maps/crypt.lumencarta')).toMatchObject({
+      ok: true,
+      path: '/maps/crypt.lumencarta',
+      history: { isDirty: false },
+    });
+    expect(files.files.get('/maps/crypt.lumencarta')).toBe(serializeMap(session.document.state));
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Vault' } });
+    expect(await session.save()).toMatchObject({ ok: true, path: '/maps/crypt.lumencarta' });
+  });
+
+  it('reports write failures', async () => {
+    const files = new MemoryFiles();
+    files.failWrites = true;
+    const result = await newSession(files).save('/maps/a.lumencarta');
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'file_error', message: 'Cannot write "/maps/a.lumencarta": Disk full' },
+    });
+  });
+
+  it('opens a map file with a clean history, and refuses to discard unsaved changes', async () => {
+    const files = new MemoryFiles();
+    const map = { ...freshMap(), name: 'Saved crypt' };
+    files.files.set('/maps/crypt.lumencarta', serializeMap(map));
+    const session = newSession(files);
+    session.dispatch({ type: 'floor.rename', params: { id: 'id-2', name: 'Cellar' } });
+    expect(await session.open('/maps/crypt.lumencarta')).toMatchObject({
+      ok: false,
+      error: { code: 'unsaved_changes' },
+    });
+    const opened = await session.open('/maps/crypt.lumencarta', true);
+    expect(opened).toMatchObject({
+      ok: true,
+      path: '/maps/crypt.lumencarta',
+      migratedFrom: null,
+      history: { canUndo: false, isDirty: false },
+    });
+    expect(session.snapshot().map).toEqual(map);
+  });
+
+  it('reports unreadable and invalid files with the path', async () => {
+    const files = new MemoryFiles();
+    files.files.set('/maps/bad.lumencarta', '{ nope');
+    const session = newSession(files);
+    expect(await session.open('/maps/none.lumencarta')).toMatchObject({
+      ok: false,
+      error: { code: 'file_error' },
+    });
+    const bad = await session.open('/maps/bad.lumencarta');
+    expect(bad).toMatchObject({ ok: false, error: { code: 'invalid_json' } });
+    if (!bad.ok) expect(bad.error.message).toMatch(/^\/maps\/bad\.lumencarta: /);
+    expect(parseMap(serializeMap(session.snapshot().map)).ok).toBe(true);
+  });
+});
+
+describe('handleSessionRequest', () => {
+  it('runs every operation', async () => {
+    const files = new MemoryFiles();
+    const session = newSession(files);
+    expect(await handleSessionRequest(session, { op: 'getState' })).toMatchObject({
+      ok: true,
+      path: null,
+    });
+    expect(
+      await handleSessionRequest(session, {
+        op: 'createMap',
+        options: { name: 'A', widthCells: 5, heightCells: 6, cellSizePx: 64 },
+      }),
+    ).toMatchObject({
+      ok: true,
+      map: { name: 'A', widthCells: 5, heightCells: 6, cellSizePx: 64 },
+    });
+    expect(await handleSessionRequest(session, { op: 'createMap' })).toMatchObject({
+      ok: true,
+      map: { name: 'Untitled map' },
+    });
+    expect(
+      await handleSessionRequest(session, {
+        op: 'dispatch',
+        invocation: { type: 'layer.setVisible', params: { id: 'id-9', visible: false } },
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await handleSessionRequest(session, { op: 'undo' })).toMatchObject({
+      ok: true,
+      undone: ['Show or hide layer'],
+    });
+    expect(await handleSessionRequest(session, { op: 'redo', steps: 3 })).toMatchObject({
+      ok: true,
+      redone: ['Show or hide layer'],
+    });
+    expect(
+      await handleSessionRequest(session, { op: 'save', path: '/m.lumencarta' }),
+    ).toMatchObject({ ok: true });
+    expect(
+      await handleSessionRequest(session, { op: 'open', path: '/m.lumencarta' }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it('rejects malformed requests without throwing', async () => {
+    expect(await handleSessionRequest(newSession(), { op: 'explode' })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_request' },
+    });
+    expect(await handleSessionRequest(newSession(), { op: 'undo', steps: 0 })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_request' },
+    });
+  });
+});

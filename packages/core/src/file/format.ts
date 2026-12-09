@@ -1,0 +1,130 @@
+import { checkInvariants, formatPath } from '../model/invariants';
+import { mapSchema } from '../model/schema';
+import type { MapState } from '../model/types';
+
+/** Identifies a Lumencarta map file (ADR-0009). */
+export const FILE_FORMAT = 'lumencarta-map';
+
+/** File extension for maps (Q-011). */
+export const FILE_EXTENSION = '.lumencarta';
+
+/** Upgrades raw file content from version `from` to `from + 1`. */
+export interface Migration {
+  readonly from: number;
+  migrate(map: unknown): unknown;
+}
+
+export interface FormatSpec {
+  /** Version written by `serializeMap` and the highest version `parseMap` accepts. */
+  readonly currentVersion: number;
+  /** Migrations in any order; `parseMap` applies them from the file's version upwards. */
+  readonly migrations: readonly Migration[];
+}
+
+/**
+ * The current format. Version 1 has no predecessor.
+ * Every format change: bump the version, add a migration and its test, update the reference file
+ * (CLAUDE.md rule 4, ADR-0009).
+ */
+export const CURRENT_FORMAT: FormatSpec = { currentVersion: 1, migrations: [] };
+
+export type FileErrorCode =
+  | 'invalid_json'
+  | 'not_a_map_file'
+  | 'unsupported_version'
+  | 'newer_version'
+  | 'missing_migration'
+  | 'invalid_map';
+
+export interface FileError {
+  readonly code: FileErrorCode;
+  readonly message: string;
+}
+
+export type ParseResult =
+  | { readonly ok: true; readonly map: MapState; readonly migratedFrom: number | null }
+  | { readonly ok: false; readonly error: FileError };
+
+/** Serialises a map: two-space indent, sorted keys, trailing newline (stable diffs). */
+export function serializeMap(map: MapState, spec: FormatSpec = CURRENT_FORMAT): string {
+  const envelope = { format: FILE_FORMAT, version: spec.currentVersion, map };
+  return `${JSON.stringify(sortKeys(envelope), null, 2)}\n`;
+}
+
+/** Parses and validates file content, migrating older versions. Never throws. */
+export function parseMap(text: string, spec: FormatSpec = CURRENT_FORMAT): ParseResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    return failure('invalid_json', `The file is not valid JSON: ${(error as Error).message}`);
+  }
+  if (!isRecord(raw) || raw['format'] !== FILE_FORMAT) {
+    return failure(
+      'not_a_map_file',
+      `This is not a Lumencarta map file (expected "format": "${FILE_FORMAT}").`,
+    );
+  }
+  const version = raw['version'];
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    return failure(
+      'unsupported_version',
+      `The file has no valid format version (found ${JSON.stringify(version)}).`,
+    );
+  }
+  if (version > spec.currentVersion) {
+    return failure(
+      'newer_version',
+      `This map was saved by a newer Lumencarta (format ${version}; this version reads up to ${spec.currentVersion}). Please update Lumencarta.`,
+    );
+  }
+
+  let map: unknown = raw['map'];
+  for (let v = version; v < spec.currentVersion; v++) {
+    const step = spec.migrations.find((m) => m.from === v);
+    if (!step) {
+      return failure(
+        'missing_migration',
+        `Cannot upgrade format ${v} to ${v + 1}: no migration available.`,
+      );
+    }
+    map = step.migrate(map);
+  }
+
+  const parsed = mapSchema.safeParse(map);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((i) => `map.${formatPath(i.path)}: ${i.message}`)
+      .join('; ');
+    return failure('invalid_map', `The map in this file is invalid: ${details}`);
+  }
+  const problems = checkInvariants(parsed.data);
+  if (problems.length > 0) {
+    return failure('invalid_map', `The map in this file is inconsistent: ${problems.join('; ')}`);
+  }
+  return {
+    ok: true,
+    map: parsed.data,
+    migratedFrom: version < spec.currentVersion ? version : null,
+  };
+}
+
+function failure(code: FileErrorCode, message: string): ParseResult {
+  return { ok: false, error: { code, message } };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, sortKeys(value[key])]),
+    );
+  }
+  return value;
+}

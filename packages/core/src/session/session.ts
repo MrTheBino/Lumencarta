@@ -1,0 +1,180 @@
+import { fillGeneratedIds } from '../commands/dispatch';
+import type { CommandErrorCode, Invocation } from '../commands/types';
+import { MapDocument, type HistorySummary } from '../document/document';
+import type { HistoryLimits } from '../document/history';
+import { FILE_EXTENSION, parseMap, serializeMap, type FileErrorCode } from '../file/format';
+import { createMap, NEW_MAP_DEFAULTS, type NewMapOptions } from '../model/factory';
+import type { IdGenerator } from '../model/ids';
+import type { MapState } from '../model/types';
+import type { ExtensionRegistry } from '../registry/registry';
+
+/** Reads and writes text files. The desktop app uses Tauri, the MCP server uses Node's `fs`. */
+export interface FileAccess {
+  read(path: string): Promise<string>;
+  write(path: string, text: string): Promise<void>;
+}
+
+export type SessionErrorCode =
+  | 'unsaved_changes'
+  | 'no_path'
+  | 'wrong_extension'
+  | 'file_error'
+  | 'invalid_options'
+  | 'command_failed';
+
+export interface SessionError {
+  readonly code: SessionErrorCode | CommandErrorCode | FileErrorCode;
+  readonly message: string;
+}
+
+export type SessionResult<T> =
+  ({ readonly ok: true } & T) | { readonly ok: false; readonly error: SessionError };
+
+/** Everything a client needs to know about the open map. */
+export interface SessionSnapshot {
+  readonly map: MapState;
+  readonly path: string | null;
+  readonly history: HistorySummary;
+}
+
+export interface SessionOptions {
+  readonly registry: ExtensionRegistry;
+  readonly ids: IdGenerator;
+  readonly files: FileAccess;
+  readonly historyLimits?: HistoryLimits;
+}
+
+/**
+ * An editing session: one open map with its history and file path (ADR-0008). The desktop app,
+ * the headless MCP server and the live bridge all use these operations, so they behave alike.
+ */
+export class EditorSession {
+  readonly document: MapDocument;
+  #path: string | null = null;
+
+  constructor(private readonly options: SessionOptions) {
+    this.document = new MapDocument(
+      options.registry,
+      createMap(NEW_MAP_DEFAULTS, options.ids),
+      options.historyLimits,
+    );
+  }
+
+  get path(): string | null {
+    return this.#path;
+  }
+
+  snapshot(): SessionSnapshot {
+    return { map: this.document.state, path: this.#path, history: this.document.history };
+  }
+
+  /** Starts a new map. Refuses to discard unsaved changes unless `force` is set. */
+  createMap(options: Partial<NewMapOptions>, force = false): SessionResult<SessionSnapshot> {
+    const guard = this.#guardUnsaved(force);
+    if (guard) return guard;
+    const merged = { ...NEW_MAP_DEFAULTS, ...options };
+    const map = createMap(merged, this.options.ids);
+    const check = this.options.registry.commands.get('map.setProperties')?.params.safeParse({
+      name: merged.name,
+      widthCells: merged.widthCells,
+      heightCells: merged.heightCells,
+      cellSizePx: merged.cellSizePx,
+    });
+    if (check && !check.success) {
+      return fail(
+        'invalid_options',
+        `Invalid map options: ${check.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+      );
+    }
+    this.document.replace(map);
+    this.#path = null;
+    return { ok: true, ...this.snapshot() };
+  }
+
+  /** Runs a command. Missing generated IDs are filled in. */
+  dispatch(invocation: Invocation): SessionResult<SessionSnapshot> {
+    const command = this.options.registry.commands.get(invocation.type);
+    const params = command
+      ? fillGeneratedIds(command, invocation.params, this.options.ids)
+      : invocation.params;
+    const result = this.document.dispatch({ type: invocation.type, params });
+    if (!result.ok) return { ok: false, error: result.error };
+    return { ok: true, ...this.snapshot() };
+  }
+
+  undo(steps = 1): SessionResult<{ readonly undone: readonly string[] } & SessionSnapshot> {
+    return { ok: true, undone: this.document.undo(steps), ...this.snapshot() };
+  }
+
+  redo(steps = 1): SessionResult<{ readonly redone: readonly string[] } & SessionSnapshot> {
+    return { ok: true, redone: this.document.redo(steps), ...this.snapshot() };
+  }
+
+  /** Opens a map file. Refuses to discard unsaved changes unless `force` is set. */
+  async open(
+    path: string,
+    force = false,
+  ): Promise<SessionResult<SessionSnapshot & { readonly migratedFrom: number | null }>> {
+    const guard = this.#guardUnsaved(force);
+    if (guard) return guard;
+    let text: string;
+    try {
+      text = await this.options.files.read(path);
+    } catch (error) {
+      return fail('file_error', `Cannot read "${path}": ${messageOf(error)}`);
+    }
+    const parsed = parseMap(text);
+    if (!parsed.ok)
+      return {
+        ok: false,
+        error: { code: parsed.error.code, message: `${path}: ${parsed.error.message}` },
+      };
+    this.document.replace(parsed.map);
+    this.#path = path;
+    return { ok: true, migratedFrom: parsed.migratedFrom, ...this.snapshot() };
+  }
+
+  /** Saves to `path`, or to the current path when omitted. */
+  async save(path?: string): Promise<SessionResult<SessionSnapshot>> {
+    const target = path ?? this.#path;
+    if (target === null) {
+      return fail(
+        'no_path',
+        'This map has not been saved yet. Give a file path ending in .lumencarta.',
+      );
+    }
+    if (!target.endsWith(FILE_EXTENSION)) {
+      return fail('wrong_extension', `Map files must end in ${FILE_EXTENSION}: "${target}"`);
+    }
+    try {
+      await this.options.files.write(target, serializeMap(this.document.state));
+    } catch (error) {
+      return fail('file_error', `Cannot write "${target}": ${messageOf(error)}`);
+    }
+    this.#path = target;
+    this.document.markSaved();
+    return { ok: true, ...this.snapshot() };
+  }
+
+  #guardUnsaved(force: boolean): { ok: false; error: SessionError } | undefined {
+    if (!force && this.document.history.isDirty) {
+      return {
+        ok: false,
+        error: {
+          code: 'unsaved_changes',
+          message:
+            'The open map has unsaved changes. Save it first, or repeat with force: true to discard them.',
+        },
+      };
+    }
+    return undefined;
+  }
+}
+
+function fail(code: SessionErrorCode, message: string): { ok: false; error: SessionError } {
+  return { ok: false, error: { code, message } };
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

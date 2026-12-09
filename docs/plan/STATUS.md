@@ -23,8 +23,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P1-05 | Extension registry; built-ins register through it | P1-03 | done | agent:claude | main | 2026-12-09 |
 | P1-06 | Built-in commands with execute and undo tests | P1-04, P1-05 | done | agent:claude | main | 2026-12-09 |
 | P1-07 | Property tests: random command sequences, undo/redo round trips | P1-06 | done | agent:claude | main | 2026-12-09 |
-| P1-08 | Save/load, migrations, clear file errors | P1-02 | todo | – | – | – |
-| P1-09 | Camera and snapping math with property tests | P1-02 | todo | – | – | – |
+| P1-08 | Save/load, migrations, clear file errors | P1-02 | done | agent:claude | main | 2026-12-09 |
+| P1-09 | Camera and snapping math with property tests | P1-02 | done | agent:claude | main | 2026-12-09 |
 | P1-10 | `MapView` in render: bounds, grid from the model, camera | P1-09 | todo | – | – | – |
 | P1-11 | Desktop: document wiring, camera input, shortcuts, history bar, new/open/save | P1-04, P1-08, P1-10 | todo | – | – | – |
 | P1-12 | MCP server, headless mode: generated tools, session tools, bundle, `.mcp.json` | P1-06, P1-08 | todo | – | – | – |

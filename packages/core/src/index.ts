@@ -45,3 +45,47 @@ export {
   type ToolDefinition,
 } from './registry/registry';
 export { createBuiltinRegistry, registerBuiltins } from './registry/builtins';
+
+export {
+  CURRENT_FORMAT,
+  FILE_EXTENSION,
+  FILE_FORMAT,
+  parseMap,
+  serializeMap,
+  type FileError,
+  type FileErrorCode,
+  type FormatSpec,
+  type Migration,
+  type ParseResult,
+} from './file/format';
+
+export {
+  EditorSession,
+  type FileAccess,
+  type SessionError,
+  type SessionOptions,
+  type SessionResult,
+  type SessionSnapshot,
+} from './session/session';
+export {
+  handleSessionRequest,
+  SESSION_PROTOCOL_VERSION,
+  sessionRequestSchema,
+  type SessionRequest,
+} from './session/protocol';
+
+export {
+  clampZoom,
+  DEFAULT_ZOOM_LIMITS,
+  fitToViewport,
+  panBy,
+  screenToWorld,
+  snapToGrid,
+  worldToScreen,
+  zoomAt,
+  type Camera,
+  type Point,
+  type Size,
+  type SnapSubdivisions,
+  type ZoomLimits,
+} from './view/camera';

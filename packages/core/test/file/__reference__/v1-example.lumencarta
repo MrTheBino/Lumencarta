@@ -1,0 +1,43 @@
+{
+  "format": "lumencarta-map",
+  "map": {
+    "cellSizePx": 256,
+    "floors": [
+      {
+        "id": "id-2",
+        "layers": [
+          {
+            "elements": [],
+            "id": "id-3",
+            "name": "Main",
+            "visible": true
+          },
+          {
+            "elements": [],
+            "id": "id-4",
+            "name": "Props",
+            "visible": true
+          }
+        ],
+        "name": "Ground floor"
+      },
+      {
+        "id": "id-5",
+        "layers": [
+          {
+            "elements": [],
+            "id": "id-6",
+            "name": "Main",
+            "visible": true
+          }
+        ],
+        "name": "Upper floor"
+      }
+    ],
+    "heightCells": 20,
+    "id": "id-1",
+    "name": "Example map",
+    "widthCells": 30
+  },
+  "version": 1
+}
