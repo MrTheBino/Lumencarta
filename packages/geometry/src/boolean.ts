@@ -8,6 +8,7 @@ import {
   type PolyPath64,
   trimCollinear,
 } from 'clipper2-ts';
+import { pointInRing } from './measure';
 import type { Area, Point, Polygon, Ring } from './types';
 
 /** Map pixels are scaled to integers for Clipper2: 1/100 px precision. */
@@ -26,10 +27,71 @@ function toPaths(area: Area): Paths64 {
 
 /** Converts back to map pixels, dropping points on straight edges (they would be wall kinks). */
 function fromPath(path: Path64): Point[] {
-  return trimCollinear(path, false).map((p) => ({
+  return insertTouchingVertices(trimCollinear(path, false)).map((p) => ({
     x: p.x / CLIPPER_SCALE,
     y: p.y / CLIPPER_SCALE,
   }));
+}
+
+/**
+ * Where a vertex of the ring lies on another edge of the same ring (a T-touch, which Clipper2 may
+ * output), inserts that vertex into the edge. Afterwards the touch is a repeated vertex, which
+ * `splitPinchedRing` turns into separate simple rings. Exact on Clipper's integer coordinates.
+ */
+export function insertTouchingVertices(path: Path64): Path64 {
+  let ring = [...path];
+  for (let guard = 0; guard < 64; guard++) {
+    const n = ring.length;
+    let inserted = false;
+    for (let e = 0; e < n && !inserted; e++) {
+      const a = ring[e];
+      const b = ring[(e + 1) % n];
+      if (!a || !b) continue;
+      for (let v = 0; v < n; v++) {
+        if (v === e || v === (e + 1) % n) continue;
+        const p = ring[v];
+        if (!p || (p.x === a.x && p.y === a.y) || (p.x === b.x && p.y === b.y)) continue;
+        const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        const within =
+          p.x >= Math.min(a.x, b.x) &&
+          p.x <= Math.max(a.x, b.x) &&
+          p.y >= Math.min(a.y, b.y) &&
+          p.y <= Math.max(a.y, b.y);
+        if (cross === 0 && within) {
+          ring = [...ring.slice(0, e + 1), { x: p.x, y: p.y }, ...ring.slice(e + 1)];
+          inserted = true;
+          break;
+        }
+      }
+    }
+    if (!inserted) return ring;
+  }
+  return ring;
+}
+
+/**
+ * Splits a ring that touches itself at a repeated vertex (Clipper2 may return such "pinched"
+ * rings) into simple rings. Found by property tests: walls along a pinched ring would overlap.
+ */
+export function splitPinchedRing(ring: readonly Point[]): Point[][] {
+  const pieces: Point[][] = [];
+  const stack: Point[] = [];
+  const seen = new Map<string, number>(); // point → index in stack
+  for (const p of ring) {
+    const key = `${String(p.x)},${String(p.y)}`;
+    const at = seen.get(key);
+    if (at !== undefined) {
+      // Close the loop from the earlier occurrence to here as its own ring.
+      const loop = stack.splice(at + 1);
+      for (const q of loop) seen.delete(`${String(q.x)},${String(q.y)}`);
+      if (loop.length >= 2) pieces.push([p, ...loop]);
+      continue;
+    }
+    seen.set(key, stack.length);
+    stack.push(p);
+  }
+  if (stack.length >= 3) pieces.push(stack);
+  return pieces.filter((r) => r.length >= 3);
 }
 
 /** Turns Clipper's polygon tree into polygons with holes (islands inside holes become polygons). */
@@ -41,15 +103,18 @@ function fromTree(tree: PolyTree64): Polygon[] {
       const holes: Ring[] = [];
       for (let j = 0; j < outer.count; j++) {
         const hole = outer.child(j);
-        if (hole.polygon) {
-          const ring = fromPath(hole.polygon);
-          if (ring.length >= 3) holes.push(ring);
-        }
+        if (hole.polygon) holes.push(...splitPinchedRing(fromPath(hole.polygon)));
         visit(hole); // islands inside this hole
       }
-      if (outer.polygon) {
-        const ring = fromPath(outer.polygon);
-        if (ring.length >= 3) result.push({ outer: ring, holes });
+      if (!outer.polygon) continue;
+      const outers = splitPinchedRing(fromPath(outer.polygon));
+      for (const ring of outers) {
+        // Each hole belongs to the outer piece that contains it.
+        const own =
+          outers.length === 1
+            ? holes
+            : holes.filter((h) => h[0] !== undefined && pointInRing(ring, h[0]));
+        result.push({ outer: ring, holes: own });
       }
     }
   };

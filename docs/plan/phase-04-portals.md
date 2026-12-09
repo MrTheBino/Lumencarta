@@ -117,3 +117,17 @@ without packs.
 
 Lighting through doors and windows (phase 8), dd2vtt export of portals (phase 5; measurement M5
 still open), free-standing portals.
+
+## Implementation notes
+
+- **Strictly simple rings (2026-12-09):** property tests found two outputs of Clipper2 that are
+  valid for Clipper but not for walls: a ring touching itself at a repeated vertex (two ellipses
+  touching in one point) and a vertex lying on another edge of its own ring (a 1 px rectangle
+  grazing a circle). Boolean results now insert such touching vertices and split the ring there.
+  Both counterexamples are regression tests; 40 extra randomised runs passed.
+- **Process slip:** commit `3c3adfa` (P4-07) was made although `pnpm check` had failed, because
+  the commit command was not chained to the check. The failure was a screenshot test that could not
+  be reproduced afterwards (it ran 7.5 s instead of 2 s); the next check run then exposed the
+  geometry counterexample above. Commits are now only made with `pnpm check && git commit`.
+- **Unreproduced e2e failure:** `editor.spec.ts › shows the new map fitted with its grid` failed
+  once under load and passed in 5 full repeats and with a cleared Vite cache. Cause unknown; watch.

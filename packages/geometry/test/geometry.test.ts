@@ -224,3 +224,159 @@ describe('pointInArea', () => {
     expect(pointInArea(donut, { x: 40, y: 5 })).toBe(false);
   });
 });
+
+describe('regression: rings that touch themselves at one point', () => {
+  // Found by the difference property test (seed -805545054): two ellipses touching at (31, 0).
+  // Clipper2 may return a ring pinched at a repeated vertex; walls along it would overlap there.
+  const a: Area = [
+    {
+      outer: [
+        { x: 25.08, y: -11.76 },
+        { x: 31, y: 0 },
+        { x: 25.08, y: 11.76 },
+        { x: 9.58, y: 19.02 },
+        { x: -9.58, y: 19.02 },
+        { x: -25.08, y: 11.76 },
+        { x: -31, y: 0 },
+        { x: -25.08, y: -11.76 },
+        { x: -9.58, y: -19.02 },
+        { x: 9.58, y: -19.02 },
+      ],
+      holes: [],
+    },
+  ];
+  const b: Area = [
+    {
+      outer: [
+        { x: -97.97, y: -19.32 },
+        { x: -56, y: -17.32 },
+        { x: -19.96, y: -14.14 },
+        { x: 7.69, y: -10 },
+        { x: 25.07, y: -5.18 },
+        { x: 31, y: 0 },
+        { x: 25.07, y: 5.18 },
+        { x: 7.69, y: 10 },
+        { x: -19.96, y: 14.14 },
+        { x: -56, y: 17.32 },
+        { x: -97.97, y: 19.32 },
+        { x: -143, y: 20 },
+        { x: -188.03, y: 19.32 },
+        { x: -230, y: 17.32 },
+        { x: -266.04, y: 14.14 },
+        { x: -293.69, y: 10 },
+        { x: -311.07, y: 5.18 },
+        { x: -317, y: 0 },
+        { x: -311.07, y: -5.18 },
+        { x: -293.69, y: -10 },
+        { x: -266.04, y: -14.14 },
+        { x: -230, y: -17.32 },
+        { x: -188.03, y: -19.32 },
+        { x: -143, y: -20 },
+      ],
+      holes: [],
+    },
+  ];
+
+  it('difference returns only simple rings (pinched rings are split)', () => {
+    const d = subtractArea(a, b);
+    for (const ring of ringsOf(d)) {
+      expect(ring.length).toBeGreaterThanOrEqual(3);
+      expect(ringSelfIntersects(ring)).toBe(false);
+    }
+    expect(Math.abs(areaOf(d) - (areaOf(a) - areaOf(intersectAreas(a, b))))).toBeLessThan(5);
+  });
+});
+
+describe('splitPinchedRing', () => {
+  it('splits a figure eight at the shared point and keeps simple rings unchanged', async () => {
+    const { splitPinchedRing } = await import('../src/boolean');
+    const eight = [
+      { x: 0, y: 0 },
+      { x: 10, y: -5 },
+      { x: 10, y: 5 },
+      { x: 0, y: 0 },
+      { x: -10, y: 5 },
+      { x: -10, y: -5 },
+    ];
+    const pieces = splitPinchedRing(eight);
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) expect(ringSelfIntersects(piece)).toBe(false);
+    const square = rectangle(0, 0, 1, 1).outer;
+    expect(splitPinchedRing(square)).toEqual([square]);
+  });
+});
+
+describe('regression: a vertex touching an edge of its own ring', () => {
+  // Found by the union property test (seed 701617905): a 1 px rectangle grazing a circle.
+  const a: Area = [
+    {
+      outer: [
+        { x: -132.93, y: -102.32 },
+        { x: -90, y: -100.32 },
+        { x: -53.13, y: -97.14 },
+        { x: -24.85, y: -93 },
+        { x: -7.07, y: -88.18 },
+        { x: -1, y: -83 },
+        { x: -2.01, y: -82.14 },
+        { x: 1.85, y: -83.64 },
+        { x: 8.91, y: -75.19 },
+        { x: 14.78, y: -56.59 },
+        { x: 18.65, y: -30.34 },
+        { x: 20, y: 0 },
+        { x: 18.65, y: 30.34 },
+        { x: 14.78, y: 56.59 },
+        { x: 8.91, y: 75.19 },
+        { x: 1.85, y: 83.64 },
+        { x: -5.47, y: 80.79 },
+        { x: -12.05, y: 67.03 },
+        { x: -17, y: 44.22 },
+        { x: -19.66, y: 15.43 },
+        { x: -19.66, y: 0.82 },
+        { x: -20, y: 0 },
+        { x: -19.66, y: -0.82 },
+        { x: -19.66, y: -15.43 },
+        { x: -17, y: -44.22 },
+        { x: -12.05, y: -67.03 },
+        { x: -6.77, y: -78.08 },
+        { x: -7.07, y: -77.82 },
+        { x: -24.85, y: -73 },
+        { x: -53.13, y: -68.86 },
+        { x: -90, y: -65.68 },
+        { x: -132.93, y: -63.68 },
+        { x: -179, y: -63 },
+        { x: -225.07, y: -63.68 },
+        { x: -268, y: -65.68 },
+        { x: -304.87, y: -68.86 },
+        { x: -333.15, y: -73 },
+        { x: -350.93, y: -77.82 },
+        { x: -357, y: -83 },
+        { x: -350.93, y: -88.18 },
+        { x: -333.15, y: -93 },
+        { x: -304.87, y: -97.14 },
+        { x: -268, y: -100.32 },
+        { x: -225.07, y: -102.32 },
+        { x: -179, y: -103 },
+      ],
+      holes: [],
+    },
+  ];
+  const b: Area = [
+    {
+      outer: [
+        { x: 0, y: -82 },
+        { x: -1, y: -82 },
+        { x: -1, y: -84 },
+        { x: 0, y: -84 },
+      ],
+      holes: [],
+    },
+  ];
+
+  it('union returns only simple rings (T-touches are split)', () => {
+    const u = unionAreas(a, b);
+    for (const ring of ringsOf(u)) expect(ringSelfIntersects(ring)).toBe(false);
+    expect(
+      Math.abs(areaOf(u) - (areaOf(a) + areaOf(b) - areaOf(intersectAreas(a, b)))),
+    ).toBeLessThan(5);
+  });
+});
