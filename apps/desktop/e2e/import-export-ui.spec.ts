@@ -56,7 +56,7 @@ test('import walls and doors of a DungeonDraft map', async ({ page }) => {
   );
   expect(ok).toBe(true);
   await expect(page.getByTestId('message')).toContainText('Imported "dd-test".');
-  await expect(page.getByTestId('message')).toContainText('objects');
+  await expect(page.getByTestId('message')).toContainText('object(s) not readable; skipped');
   await expect(page.getByTestId('status')).toContainText('dd-test');
   await page.getByTestId('message').getByRole('button', { name: 'Dismiss' }).click();
   await settled(page);

@@ -179,3 +179,10 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   four scale handles; both preview live and are one step on release. Dragging on empty space
   draws a selection box for objects (centre inside; Shift adds). Reference awaiting approval
   (Q-051).
+- **P7-10 (2026-12-09, without the P7-01 sample):** objects are imported with position, rotation,
+  scale, mirror and tint onto layers named like DungeonDraft's (below "Walls" for layers < 700,
+  above for 700 and higher); DungeonDraft's own object images are skipped with a warning; imported
+  maps start with our shadows off. Compared with DungeonDraft: objects within 0.01–1.9 levels. The
+  comparison found the tint wrong (per-channel multiply): now red × tint in every channel via a
+  colour matrix filter (regression test `e2e/tint.spec.ts`, ADR-0015 corrected). Mirror axis and
+  tint of coloured images still wait for the maintainer's sample (warnings on import).

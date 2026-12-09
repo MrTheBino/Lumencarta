@@ -8,14 +8,25 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
+### Q-052 · Phase 7 · Reference image import.png without wall shadows
+
+Imported maps start with Lumencarta's shadows off (they contain hand-made shadows), so the
+approved `import.png` loses its wall shadows (about 23,000 pixels along the walls 6–8 levels
+lighter, nothing else). Options: (a) regenerate `import.png` – **recommended**; (b) keep shadows
+on for imported maps. Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** (a).
+
 ### Q-051 · Phase 7 · Reference image of the selection handles
 
 `apps/desktop/e2e/__reference__/select-handles.png`: a selected object with its rotate handle and
 four scale handles, the object panel on the left.
 Options: (a) approve as reference – **recommended**; (b) change the handles first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-050 · Phase 7 · Occasional screenshot timeouts in the full e2e run
 

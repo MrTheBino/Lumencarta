@@ -34,6 +34,22 @@ degrees: import as `rotation × 180 / π`.
 channel (green and blue are 0 everywhere, red 0–255): a tint mask. Over its 23,512 opaque pixels
 the export equals **red × tint / 255 in every channel**, exactly (mean and maximum error 0).
 
+### Lumencarta against DungeonDraft (`beispiel_10x10`)
+
+The map imported into the running app and exported at 256 px per cell (`dd-compare.mjs`); only the
+opaque pixels of each pack object are compared (the terrain uses DungeonDraft's own textures):
+
+| Object                                 | Rotation | Tint     | Mean abs diff |
+| -------------------------------------- | -------- | -------- | ------------- |
+| `Shield_Metal_02_A2_1x1.webp`          | −60°     | –        | 1.86          |
+| `Ladder_Wood_Light_Leaned_A2_1x1.webp` | −60°     | –        | 1.38          |
+| `Ladder_Wood_Light_Leaned_A1_1x1.webp` | −180°    | –        | 0.01          |
+| `Ladder_Wood_Light_Leaned_A1_1x1.webp` | 0°       | –        | 0.01          |
+| `chest_1.png`                          | 0°       | `6b3834` | 2.39          |
+
+Rotated objects differ slightly through resampling. The tinted chest first differed by 19.19:
+Lumencarta multiplied per channel; with red × tint in every channel it matches.
+
 ## Conclusion for Lumencarta
 
 - Rotation: same sign as ours, radians → degrees.

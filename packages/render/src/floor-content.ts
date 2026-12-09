@@ -33,6 +33,7 @@ import {
 import {
   BlurFilter,
   BufferImageSource,
+  ColorMatrixFilter,
   Container,
   Graphics,
   Matrix,
@@ -291,7 +292,7 @@ export class FloorContent {
       if (texture) {
         const sprite = new Sprite(texture);
         sprite.anchor.set(0.5);
-        if (element.tint) sprite.tint = parseInt(element.tint, 16);
+        if (element.tint) sprite.filters = [tintFilter(element.tint)];
         main.addChild(sprite);
         if (shadow && !shadow.display.destroyed) {
           const silhouette = new Sprite(texture);
@@ -643,4 +644,16 @@ function fieldFill(field: WaterField, area: RoomElement['polygons'] | null): Gra
     texture.destroy(true);
   });
   return g;
+}
+
+/**
+ * DungeonDraft's tint (measured, dungeondraft-objects.md): every channel is the image's red channel
+ * times the tint colour, so red-only mask images take the tint's colour. (How DungeonDraft tints
+ * coloured images is not measured yet.)
+ */
+function tintFilter(hex: string): ColorMatrixFilter {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const filter = new ColorMatrixFilter();
+  filter.matrix = [r ?? 1, 0, 0, 0, 0, g ?? 1, 0, 0, 0, 0, b ?? 1, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+  return filter;
 }

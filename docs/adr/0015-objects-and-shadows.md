@@ -27,8 +27,9 @@ rotation and mask tint are measured (`dungeondraft-objects.md`). 5,000 objects m
    scale, mirror, tint, shadow, layer and order of one or several assets in one undo step;
    `assets.scatter` creates all objects of a scatter stroke from a seed in one command (Q-043);
    `map.setShadowStyle` changes the style.
-5. **Rendering:** tint multiplies per channel (mask images are red-only, so this gives the
-   measured red × tint). Object shadows: per layer, the shadow-casting objects are drawn again as
+5. **Rendering:** tint makes every channel the image's red channel × the tint colour, as measured
+   for DungeonDraft's mask images (a per-channel multiply was wrong: it left green and blue of
+   red-only images at 0; found by `dd-compare`, regression test `e2e/tint.spec.ts`). Object shadows: per layer, the shadow-casting objects are drawn again as
    silhouettes in the shadow colour, offset by direction × distance, in one container with one blur
    filter and the strength as alpha; overrides form their own groups. Wall shadows are a darkness
    field (strength × (1 − d / width) by distance to the wall) inside rooms and on both sides of

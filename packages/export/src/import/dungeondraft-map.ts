@@ -168,7 +168,10 @@ export function importDungeondraftMap(
       });
       if (element) ground.push(element);
     });
-    const skipped = ['objects', 'lights', 'texts', 'patterns'].filter(
+    const objectLayers = importObjects(level, ids, (m) => {
+      warnings.add(`${label}: ${m}`);
+    });
+    const skipped = ['lights', 'texts', 'patterns'].filter(
       (key) => Array.isArray(level[key]) && (level[key] as unknown[]).length > 0,
     );
     if (skipped.length > 0)
@@ -182,7 +185,11 @@ export function importDungeondraftMap(
         ...(ground.length > 0
           ? [{ id: ids(), name: 'Ground', visible: true, elements: ground }]
           : []),
+        // DungeonDraft draws its user layers under the walls and "Above Walls" (700) and higher
+        // above them.
+        ...objectLayers.filter((l) => l.order < 700).map((l) => l.layer),
         { id: ids(), name: 'Walls', visible: true, elements },
+        ...objectLayers.filter((l) => l.order >= 700).map((l) => l.layer),
       ],
     });
   }
@@ -199,7 +206,11 @@ export function importDungeondraftMap(
     heightCells: height,
     cellSizePx: DD_UNITS_PER_CELL,
     floors,
-    shadows: DEFAULT_SHADOWS,
+    // Imported maps already contain hand-made shadows (dungeondraft-shadows.md): ours start off.
+    shadows: {
+      objects: { ...DEFAULT_SHADOWS.objects, enabled: false },
+      walls: { ...DEFAULT_SHADOWS.walls, enabled: false },
+    },
   };
   const problems = [...checkInvariants(map), ...checkElements(map, createBuiltinRegistry())];
   if (problems.length > 0) {
@@ -463,4 +474,96 @@ function importWater(raw: unknown, ids: IdGenerator, warn: (message: string) => 
     visitBody(body);
   }
   return out;
+}
+
+/**
+ * Objects of a level (docs/behavior/dungeondraft-objects.md): position, rotation (radians,
+ * clockwise like ours), scale, mirror, tint, grouped by DungeonDraft layer number into layers named
+ * like DungeonDraft's. DungeonDraft's own object images are not available and are skipped.
+ */
+function importObjects(
+  level: Json,
+  ids: IdGenerator,
+  warn: (message: string) => void,
+): { order: number; layer: { id: string; name: string; visible: boolean; elements: Element[] } }[] {
+  const objects = Array.isArray(level['objects']) ? level['objects'] : [];
+  if (objects.length === 0) return [];
+  const names = isObject(level['layers']) ? level['layers'] : {};
+  const byLayer = new Map<number, Element[]>();
+  let builtins = 0;
+  let unreadable = 0;
+  let mirrored = 0;
+  let tinted = 0;
+  let stretched = 0;
+  for (const o of objects) {
+    if (!isObject(o)) {
+      unreadable++;
+      continue;
+    }
+    const position = parseVector2(o['position']);
+    const path = typeof o['texture'] === 'string' ? o['texture'] : '';
+    const pack = /^res:\/\/packs\/([^/]+)\/(textures\/.+)$/.exec(path);
+    if (!pack?.[1] || !pack[2]) {
+      if (path.startsWith('res://textures/')) builtins++;
+      else unreadable++;
+      continue;
+    }
+    if (!position) {
+      unreadable++;
+      continue;
+    }
+    const scale = parseVector2(o['scale']) ?? { x: 1, y: 1 };
+    if (Math.abs(Math.abs(scale.x) - Math.abs(scale.y)) > 1e-6) stretched++;
+    const rotation = typeof o['rotation'] === 'number' ? (o['rotation'] * 180) / Math.PI : 0;
+    const color = argb(o['custom_color']);
+    const tint = color && color.rgb !== 'ffffff' ? color.rgb : null;
+    if (tint) tinted++;
+    const mirror = o['mirror'] === true;
+    if (mirror) mirrored++;
+    const layer = typeof o['layer'] === 'number' ? o['layer'] : 100;
+    const list = byLayer.get(layer) ?? [];
+    list.push({
+      id: ids(),
+      kind: 'asset',
+      pack: pack[1],
+      path: pack[2],
+      x: position.x,
+      y: position.y,
+      rotation: Math.round(rotation * 1e4) / 1e4,
+      scale: Math.min(20, Math.max(0.05, Math.abs(scale.x))),
+      mirror,
+      tint,
+      shadow: 'default',
+    });
+    byLayer.set(layer, list);
+  }
+  if (builtins > 0)
+    warn(
+      `${String(builtins)} object(s) use DungeonDraft's own images, which Lumencarta does not have; skipped.`,
+    );
+  if (unreadable > 0) warn(`${String(unreadable)} object(s) not readable; skipped.`);
+  if (stretched > 0)
+    warn(`${String(stretched)} object(s) are stretched unevenly; drawn with their width scale.`);
+  if (mirrored > 0)
+    warn(
+      `${String(mirrored)} mirrored object(s): DungeonDraft's mirror axis is not measured yet; mirrored horizontally.`,
+    );
+  if (tinted > 0)
+    warn(
+      `${String(tinted)} tinted object(s): tint is measured for mask images only; coloured images may differ.`,
+    );
+  return [...byLayer]
+    .sort(([a], [b]) => a - b)
+    .map(([order, elements]) => {
+      const named = names[String(order)];
+      return {
+        order,
+        layer: {
+          id: ids(),
+          name: typeof named === 'string' && named !== '' ? named : `Layer ${String(order)}`,
+          visible: true,
+          elements,
+        },
+      };
+    });
 }

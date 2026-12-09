@@ -177,7 +177,8 @@ describe('importDungeondraftMap', () => {
       'Ground, wall 3, portal 3: position or width not readable, skipped.',
       'Ground, wall 3, portal 4: scale -1×1 is drawn at 1×1.',
       'Ground: 1 free-standing portal(s) skipped (not supported yet).',
-      'Ground: objects, lights are not imported yet (complete import in phase 10).',
+      'Ground: 1 object(s) not readable; skipped.',
+      'Ground: lights are not imported yet (complete import in phase 10).',
     ]);
   });
 
