@@ -20,6 +20,16 @@ the maintainer; needs a decoder for Godot's texture format); (c) require a pack 
 floors.
 Raised by: agent, 2026-12-09.
 
+### Q-022 · Phase 3 · Corner style of walls
+
+The roadmap asks for mitred corners ("saubere Ecken (Gehrung)"). DungeonDraft bevels outer
+corners: the corner is cut straight across instead of running to a point
+([measurement](../behavior/dungeondraft-walls.md)).
+Options: (a) bevel by default, like DungeonDraft, so maps look the same and exports match;
+offer mitre (with a limit for very acute angles) as a wall setting – **recommended**; (b) mitre
+by default as the roadmap says; (c) bevel only.
+Raised by: agent, 2026-12-09.
+
 ## Resolved
 
 ### Q-018 · Phase 2 · Extract all images, or read them from the packs?

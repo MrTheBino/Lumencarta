@@ -8,7 +8,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 3 – Rooms and walls** · implementation plan: [phase-03-rooms-walls.md](phase-03-rooms-walls.md)
-· plan state: **draft – measurements in DungeonDraft needed first**
+· plan state: **awaiting maintainer approval** (measurements done: `docs/behavior/dungeondraft-walls.md`)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 

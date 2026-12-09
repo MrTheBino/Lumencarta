@@ -1,8 +1,8 @@
 # Phase 3 – Rooms and walls: implementation plan
 
-**Plan state:** draft – the design below is finished after the DungeonDraft measurements (P3-01)
-and then submitted for approval.
+**Plan state:** awaiting maintainer approval
 **Roadmap:** [ROADMAP.md – Phase 3](ROADMAP.md#phase-3--rooms-and-walls)
+**Measurements:** [docs/behavior/dungeondraft-walls.md](../behavior/dungeondraft-walls.md)
 
 ## Goal
 
@@ -13,87 +13,123 @@ Rooms of any shape, with clean, textured walls that look like DungeonDraft's.
 - [ ] A round room, an angled corridor and an L-shaped room merge without gaps or double walls.
 - [ ] Screenshot tests for acute angles, tight curves and corners.
 
-Additional exit checks derived from CLAUDE.md:
+Additional exit checks derived from CLAUDE.md and the measurements:
 
-- [ ] Wall geometry and floor area are compared per layer against a DungeonDraft export of the
-      same test map (CLAUDE.md: compare per layer).
+- [ ] Walls are drawn as measured in DungeonDraft: texture height as thickness, centred, 1:1 along
+      the length, bevelled outer corners (Q-022), square ends with the end texture; floors with
+      tileset images 1:1, repeating from the map origin.
 - [ ] Property tests: unions without gaps, no self-intersections, undo restores exactly.
-- [ ] Every new command: execute and undo tests, MCP tool (`add_room`, `subtract_room`,
+- [ ] Every new command: execute and undo tests and an MCP tool (`add_room`, `subtract_room`,
       `draw_wall`, `delete_element`).
 
-## What is known (measured)
+## Design (ADR-0011 in P3-02)
 
-From the maintainer's packs ([pack format](../behavior/dungeondraft-pack-format.md)):
+### Model: rooms as merged areas, walls derived; free walls explicit
 
-- Wall definitions (`data/walls/*.dungeondraft_wall`) name a texture and a colour.
-- Wall textures are horizontal strips: length = repeating pattern, height = wall thickness
-  (e.g. Skront 1025×95 px, Dysonesque 2048×14 px, Lost Lands 899×100 px), each with an `_end`
-  image for wall ends (e.g. 45×95, 14×14).
-- Tilesets (`textures/tilesets/simple/…`) are square images of 256–2048 px.
-- DungeonDraft works in 256 units per cell ([map and scale](../behavior/dungeondraft-map-and-scale.md)).
+DungeonDraft stores walls as explicit polylines, rooms included (measured). Lumencarta keeps the
+same information but avoids double walls by construction:
 
-## What must be measured first (P3-01)
+```ts
+interface RoomElement extends Element {
+  readonly kind: 'room';
+  /** Outer boundary and holes, counter-clockwise outer, clockwise holes, map pixels. */
+  readonly polygons: readonly { readonly outer: Ring; readonly holes: readonly Ring[] }[];
+  readonly wall: TextureRef; // wall texture (pack wall or Lumencarta default, Q-021)
+  readonly floor: TextureRef | null; // tileset; null = no floor fill
+}
 
-Not known, and needed before the design is final (CLAUDE.md: never guess):
+interface WallElement extends Element {
+  readonly kind: 'wall';
+  readonly points: readonly Point[]; // map pixels
+  readonly closed: boolean;
+  readonly wall: TextureRef;
+}
 
-| #   | Question                                                                                                               | How                 |
-| --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| M1  | How walls and rooms are stored in `.dungeondraft_map` (points, curves, closed loops, texture, thickness, "joint" data) | Test map file       |
-| M2  | Wall thickness and how the texture repeats along the wall (starting point, scale, end caps)                            | Export, per wall    |
-| M3  | Corners: mitred, rounded or overlapped; acute angles                                                                   | Export              |
-| M4  | Overlapping rooms: one merged outline? where do walls go?                                                              | Map file and export |
-| M5  | Curved walls: how DungeonDraft subdivides circles and curves (segment count)                                           | Map file            |
-| M6  | Room floor: tileset scale (image px per cell) and alignment                                                            | Export              |
-| M7  | Subtracting a room from another                                                                                        | Map file and export |
+type TextureRef = { readonly pack: string; readonly path: string } | { readonly builtin: string };
+```
 
-The maintainer builds one test map in DungeonDraft (instructions in the phase 3 conversation and
-below) and exports it; the agent measures and documents in `docs/behavior/dungeondraft-walls.md`.
+- **Room walls are derived** from the room outline when drawing (and when exporting in phase 5),
+  so overlapping rooms can never produce double walls: adding a room merges it (union) with the
+  rooms on the same layer that it touches; subtracting cuts it (difference) from them.
+- **Free walls** (`draw_wall`) are explicit polylines, open or closed, like DungeonDraft's walls.
+- Curves are flattened when a room is created: a circle of one cell radius gets 28 segments
+  (measured), larger ones proportionally more; precision is a setting (roadmap).
+- File format **version 3** (room and wall elements) with a migration from version 2.
 
-### Test map for P3-01
+### Geometry (`packages/geometry`)
 
-16×12 cells, one wall texture from `Skronts-Stone-Stuff` (e.g. Castle Stone Wall), one simple
-tileset from the same pack, no lights, no shadows if possible:
+- Clipper2 (JS port, `clipper2-js`) for union and difference, in integer map coordinates scaled by
+  a fixed factor; pure functions over plain point arrays.
+- Shape builders: rectangle, polygon, circle/ellipse (segment count by size and precision),
+  cubic Bézier curves.
+- Wall band geometry: for a polyline, triangles and texture coordinates for a band of a given
+  thickness, bevelled outer corners, square ends; texture coordinate `u` runs 1:1 along the length.
+- Property tests (fast-check): union and difference never leave gaps or produce
+  self-intersections; area is preserved where expected; band geometry has no degenerate or
+  flipped triangles.
 
-1. A rectangular room 4×3 cells at the top left.
-2. A circular room (radius about 2 cells).
-3. An L-shaped room built from two overlapping rectangles (tests merging).
-4. An angled corridor (polygon with a 30° to 45° bend) that overlaps the L-room.
-5. A sharp, acute corner (a triangle with a 20°–30° tip).
-6. A rectangle with a smaller rectangle subtracted from one side.
-7. One free-standing wall that is not part of a room, with a curve.
+### Rendering (`packages/render`)
 
-Save as `.dungeondraft_map`; export PNG at 256 px per cell without grid.
+- Walls: PixiJS `Mesh` per wall from the band geometry, wall texture repeating along `u`, end
+  texture at open ends, colour tint.
+- Floors: room polygons filled with the tileset texture, repeating from the map origin, 1:1 in
+  units of 256 per cell scaled to `cellSizePx`.
+- Draw order per layer: floors, then walls (as in DungeonDraft); the wall shadow band is phase 7.
 
-## Design candidates (decided after P3-01)
+### Desktop tools
 
-- **Model:** a floor's walkable area as polygons with holes, plus wall elements as polylines
-  with a texture reference. Two options for how rooms are stored, to be decided with the
-  measurement and recorded in an ADR:
-  - (A) store the resulting area and walls (like DungeonDraft is expected to; simple to import and
-    export, curves are flattened once);
-  - (B) store the room primitives (rectangle, circle, polygon, curve) and derive area and walls
-    (non-destructive, more complex).
-- **Geometry** (`packages/geometry`): Clipper2 (JS port) for union and difference, curve
-  flattening with adjustable precision, offsetting for wall bands, mitre joins; all pure and
-  property-tested.
-- **Rendering** (`packages/render`): walls as textured triangle strips, texture coordinate
-  continuing along the wall length, end caps, floor fill from a tileset.
+- A tool bar on the left of the map: Select (none yet), Room (rectangle, polygon, circle/ellipse,
+  curve), Subtract, Wall.
+- Rectangle and circle: drag; polygon and curve: click points, close on the first point or Enter;
+  snapping uses the existing grid snap. Escape cancels; the result is one undo step.
+- Style chooser: wall texture (from packs' wall definitions or a default) and floor tileset.
 
-## Tasks (first version; refined after P3-01)
+### MCP
 
-| ID    | Task                                                                                        | Depends on            |
-| ----- | ------------------------------------------------------------------------------------------- | --------------------- |
-| P3-01 | Measure walls, rooms and floors in DungeonDraft; `docs/behavior/dungeondraft-walls.md`      | maintainer's test map |
-| P3-02 | ADR-0011 room and wall model; finish this plan; maintainer approval                         | P3-01                 |
-| P3-03 | Geometry: polygons, Clipper2 binding, curve flattening, property tests                      | P3-02                 |
-| P3-04 | Model and commands: rooms, walls, floor area; file format v3 with migration                 | P3-03                 |
-| P3-05 | Wall rendering: textured bands, corners, end caps                                           | P3-04                 |
-| P3-06 | Floor rendering from tilesets                                                               | P3-04                 |
-| P3-07 | Room tools in the desktop app (rectangle, polygon, circle/ellipse, curve; add and subtract) | P3-05, P3-06          |
-| P3-08 | MCP: `add_room`, `subtract_room`, `draw_wall`, `delete_element` for walls                   | P3-04                 |
-| P3-09 | Comparison against the DungeonDraft export per layer; screenshot tests                      | P3-05, P3-06          |
-| P3-10 | Acceptance: round room, angled corridor, L-room merged; screenshots                         | P3-07, P3-09          |
+| Tool               | Effect                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `add_room`         | Shape (`rectangle`, `polygon`, `circle`, `ellipse`, `curve`) in cells or pixels, wall and floor style; merges with touching rooms |
+| `subtract_room`    | Same shapes; cuts them out of the rooms on the layer                                                                              |
+| `draw_wall`        | Free wall from points, open or closed, with a wall style                                                                          |
+| `delete_element`   | Existing tool; now also for rooms and walls                                                                                       |
+| `list_wall_styles` | Wall and floor textures available from packs and defaults                                                                         |
+
+### Defaults (Q-021)
+
+Lumencarta ships a few self-made default wall and floor textures (free licence) so rooms work
+without packs; pack walls and tilesets appear in the style chooser when packs are loaded.
+
+## Tasks
+
+| ID    | Task                                                                                                   | Depends on          |
+| ----- | ------------------------------------------------------------------------------------------------------ | ------------------- |
+| P3-01 | Measure walls, rooms and floors in DungeonDraft (done: `dungeondraft-walls.md`)                        | –                   |
+| P3-02 | ADR-0011 room and wall model                                                                           | approval            |
+| P3-03 | Geometry: Clipper2 binding, shape builders, curve flattening, property tests                           | P3-02               |
+| P3-04 | Geometry: wall band (bevel corners, square ends, 1:1 `u`), property tests                              | P3-03               |
+| P3-05 | Model and commands: room and wall elements, add/subtract room, draw wall; format v3                    | P3-03               |
+| P3-06 | Default wall and floor textures (self-made), style references                                          | P3-05               |
+| P3-07 | Rendering: walls and floors                                                                            | P3-04, P3-06        |
+| P3-08 | Desktop: room, subtract and wall tools; style chooser                                                  | P3-07               |
+| P3-09 | MCP: `add_room`, `subtract_room`, `draw_wall`, `list_wall_styles`                                      | P3-05               |
+| P3-10 | Screenshot tests (acute angles, tight curves, corners) and a comparison with the DungeonDraft test map | P3-07               |
+| P3-11 | Acceptance: round room, angled corridor and L-room merged; Claude builds a room via MCP                | P3-08, P3-09, P3-10 |
+
+## Risks
+
+| Risk                                                               | Handling                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Overlapping rooms and subtraction are not measured in DungeonDraft | Behaviour follows the roadmap (one shared wall); compared in phase 5 |
+| Bevel geometry at very acute angles                                | Property tests for degenerate triangles; screenshot tests at 20°–30° |
+| Clipper2 JS port precision and speed                               | Integer coordinates; measure with 200 rooms                          |
 
 ## Open questions for this phase
 
-- **Q-021:** DungeonDraft's built-in default walls and floors (see OPEN_QUESTIONS.md).
+- **Q-021:** default walls and floors (OPEN_QUESTIONS.md).
+- **Q-022:** corner style: the roadmap says mitred corners ("Gehrung"); DungeonDraft bevels outer
+  corners (measured). See OPEN_QUESTIONS.md.
+
+## Out of scope
+
+Doors and windows (phase 4), wall shadows (phase 7), terrain painting (phase 6), DungeonDraft map
+import (phase 5).

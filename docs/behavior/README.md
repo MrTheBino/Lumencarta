@@ -16,3 +16,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-pack-format.md](dungeondraft-pack-format.md)     | Pack container, metadata, deviations, permission flag, 256 px per cell                   | 2     |
 | [dungeondraft-map-and-scale.md](dungeondraft-map-and-scale.md) | Map file structure, 256 px per cell export, object size, permission flag in the manifest | 2, 5  |
 | [perf-pack-catalog.md](perf-pack-catalog.md)                   | Catalog load, memory and search times on 50 packs                                        | 2     |
+| [dungeondraft-walls.md](dungeondraft-walls.md)                 | Wall storage, thickness, texture scale, corners, circles, floor tiles                    | 3, 5  |
