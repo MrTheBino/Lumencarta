@@ -153,7 +153,14 @@ point adds a zero-length piece and changes nothing.
 ## Open points
 
 - `smooth_blending: false` (sharper or height-based blending?): needs an export with it off.
-- Terrain: the remaining darker bias of about 4 levels (gamma or colour handling?).
+- Terrain: the remaining difference of about 4 levels. Pixel by pixel in a pure slot-1 area
+  (`Alien_A_01.webp`, 1:1 from the map origin), DungeonDraft's export equals the texture exactly
+  (difference 0 everywhere); ours differs per pixel (mean −4.8, −4.0, −1.4; 90 % between −14 and
+  +5), more where the texture's alpha is high (alpha 80–255: −9.3, −9.0, −5.2). Placement is
+  right, so the texture decode differs: suspected WebKitGTK decoding of semi-transparent WebP
+  (internal premultiplication or chroma upsampling). `colorSpaceConversion: 'none'` changed
+  nothing. In Chromium (e2e) a semi-transparent PNG is exact within 2 levels. Next step: compare a
+  semi-transparent PNG and WebP in the real app.
 - Paths: texture phase along the curve; other `smoothness` values, how `width` other than the texture height
   scales the texture, texture repeat and phase along the curve, `fade_in/out`, `grow/shrink`.
 - Water: not in the sample yet.
