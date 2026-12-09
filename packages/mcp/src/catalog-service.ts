@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import {
   Catalog,
+  displayName,
   IMAGE_HEADER_BYTES,
   loadLibrary,
   readImageSize,
@@ -43,6 +44,11 @@ export interface AssetResult {
   readonly imageSizePx: { readonly width: number; readonly height: number } | null;
   /** Size on the map at scale 1 (Q-019: 256 image pixels per cell). */
   readonly sizeInCells: { readonly width: number; readonly height: number } | null;
+}
+
+export interface PackStyle {
+  readonly ref: { readonly pack: string; readonly path: string };
+  readonly title: string;
 }
 
 export interface SearchInput {
@@ -106,6 +112,30 @@ export class CatalogService {
         };
       }),
     };
+  }
+
+  /** Wall and floor styles from the loaded packs (wall definitions and tilesets). */
+  async packStyles(): Promise<{ walls: PackStyle[]; floors: PackStyle[] }> {
+    const loaded = await this.#load(false);
+    const walls: PackStyle[] = [];
+    const floors: PackStyle[] = [];
+    for (const s of loaded.statuses) {
+      if (s.status !== 'loaded') continue;
+      const { info } = s.pack;
+      for (const w of s.pack.walls) {
+        walls.push({
+          ref: { pack: info.id, path: w.texture },
+          title: `${displayName(w.texture.split('/').pop() ?? w.texture)} (${info.name})`,
+        });
+      }
+      for (const t of s.pack.tilesets) {
+        floors.push({
+          ref: { pack: info.id, path: t.texture },
+          title: `${t.name || displayName(t.texture.split('/').pop() ?? t.texture)} (${info.name})`,
+        });
+      }
+    }
+    return { walls, floors };
   }
 
   async summary(): Promise<CatalogSummary> {

@@ -194,3 +194,47 @@ describe('settings', () => {
     expect(await resolvePacksDir(env)).toEqual({ dir: '/from/settings', source: 'settings.json' });
   });
 });
+
+describe('list_wall_styles', () => {
+  it('lists built-in styles and the walls and tilesets of loaded packs', async () => {
+    const { data } = await call('list_wall_styles');
+    expect(data).toMatchObject({
+      ok: true,
+      walls: expect.arrayContaining([
+        { ref: { builtin: 'wall-stone' }, title: 'Stone wall (built-in)' },
+        { ref: { pack: 'mini0001', path: 'textures/walls/stone.png' }, title: 'stone (Mini Pack)' },
+      ]) as unknown,
+      floors: expect.arrayContaining([
+        { ref: { builtin: 'floor-flagstone' }, title: 'Flagstones (built-in)' },
+        {
+          ref: { pack: 'mini0001', path: 'textures/tilesets/floor.png' },
+          title: 'Floor (Mini Pack)',
+        },
+      ]) as unknown,
+    });
+  });
+
+  it('still lists the built-ins without a pack folder, with a note', async () => {
+    packsDir = null;
+    await client.close();
+    await connect();
+    const { data } = await call('list_wall_styles');
+    expect(data).toMatchObject({
+      ok: true,
+      note: expect.stringMatching(/^Only built-in styles: No pack folder/) as unknown,
+    });
+    expect((data['walls'] as unknown[]).length).toBe(2);
+  });
+
+  it('Claude builds a room with a pack wall style', async () => {
+    const result = await call('add_room', {
+      layerId: 'id-3',
+      shape: { type: 'rectangle', x: 1, y: 1, width: 4, height: 3 },
+      wall: { pack: 'mini0001', path: 'textures/walls/stone.png' },
+    });
+    expect(result.isError).toBe(false);
+    expect(result.data).toMatchObject({
+      map: { floors: [{ layers: [{ elements: [{ kind: 'room', wall: { pack: 'mini0001' } }] }] }] },
+    });
+  });
+});

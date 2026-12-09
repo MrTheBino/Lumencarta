@@ -1,3 +1,4 @@
+import { BUILTIN_TEXTURES } from '@lumencarta/core';
 import { ASSET_KINDS } from '@lumencarta/ddpack';
 import { z } from 'zod';
 import type { CatalogService } from './catalog-service';
@@ -34,6 +35,35 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
         limit: z.number().int().min(1).max(100).optional().describe('Default 20'),
       }),
       run: async (args) => ({ ok: true, ...(await service.search(args)) }),
+    },
+    {
+      name: 'list_wall_styles',
+      title: 'List wall and floor styles',
+      description:
+        'Lists the wall textures and floor textures (tilesets) that add_room, subtract_room and draw_wall accept: ' +
+        'built-in defaults ({"builtin": id}) and those from the loaded packs ({"pack": id, "path": path}). ' +
+        'Pass a ref as "wall" or "floor". Without packs only the built-ins are listed.\n\nExample: {}',
+      inputSchema: z.object({}),
+      run: async () => {
+        const builtin = (kind: 'wall' | 'floor') =>
+          BUILTIN_TEXTURES.filter((t) => t.kind === kind).map((t) => ({
+            ref: { builtin: t.id },
+            title: t.title,
+          }));
+        let packs: { walls: unknown[]; floors: unknown[] } = { walls: [], floors: [] };
+        let note: string | undefined;
+        try {
+          packs = await service.packStyles();
+        } catch (error) {
+          note = error instanceof Error ? error.message : String(error);
+        }
+        return {
+          ok: true,
+          walls: [...builtin('wall'), ...packs.walls],
+          floors: [...builtin('floor'), ...packs.floors],
+          ...(note !== undefined && { note: `Only built-in styles: ${note}` }),
+        };
+      },
     },
   ];
 }
