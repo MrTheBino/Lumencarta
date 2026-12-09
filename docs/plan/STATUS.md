@@ -8,12 +8,21 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 8 – Lights and baked light** · implementation plan:
-[phase-08-lights.md](phase-08-lights.md) · plan state: **awaiting maintainer approval**
-
-Needed first: a DungeonDraft sample with lights, ambient light, a closed door and a window
-(PNG with and without baked lighting, and dd2vtt), see the plan (P8-01).
+[phase-08-lights.md](phase-08-lights.md) · plan state: **approved** (2026-12-09)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P8-01 | Measure DungeonDraft lights, ambient, baked look, dd2vtt lights | sample | blocked (sample) | maintainer | – | 2026-12-09 |
+| P8-02 | ADR-0016 lights and baked light | P8-01 | todo | – | – | 2026-12-09 |
+| P8-03 | Core: light element, lighting, `blocksLight`; commands; format 11 | P8-02 | todo | – | – | 2026-12-09 |
+| P8-04 | Geometry: visibility polygons with property tests | P8-02 | in-progress | agent:claude | main | 2026-12-09 |
+| P8-05 | Render: light map, soft edges, multiply, preview, export variants | P8-03, P8-04 | todo | – | – | 2026-12-09 |
+| P8-06 | Desktop: light tool, panels, select tool support | P8-05 | todo | – | – | 2026-12-09 |
+| P8-07 | dd2vtt lights, Foundry export mode; MCP tools | P8-03 | todo | – | – | 2026-12-09 |
+| P8-08 | Import of DungeonDraft lights; comparison | P8-01, P8-05 | todo | – | – | 2026-12-09 |
+| P8-09 | Acceptance in Foundry V14 | all | todo | maintainer | – | 2026-12-09 |
 
 ## Completed phases
 

@@ -1,6 +1,6 @@
 # Phase 8 – Lights and baked light: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 8](ROADMAP.md#phase-8--lights-and-baked-light)
 **Measurements:** to do in P8-01 (`docs/behavior/dungeondraft-lights.md`, `foundry-lights.md`)
 
@@ -107,9 +107,9 @@ DungeonDraft lights and ambient light; object `block_light`.
 
 ## Open questions for this phase
 
-- **Q-054:** the look of light: DungeonDraft's or our own?
-- **Q-055:** live preview resolution.
-- **Q-056:** objects that block light: now or later?
+- **Q-054:** look of light – resolved: match DungeonDraft, deviate where it looks poor.
+- **Q-055:** preview – resolved: quarter resolution in the editor, full on export.
+- **Q-056:** objects blocking light – resolved: now.
 
 ## Out of scope
 

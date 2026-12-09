@@ -8,13 +8,25 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-053 · Phase 7 follow-up · References for painted floor
+_None._
 
-`apps/desktop/e2e/__reference__/floor-painted.png` (a wooden floor painted inside a hand-drawn
-L-shaped wall, one corner erased) and `packages/core/test/file/__reference__/v10-example.lumencarta`
-(format 10 adds painted floor; the example map gains the wooden floor `id-14`).
-Options: (a) approve as references – **recommended**; (b) change something first.
+## Resolved
+
+### Q-056 · Phase 8 · Objects that block light
+
+The roadmap marks it optional. DungeonDraft has a `block_light` flag per object.
+Options: (a) now: objects with `blocksLight` cast light shadows by their image outline, imported
+from DungeonDraft – **recommended**; (b) later (phase 10).
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
+
+### Q-055 · Phase 8 · Live preview resolution of the light map
+
+Options: (a) the light map at a quarter of the map resolution in the editor (smooth light needs no
+detail), full resolution on export – **recommended**; (b) full resolution in the editor too
+(slower on large maps).
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-054 · Phase 8 · The look of light: DungeonDraft's or our own?
 
@@ -25,22 +37,16 @@ Options: (a) measure DungeonDraft's light and match it by default; deviate only 
 poor, decided on screenshots – **recommended**; (b) our own look from the start, not compared with
 DungeonDraft.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
-### Q-055 · Phase 8 · Live preview resolution of the light map
+### Q-053 · Phase 7 follow-up · References for painted floor
 
-Options: (a) the light map at a quarter of the map resolution in the editor (smooth light needs no
-detail), full resolution on export – **recommended**; (b) full resolution in the editor too
-(slower on large maps).
+`apps/desktop/e2e/__reference__/floor-painted.png` (a wooden floor painted inside a hand-drawn
+L-shaped wall, one corner erased) and `packages/core/test/file/__reference__/v10-example.lumencarta`
+(format 10 adds painted floor; the example map gains the wooden floor `id-14`).
+Options: (a) approve as references – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-### Q-056 · Phase 8 · Objects that block light
-
-The roadmap marks it optional. DungeonDraft has a `block_light` flag per object.
-Options: (a) now: objects with `blocksLight` cast light shadows by their image outline, imported
-from DungeonDraft – **recommended**; (b) later (phase 10).
-Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as references.
 
 ### Q-052 · Phase 7 · Reference image import.png without wall shadows
 
