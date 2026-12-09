@@ -8,12 +8,23 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 6 – Terrain brush and paths** · implementation plan:
-[phase-06-terrain.md](phase-06-terrain.md) · plan state: **awaiting maintainer approval**
-
-Needed first: DungeonDraft sample maps with painted terrain, paths and water, exported as PNG at
-256 px per cell (see the plan, P6-01).
+[phase-06-terrain.md](phase-06-terrain.md) · plan state: **approved** (2026-12-09)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P6-01 | Measure terrain, paths and water in DungeonDraft | samples | in-progress | agent:claude | main | 2026-12-09 |
+| P6-02 | ADR-0014 terrain, paths and water model | P6-01 | todo | – | – | 2026-12-09 |
+| P6-03 | Built-in CC0 terrain and path textures | – | todo | – | – | 2026-12-09 |
+| P6-04 | Core: terrain element, splat tiles, brush, `terrain.*` commands, format v5 | P6-02 | todo | – | – | 2026-12-09 |
+| P6-05 | Render: splat shader, incremental tile upload | P6-04 | todo | – | – | 2026-12-09 |
+| P6-06 | Desktop: terrain tool, live preview, performance measurement | P6-05 | todo | – | – | 2026-12-09 |
+| P6-07 | Paths: model, command, rendering, tool | P6-02 | todo | – | – | 2026-12-09 |
+| P6-08 | Water: model, command, rendering with shoreline, tool | P6-02 | todo | – | – | 2026-12-09 |
+| P6-09 | MCP tools and tests | P6-04, P6-07, P6-08 | todo | – | – | 2026-12-09 |
+| P6-10 | Import terrain, paths, water; per-layer comparison | P6-04, P6-07, P6-08 | todo | – | – | 2026-12-09 |
+| P6-11 | Screenshot tests; acceptance | all | todo | maintainer | – | 2026-12-09 |
 
 ## Completed phases
 

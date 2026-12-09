@@ -1,6 +1,6 @@
 # Phase 6 – Terrain brush and paths: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 6](ROADMAP.md#phase-6--terrain-brush-and-paths)
 **Measurements:** to do in P6-01 (`docs/behavior/dungeondraft-terrain.md`)
 
@@ -115,9 +115,9 @@ runs locally against the maintainer's DungeonDraft exports.
 
 ## Open questions for this phase
 
-- **Q-032:** splat resolution.
-- **Q-033:** water in this phase or later.
-- **Q-034:** how the splat is stored in the map file.
+- **Q-032:** splat resolution – resolved: 4 × 4 per cell like DungeonDraft.
+- **Q-033:** water – resolved: stays in phase 6 as the last task.
+- **Q-034:** splat storage – resolved: 64 × 64 tiles in the JSON, run-length encoded, base64.
 
 ## Out of scope
 
