@@ -1,6 +1,7 @@
 import type { Camera, MapState } from '@lumencarta/core';
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
 import { FloorContent } from './floor-content';
+import { LightMap } from './light-map';
 import type { TextureCache } from './textures';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
@@ -14,6 +15,10 @@ export interface ViewState {
 
 export const MAP_BACKGROUND = 0x232833;
 
+/** The editor's light map: a quarter of the map's resolution (Q-055), at most this many pixels per side. */
+const LIGHT_PREVIEW_SCALE = 0.25;
+const LIGHT_PREVIEW_MAX = 2048;
+
 /**
  * Draws a map: its area and grid, seen through the camera. Reads the model only; never changes
  * it (CLAUDE.md rule 1). Parts are rebuilt only when the data they depend on changed.
@@ -22,6 +27,10 @@ export class MapView {
   /** Add this to the stage. */
   readonly root = new Container({ label: 'map-view' });
   readonly #world = new Container({ label: 'world' });
+  /** Map, content and grid: what the light map multiplies (the light acts on the finished image). */
+  readonly #lit = new Container({ label: 'lit' });
+  readonly #light: LightMap | undefined;
+  #lightDirty = false;
   /** Drawn above the map in map pixels (tool previews). */
   readonly overlay = new Container({ label: 'overlay' });
   readonly #background = new Graphics({ label: 'map-background' });
@@ -30,15 +39,29 @@ export class MapView {
   #grid: Graphics | undefined;
   #gridKey = '';
 
-  /** Without textures, map elements are not drawn (e.g. the grid-only fixture). */
-  constructor(textures?: TextureCache) {
-    this.#world.addChild(this.#background);
+  /**
+   * Without textures, map elements are not drawn (e.g. the grid-only fixture). Without a renderer,
+   * light is not drawn.
+   */
+  constructor(
+    textures?: TextureCache,
+    private readonly renderer?: Renderer,
+  ) {
+    this.#lit.addChild(this.#background);
     this.#textures = textures;
     if (textures) {
       this.#content = new FloorContent(textures, { markSecretDoors: true });
-      this.#world.addChild(this.#content.root);
+      this.#lit.addChild(this.#content.root);
+      if (renderer) {
+        this.#light = new LightMap(textures);
+        this.#light.onChange = () => {
+          this.#lightDirty = true;
+          this.#drawLight();
+        };
+        this.#lit.addChild(this.#light.sprite);
+      }
     }
-    this.#world.addChild(this.overlay);
+    this.#world.addChild(this.#lit, this.overlay);
     this.root.addChild(this.#world);
   }
 
@@ -55,16 +78,37 @@ export class MapView {
         { widthCells: map.widthCells, heightCells: map.heightCells, cellSize: map.cellSizePx },
         { ...DEFAULT_GRID_STYLE, pixelLine: true },
       );
-      this.#world.addChild(this.#grid);
-      this.#world.addChild(this.overlay); // keep previews above the grid
+      this.#lit.addChild(this.#grid); // lit like the rest (DungeonDraft lights the grid too)
+      this.#lit.filterArea = new Rectangle(0, 0, width, height);
+      this.#lightDirty = true;
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
     this.#content?.setZoom(view.camera.zoom);
+    if (this.#light?.update(map, view.floorId)) this.#lightDirty = true;
+    this.#mapSize = { width, height };
+    this.#drawLight();
 
     const { x, y, zoom } = view.camera;
     this.#world.scale.set(zoom);
     this.#world.position.set(-x * zoom, -y * zoom);
+  }
+
+  #mapSize = { width: 1, height: 1 };
+
+  /**
+   * Draws the light map again when it changed, at a quarter of the map's resolution (Q-055; at most
+   * 2048 px per side), and switches the filter on only when it changes the image.
+   */
+  #drawLight(): void {
+    const light = this.#light;
+    if (!light || !this.renderer) return;
+    this.#lit.filters = light.active ? [light.filter] : [];
+    if (!this.#lightDirty || !light.active) return;
+    this.#lightDirty = false;
+    const { width, height } = this.#mapSize;
+    const scale = Math.min(LIGHT_PREVIEW_SCALE, LIGHT_PREVIEW_MAX / Math.max(width, height));
+    light.render(this.renderer, { x: 0, y: 0, width, height }, scale);
   }
 
   /** The texture cache of this view (shared with image export, so textures decode once). */
@@ -78,6 +122,7 @@ export class MapView {
   }
 
   destroy(): void {
+    this.#light?.destroy();
     this.root.destroy({ children: true });
   }
 }

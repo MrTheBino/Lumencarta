@@ -145,7 +145,7 @@ export class EditorController {
       ids: randomIdGenerator,
       files,
     });
-    this.#view = new MapView(new TextureCache((ref) => packs.loadTexture(ref)));
+    this.#view = new MapView(new TextureCache((ref) => packs.loadTexture(ref)), app.renderer);
     this.#view.overlay.addChild(this.#preview);
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
@@ -303,7 +303,10 @@ export class EditorController {
   packsChanged(): void {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
-    this.#view = new MapView(new TextureCache((ref) => this.packs.loadTexture(ref)));
+    this.#view = new MapView(
+      new TextureCache((ref) => this.packs.loadTexture(ref)),
+      this.app.renderer,
+    );
     this.#preview = new Graphics({ label: 'tool-preview' });
     this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);

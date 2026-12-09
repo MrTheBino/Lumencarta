@@ -1,6 +1,7 @@
 import type { MapState } from '@lumencarta/core';
-import { Container, Graphics, RenderTexture, type Renderer } from 'pixi.js';
+import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
 import { FloorContent } from './floor-content';
+import { LightMap } from './light-map';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
 import { MAP_BACKGROUND } from './map-view';
@@ -16,6 +17,10 @@ export interface MapImageOptions {
   readonly maxTile: number;
   /** Upper bound of one band in bytes (RGBA). */
   readonly maxBandBytes: number;
+  /** Bake the map's light into the image (when the map's lighting is baked); default true. */
+  readonly light?: boolean;
+  /** Ambient light `rrggbb` instead of the map's (day and night variants). */
+  readonly ambient?: string;
 }
 
 /** Whole rows of the image, RGBA, top to bottom. */
@@ -51,6 +56,7 @@ export async function renderMapImage(
   );
   const content = new FloorContent(textures);
   world.addChild(content.root);
+  const light = new LightMap(textures);
   if (options.grid) {
     world.addChild(
       createGridLayer(
@@ -62,7 +68,25 @@ export async function renderMapImage(
   try {
     content.update(map, options.floorId);
     content.setZoom(scale);
+    light.update(
+      options.ambient === undefined
+        ? map
+        : { ...map, lighting: { ...map.lighting, ambient: options.ambient } },
+      options.floorId,
+    );
     await settle(textures);
+    // The light acts on the finished image, grid included (dungeondraft-lights.md).
+    const lit = (options.light ?? true) && light.active;
+    if (lit) {
+      world.addChild(light.sprite);
+      world.filterArea = new Rectangle(
+        0,
+        0,
+        map.widthCells * map.cellSizePx,
+        map.heightCells * map.cellSizePx,
+      );
+      world.filters = [light.filter];
+    }
     // Tiles are rendered with a margin, so blurred shadows reach across tile edges without seams.
     const o = map.shadows.objects;
     const pad = Math.ceil(
@@ -87,6 +111,17 @@ export async function renderMapImage(
         for (const tile of band.tiles) {
           const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
           world.position.set(pad - tile.x, pad - tile.y);
+          if (lit)
+            light.render(
+              renderer,
+              {
+                x: (tile.x - pad) / scale,
+                y: (tile.y - pad) / scale,
+                width: (tile.width + 2 * pad) / scale,
+                height: (tile.height + 2 * pad) / scale,
+              },
+              scale,
+            );
           renderer.render({ container: scene, target, clear: true, clearColor: [0, 0, 0, 1] });
           const { pixels, width } = renderer.extract.pixels(target);
           if (width !== tile.width + 2 * pad)
@@ -107,6 +142,8 @@ export async function renderMapImage(
       for (const t of targets.values()) t.destroy(true);
     }
   } finally {
+    world.filters = [];
+    light.destroy();
     content.destroy();
     scene.destroy({ children: true });
   }

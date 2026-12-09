@@ -141,3 +141,15 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   listed by `list_wall_styles` as `lights`. Imported DungeonDraft maps get the default lighting
   until P8-08. Light shadows of objects need their image outline and come with P8-05 (rendering
   knows the images). Reference `v11-example.lumencarta` approved (Q-057).
+- **P8-05 part (2026-12-09):** `LightMap` (`packages/render/src/light-map.ts`): each light is a
+  triangle fan over its visibility polygon (radius √2 × range, so the texture's corners are
+  covered; without shadows a square), its texture mapped by position and rotation, colour ×
+  intensity added (`add` blend) into a half-float render texture cleared with the ambient colour.
+  A filter multiplies the finished image (map, content and grid) with it and clamps
+  (`LightFilter`, placed through a hidden sprite like Pixi's displacement filter). Off when nothing
+  changes the image (no baked lights, white ambient), so maps without light render as before.
+  Editor: quarter resolution, at most 2048 px per side, drawn again only when lights, lighting or
+  the walls, rooms and portals change. Export: per tile at full resolution; options `light`
+  (false = without light) and `ambient` (day and night variants). The soft edges of the plan
+  (blur) are left out: DungeonDraft cuts hard (measured). Tests: `e2e/lights.spec.ts` (model values,
+  walls, closed and baked-open doors, windows, variants; screenshot `lights.png`, Q-058).

@@ -15,6 +15,10 @@ export interface ExportRequest {
   readonly grid: boolean;
   /** Floor to export; null = the first floor. */
   readonly floorId: string | null;
+  /** Bake the light into the image (default true; only when the map's lighting is baked). */
+  readonly light?: boolean;
+  /** Ambient light `rrggbb` instead of the map's (day and night variants). */
+  readonly ambient?: string;
   /** Tests: smaller tiles than the GPU allows, to exercise stitching. */
   readonly maxTile?: number;
 }
@@ -153,6 +157,8 @@ export async function exportMap(
         grid: request.grid,
         maxTile: request.maxTile ?? maxTileSize(renderer),
         maxBandBytes: MAX_BAND_BYTES,
+        ...(request.light !== undefined && { light: request.light }),
+        ...(request.ambient !== undefined && { ambient: request.ambient }),
       },
       async (rows) => {
         await sink.rows(id, rows.rgba);
