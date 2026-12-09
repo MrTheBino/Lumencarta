@@ -1,0 +1,196 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { createBuiltinRegistry, sequentialIdGenerator } from '@lumencarta/core';
+import { miniPack } from '@lumencarta/ddpack/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CatalogService } from '../src/catalog-service';
+import { createHeadlessCall } from '../src/headless';
+import { nodeFiles } from '../src/node-files';
+import { createServer } from '../src/server';
+import { configDir, resolvePacksDir } from '../src/settings';
+
+let dir: string;
+let client: Client;
+let packsDir: string | null;
+
+async function connect(): Promise<void> {
+  const headless = createHeadlessCall(nodeFiles, sequentialIdGenerator());
+  const server = createServer({
+    registry: createBuiltinRegistry(),
+    call: headless.call,
+    mode: () => 'headless',
+    resolvePath: (p) => p,
+    catalog: new CatalogService({
+      packsDir: () => Promise.resolve({ dir: packsDir, source: 'test' }),
+      indexCacheDir: join(dir, 'cache'),
+    }),
+  });
+  const [c, s] = InMemoryTransport.createLinkedPair();
+  client = new Client({ name: 'test', version: '1.0.0' });
+  await Promise.all([server.connect(s), client.connect(c)]);
+}
+
+async function call(name: string, args: Record<string, unknown> = {}) {
+  const r = (await client.callTool({ name, arguments: args })) as {
+    isError?: boolean;
+    content: { text: string }[];
+  };
+  const text = r.content[0]?.text ?? '';
+  return {
+    isError: r.isError === true,
+    text,
+    data: (text.startsWith('{') ? JSON.parse(text) : {}) as Record<string, unknown>,
+  };
+}
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'lumencarta-mcp-catalog-'));
+  packsDir = join(dir, 'packs');
+  await mkdir(packsDir);
+  await writeFile(join(packsDir, 'mini.dungeondraft_pack'), miniPack());
+  await writeFile(
+    join(packsDir, 'tokens.dungeondraft_pack'),
+    miniPack({ id: 'tok00001', name: 'Tokens', author: 'Someone', allow: false }),
+  );
+  await connect();
+});
+
+afterEach(async () => {
+  await client.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe('catalog tools', () => {
+  it('list_packs reports loaded and refused packs', async () => {
+    const { data } = await call('list_packs');
+    expect(data).toMatchObject({
+      ok: true,
+      packsDir,
+      packs: [
+        {
+          fileName: 'mini.dungeondraft_pack',
+          status: 'loaded',
+          id: 'mini0001',
+          name: 'Mini Pack',
+          assets: 7,
+        },
+        { fileName: 'tokens.dungeondraft_pack', status: 'refused', id: 'tok00001' },
+      ],
+    });
+  });
+
+  it('search_assets finds assets with image size and size in cells', async () => {
+    const { data } = await call('search_assets', { query: 'table', kind: 'objects' });
+    expect(data).toMatchObject({
+      ok: true,
+      total: 1,
+      items: [
+        {
+          pack: 'mini0001',
+          path: 'textures/objects/table_2x1.png',
+          name: 'table',
+          tags: ['Furniture'],
+          footprint: { width: 2, height: 1 },
+          imageSizePx: { width: 512, height: 256 },
+          sizeInCells: { width: 2, height: 1 },
+        },
+      ],
+    });
+    const barrel = await call('search_assets', { query: 'barrel' });
+    expect(barrel.data).toMatchObject({
+      items: [{ footprint: null, sizeInCells: { width: 0.78, height: 0.78 } }],
+    });
+    expect((await call('search_assets', { set: 'Tavern', limit: 1 })).data).toMatchObject({
+      total: 2,
+      items: [{ name: 'crate' }],
+    });
+    expect((await call('search_assets', { tag: 'Clutter', pack: 'mini0001' })).data).toMatchObject({
+      total: 1,
+    });
+  });
+
+  it('search then place: Claude puts a found asset on the map', async () => {
+    const found = (await call('search_assets', { query: 'crate' })).data as {
+      items: { pack: string; path: string }[];
+    };
+    const asset = found.items[0];
+    if (!asset) throw new Error('crate not found');
+    const placed = await call('place_asset', {
+      layerId: 'id-3',
+      pack: asset.pack,
+      path: asset.path,
+      x: 640,
+      y: 896,
+    });
+    expect(placed.isError).toBe(false);
+    expect(placed.data).toMatchObject({
+      map: { floors: [{ layers: [{ elements: [{ kind: 'asset', pack: 'mini0001', x: 640 }] }] }] },
+    });
+  });
+
+  it('the catalog resource summarises packs, kinds, tags and sets', async () => {
+    const result = await client.readResource({ uri: 'lumencarta://catalog' });
+    const content = result.contents[0];
+    const summary = JSON.parse(content && 'text' in content ? content.text : '{}') as Record<
+      string,
+      unknown
+    >;
+    expect(summary).toMatchObject({
+      kinds: { objects: 3 },
+      tags: { Furniture: 2 },
+      sets: ['Tavern'],
+    });
+  });
+
+  it('explains what to do when no pack folder is set, and recovers after one is set', async () => {
+    packsDir = null;
+    await client.close();
+    await connect();
+    const missing = await call('list_packs');
+    expect(missing.isError).toBe(true);
+    expect(missing.text).toMatch(/No pack folder is set/);
+    packsDir = join(dir, 'packs');
+    expect((await call('list_packs')).isError).toBe(false);
+  });
+
+  it('reports an unreadable pack folder', async () => {
+    packsDir = join(dir, 'does-not-exist');
+    await client.close();
+    await connect();
+    expect((await call('search_assets', { query: 'x' })).text).toMatch(
+      /Cannot read the pack folder/,
+    );
+  });
+
+  it('reload picks up new packs', async () => {
+    await call('list_packs');
+    await writeFile(
+      join(dir, 'packs', 'more.dungeondraft_pack'),
+      miniPack({ id: 'more0001', name: 'More' }),
+    );
+    expect(((await call('list_packs')).data['packs'] as unknown[]).length).toBe(2);
+    expect(((await call('list_packs', { reload: true })).data['packs'] as unknown[]).length).toBe(
+      3,
+    );
+  });
+});
+
+describe('settings', () => {
+  it('reads the pack folder from LUMENCARTA_PACKS_DIR, then settings.json', async () => {
+    expect(await resolvePacksDir({ LUMENCARTA_PACKS_DIR: '/p' })).toEqual({
+      dir: '/p',
+      source: 'LUMENCARTA_PACKS_DIR',
+    });
+    const env = { XDG_CONFIG_HOME: join(dir, 'config') };
+    expect(await resolvePacksDir(env)).toEqual({ dir: null, source: 'none' });
+    await mkdir(configDir(env), { recursive: true });
+    await writeFile(
+      join(configDir(env), 'settings.json'),
+      JSON.stringify({ packsDir: '/from/settings' }),
+    );
+    expect(await resolvePacksDir(env)).toEqual({ dir: '/from/settings', source: 'settings.json' });
+  });
+});

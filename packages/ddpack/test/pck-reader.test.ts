@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { memorySource, type ByteSource } from '../src/pck/byte-source';
 import { PackError } from '../src/pck/errors';
 import { readEntry, readPckIndex } from '../src/pck/reader';
-import { buildPck } from './support/build-pack';
+import { buildPck } from '../src/testing/build-pack';
 
 /**
  * Hand-written from the Godot 3 PCK format 1 description, independent of buildPck:

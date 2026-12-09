@@ -1,5 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ExtensionRegistry } from '@lumencarta/core';
+import type { CatalogService } from './catalog-service';
+import { catalogTools } from './catalog-tools';
 import { commandTools, sessionTools, type SessionCall } from './tools';
 
 export const SERVER_NAME = 'lumencarta';
@@ -12,6 +14,8 @@ export interface ServerOptions {
   /** Where the map lives, reported in every result: "live" (the app) or "headless". */
   readonly mode: () => string;
   readonly resolvePath: (path: string) => string;
+  /** Pack catalog; without it the catalog tools and resource are not offered. */
+  readonly catalog?: CatalogService;
 }
 
 /** Builds the MCP server with one tool per public command plus the session tools. */
@@ -25,13 +29,18 @@ export function createServer(options: ServerOptions): McpServer {
     },
   );
 
-  for (const tool of [...sessionTools(options.resolvePath), ...commandTools(options.registry)]) {
+  const tools = [
+    ...sessionTools(options.resolvePath),
+    ...commandTools(options.registry),
+    ...(options.catalog ? catalogTools(options.catalog) : []),
+  ];
+  for (const tool of tools) {
     server.registerTool(
       tool.name,
       { title: tool.title, description: tool.description, inputSchema: tool.inputSchema },
       async (args: Record<string, unknown>) => {
         try {
-          const result = (await options.call(tool.toRequest(args))) as { ok?: boolean };
+          const result = (await tool.run(args, options.call)) as { ok?: boolean };
           // Every result says where the map lives, so a switch between app and headless is visible.
           const payload = { mode: options.mode(), ...result };
           return {
@@ -50,6 +59,28 @@ export function createServer(options: ServerOptions): McpServer {
           };
         }
       },
+    );
+  }
+  const catalog = options.catalog;
+  if (catalog) {
+    server.registerResource(
+      'catalog',
+      'lumencarta://catalog',
+      {
+        title: 'Asset catalog',
+        description:
+          'Loaded DungeonDraft packs with asset counts, and all kinds, tags and sets with counts.',
+        mimeType: 'application/json',
+      },
+      async (uri) => ({
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: 'application/json',
+            text: JSON.stringify(await catalog.summary(), null, 2),
+          },
+        ],
+      }),
     );
   }
   return server;

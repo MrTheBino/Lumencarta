@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openFileSource } from '../src/node/file-source';
 import { readEntry, readPckIndex } from '../src/pck/reader';
-import { buildPck } from './support/build-pack';
+import { buildPck } from '../src/testing/build-pack';
 
 let dir: string;
 beforeEach(async () => {

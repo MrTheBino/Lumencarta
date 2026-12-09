@@ -1,5 +1,6 @@
-import { memorySource } from '../../src/pck/byte-source';
-import type { PackFile } from '../../src/pack/library';
+import { memorySource } from '../pck/byte-source';
+import type { PackFile } from '../pack/library';
+import { testImage } from './png';
 import { buildPck, type PackFile as PckFile } from './build-pack';
 
 export interface MiniPackOptions {
@@ -14,7 +15,10 @@ export interface MiniPackOptions {
   readonly extra?: readonly PckFile[];
 }
 
-/** Self-made test pack in DungeonDraft layout (no purchased content). */
+/**
+ * Self-made test pack in DungeonDraft layout (no purchased content). Images are generated:
+ * crate 256×256 (1×1 cell), table 512×256 (2×1), barrel 200×200 (a non-256 creator size).
+ */
 export function miniPack(options: MiniPackOptions = {}): Uint8Array {
   const id = options.id ?? 'mini0001';
   const base = `packs/${id}`;
@@ -33,7 +37,6 @@ export function miniPack(options: MiniPackOptions = {}): Uint8Array {
   const tags =
     options.tags ??
     '{\r\n  "tags": {\r\n    "Furniture": ["textures/objects/crate_1x1.png", "textures/objects/table_2x1.png",],\r\n    "Clutter": ["textures/objects/crate_1x1.png"]\r\n  },\r\n  "sets": { "Tavern": ["Furniture", "Clutter",] }\r\n}';
-  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return buildPck([
     { path: `packs/${id}.json`, data: packJson },
     { path: `${base}/pack.json`, data: packJson },
@@ -46,13 +49,13 @@ export function miniPack(options: MiniPackOptions = {}): Uint8Array {
       path: `${base}/data/tilesets/floor.dungeondraft_tileset`,
       data: '{"path":"textures/tilesets/floor.png","name":"Floor","type":"normal"}',
     },
-    { path: `${base}/textures/objects/crate_1x1.png`, data: png },
-    { path: `${base}/textures/objects/table_2x1.png`, data: png },
-    { path: `${base}/textures/objects/Barrel.WEBP`, data: png },
-    { path: `${base}/textures/terrain/grass.png`, data: png },
-    { path: `${base}/textures/walls/stone.png`, data: png },
-    { path: `${base}/textures/portals/door.png`, data: png },
-    { path: `${base}/textures/unknownfolder/thing.png`, data: png },
+    { path: `${base}/textures/objects/crate_1x1.png`, data: testImage(256, 256, [196, 140, 72]) },
+    { path: `${base}/textures/objects/table_2x1.png`, data: testImage(512, 256, [120, 84, 52]) },
+    { path: `${base}/textures/objects/Barrel.WEBP`, data: testImage(200, 200, [90, 120, 150]) },
+    { path: `${base}/textures/terrain/grass.png`, data: testImage(64, 64, [128, 128, 128]) },
+    { path: `${base}/textures/walls/stone.png`, data: testImage(64, 64, [128, 128, 128]) },
+    { path: `${base}/textures/portals/door.png`, data: testImage(64, 64, [128, 128, 128]) },
+    { path: `${base}/textures/unknownfolder/thing.png`, data: testImage(64, 64, [128, 128, 128]) },
     { path: `${base}/textures/objects/readme.txt`, data: 'not an image' },
     ...(options.extra ?? []),
   ]);

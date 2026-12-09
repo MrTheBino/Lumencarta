@@ -17,3 +17,12 @@ export {
   type Discovery,
   type Router,
 } from './live';
+export {
+  CatalogService,
+  NoPacksDirError,
+  type AssetResult,
+  type PackReport,
+  type SearchInput,
+} from './catalog-service';
+export { catalogTools } from './catalog-tools';
+export { cacheDir, configDir, resolvePacksDir } from './settings';

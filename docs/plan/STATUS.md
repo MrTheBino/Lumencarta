@@ -24,7 +24,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | P2-08 | `AssetLayer` in render with `TextureProvider`, size rule, placeholder | P2-07 | todo | – | – | – |
 | P2-09 | Desktop: settings, Rust range reader and cache, catalog loading, pack report | P2-05 | todo | – | – | – |
 | P2-10 | Desktop: asset browser, active layer selector, drag and drop | P2-08, P2-09 | todo | – | – | – |
-| P2-11 | MCP: `list_packs`, `search_assets`, catalog resource, `place_asset`, `delete_element` | P2-05, P2-07 | todo | – | – | – |
+| P2-11 | MCP: `list_packs`, `search_assets`, catalog resource, `place_asset`, `delete_element` | P2-05, P2-07 | done | agent:claude | main | 2026-12-09 |
 | P2-12 | Screenshot and e2e tests with the mini pack | P2-10 | todo | – | – | – |
 | P2-13 | Acceptance: three real packs, drag and drop, Claude places via MCP live | P2-06, P2-11, P2-12 | todo | – | – | – |
 

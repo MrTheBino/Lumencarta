@@ -1,10 +1,12 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createBuiltinRegistry } from '@lumencarta/core';
 import { createHeadlessCall } from './headless';
 import { createRouter, discoveryDir } from './live';
 import { nodeFiles } from './node-files';
+import { CatalogService } from './catalog-service';
 import { createServer } from './server';
+import { cacheDir, resolvePacksDir } from './settings';
 
 /** Entry point: `node packages/mcp/dist/server.js`, started by Claude Code / Claude Desktop over stdio. */
 async function main(): Promise<void> {
@@ -21,6 +23,10 @@ async function main(): Promise<void> {
     call: router.call,
     mode: router.mode,
     resolvePath: (path) => resolve(process.cwd(), path),
+    catalog: new CatalogService({
+      packsDir: () => resolvePacksDir(),
+      indexCacheDir: join(cacheDir(), 'index'),
+    }),
   });
   await server.connect(new StdioServerTransport());
   // stdout belongs to the MCP protocol; diagnostics go to stderr.

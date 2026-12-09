@@ -9,8 +9,18 @@ export interface ToolSpec {
   readonly title: string;
   readonly description: string;
   readonly inputSchema: z.ZodObject;
-  /** Builds the session request from the validated tool arguments. */
-  toRequest(args: Record<string, unknown>): SessionRequest;
+  /** Runs the tool. Map tools go through `call` (live app or headless session). */
+  run(args: Record<string, unknown>, call: SessionCall): Promise<unknown>;
+}
+
+/** A tool that is one session request. */
+function sessionTool(
+  spec: Omit<ToolSpec, 'run'> & {
+    readonly toRequest: (args: Record<string, unknown>) => SessionRequest;
+  },
+): ToolSpec {
+  const { toRequest, ...rest } = spec;
+  return { ...rest, run: (args, call) => call(toRequest(args)) };
 }
 
 const EXAMPLE_NOTE =
@@ -46,13 +56,13 @@ export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
         command.generatedIds.length > 0
           ? ` Leave out ${command.generatedIds.map((k) => `\`${k}\``).join(', ')} to get new IDs generated; they are returned in the map state.`
           : '';
-      return {
+      return sessionTool({
         name: command.mcpName,
         title: command.title,
         description: `${command.description}${generatedNote}\n\nExample: ${JSON.stringify(command.example)}\n${EXAMPLE_NOTE}\nThe change is one undo step, shared with the editor's history.`,
         inputSchema,
         toRequest: (args) => ({ op: 'dispatch', invocation: { type: command.type, params: args } }),
-      } satisfies ToolSpec;
+      });
     });
 }
 
@@ -69,7 +79,7 @@ const EXAMPLE_MAP_SUMMARY = (() => {
 /** Tools that act on the session rather than on the map: create, state, undo/redo, files. */
 export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] {
   return [
-    {
+    sessionTool({
       name: 'create_map',
       title: 'Create map',
       description:
@@ -83,8 +93,8 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         force: z.boolean().optional().describe('Discard unsaved changes of the open map'),
       }),
       toRequest: ({ force, ...options }) => ({ op: 'createMap', options, force: force === true }),
-    },
-    {
+    }),
+    sessionTool({
       name: 'get_map_state',
       title: 'Get map state',
       description:
@@ -92,8 +102,8 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         `Call this before editing to learn the real IDs. (For orientation, command examples use: ${EXAMPLE_MAP_SUMMARY}.)`,
       inputSchema: z.object({}),
       toRequest: () => ({ op: 'getState' }),
-    },
-    {
+    }),
+    sessionTool({
       name: 'undo',
       title: 'Undo',
       description:
@@ -102,8 +112,8 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         steps: z.number().int().min(1).optional().describe('Number of steps, default 1'),
       }),
       toRequest: ({ steps }) => ({ op: 'undo', steps: typeof steps === 'number' ? steps : 1 }),
-    },
-    {
+    }),
+    sessionTool({
       name: 'redo',
       title: 'Redo',
       description:
@@ -112,8 +122,8 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         steps: z.number().int().min(1).optional().describe('Number of steps, default 1'),
       }),
       toRequest: ({ steps }) => ({ op: 'redo', steps: typeof steps === 'number' ? steps : 1 }),
-    },
-    {
+    }),
+    sessionTool({
       name: 'open_map',
       title: 'Open map',
       description:
@@ -127,8 +137,8 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         path: resolvePath(String(path)),
         force: force === true,
       }),
-    },
-    {
+    }),
+    sessionTool({
       name: 'save_map',
       title: 'Save map',
       description:
@@ -138,6 +148,6 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       }),
       toRequest: ({ path }) =>
         typeof path === 'string' ? { op: 'save', path: resolvePath(path) } : { op: 'save' },
-    },
+    }),
   ];
 }

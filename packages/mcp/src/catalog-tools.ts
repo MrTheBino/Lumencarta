@@ -1,0 +1,39 @@
+import { ASSET_KINDS } from '@lumencarta/ddpack';
+import { z } from 'zod';
+import type { CatalogService } from './catalog-service';
+import type { ToolSpec } from './tools';
+
+/** MCP tools for the DungeonDraft pack catalog (phase 2). They do not change the map. */
+export function catalogTools(service: CatalogService): ToolSpec[] {
+  return [
+    {
+      name: 'list_packs',
+      title: 'List packs',
+      description:
+        'Lists the DungeonDraft packs in the pack folder with ID, name, author, version, asset count and status ' +
+        '(loaded, refused because the creator disallows other software, duplicate, error with message). ' +
+        'Use reload after packs were added or removed.\n\nExample: {}',
+      inputSchema: z.object({ reload: z.boolean().optional().describe('Re-read the pack folder') }),
+      run: async (args) => ({ ok: true, ...(await service.listPacks(args['reload'] === true)) }),
+    },
+    {
+      name: 'search_assets',
+      title: 'Search assets',
+      description:
+        'Searches the assets of all loaded packs. All words of query must occur in the name or path. ' +
+        'Filter by kind (objects, terrain, walls, portals, paths, lights, …), pack ID, tag or set. ' +
+        'Each result has pack and path (use them with place_asset), the image size in pixels and the size on the map in cells at scale 1.\n\n' +
+        'Example: {"query":"treasure chest","kind":"objects","limit":5}',
+      inputSchema: z.object({
+        query: z.string().optional().describe('Words to search for, e.g. "wooden table"'),
+        kind: z.enum(ASSET_KINDS).optional().describe('Asset kind (folder in the pack)'),
+        pack: z.string().optional().describe('Pack ID from list_packs'),
+        tag: z.string().optional().describe('Tag defined by the pack'),
+        set: z.string().optional().describe('Set (group of tags) defined by the pack'),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().min(1).max(100).optional().describe('Default 20'),
+      }),
+      run: async (args) => ({ ok: true, ...(await service.search(args)) }),
+    },
+  ];
+}

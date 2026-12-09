@@ -1,0 +1,202 @@
+import { join } from 'node:path';
+import {
+  Catalog,
+  IMAGE_HEADER_BYTES,
+  loadLibrary,
+  readImageSize,
+  type AssetKind,
+  type CatalogEntry,
+  type CatalogSummary,
+  type PackStatus,
+} from '@lumencarta/ddpack';
+import { directoryIndexCache, listPackFiles, openFileSource } from '@lumencarta/ddpack/node';
+
+export interface CatalogServiceOptions {
+  /** Resolves the pack folder at load time (settings can change while the server runs). */
+  readonly packsDir: () => Promise<{ dir: string | null; source: string }>;
+  /** Directory for the index cache; null disables it. */
+  readonly indexCacheDir: string | null;
+}
+
+export interface PackReport {
+  readonly packsDir: string;
+  readonly packs: readonly {
+    readonly fileName: string;
+    readonly status: PackStatus['status'];
+    readonly id?: string;
+    readonly name?: string;
+    readonly author?: string;
+    readonly version?: string;
+    readonly assets?: number;
+    readonly message?: string;
+  }[];
+}
+
+export interface AssetResult {
+  readonly pack: string;
+  readonly path: string;
+  readonly name: string;
+  readonly kind: AssetKind;
+  readonly tags: readonly string[];
+  /** From the `_WxH` file name, if present. */
+  readonly footprint: { readonly width: number; readonly height: number } | null;
+  readonly imageSizePx: { readonly width: number; readonly height: number } | null;
+  /** Size on the map at scale 1 (Q-019: 256 image pixels per cell). */
+  readonly sizeInCells: { readonly width: number; readonly height: number } | null;
+}
+
+export interface SearchInput {
+  readonly query?: string;
+  readonly kind?: AssetKind;
+  readonly pack?: string;
+  readonly tag?: string;
+  readonly set?: string;
+  readonly offset?: number;
+  readonly limit?: number;
+}
+
+export class NoPacksDirError extends Error {
+  constructor() {
+    super(
+      'No pack folder is set. Choose one in the Lumencarta app (Settings), or set LUMENCARTA_PACKS_DIR for the MCP server.',
+    );
+  }
+}
+
+interface Loaded {
+  readonly dir: string;
+  readonly statuses: PackStatus[];
+  readonly catalog: Catalog;
+  readonly fileByPackId: Map<string, string>;
+}
+
+/** Loads the pack catalog once (index-cached) and answers list and search requests. */
+export class CatalogService {
+  #loaded: Promise<Loaded> | null = null;
+
+  constructor(private readonly options: CatalogServiceOptions) {}
+
+  async listPacks(reload = false): Promise<PackReport> {
+    const loaded = await this.#load(reload);
+    const counts = new Map(loaded.catalog.summary().packs.map((p) => [p.id, p.assets]));
+    return {
+      packsDir: loaded.dir,
+      packs: loaded.statuses.map((s) => {
+        if (s.status === 'loaded') {
+          const { id, name, author, version } = s.pack.info;
+          return {
+            fileName: s.fileName,
+            status: s.status,
+            id,
+            name,
+            author,
+            version,
+            assets: counts.get(id) ?? 0,
+          };
+        }
+        if (s.status === 'error')
+          return { fileName: s.fileName, status: s.status, message: s.message };
+        return {
+          fileName: s.fileName,
+          status: s.status,
+          id: s.info.id,
+          name: s.info.name,
+          author: s.info.author,
+          message: s.message,
+        };
+      }),
+    };
+  }
+
+  async summary(): Promise<CatalogSummary> {
+    return (await this.#load(false)).catalog.summary();
+  }
+
+  async search(
+    input: SearchInput,
+  ): Promise<{ total: number; offset: number; items: AssetResult[] }> {
+    const loaded = await this.#load(false);
+    const page = loaded.catalog.search({
+      ...(input.query !== undefined && { text: input.query }),
+      ...(input.kind !== undefined && { kinds: [input.kind] }),
+      ...(input.pack !== undefined && { packIds: [input.pack] }),
+      ...(input.tag !== undefined && { tags: [input.tag] }),
+      ...(input.set !== undefined && { set: input.set }),
+      offset: input.offset ?? 0,
+      limit: Math.min(input.limit ?? 20, 100),
+    });
+    const items = await this.#withImageSizes(loaded, page.items);
+    return { total: page.total, offset: page.offset, items };
+  }
+
+  async #withImageSizes(loaded: Loaded, entries: readonly CatalogEntry[]): Promise<AssetResult[]> {
+    const byPack = new Map<string, CatalogEntry[]>();
+    for (const e of entries) byPack.set(e.packId, [...(byPack.get(e.packId) ?? []), e]);
+    const sizes = new Map<CatalogEntry, { width: number; height: number } | null>();
+    for (const [packId, list] of byPack) {
+      const fileName = loaded.fileByPackId.get(packId);
+      if (!fileName) continue;
+      const source = await openFileSource(join(loaded.dir, fileName));
+      try {
+        for (const e of list) {
+          const length = Math.min(e.entry.size, IMAGE_HEADER_BYTES * 8);
+          sizes.set(e, readImageSize(await source.read(e.entry.offset, length)));
+        }
+      } finally {
+        await source.close();
+      }
+    }
+    return entries.map((e) => {
+      const px = sizes.get(e) ?? null;
+      return {
+        pack: e.packId,
+        path: e.path,
+        name: e.name,
+        kind: e.kind,
+        tags: e.tags,
+        footprint: e.footprint,
+        imageSizePx: px,
+        sizeInCells: px ? { width: round2(px.width / 256), height: round2(px.height / 256) } : null,
+      };
+    });
+  }
+
+  #load(reload: boolean): Promise<Loaded> {
+    if (!this.#loaded || reload) {
+      this.#loaded = this.#doLoad();
+      this.#loaded.catch(() => {
+        this.#loaded = null; // retry on the next call
+      });
+    }
+    return this.#loaded;
+  }
+
+  async #doLoad(): Promise<Loaded> {
+    const { dir } = await this.options.packsDir();
+    if (!dir) throw new NoPacksDirError();
+    let files;
+    try {
+      files = await listPackFiles(dir);
+    } catch (error) {
+      throw new Error(
+        `Cannot read the pack folder "${dir}": ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+    const cache = this.options.indexCacheDir
+      ? directoryIndexCache(this.options.indexCacheDir)
+      : undefined;
+    const statuses = await loadLibrary(files, cache ? { cache } : {});
+    const packs = statuses.flatMap((s) => (s.status === 'loaded' ? [s.pack] : []));
+    return {
+      dir,
+      statuses,
+      catalog: new Catalog(packs),
+      fileByPackId: new Map(packs.map((p) => [p.info.id, p.fileName])),
+    };
+  }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}

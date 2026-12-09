@@ -9,7 +9,7 @@ import {
 import { memorySource } from '../src/pck/byte-source';
 import { loadLibrary, type PackFile } from '../src/pack/library';
 import { loadPack } from '../src/pack/load-pack';
-import { miniPack, packFile } from './support/mini-pack';
+import { miniPack, packFile } from '../src/testing/mini-pack';
 
 const pack = () => loadPack(memorySource(miniPack()), 'mini.dungeondraft_pack');
 const other = () =>

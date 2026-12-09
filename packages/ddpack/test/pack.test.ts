@@ -3,8 +3,8 @@ import { memorySource } from '../src/pck/byte-source';
 import { loadLibrary } from '../src/pack/library';
 import { loadPack } from '../src/pack/load-pack';
 import { parseTolerantJson, stripTrailingCommas } from '../src/pack/tolerant-json';
-import { buildPck } from './support/build-pack';
-import { miniPack, packFile } from './support/mini-pack';
+import { buildPck } from '../src/testing/build-pack';
+import { miniPack, packFile } from '../src/testing/mini-pack';
 
 describe('parseTolerantJson', () => {
   it('accepts trailing commas, CRLF, tabs and a BOM like DungeonDraft', () => {

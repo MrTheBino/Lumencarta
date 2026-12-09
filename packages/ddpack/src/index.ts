@@ -43,3 +43,4 @@ export {
   serializePackContents,
   type IndexCache,
 } from './catalog/index-cache';
+export { IMAGE_HEADER_BYTES, readImageSize, type ImageSize } from './image/size';
