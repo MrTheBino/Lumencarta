@@ -8,12 +8,9 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-049 · Phase 7 · Reference image of the shadow panel
+_None._
 
-`apps/desktop/e2e/__reference__/shadow-panel.png`: the map's shadow settings (objects off,
-strength 80 %, other defaults; walls on).
-Options: (a) approve as reference – **recommended**; (b) change the panel first.
-Raised by: agent, 2026-12-09.
+## Resolved
 
 ### Q-050 · Phase 7 · Occasional screenshot timeouts in the full e2e run
 
@@ -25,8 +22,15 @@ Options: (a) raise only the screenshot wait (`expect.toHaveScreenshot` timeout) 
 pixel tolerances stay as they are – **recommended**; (b) run e2e with 2 workers instead of 4
 (slower check); (c) leave it.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** (a): screenshot wait raised to 15 s, tolerances unchanged.
 
-## Resolved
+### Q-049 · Phase 7 · Reference image of the shadow panel
+
+`apps/desktop/e2e/__reference__/shadow-panel.png`: the map's shadow settings (objects off,
+strength 80 %, other defaults; walls on).
+Options: (a) approve as reference – **recommended**; (b) change the panel first.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-048 · Phase 7 · Reference image of the selection panel
 

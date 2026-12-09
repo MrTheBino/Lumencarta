@@ -13,6 +13,9 @@ export default defineConfig({
   retries: 0,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   expect: {
+    // Waiting for two equal screenshots can take longer than 5 s under full parallel load with
+    // software rendering (Q-050). Only the wait is longer; the pixel tolerances below are unchanged.
+    timeout: 15_000,
     toHaveScreenshot: {
       // Fixed tolerance: per-pixel colour threshold and at most 0.1 % differing pixels.
       threshold: 0.02,
