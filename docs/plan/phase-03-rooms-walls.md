@@ -1,6 +1,6 @@
 # Phase 3 – Rooms and walls: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 3](ROADMAP.md#phase-3--rooms-and-walls)
 **Measurements:** [docs/behavior/dungeondraft-walls.md](../behavior/dungeondraft-walls.md)
 
@@ -10,16 +10,16 @@ Rooms of any shape, with clean, textured walls that look like DungeonDraft's.
 
 ## Done when (from the roadmap)
 
-- [ ] A round room, an angled corridor and an L-shaped room merge without gaps or double walls.
-- [ ] Screenshot tests for acute angles, tight curves and corners.
+- [x] A round room, an angled corridor and an L-shaped room merge without gaps or double walls.
+- [x] Screenshot tests for acute angles, tight curves and corners.
 
 Additional exit checks derived from CLAUDE.md and the measurements:
 
-- [ ] Walls are drawn as measured in DungeonDraft: texture height as thickness, centred, 1:1 along
+- [x] Walls are drawn as measured in DungeonDraft: texture height as thickness, centred, 1:1 along
       the length, bevelled outer corners (Q-022), square ends with the end texture; floors with
       tileset images 1:1, repeating from the map origin.
-- [ ] Property tests: unions without gaps, no self-intersections, undo restores exactly.
-- [ ] Every new command: execute and undo tests and an MCP tool (`add_room`, `subtract_room`,
+- [x] Property tests: unions without gaps, no self-intersections, undo restores exactly.
+- [x] Every new command: execute and undo tests and an MCP tool (`add_room`, `subtract_room`,
       `draw_wall`, `delete_element`).
 
 ## Design (ADR-0011 in P3-02)

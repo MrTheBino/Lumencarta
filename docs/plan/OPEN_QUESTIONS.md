@@ -202,3 +202,9 @@ and the hand-written format reference `packages/core/test/file/__reference__/v1-
 `apps/desktop/e2e/__reference__/assets-dropped-crate.png` and
 `apps/desktop/e2e/__reference__/assets-sizes-rotation-placeholder.png`.
 **Decision (maintainer, 2026-12-09):** approved as references.
+
+### Q-023 · Phase 3 · Reference files of phase 3
+
+`packages/core/test/file/__reference__/v3-example.lumencarta` and
+`apps/desktop/e2e/__reference__/{rooms-merged,walls-angles-curves-corners,tools-drawn}.png`.
+**Decision (maintainer, 2026-12-09):** approved as references.

@@ -188,8 +188,8 @@ How it is built:
 
 **Done when:**
 
-- [ ] A round room, an angled corridor and an L-shaped room merge without gaps or double walls.
-- [ ] Screenshot tests for acute angles, tight curves and corners.
+- [x] A round room, an angled corridor and an L-shaped room merge without gaps or double walls.
+- [x] Screenshot tests for acute angles, tight curves and corners.
 
 ### Phase 4 – Doors and windows
 
