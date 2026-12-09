@@ -18,16 +18,16 @@ phase 5 the first map with walls and doors already reaches Foundry.
 
 ### Tech stack
 
-| Area | Choice |
-| --- | --- |
-| App shell | Tauri 2 (Windows, Linux, macOS) |
-| Language | TypeScript, strict |
-| Rendering | PixiJS v8 (WebGL2) |
-| Geometry | Clipper2 (JS port) for polygon operations |
-| UI | Svelte 5 |
-| Tests | Vitest (logic), Playwright (screenshots) |
-| MCP | official TypeScript SDK |
-| Package management | pnpm monorepo |
+| Area               | Choice                                    |
+| ------------------ | ----------------------------------------- |
+| App shell          | Tauri 2 (Windows, Linux, macOS)           |
+| Language           | TypeScript, strict                        |
+| Rendering          | PixiJS v8 (WebGL2)                        |
+| Geometry           | Clipper2 (JS port) for polygon operations |
+| UI                 | Svelte 5                                  |
+| Tests              | Vitest (logic), Playwright (screenshots)  |
+| MCP                | official TypeScript SDK                   |
+| Package management | pnpm monorepo                             |
 
 ### Architecture principles (apply to every phase)
 
@@ -46,11 +46,11 @@ phase 5 the first map with walls and doors already reaches Foundry.
 The phases run one after another. Each stage ends with a milestone that is checked in Foundry or
 against a real pack.
 
-| Stage | Phases | Milestone |
-| --- | --- | --- |
-| Foundation | 0 – 2 | Real DungeonDraft packs load and an asset can be placed on a map |
-| Buildings and first Foundry export | 3 – 5 | A map with round and angled walls and doors stands in Foundry |
-| Look and light | 6 – 8 | A lit tavern looks the same in Foundry as in the editor |
+| Stage                               | Phases | Milestone                                                                   |
+| ----------------------------------- | ------ | --------------------------------------------------------------------------- |
+| Foundation                          | 0 – 2  | Real DungeonDraft packs load and an asset can be placed on a map            |
+| Buildings and first Foundry export  | 3 – 5  | A map with round and angled walls and doors stands in Foundry               |
+| Look and light                      | 6 – 8  | A lit tavern looks the same in Foundry as in the editor                     |
 | Claude integration, release, floors | 9 – 11 | Claude builds a map from a description; installers ship; multi-floor scenes |
 
 ## Project structure and MCP connection
@@ -58,18 +58,18 @@ against a real pack.
 The project is a monorepo with separate packages. Only `render` and `desktop` need a window;
 everything else also runs in Node.
 
-| Package | Contents |
-| --- | --- |
-| `packages/core` | Data model, commands, undo/redo, save and load, extension registry |
-| `packages/geometry` | Polygons, curves, walls, Clipper2 binding, visibility polygons |
-| `packages/ddpack` | Reader for `.dungeondraft_pack` (Godot PCK), asset catalog |
-| `packages/render` | PixiJS rendering, shaders for terrain, shadows, light |
-| `packages/export` | PNG export (tiled), dd2vtt export |
-| `packages/mcp` | MCP server (tools, resources) |
-| `packages/plugin-api` | Public, versioned plugin API, worker sandbox, permissions |
-| `apps/desktop` | Tauri app with UI |
-| `plugins/` | Example plugins and plugin template |
-| `skills/` | SKILL.md files for Claude |
+| Package               | Contents                                                           |
+| --------------------- | ------------------------------------------------------------------ |
+| `packages/core`       | Data model, commands, undo/redo, save and load, extension registry |
+| `packages/geometry`   | Polygons, curves, walls, Clipper2 binding, visibility polygons     |
+| `packages/ddpack`     | Reader for `.dungeondraft_pack` (Godot PCK), asset catalog         |
+| `packages/render`     | PixiJS rendering, shaders for terrain, shadows, light              |
+| `packages/export`     | PNG export (tiled), dd2vtt export                                  |
+| `packages/mcp`        | MCP server (tools, resources)                                      |
+| `packages/plugin-api` | Public, versioned plugin API, worker sandbox, permissions          |
+| `apps/desktop`        | Tauri app with UI                                                  |
+| `plugins/`            | Example plugins and plugin template                                |
+| `skills/`             | SKILL.md files for Claude                                          |
 
 ### How MCP connects to the app
 
@@ -348,16 +348,16 @@ with levels.
 The biggest risk is graphics performance on Linux. It is therefore measured in phase 0, not at
 the end.
 
-| Risk | Mitigation | Checked in |
-| --- | --- | --- |
-| On Linux, Tauri uses WebKitGTK, whose WebGL performance can vary | Early performance test with 5,000 sprites; if insufficient, switch to Electron (same code, bundled Chromium) | Phase 0 |
-| Large maps exceed the GPU's maximum texture size | Tiled export, tiles are stitched at the end | Phase 5 |
-| dd2vtt has no window type, only portals | Check how the Foundry importer handles portals; if needed export windows as wall segments with their own marker and fix up in the import module | Phase 5 |
-| Double light: baked light plus Foundry light | Export lights as weak vision light; export option for full light | Phase 8 |
-| Some creators' packs deviate from the standard | Test collection with packs from several creators, tolerant reader with clear messages | Phase 2 |
-| Image preview without a running app needs windowless rendering | Use a hidden app window or headless Chromium via Playwright | Phase 9 |
-| Third-party plugins can do damage or slow down the editor | Web Worker without access to internals, permissions only after approval, time limits for plugin calls | Phase 9 |
-| macOS requires signing and notarization | Set up an Apple developer account in time | Phase 10 |
+| Risk                                                             | Mitigation                                                                                                                                      | Checked in |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| On Linux, Tauri uses WebKitGTK, whose WebGL performance can vary | Early performance test with 5,000 sprites; if insufficient, switch to Electron (same code, bundled Chromium)                                    | Phase 0    |
+| Large maps exceed the GPU's maximum texture size                 | Tiled export, tiles are stitched at the end                                                                                                     | Phase 5    |
+| dd2vtt has no window type, only portals                          | Check how the Foundry importer handles portals; if needed export windows as wall segments with their own marker and fix up in the import module | Phase 5    |
+| Double light: baked light plus Foundry light                     | Export lights as weak vision light; export option for full light                                                                                | Phase 8    |
+| Some creators' packs deviate from the standard                   | Test collection with packs from several creators, tolerant reader with clear messages                                                           | Phase 2    |
+| Image preview without a running app needs windowless rendering   | Use a hidden app window or headless Chromium via Playwright                                                                                     | Phase 9    |
+| Third-party plugins can do damage or slow down the editor        | Web Worker without access to internals, permissions only after approval, time limits for plugin calls                                           | Phase 9    |
+| macOS requires signing and notarization                          | Set up an Apple developer account in time                                                                                                       | Phase 10   |
 
 ### Decisions
 
@@ -373,16 +373,16 @@ When Claude writes the code, verification is the bottleneck, not writing. Theref
 without an automatic way to verify it, and DungeonDraft itself is the reference for correct
 behaviour. The rules follow Anthropic's report on migrating the Messages API to Rust.
 
-| Principle from the report | Implementation in this project |
-| --- | --- |
-| The running legacy system is the oracle | DungeonDraft is the reference: build test maps there, export PNG and dd2vtt, import and export the same map in Lumencarta, compare results |
-| Compare at every pipeline step (checkpoints) | Separate comparison per layer: wall geometry, portals, terrain mask, light map, final image. A difference points straight at one package |
-| Group differences by fingerprint | Group by layer, kind of difference and asset; one bug yields one group |
-| Every fix brings a test that fails before | Mandatory for every bug fix, including Claude Code's |
-| Humans review at the seam | The maintainer reviews every PR. Reference images and reference files change only with the maintainer's approval |
-| Reviewers reward identical output, not good fixes | No shortcuts that only make a test green; when in doubt, report an open question rather than a fix |
-| Corrections become rules | Every correction by the maintainer becomes a rule in CLAUDE.md, a lint rule or a test |
-| Do not guess, replicate behaviour exactly | Behaviour of DungeonDraft and Foundry is measured and documented in `docs/behavior/`, never assumed |
+| Principle from the report                         | Implementation in this project                                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| The running legacy system is the oracle           | DungeonDraft is the reference: build test maps there, export PNG and dd2vtt, import and export the same map in Lumencarta, compare results |
+| Compare at every pipeline step (checkpoints)      | Separate comparison per layer: wall geometry, portals, terrain mask, light map, final image. A difference points straight at one package   |
+| Group differences by fingerprint                  | Group by layer, kind of difference and asset; one bug yields one group                                                                     |
+| Every fix brings a test that fails before         | Mandatory for every bug fix, including Claude Code's                                                                                       |
+| Humans review at the seam                         | The maintainer reviews every PR. Reference images and reference files change only with the maintainer's approval                           |
+| Reviewers reward identical output, not good fixes | No shortcuts that only make a test green; when in doubt, report an open question rather than a fix                                         |
+| Corrections become rules                          | Every correction by the maintainer becomes a rule in CLAUDE.md, a lint rule or a test                                                      |
+| Do not guess, replicate behaviour exactly         | Behaviour of DungeonDraft and Foundry is measured and documented in `docs/behavior/`, never assumed                                        |
 
 ### Quality tools from phase 0
 

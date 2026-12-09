@@ -11,17 +11,17 @@ maps, polygon boolean operations, and a core that runs headless in Node for test
 
 ## Decision
 
-| Area | Choice |
-| --- | --- |
-| App shell | Tauri 2 |
-| Language | TypeScript, strict |
-| UI | Svelte 5 |
-| Rendering | PixiJS v8 (WebGL2) |
-| Geometry | Clipper2 (JS port) |
-| Tests | Vitest, fast-check, Playwright |
-| MCP | official TypeScript SDK |
-| Packages | pnpm workspaces |
-| License | MIT |
+| Area      | Choice                         |
+| --------- | ------------------------------ |
+| App shell | Tauri 2                        |
+| Language  | TypeScript, strict             |
+| UI        | Svelte 5                       |
+| Rendering | PixiJS v8 (WebGL2)             |
+| Geometry  | Clipper2 (JS port)             |
+| Tests     | Vitest, fast-check, Playwright |
+| MCP       | official TypeScript SDK        |
+| Packages  | pnpm workspaces                |
+| License   | MIT                            |
 
 ## Consequences
 

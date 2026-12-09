@@ -77,12 +77,12 @@ the commit message.
 
 ## Decisions and knowledge
 
-| What | Where |
-| --- | --- |
-| Architecture decision | New ADR in `docs/adr/` (copy `0000-template.md`) |
-| Measured behaviour of DungeonDraft / Foundry | `docs/behavior/` (copy `TEMPLATE.md`) |
-| Question that needs the maintainer | `docs/plan/OPEN_QUESTIONS.md` |
-| Correction from the maintainer | A rule in CLAUDE.md, a lint rule or a test (propose it in the PR) |
+| What                                         | Where                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| Architecture decision                        | New ADR in `docs/adr/` (copy `0000-template.md`)                  |
+| Measured behaviour of DungeonDraft / Foundry | `docs/behavior/` (copy `TEMPLATE.md`)                             |
+| Question that needs the maintainer           | `docs/plan/OPEN_QUESTIONS.md`                                     |
+| Correction from the maintainer               | A rule in CLAUDE.md, a lint rule or a test (propose it in the PR) |
 
 ## Asset packs – legal and practical rules
 

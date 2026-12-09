@@ -10,15 +10,15 @@ checked.
 
 ## Where things are
 
-| What | Where |
-| --- | --- |
-| Phase plan (scope, order, "Done when") | `docs/plan/ROADMAP.md` |
-| Active phase, task board, who works on what | `docs/plan/STATUS.md` |
-| Implementation plan of a phase | `docs/plan/phase-NN-<slug>.md` |
-| Questions waiting for the maintainer | `docs/plan/OPEN_QUESTIONS.md` |
-| Workflow: claim a task, branch, PR | `CONTRIBUTING.md` |
-| Architecture decisions | `docs/adr/` |
-| Measured behaviour of DungeonDraft and Foundry | `docs/behavior/` |
+| What                                           | Where                          |
+| ---------------------------------------------- | ------------------------------ |
+| Phase plan (scope, order, "Done when")         | `docs/plan/ROADMAP.md`         |
+| Active phase, task board, who works on what    | `docs/plan/STATUS.md`          |
+| Implementation plan of a phase                 | `docs/plan/phase-NN-<slug>.md` |
+| Questions waiting for the maintainer           | `docs/plan/OPEN_QUESTIONS.md`  |
+| Workflow: claim a task, branch, PR             | `CONTRIBUTING.md`              |
+| Architecture decisions                         | `docs/adr/`                    |
+| Measured behaviour of DungeonDraft and Foundry | `docs/behavior/`               |
 
 ## Tech stack
 
@@ -34,20 +34,20 @@ checked.
 
 ## Repository layout
 
-| Path | Contents | May import PixiJS / DOM |
-| --- | --- | --- |
-| `packages/core` | Map model, commands, undo/redo, save/load, extension registry | no |
-| `packages/geometry` | Polygons, curves, walls, Clipper2 binding, visibility polygons | no |
-| `packages/ddpack` | Reader for .dungeondraft_pack (Godot PCK), asset catalog | no |
-| `packages/export` | PNG export (tiled), dd2vtt export | no (rendering goes through an interface) |
-| `packages/mcp` | MCP server (tools, resources) | no |
-| `packages/plugin-api` | Public, versioned plugin API, worker sandbox, permissions | no |
-| `packages/render` | PixiJS rendering, shaders for terrain, shadows, light | yes |
-| `apps/desktop` | Tauri app with Svelte UI | yes |
-| `plugins/` | Example plugins and plugin template | no |
-| `skills/` | SKILL.md files for Claude | – |
-| `docs/adr/` | Architecture decision records | – |
-| `docs/behavior/` | Measured behavior of DungeonDraft and Foundry | – |
+| Path                  | Contents                                                       | May import PixiJS / DOM                  |
+| --------------------- | -------------------------------------------------------------- | ---------------------------------------- |
+| `packages/core`       | Map model, commands, undo/redo, save/load, extension registry  | no                                       |
+| `packages/geometry`   | Polygons, curves, walls, Clipper2 binding, visibility polygons | no                                       |
+| `packages/ddpack`     | Reader for .dungeondraft_pack (Godot PCK), asset catalog       | no                                       |
+| `packages/export`     | PNG export (tiled), dd2vtt export                              | no (rendering goes through an interface) |
+| `packages/mcp`        | MCP server (tools, resources)                                  | no                                       |
+| `packages/plugin-api` | Public, versioned plugin API, worker sandbox, permissions      | no                                       |
+| `packages/render`     | PixiJS rendering, shaders for terrain, shadows, light          | yes                                      |
+| `apps/desktop`        | Tauri app with Svelte UI                                       | yes                                      |
+| `plugins/`            | Example plugins and plugin template                            | no                                       |
+| `skills/`             | SKILL.md files for Claude                                      | –                                        |
+| `docs/adr/`           | Architecture decision records                                  | –                                        |
+| `docs/behavior/`      | Measured behavior of DungeonDraft and Foundry                  | –                                        |
 
 Package boundaries are enforced by dependency-cruiser. Never bypass them.
 

@@ -63,14 +63,14 @@ published).
 
 ## Root scripts
 
-| Script | Does |
-| --- | --- |
-| `pnpm dev` | Runs the desktop app in dev mode (`tauri dev`) |
-| `pnpm lint` | ESLint + dependency-cruiser + `tsc --noEmit` across the workspace |
-| `pnpm test` | Vitest (all packages) + Playwright screenshot tests |
+| Script            | Does                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `pnpm dev`        | Runs the desktop app in dev mode (`tauri dev`)                                          |
+| `pnpm lint`       | ESLint + dependency-cruiser + `tsc --noEmit` across the workspace                       |
+| `pnpm test`       | Vitest (all packages) + Playwright screenshot tests                                     |
 | `pnpm test:packs` | Tests against real packs; skips with a clear message if `LUMENCARTA_PACKS_DIR` is unset |
-| `pnpm build` | Production build for the current OS |
-| `pnpm format` | Prettier write |
+| `pnpm build`      | Production build for the current OS                                                     |
+| `pnpm format`     | Prettier write                                                                          |
 
 ## Tasks
 
@@ -106,32 +106,36 @@ published).
   smoke test.
 - `plugins/` and `skills/` contain a README describing their purpose and that content arrives in
   phase 9.
-- Accept: `pnpm -r build` and `pnpm test` pass.
+- Accept: `pnpm typecheck` and `pnpm test` pass. (Packages export their TypeScript sources
+  directly; a separate build step is added when a package needs one, e.g. `mcp` for Node.)
 
 ### P0-05 – Package boundaries with dependency-cruiser
 
 Rules (from CLAUDE.md "Repository layout"):
 
-| Package | May not import |
-| --- | --- |
+| Package                                         | May not import                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
 | core, geometry, ddpack, export, mcp, plugin-api | `pixi.js`, `@lumencarta/render`, `apps/desktop`, DOM-only modules |
-| any package | `apps/desktop` |
-| plugins | anything except `@lumencarta/plugin-api` |
+| any package                                     | `apps/desktop`                                                    |
+| plugins                                         | anything except `@lumencarta/plugin-api`                          |
 
 DOM usage in non-DOM packages is also blocked by their `tsconfig.json` (`lib` without `DOM`).
 
-- Accept: a test fixture that violates each rule makes `pnpm lint` fail (checked in CI by a
-  script that runs dependency-cruiser against the fixture and expects failure).
+- Accept: each rule is proven by a deliberate-violation fixture: `test/boundaries.test.ts` (part
+  of `pnpm test`) runs dependency-cruiser on `test/boundaries/fixtures/` with the real rules and
+  expects exactly one violation per rule. The fixtures are excluded from `pnpm lint`.
 
 ### P0-06 – Vitest workspace, coverage, fast-check, Stryker
 
 - `vitest.workspace.ts` covering all packages; coverage via v8.
 - Coverage thresholds 90 % (lines, branches, functions, statements) for `core`, `geometry`,
   `ddpack`, `export`. Enforced from the start; skeletons are trivially covered.
-- fast-check installed with one example property test in `core`.
+- fast-check installed; the first property test covers the grid line computation in `render`
+  (`core` has no logic yet in phase 0).
 - Stryker config for `core` and `geometry`; script `pnpm test:mutation`, not part of
   `pnpm test` (slow). Runs nightly in CI and on demand (Q-004).
-- Accept: lowering coverage below 90 % in `core` fails `pnpm test`.
+- Accept: lowering coverage below 90 % in `core` fails `pnpm test`. (Thresholds apply to the full
+  run; `vitest --project <name>` alone does not enforce them.)
 
 ### P0-07 – Grid rendering in `packages/render`
 
@@ -193,12 +197,33 @@ DOM usage in non-DOM packages is also blocked by their `tsconfig.json` (`lib` wi
 
 ## Risks in this phase
 
-| Risk | Handling |
-| --- | --- |
-| WebKitGTK WebGL too slow | P0-10 measures early; Electron fallback keeps the same TS code |
+| Risk                                  | Handling                                                                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| WebKitGTK WebGL too slow              | P0-10 measures early; Electron fallback keeps the same TS code                                                                          |
 | Screenshot differences between OS/GPU | Headless Chromium with software rendering in CI; one reference set; per-OS references only if measurements show they are needed (Q-001) |
-| Tauri build needs OS packages in CI | Install Tauri's Linux prerequisites in the workflow; documented in README |
+| Tauri build needs OS packages in CI   | Install Tauri's Linux prerequisites in the workflow; documented in README                                                               |
 
 ## Out of scope for phase 0
 
 Data model, commands, MCP tools, pack reading. These start in phase 1 and 2.
+
+## Implementation notes
+
+Recorded during implementation (2026-12-09), so the next agent does not rediscover them.
+
+- **TypeScript 6.0.3, not 7.** TypeScript 7 (native) exists, but typescript-eslint and
+  svelte-check support only up to 6.x. Revisit when they support 7.
+- **pnpm 12** asks for approval when a dependency wants to install agent skills. `pixi.js` is
+  denied in `pnpm-workspace.yaml` (`permissions`); approve such requests only after review.
+- **PixiJS and CSP:** PixiJS v8 uses `eval()` unless `pixi.js/unsafe-eval` is imported. Without
+  it, the Tauri app (strict CSP) renders nothing. See `docs/behavior/perf-linux-webkitgtk.md`.
+- **Screenshot tolerance:** per-pixel threshold `0.02`, at most 0.1 % differing pixels. The first
+  value tried (`0.1`) did not detect a clearly visible grid colour change (`0x3a4250` →
+  `0x5a4250`); `0.02` detects it and passes three runs in a row.
+- **Launch diagnostics:** the Tauri shell reads `LUMENCARTA_SMOKE`, `LUMENCARTA_SCENE`,
+  `LUMENCARTA_PERF_SPRITES`, `LUMENCARTA_PERF_EXIT` (documented in `src-tauri/src/lib.rs`).
+  Frontend errors are printed to the app's stderr.
+- **Prettier** does not format `docs/plan/STATUS.md`: column padding would turn every task claim
+  into a whole-table diff and cause needless merge conflicts.
+- **Bundle identifier** is `org.lumencarta.desktop`. It should not change after the first
+  release; confirm it together with the name check (P0-13).
