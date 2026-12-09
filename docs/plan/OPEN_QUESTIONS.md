@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-068 · Phase 9 · Style presets: look and reference image
 
 Four presets (`packages/core/src/styles/presets.ts`), all with built-in textures; the light values
@@ -20,8 +24,7 @@ double doors, ambient `d8d8e0`, `ffe6b4` range 5). Reference
 Options: (a) approve the presets and the reference; tune values later on screenshots –
 **recommended**; (b) change values first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** recommendation accepted (presets and reference approved; values tuned later on screenshots).
 
 ### Q-067 · Phase 9 · Reference image of a generated room complex
 

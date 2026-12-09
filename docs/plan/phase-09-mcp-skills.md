@@ -153,7 +153,7 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   `list_styles` (MCP, catalog): the presets with objects found in the loaded packs per term, or a
   note without packs. New built-in texture `floor-cave`. Tests: execute/undo, options, preset
   validity; MCP list_styles with the mini pack and without packs; screenshot `style-cave.png`
-  (Q-068). The editor UI for presets is left out (MCP feature in this phase).
+  (approved, Q-068). The editor UI for presets is left out (MCP feature in this phase).
 - **P9-06 (2026-12-09):** review of all 60 MCP tools: every one has a title, a description and an
   example (only `get_map_state` lacked one). `tool-descriptions.test.ts` keeps it so: each
   example must parse with the tool's own input schema; names unique and snake_case. Units are
@@ -174,3 +174,7 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   the maintainer in `tmp/lumencarta_abnahme_phase9/` (outside the repository): `crypt.lumencarta`,
   `crypt.dd2vtt`, `crypt-preview.png`. The skill now covers masks, open corridor mouths and lights
   outside rooms.
+- **Flaky (2026-12-09):** once, under the full parallel load of `pnpm check`, `generators.spec.ts`
+  "apply_style cave" exceeded Playwright's 30 s test timeout (alone it takes 6 s; the two
+  following full runs passed). Not changed; if it happens again, raise a question about the test
+  timeout (like Q-050) instead of loosening it silently.
