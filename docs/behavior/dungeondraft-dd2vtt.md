@@ -56,6 +56,12 @@ The window is exported as an ordinary portal: dd2vtt has no window type (roadmap
   `closed` from its state and `freestanding: false`.
 - `pixels_per_grid` is the export resolution; the image is the rendered map at that resolution.
 
+## Verified in Lumencarta
+
+`packages/export/test/dd2vtt.test.ts` rebuilds the rectangular room of the test map with
+Lumencarta commands and checks that `toDd2vtt` gives exactly DungeonDraft's walls and portals
+(same points, bounds order and rotations).
+
 ## Open points
 
 - How Foundry V14's Universal Battlemap Importer turns portals into doors (and windows) – checked in

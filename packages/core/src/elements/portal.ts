@@ -1,8 +1,10 @@
 import {
+  cutPolyline,
   nearestOnPolyline,
   pointAtDistance,
   polylineLength,
   ringsOf,
+  type LinePiece,
   type Point,
 } from '@lumencarta/geometry';
 import { z } from 'zod';
@@ -100,4 +102,36 @@ export function clampAt(line: HostLine, at: number, width: number): number {
 /** Map position of a portal's centre on its host. */
 export function portalCentre(line: HostLine, at: number): Point {
   return pointAtDistance(line.points, line.closed, at).point;
+}
+
+/** A portal drawn on the chord between the two points where it cuts its wall (ADR-0012). */
+export interface PortalChord {
+  readonly portal: PortalElement;
+  /** Cut point at `at - width / 2`. */
+  readonly a: Point;
+  /** Cut point at `at + width / 2`. */
+  readonly b: Point;
+}
+
+/**
+ * Cuts a host line open where its portals sit. Secret doors keep the wall continuous (Q-024,
+ * Q-026). Returns the remaining wall pieces and the chord of every other portal. The renderer and
+ * the exporters use this one function, so the map image and the exported walls always agree.
+ */
+export function cutHostLine(
+  line: HostLine,
+  portals: readonly PortalElement[],
+): { pieces: LinePiece[]; chords: PortalChord[] } {
+  const open = portals.filter((p) => p.portal !== 'secret-door');
+  const pieces = cutPolyline(
+    line.points,
+    line.closed,
+    open.map((p) => ({ start: p.at - p.width / 2, end: p.at + p.width / 2 })),
+  );
+  const chords = open.map((portal) => ({
+    portal,
+    a: pointAtDistance(line.points, line.closed, portal.at - portal.width / 2).point,
+    b: pointAtDistance(line.points, line.closed, portal.at + portal.width / 2).point,
+  }));
+  return { pieces, chords };
 }

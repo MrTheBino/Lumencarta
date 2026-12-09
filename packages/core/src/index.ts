@@ -121,6 +121,7 @@ export {
 } from './elements/builtin-styles';
 export {
   clampAt,
+  cutHostLine,
   hostLine,
   hostLines,
   isPortalElement,
@@ -128,5 +129,6 @@ export {
   portalCentre,
   portalElementSchema,
   type HostLine,
+  type PortalChord,
   type PortalElement,
 } from './elements/portal';

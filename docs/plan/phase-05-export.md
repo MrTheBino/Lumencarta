@@ -1,6 +1,6 @@
 # Phase 5 – Export v1: PNG and Universal VTT: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 5](ROADMAP.md#phase-5--export-v1-png-and-universal-vtt)
 **Measurements:** [docs/behavior/dungeondraft-dd2vtt.md](../behavior/dungeondraft-dd2vtt.md)
 
@@ -83,9 +83,11 @@ Additional exit checks derived from CLAUDE.md and the measurements:
 
 ## Open questions for this phase
 
-- **Q-026:** windows and secret doors in dd2vtt.
-- **Q-027:** MCP export without the app.
-- Foundry V14 with the Universal Battlemap Importer is needed for P5-09 (maintainer).
+- **Q-026:** windows and secret doors in dd2vtt – resolved: windows as portals, secret doors as
+  walls.
+- **Q-027:** MCP export without the app – resolved: live mode only until phase 9.
+- Foundry V14 with the Universal Battlemap Importer is needed for P5-09: installed (maintainer,
+  2026-12-09).
 
 ## Out of scope
 

@@ -1,5 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"] },
-  "include": ["src"]
+  // core's sources are compiled along; its globals (crypto) are declared in its env.d.ts.
+  "include": ["src", "../core/src/env.d.ts"]
 }

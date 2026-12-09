@@ -9,5 +9,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@lumencarta/core": "workspace:*",
+    "@lumencarta/geometry": "workspace:*"
   }
 }

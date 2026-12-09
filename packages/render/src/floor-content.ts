@@ -1,5 +1,6 @@
 import {
   assetPixelScale,
+  cutHostLine,
   findBuiltin,
   isAssetElement,
   isPortalElement,
@@ -15,7 +16,7 @@ import {
   type TextureRef,
   type WallElement,
 } from '@lumencarta/core';
-import { cutPolyline, pointAtDistance, ringsOf, wallBand, type Point } from '@lumencarta/geometry';
+import { ringsOf, wallBand, type Point } from '@lumencarta/geometry';
 import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js';
 import type { TextureCache } from './textures';
 
@@ -211,17 +212,10 @@ export class FloorContent {
     s: number,
     portals: readonly PortalElement[],
   ): void {
-    const open = portals.filter((p) => p.portal !== 'secret-door');
-    const pieces = cutPolyline(
-      points,
-      closed,
-      open.map((p) => ({ start: p.at - p.width / 2, end: p.at + p.width / 2 })),
-    );
+    const { pieces, chords } = cutHostLine({ points, closed }, portals);
     for (const piece of pieces)
       container.addChild(wallMesh(piece.points, piece.closed, join, texture, end, s));
-    for (const portal of open) {
-      const a = pointAtDistance(points, closed, portal.at - portal.width / 2).point;
-      const b = pointAtDistance(points, closed, portal.at + portal.width / 2).point;
+    for (const { portal, a, b } of chords) {
       const holder = new Container({ label: portal.id });
       holder.position.set((a.x + b.x) / 2, (a.y + b.y) / 2);
       holder.rotation = Math.atan2(b.y - a.y, b.x - a.x);

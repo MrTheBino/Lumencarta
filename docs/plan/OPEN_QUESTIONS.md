@@ -8,6 +8,18 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-028 · Phase 5 · Reference file of the dd2vtt export
+
+`packages/export/test/__reference__/export-test-map.dd2vtt`: the dd2vtt of the export test map
+(`packages/export/test/helpers.ts`: rectangular room with door, window and secret door, round
+room with a door on the curve, angled wall with an open door, closed triangular wall), without
+image. Walls and portals of the same code match DungeonDraft's export exactly (test in
+`dd2vtt.test.ts`).
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
+
+## Resolved
+
 ### Q-026 · Phase 5 · Windows and secret doors in dd2vtt
 
 dd2vtt has portals only. DungeonDraft exports windows as ordinary portals (measured), so in
@@ -18,6 +30,7 @@ windows as walls (blocking movement and sight). Secret doors: (a) export as wall
 cannot find them by the door icon; proper secret doors with the own Foundry module –
 **recommended**; (b) export as normal portals.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-027 · Phase 5 · MCP export without the app
 
@@ -25,8 +38,7 @@ Rendering the map image needs a window until phase 9 (roadmap).
 Options: (a) `export_png`/`export_dd2vtt` work while the app runs (live mode) and explain otherwise
 – **recommended**; (b) a dd2vtt without image in headless mode.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-024 · Phase 4 · Secret doors in the map image
 
