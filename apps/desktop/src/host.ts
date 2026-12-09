@@ -2,7 +2,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { EditorController } from './editor/controller';
 
-export type Scene = 'editor' | 'editor-fixture' | 'grid-fixture' | 'perf';
+export type Scene = 'editor' | 'editor-fixture' | 'grid-fixture' | 'perf' | 'terrain-perf';
 
 export interface LaunchOptions {
   readonly scene: Scene;
@@ -24,6 +24,7 @@ function sceneFromQuery(): Scene {
   if (params.get('fixture') === 'grid') return 'grid-fixture';
   if (params.get('fixture') === 'editor') return 'editor-fixture';
   if (params.get('scene') === 'perf') return 'perf';
+  if (params.get('scene') === 'terrain-perf') return 'terrain-perf';
   return 'editor';
 }
 
@@ -38,7 +39,7 @@ export async function launchOptions(): Promise<LaunchOptions> {
     smoke: boolean;
   }>('launch_options');
   return {
-    scene: options.scene === 'perf' ? 'perf' : 'editor',
+    scene: options.scene === 'perf' || options.scene === 'terrain-perf' ? options.scene : 'editor',
     perfSprites: parseCount(options.perf_sprites?.toString()),
     smoke: options.smoke,
   };

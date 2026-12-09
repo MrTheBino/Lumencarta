@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import AssetBrowser from './components/AssetBrowser.svelte';
   import ExportPanel from './components/ExportPanel.svelte';
+  import TerrainPanel from './components/TerrainPanel.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
@@ -96,6 +97,7 @@
     <div class="canvas-area">
       {#if controller && isEditor}
         <ToolBar {controller} {ui} />
+        {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
         <PortalMenu {controller} {ui} />
       {/if}
       <div

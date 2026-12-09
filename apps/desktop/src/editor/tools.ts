@@ -1,6 +1,7 @@
 import type { Invocation, Point, TextureRef } from '@lumencarta/core';
 
-export type ToolKind = 'navigate' | 'room' | 'subtract' | 'wall' | 'door' | 'window' | 'move';
+export type ToolKind =
+  'navigate' | 'room' | 'subtract' | 'wall' | 'door' | 'window' | 'move' | 'terrain';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -45,7 +46,8 @@ export class ToolState {
       ctx.tool === 'navigate' ||
       ctx.tool === 'door' ||
       ctx.tool === 'window' ||
-      ctx.tool === 'move'
+      ctx.tool === 'move' ||
+      ctx.tool === 'terrain'
     )
       return null;
     if (this.#usesDrag(ctx)) {
@@ -106,7 +108,8 @@ export class ToolState {
       ctx.tool === 'navigate' ||
       ctx.tool === 'door' ||
       ctx.tool === 'window' ||
-      ctx.tool === 'move'
+      ctx.tool === 'move' ||
+      ctx.tool === 'terrain'
     )
       return null;
     if (this.#drag) {

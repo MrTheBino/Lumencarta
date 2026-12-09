@@ -78,7 +78,7 @@ export function startPerfScene(app: Application, spriteCount: number): void {
   });
 }
 
-interface Stats {
+export interface Stats {
   frames: number;
   avgFps: number;
   meanMs: number;
@@ -88,7 +88,7 @@ interface Stats {
   worstMs: number;
 }
 
-function stats(times: number[]): Stats {
+export function stats(times: number[]): Stats {
   const sorted = [...times].sort((a, b) => a - b);
   const at = (q: number): number =>
     sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;

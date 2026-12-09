@@ -51,3 +51,54 @@ test('terrain: soft and hard strokes across 4 textures, a fill, a room on top', 
   await settled(page);
   await expect(page.locator('canvas')).toHaveScreenshot('terrain.png');
 });
+
+test('terrain tool: a mouse stroke is exactly one undo step and matches its preview', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('tool-terrain').click();
+  await expect(page.getByTestId('terrain-panel')).toBeVisible();
+  await page.getByTestId('terrain-slot-3').click();
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('no canvas');
+  await page.mouse.move(box.x + 380, box.y + 380);
+  await page.mouse.down();
+  // While dragging, the stroke is visible but not yet in the history.
+  for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 380 + i * 40, box.y + 380 + i * 10);
+  const during = await page.evaluate(() => {
+    const c = window.__lumencarta?.controller;
+    return c?.session.document.history.undoSteps.length;
+  });
+  await settled(page);
+  const preview = await page.locator('canvas').screenshot();
+  await page.mouse.up();
+  await settled(page);
+  const after = await page.locator('canvas').screenshot();
+  const history = await page.evaluate(
+    () => window.__lumencarta?.controller?.session.document.history,
+  );
+  expect(during).toBe(0);
+  expect(history?.undoSteps).toEqual(['Paint terrain']);
+  expect(after.equals(preview)).toBe(true); // the command gives exactly the preview
+  await expect(page.getByTestId('terrain-panel')).toHaveScreenshot('terrain-tool.png');
+  await page.getByTestId('undo').click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.__lumencarta?.controller?.session.document.state.floors[0]?.layers[0]?.elements
+            .length,
+      ),
+    )
+    .toBe(0);
+});
+
+test('the floor style list offers floor textures only (no doors, terrain or paths)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('tool-room').click();
+  const options = await page.getByTestId('floor-style').locator('option').allTextContents();
+  expect(options.filter((o) => /door|window|terrain|dirt|grass|trail|cobble/i.test(o))).toEqual([]);
+  expect(options).toContain('Flagstones (built-in)');
+});

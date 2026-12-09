@@ -85,50 +85,112 @@ function pixelRange(
   };
 }
 
-/** Coverage (0–1) of a brush stroke at map point `p`. */
-export function strokeCoverage(stroke: BrushStroke, p: Point): number {
-  const first = stroke.points[0];
-  if (!first) return 0;
-  const d =
-    stroke.points.length === 1
-      ? Math.hypot(p.x - first.x, p.y - first.y)
-      : nearestOnPolyline(stroke.points, false, p).offset;
-  const r = stroke.radius;
+/** Distance from `p` to the segment a–b (a point when b is missing). */
+function segmentDistance(p: Point, a: Point, b: Point | undefined): number {
+  if (!b) return Math.hypot(p.x - a.x, p.y - a.y);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+type Brush = Omit<BrushStroke, 'points'>;
+
+/** Coverage (0–1) at map point `p` whose distance to the stroke is `d`. */
+function coverageAt(brush: Brush, p: Point, d: number): number {
+  const r = brush.radius;
   const noise =
-    stroke.fray > 0
-      ? (valueNoise(p.x, p.y, Math.max(4, r / 3), stroke.seed) - 0.5) * stroke.fray * r * 0.7
+    brush.fray > 0
+      ? (valueNoise(p.x, p.y, Math.max(4, r / 3), brush.seed) - 0.5) * brush.fray * r * 0.7
       : 0;
   const dist = d + noise;
-  const inner = r * (1 - Math.min(1, Math.max(0, stroke.softness)));
+  const inner = r * (1 - Math.min(1, Math.max(0, brush.softness)));
   if (dist <= inner) return 1;
   if (dist >= r) return 0;
   return smooth(1 - (dist - inner) / (r - inner));
 }
 
-/** Paints one stroke into the raster. Returns the number of splat pixels changed. */
-export function paintStroke(raster: SplatRaster, cellSizePx: number, stroke: BrushStroke): number {
-  if (stroke.points.length === 0 || !(stroke.radius > 0)) return 0;
-  const r = stroke.radius * (1 + stroke.fray * 0.35);
-  const range = pixelRange(raster, cellSizePx, {
-    minX: Math.min(...stroke.points.map((p) => p.x)) - r,
-    minY: Math.min(...stroke.points.map((p) => p.y)) - r,
-    maxX: Math.max(...stroke.points.map((p) => p.x)) + r,
-    maxY: Math.max(...stroke.points.map((p) => p.y)) + r,
-  });
-  let changed = 0;
-  for (let y = range.y0; y <= range.y1; y++) {
-    for (let x = range.x0; x <= range.x1; x++) {
-      const strength = strokeCoverage(stroke, centre(x, y, cellSizePx)) * stroke.opacity;
-      if (strength <= 0) continue;
-      const before = raster.get(x, y);
-      const after = mixPixel(before, stroke.slot, Math.min(1, strength));
-      if (after.some((w, k) => w !== before[k])) {
-        raster.set(x, y, after);
-        changed++;
+/** Coverage (0–1) of a whole brush stroke at map point `p`. */
+export function strokeCoverage(stroke: BrushStroke, p: Point): number {
+  const first = stroke.points[0];
+  if (!first) return 0;
+  let d = segmentDistance(p, first, stroke.points.length === 1 ? undefined : stroke.points[1]);
+  for (let i = 1; i + 1 < stroke.points.length; i++) {
+    const a = stroke.points[i];
+    if (a) d = Math.min(d, segmentDistance(p, a, stroke.points[i + 1]));
+  }
+  return coverageAt(stroke, p, d);
+}
+
+/**
+ * Paints a stroke point by point (the editor's live preview). Each splat pixel keeps the highest
+ * coverage of any segment so far and is mixed once from its original weights, so the result after
+ * all points equals painting the whole stroke at once (`paintStroke` uses this class).
+ */
+export class StrokePainter {
+  readonly #cover = new Map<number, number>();
+  readonly #base = new Map<number, Uint8Array>();
+  #last: Point | null = null;
+
+  constructor(
+    private readonly raster: SplatRaster,
+    private readonly cellSizePx: number,
+    private readonly brush: Brush,
+  ) {}
+
+  /** Adds the next point; returns the bounds of the splat pixels touched (or null). */
+  add(p: Point): { x0: number; y0: number; x1: number; y1: number } | null {
+    const a = this.#last ?? p;
+    const b = this.#last ? p : undefined;
+    this.#last = p;
+    if (!(this.brush.radius > 0)) return null;
+    const r = this.brush.radius * (1 + this.brush.fray * 0.35);
+    const range = pixelRange(this.raster, this.cellSizePx, {
+      minX: Math.min(a.x, p.x) - r,
+      minY: Math.min(a.y, p.y) - r,
+      maxX: Math.max(a.x, p.x) + r,
+      maxY: Math.max(a.y, p.y) + r,
+    });
+    if (range.x0 > range.x1 || range.y0 > range.y1) return null;
+    for (let y = range.y0; y <= range.y1; y++) {
+      for (let x = range.x0; x <= range.x1; x++) {
+        const c = centre(x, y, this.cellSizePx);
+        const coverage = coverageAt(this.brush, c, segmentDistance(c, a, b));
+        const key = y * this.raster.width + x;
+        if (coverage <= (this.#cover.get(key) ?? 0)) continue;
+        this.#cover.set(key, coverage);
+        let base = this.#base.get(key);
+        if (!base) {
+          base = Uint8Array.from(this.raster.get(x, y));
+          this.#base.set(key, base);
+        }
+        this.raster.set(
+          x,
+          y,
+          mixPixel(base, this.brush.slot, Math.min(1, coverage * this.brush.opacity)),
+        );
       }
     }
+    return range;
   }
-  return changed;
+
+  /** Number of splat pixels whose weights differ from before the stroke. */
+  changed(): number {
+    let n = 0;
+    for (const [key, base] of this.#base) {
+      const now = this.raster.get(key % this.raster.width, Math.floor(key / this.raster.width));
+      if (now.some((w, k) => w !== base[k])) n++;
+    }
+    return n;
+  }
+}
+
+/** Paints one stroke into the raster. Returns the number of splat pixels changed. */
+export function paintStroke(raster: SplatRaster, cellSizePx: number, stroke: BrushStroke): number {
+  const painter = new StrokePainter(raster, cellSizePx, stroke);
+  for (const p of stroke.points) painter.add(p);
+  return painter.changed();
 }
 
 /**

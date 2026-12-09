@@ -151,5 +151,12 @@ export {
   TILE_KEY,
 } from './terrain/codec';
 export { SplatRaster } from './terrain/raster';
-export { fillArea, mixPixel, paintStroke, strokeCoverage, type BrushStroke } from './terrain/brush';
+export {
+  fillArea,
+  mixPixel,
+  paintStroke,
+  StrokePainter,
+  strokeCoverage,
+  type BrushStroke,
+} from './terrain/brush';
 export { fromBase64, toBase64 } from './util/base64';

@@ -28,6 +28,12 @@
       key: 'M',
       title: 'Move: drag a room or wall; its doors move with it',
     },
+    {
+      id: 'terrain',
+      label: '◍',
+      key: 'T',
+      title: 'Terrain: paint terrain textures with a soft brush (one stroke = one undo step)',
+    },
   ];
   const shapes: { id: ShapeKind; label: string; title: string }[] = [
     { id: 'rectangle', label: '▭', title: 'Rectangle: drag' },
@@ -53,7 +59,8 @@
     const floors: Style[] = [];
     for (const t of BUILTIN_TEXTURES) {
       const style = { key: keyOf({ builtin: t.id }), ref: { builtin: t.id }, title: t.title };
-      (t.kind === 'wall' ? walls : floors).push(style);
+      if (t.kind === 'wall') walls.push(style);
+      else if (t.kind === 'floor') floors.push(style);
     }
     for (const s of ui.packStatuses) {
       if (s.status !== 'loaded') continue;

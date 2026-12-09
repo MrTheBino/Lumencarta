@@ -47,6 +47,12 @@ export class EditorUiState {
   shape = $state<ShapeKind>('rectangle');
   wallStyle = $state<TextureRef>(DEFAULT_WALL);
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
+  /** Terrain brush (cells for size; 0–1 for the rest). Slot 1 is the base and erases. */
+  terrainSlot = $state(2);
+  brushSize = $state(1.5);
+  brushSoftness = $state(0.5);
+  brushOpacity = $state(1);
+  brushFray = $state(0.3);
   /** Layer that placing uses; null = the top layer of the first floor. */
   activeLayerId = $state<string | null>(null);
   /** Pack loading: null when idle. */

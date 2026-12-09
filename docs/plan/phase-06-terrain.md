@@ -11,8 +11,9 @@ shoreline.
 
 ## Done when (from the roadmap)
 
-- [ ] A brush stroke across 4 textures runs smoothly at 60 frames per second on a 40×40 map.
-- [ ] A brush stroke is exactly one undo step.
+- [x] A brush stroke across 4 textures runs smoothly at 60 frames per second on a 40×40 map.
+      (`docs/behavior/perf-terrain-brush.md`: 60 fps, 2.2 ms work per frame.)
+- [x] A brush stroke is exactly one undo step. (e2e `terrain.spec.ts`, perf scene.)
 
 Additional exit checks derived from CLAUDE.md:
 
@@ -146,3 +147,12 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   PixiJS 8.23) instead of per-tile meshes. Missing slot textures draw in the placeholder colour.
   Once a layer has terrain, slot 1 covers the whole map (as in DungeonDraft). Reference image
   awaiting approval (Q-036).
+- **P6-06 (2026-12-09):** terrain tool (T) with a panel for slots, slot textures (built-ins and
+  pack terrain, filterable), size, softness, opacity and fray, and a brush outline. A stroke is
+  painted live with `StrokePainter` into a copy of the terrain shown instead of the document; on
+  release it is one `terrain.paint` with the same points and seed. `paintStroke` uses the same
+  class, so preview and result are identical (property test; e2e compares the canvas before and
+  after release). Painting over identical terrain (`no_change`) is not shown as an error.
+  Performance: 60 fps (`perf-terrain-brush.md`). Also fixed: the floor style list offered door,
+  window (and now terrain and path) textures (e2e test fails without the fix). Reference image of
+  the panel awaiting approval (Q-037).

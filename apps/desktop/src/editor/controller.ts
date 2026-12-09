@@ -14,6 +14,11 @@ import {
   type MapState,
   type NewMapOptions,
   type Point,
+  DEFAULT_TERRAIN_SLOTS,
+  isTerrainElement,
+  SplatRaster,
+  StrokePainter,
+  type TerrainElement,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -69,6 +74,21 @@ export class EditorController {
   /** Move tool: the room or wall being dragged. */
   #moveDrag: { id: string; kind: 'room' | 'wall'; from: Point; to: Point } | null = null;
   #preview = new Graphics({ label: 'tool-preview' });
+  /** Terrain stroke in progress: painted live into a copy, dispatched as one command on release. */
+  #stroke: {
+    layerId: string;
+    terrain: TerrainElement;
+    index: number;
+    raster: SplatRaster;
+    painter: StrokePainter;
+    points: Point[];
+    seed: number;
+    radius: number;
+  } | null = null;
+  /** The map shown while a stroke is in progress (the document is unchanged until release). */
+  #shown: MapState | null = null;
+  /** Map point under the pointer (brush outline). */
+  #pointer: Point | null = null;
   readonly #cleanup: (() => void)[] = [];
 
   constructor(
@@ -326,6 +346,7 @@ export class EditorController {
     this.#tools.cancel();
     this.#portalHover = null;
     this.#moveDrag = null;
+    this.#pointer = null;
     this.ui.tool = tool;
     this.#drawPreview();
   }
@@ -356,6 +377,153 @@ export class EditorController {
     const map = this.session.document.state;
     const world = screenToWorld(this.#camera, screen);
     return this.ui.snap ? snapToGrid(world, map.cellSizePx, 2) : world;
+  }
+
+  // --- terrain brush (ADR-0014) -------------------------------------------------------------
+
+  /** Starts a brush stroke at map point `p` on the active layer. */
+  #startStroke(p: Point): void {
+    const target = this.activeLayer();
+    const map = this.session.document.state;
+    const layer = map.floors
+      .find((f) => f.id === target?.floorId)
+      ?.layers.find((l) => l.id === target?.layerId);
+    if (!target || !layer) {
+      this.#error('There is no layer to paint on.');
+      return;
+    }
+    const index = layer.elements.findIndex(isTerrainElement);
+    const existing = layer.elements[index];
+    const terrain: TerrainElement =
+      existing && isTerrainElement(existing)
+        ? existing
+        : { id: 'terrain-preview', kind: 'terrain', slots: [...DEFAULT_TERRAIN_SLOTS], tiles: {} };
+    if (this.ui.terrainSlot > terrain.slots.length) {
+      this.#error(
+        `Slot ${String(this.ui.terrainSlot)} has no texture yet: choose a texture for it first.`,
+      );
+      return;
+    }
+    const raster = new SplatRaster(
+      map.widthCells,
+      map.heightCells,
+      terrain.slots.length,
+      terrain.tiles,
+    );
+    const radius = (this.ui.brushSize * map.cellSizePx) / 2;
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    const painter = new StrokePainter(raster, map.cellSizePx, {
+      radius,
+      softness: this.ui.brushSoftness,
+      opacity: this.ui.brushOpacity,
+      fray: this.ui.brushFray,
+      seed,
+      slot: this.ui.terrainSlot - 1,
+    });
+    this.#stroke = {
+      layerId: target.layerId,
+      terrain,
+      index: index < 0 ? 0 : index,
+      raster,
+      painter,
+      points: [],
+      seed,
+      radius,
+    };
+    this.#extendStroke(p);
+  }
+
+  /** Adds a point to the stroke and shows the result live. */
+  #extendStroke(p: Point): void {
+    const stroke = this.#stroke;
+    if (!stroke) return;
+    const last = stroke.points.at(-1);
+    // Points closer than a tenth of the radius add nothing visible; the result does not depend
+    // on the spacing (StrokePainter), so they are skipped to keep the command small.
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < Math.max(1, stroke.radius / 10)) return;
+    stroke.points.push(p);
+    stroke.painter.add(p);
+    const map = this.session.document.state;
+    const terrain = { ...stroke.terrain, tiles: stroke.raster.toTiles() };
+    this.#shown = {
+      ...map,
+      floors: map.floors.map((f) => ({
+        ...f,
+        layers: f.layers.map((l) => {
+          if (l.id !== stroke.layerId) return l;
+          const elements = l.elements.filter((e) => e.id !== stroke.terrain.id);
+          elements.splice(stroke.index, 0, terrain);
+          return { ...l, elements };
+        }),
+      })),
+    };
+    this.#sync();
+  }
+
+  /** Ends the stroke: one `terrain.paint` command, the same result as the preview. */
+  #finishStroke(): void {
+    const stroke = this.#stroke;
+    this.#stroke = null;
+    this.#shown = null;
+    if (!stroke || stroke.points.length === 0) {
+      this.#sync();
+      return;
+    }
+    const result = this.session.dispatch({
+      type: 'terrain.paint',
+      params: {
+        layerId: stroke.layerId,
+        slot: this.ui.terrainSlot,
+        points: stroke.points,
+        unit: 'px',
+        size: stroke.radius * 2,
+        softness: this.ui.brushSoftness,
+        opacity: this.ui.brushOpacity,
+        fray: this.ui.brushFray,
+        seed: stroke.seed,
+      },
+    });
+    // Painting over terrain that already looks like this is not an error.
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+    this.#sync();
+  }
+
+  /** Gives a terrain slot (1–8) of the active layer a texture (one undo step). */
+  setTerrainSlot(slot: number, texture: TextureRef): void {
+    const target = this.activeLayer();
+    if (!target) return;
+    const result = this.session.dispatch({
+      type: 'terrain.setSlot',
+      params: { layerId: target.layerId, slot, texture },
+    });
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+  }
+
+  /** Paints a stroke through screen points like a mouse drag (tests and the performance scene). */
+  paintStrokeAt(screenPoints: readonly Point[]): void {
+    const [first, ...rest] = screenPoints;
+    if (!first) return;
+    this.beginStrokeAt(first);
+    for (const p of rest) this.extendStrokeAt(p);
+    this.endStroke();
+  }
+
+  /** Stroke steps like pointer down, move and up (the performance scene drives them per frame). */
+  beginStrokeAt(screen: Point): void {
+    this.#startStroke(this.#brushPoint(screen));
+  }
+
+  extendStrokeAt(screen: Point): void {
+    this.#extendStroke(this.#brushPoint(screen));
+  }
+
+  endStroke(): void {
+    this.#finishStroke();
+  }
+
+  /** Brush points are never snapped: painting follows the pointer. */
+  #brushPoint(screen: Point): Point {
+    return screenToWorld(this.#camera, screen);
   }
 
   // --- doors, windows, moving --------------------------------------------------------------
@@ -464,6 +632,14 @@ export class EditorController {
   #drawPreview(): void {
     const g = this.#preview;
     g.clear();
+    if (this.ui.tool === 'terrain' && this.#pointer) {
+      const r = (this.ui.brushSize * this.session.document.state.cellSizePx) / 2;
+      g.circle(this.#pointer.x, this.#pointer.y, r)
+        .stroke({ color: 0xf0c46a, width: 1.5 / this.#camera.zoom, alpha: 0.9 })
+        .circle(this.#pointer.x, this.#pointer.y, r * (1 - this.ui.brushSoftness))
+        .stroke({ color: 0xf0c46a, width: 1 / this.#camera.zoom, alpha: 0.4 });
+      return;
+    }
     if (this.#portalHover) {
       const h = this.#portalHover;
       const a = pointAtDistance(h.points, h.closed, h.at - h.width / 2).point;
@@ -571,7 +747,7 @@ export class EditorController {
 
   #sync(): void {
     const map = this.session.document.state;
-    this.#view.update(map, {
+    this.#view.update(this.#shown ?? map, {
       camera: this.#camera,
       gridVisible: this.ui.gridVisible,
       floorId: this.activeLayer()?.floorId ?? null,
@@ -634,6 +810,10 @@ export class EditorController {
         void this.#placePortalAt(screen);
         return;
       }
+      if (this.ui.tool === 'terrain') {
+        this.#startStroke(this.#brushPoint(screen));
+        return;
+      }
       if (this.ui.tool === 'move') {
         const host = this.#hostAt(screen);
         const at = this.#toolPoint(screen);
@@ -654,6 +834,12 @@ export class EditorController {
       }
       this.#updateCursor({ x: e.global.x, y: e.global.y });
       const screen = { x: e.global.x, y: e.global.y };
+      if (this.ui.tool === 'terrain') {
+        this.#pointer = this.#brushPoint(screen);
+        if (this.#stroke) this.#extendStroke(this.#pointer);
+        this.#drawPreview();
+        return;
+      }
       if (this.ui.tool === 'door' || this.ui.tool === 'window') {
         const texture = this.ui.tool === 'window' ? this.ui.windowStyle : this.ui.doorStyle;
         const s = this.session.document.state.cellSizePx / 256;
@@ -671,6 +857,10 @@ export class EditorController {
     });
     const stopPan = (e?: FederatedPointerEvent): void => {
       this.#panning = null;
+      if (this.#stroke) {
+        this.#finishStroke();
+        return;
+      }
       if (e?.button === 0 && this.#moveDrag) {
         const d = { ...this.#moveDrag, to: this.#toolPoint(e.global) };
         this.#moveDrag = null;
@@ -731,6 +921,7 @@ export class EditorController {
           d: 'door',
           o: 'window',
           m: 'move',
+          t: 'terrain',
         };
         const tool = tools[key];
         if (tool)

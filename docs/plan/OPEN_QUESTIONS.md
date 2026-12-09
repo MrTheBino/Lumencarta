@@ -8,7 +8,12 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-037 · Phase 6 · Reference image of the terrain panel
+
+`apps/desktop/e2e/__reference__/terrain-tool.png`: the terrain tool panel (slots 1–8, slot 3
+"Sand" active, texture list with pack filter, size, softness, opacity and fray sliders).
+Options: (a) approve as reference – **recommended**; (b) change the look first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

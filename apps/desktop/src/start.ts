@@ -8,6 +8,7 @@ import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './edi
 import type { EditorUiState } from './editor/ui-state.svelte';
 import { frameRendered, logInfo, logRenderer, type Scene } from './host';
 import { startPerfScene } from './perf-scene';
+import { startTerrainPerf } from './terrain-perf';
 import { describeRenderer } from './renderer-info';
 import { isTauri } from '@tauri-apps/api/core';
 
@@ -72,6 +73,15 @@ export async function startScene(
     });
     if (scene === 'perf') {
       startPerfScene(app, perfSprites);
+    } else if (scene === 'terrain-perf') {
+      controller = new EditorController(
+        app,
+        ui,
+        memoryFiles(),
+        new PackService(await testPackHost()),
+        new MemoryExportSink(),
+      );
+      startTerrainPerf(app, controller, ui);
     } else {
       controller = new EditorController(
         app,

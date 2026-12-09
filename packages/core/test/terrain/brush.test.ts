@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { fillArea, mixPixel, paintStroke, strokeCoverage } from '../../src/terrain/brush';
+import {
+  fillArea,
+  mixPixel,
+  paintStroke,
+  StrokePainter,
+  strokeCoverage,
+} from '../../src/terrain/brush';
 import { SplatRaster } from '../../src/terrain/raster';
 
 const stroke = (over: Partial<Parameters<typeof paintStroke>[2]> = {}) => ({
@@ -94,6 +100,56 @@ describe('paintStroke', () => {
     expect(paintStroke(raster, 256, stroke({ points: [] }))).toBe(0);
     expect(paintStroke(raster, 256, stroke({ radius: 0 }))).toBe(0);
     expect(paintStroke(raster, 256, stroke({ points: [{ x: 0, y: 0 }] }))).toBeGreaterThan(0);
+  });
+});
+
+describe('StrokePainter', () => {
+  it('property: adding points one by one gives exactly the same tiles as paintStroke', () => {
+    const point = fc.record({
+      x: fc.double({ min: -100, max: 2700, noNaN: true }),
+      y: fc.double({ min: -100, max: 2700, noNaN: true }),
+    });
+    fc.assert(
+      fc.property(
+        fc.array(point, { minLength: 1, maxLength: 6 }),
+        fc.record({
+          radius: fc.double({ min: 10, max: 600, noNaN: true }),
+          softness: fc.double({ min: 0, max: 1, noNaN: true }),
+          opacity: fc.double({ min: 0, max: 1, noNaN: true }),
+          fray: fc.double({ min: 0, max: 1, noNaN: true }),
+          seed: fc.nat(),
+          slot: fc.integer({ min: 0, max: 3 }),
+        }),
+        (points, brush) => {
+          const base = new SplatRaster(10, 10, 4, {});
+          paintStroke(base, 256, stroke({ slot: 2, radius: 300 })); // something to paint over
+          const tiles = base.toTiles();
+          const whole = new SplatRaster(10, 10, 4, tiles);
+          const changedWhole = paintStroke(whole, 256, { ...brush, points });
+          const live = new SplatRaster(10, 10, 4, tiles);
+          const painter = new StrokePainter(live, 256, brush);
+          for (const p of points) painter.add(p);
+          expect(live.toTiles()).toEqual(whole.toTiles());
+          expect(painter.changed()).toBe(changedWhole);
+        },
+      ),
+      { numRuns: 60 },
+    );
+  });
+
+  it('reports the touched pixel range, or null outside the map', () => {
+    const painter = new StrokePainter(new SplatRaster(4, 4, 4, {}), 256, stroke());
+    expect(painter.add({ x: 128, y: 128 })).toEqual({ x0: 0, y0: 0, x1: 4, y1: 4 });
+    expect(painter.add({ x: 9000, y: 9000 })).not.toBeNull(); // the segment crosses the map
+    expect(
+      new StrokePainter(new SplatRaster(4, 4, 4, {}), 256, stroke()).add({ x: 9000, y: 9000 }),
+    ).toBeNull();
+    expect(
+      new StrokePainter(new SplatRaster(4, 4, 4, {}), 256, stroke({ radius: 0 })).add({
+        x: 1,
+        y: 1,
+      }),
+    ).toBeNull();
   });
 });
 

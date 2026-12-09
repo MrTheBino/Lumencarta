@@ -20,3 +20,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-portals.md](dungeondraft-portals.md)             | Portal storage, wall gap, drawing; no portals on round walls                             | 4, 5  |
 | [dungeondraft-dd2vtt.md](dungeondraft-dd2vtt.md)               | dd2vtt format: walls cut at portals, portals with bounds, windows as portals             | 5     |
 | [dungeondraft-terrain.md](dungeondraft-terrain.md)             | Terrain splat, blending, paths                                                           | 6     |
+| [perf-terrain-brush.md](perf-terrain-brush.md)                 | Terrain brush at 60 fps on a 40 × 40 map (WebKitGTK)                                     | 6     |

@@ -4,6 +4,7 @@
 //! Environment variables (diagnostics, used by CI and the performance spike):
 //! - `LUMENCARTA_SMOKE=1`: exit with code 0 as soon as the first frame is rendered.
 //! - `LUMENCARTA_SCENE=perf`: start the 5,000-sprite performance scene instead of the editor.
+//! - `LUMENCARTA_SCENE=terrain-perf`: terrain brush stroke on a 40×40 map (phase 6).
 //! - `LUMENCARTA_PERF_SPRITES=<n>`: sprite count for the performance scene (default 5000).
 //! - `LUMENCARTA_PERF_EXIT=1`: exit after the performance report is printed.
 //! - `LUMENCARTA_NO_BRIDGE=1`: do not start the live MCP bridge.
