@@ -27,7 +27,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P1-09 | Camera and snapping math with property tests | P1-02 | done | agent:claude | main | 2026-12-09 |
 | P1-10 | `MapView` in render: bounds, grid from the model, camera | P1-09 | done | agent:claude | main | 2026-12-09 |
 | P1-11 | Desktop: document wiring, camera input, shortcuts, history bar, new/open/save | P1-04, P1-08, P1-10 | done | agent:claude | main | 2026-12-09 |
-| P1-12 | MCP server, headless mode: generated tools, session tools, bundle, `.mcp.json` | P1-06, P1-08 | todo | – | – | – |
+| P1-12 | MCP server, headless mode: generated tools, session tools, bundle, `.mcp.json` | P1-06, P1-08 | done | agent:claude | main | 2026-12-09 |
 | P1-13 | Live mode: WebSocket bridge in the app, discovery file, token, MCP client | P1-11, P1-12 | todo | – | – | – |
 | P1-14 | Screenshot tests: map bounds, grid on/off, zoomed camera, history bar | P1-11 | review | agent:claude | main | 2026-12-09 |
 | P1-15 | Acceptance run: Claude Code creates, reads, undoes, redoes live; screenshots | P1-13, P1-14 | todo | – | – | – |

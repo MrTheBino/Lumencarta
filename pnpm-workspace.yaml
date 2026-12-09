@@ -3,5 +3,7 @@ packages:
   - apps/*
   - plugins/*
 permissions:
+  esbuild:
+    build: true
   pixi.js:
     skills: false

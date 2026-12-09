@@ -3,11 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server exposing Lumencarta commands as tools and resources.",
+  "description": "MCP server exposing Lumencarta commands as tools (stdio). Headless or live with the app.",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@lumencarta/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "0.28.2"
+  },
+  "bin": {
+    "lumencarta-mcp": "./dist/server.js"
   }
 }

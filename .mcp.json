@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lumencarta": {
+      "command": "node",
+      "args": ["packages/mcp/dist/server.js"]
+    }
+  }
+}

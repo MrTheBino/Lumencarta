@@ -80,6 +80,23 @@ LUMENCARTA_SMOKE=1 <app>                      # exits with code 0 after the firs
 LUMENCARTA_SCENE=perf LUMENCARTA_PERF_SPRITES=5000 LUMENCARTA_PERF_EXIT=1 <app>   # perf report
 ```
 
+## Using Lumencarta with Claude (MCP)
+
+Lumencarta includes an MCP server, so Claude can create and edit maps.
+
+```bash
+pnpm build:mcp        # builds packages/mcp/dist/server.js
+```
+
+- **Claude Code in this repository:** the project file `.mcp.json` registers the server as
+  `lumencarta`. Start Claude Code in the repository root and approve the server when asked.
+- **Other clients** (Claude Desktop, Claude Code elsewhere): register the command
+  `node <path-to-repo>/packages/mcp/dist/server.js` as a stdio MCP server.
+
+Without the app running, the server edits its own map (save it with `save_map`). With the app
+running, Claude edits the map open in the app, and both share one undo history (live mode, phase 1
+task P1-13).
+
 ## Repository layout
 
 | Path                  | Contents                                                      |
