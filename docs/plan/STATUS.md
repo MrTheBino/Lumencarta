@@ -7,10 +7,13 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 6 – Terrain brush and paths** · implementation plan:
-[phase-06-terrain.md](phase-06-terrain.md) · plan state: **approved** (2026-12-09)
+**Phase 7 – Objects and shadows** · implementation plan: not written yet.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Completed phases
+
+### Phase 6 – Terrain brush and paths (done 2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -24,9 +27,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P6-08 | Water: model, command, rendering with shoreline, tool | P6-02 | done | agent:claude | main | 2026-12-09 |
 | P6-09 | MCP tools and tests | P6-04, P6-07, P6-08 | done | agent:claude | main | 2026-12-09 |
 | P6-10 | Import terrain, paths, water; per-layer comparison | P6-04, P6-07, P6-08 | done | agent:claude | main | 2026-12-09 |
-| P6-11 | Screenshot tests; acceptance | all | review | maintainer | main | 2026-12-09 |
-
-## Completed phases
+| P6-11 | Screenshot tests; acceptance | all | done | maintainer | main | 2026-12-09 |
 
 ### Phase 5 – Export v1: PNG and Universal VTT (done 2026-12-09)
 

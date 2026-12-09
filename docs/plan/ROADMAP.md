@@ -240,8 +240,8 @@ How it is built:
 
 **Done when:**
 
-- [ ] A brush stroke across 4 textures runs smoothly at 60 frames per second on a 40×40 map.
-- [ ] A brush stroke is exactly one undo step.
+- [x] A brush stroke across 4 textures runs smoothly at 60 frames per second on a 40×40 map.
+- [x] A brush stroke is exactly one undo step.
 
 ### Phase 7 – Objects and shadows
 

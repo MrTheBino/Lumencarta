@@ -1,6 +1,6 @@
 # Phase 6 – Terrain brush and paths: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer on 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 6](ROADMAP.md#phase-6--terrain-brush-and-paths)
 **Measurements:** to do in P6-01 (`docs/behavior/dungeondraft-terrain.md`)
 
@@ -17,10 +17,10 @@ shoreline.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Terrain mask, paths and water of the DungeonDraft sample maps, imported from
+- [x] Terrain mask, paths and water of the DungeonDraft sample maps, imported from
       `.dungeondraft_map`, match DungeonDraft's PNG export per layer (terrain mask, paths, water
       compared separately; differences grouped).
-- [ ] Every new command: execute and undo tests (undo restores the state exactly, property-based)
+- [x] Every new command: execute and undo tests (undo restores the state exactly, property-based)
       and an MCP tool; screenshot tests, zoomed in where elements are small.
 
 ## What is known already
@@ -181,3 +181,5 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   file may match the lake's, so islands are subtracted). Compared with DungeonDraft: fill within
   2.5 levels, shoreline zone same mean colour (`dungeondraft-water.md`). Reference images await
   approval (Q-039).
+- **Acceptance (2026-12-09):** accepted by the maintainer. Follow-up request: paths should be
+  editable after drawing (handled as a phase 6 follow-up before phase 7 code).
