@@ -140,4 +140,4 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   `asset.update` take `blocksLight`; built-in texture `light-soft` (measured linear falloff),
   listed by `list_wall_styles` as `lights`. Imported DungeonDraft maps get the default lighting
   until P8-08. Light shadows of objects need their image outline and come with P8-05 (rendering
-  knows the images). Reference `v11-example.lumencarta` waits for approval (Q-057).
+  knows the images). Reference `v11-example.lumencarta` approved (Q-057).

@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-057 · Phase 8 · Reference file for format 11
 
 `packages/core/test/file/__reference__/v11-example.lumencarta`: format 11 adds lights and the map's
@@ -16,8 +20,7 @@ room's centre) and the default lighting (ambient white, baked, Foundry mode visi
 `v10-example.lumencarta` nothing else changes.
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-056 · Phase 8 · Objects that block light
 
