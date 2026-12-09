@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@lumencarta/core": "workspace:*",
+    "@lumencarta/geometry": "workspace:*",
     "pixi.js": "8.23.0"
   }
 }

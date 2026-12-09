@@ -158,16 +158,17 @@ export function wallBand(
     }
   }
 
-  // Segment quads.
+  // Segment quads. Each corner's u is its projection onto the wall line, so the texture stays
+  // perpendicular to the wall even where inner corners moved a point along it.
   segments.forEach((s, i) => {
     const u0 = item(at, i);
-    const u1 = u0 + s.len;
     const st = item(starts, i);
     const en = item(ends, i);
-    const a = vertex(st.left, u0, 0);
-    const b = vertex(st.right, u0, 1);
-    const c = vertex(en.right, u1, 1);
-    const d = vertex(en.left, u1, 0);
+    const along = (p: Point) => u0 + (p.x - s.a.x) * s.d.x + (p.y - s.a.y) * s.d.y;
+    const a = vertex(st.left, along(st.left), 0);
+    const b = vertex(st.right, along(st.right), 1);
+    const c = vertex(en.right, along(en.right), 1);
+    const d = vertex(en.left, along(en.left), 0);
     indices.push(a, b, c, a, c, d);
   });
 

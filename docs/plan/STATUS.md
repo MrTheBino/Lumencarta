@@ -21,8 +21,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P3-03 | Geometry: Clipper2 binding, shape builders, curve flattening, property tests | P3-02 | done | agent:claude | main | 2026-12-09 |
 | P3-04 | Geometry: wall band (bevel/mitre corners, square ends, 1:1 `u`) | P3-03 | done | agent:claude | main | 2026-12-09 |
 | P3-05 | Model and commands: room and wall elements, add/subtract room, draw wall; format v3 | P3-03 | review | agent:claude | main | 2026-12-09 |
-| P3-06 | Default wall and floor textures (self-made), style references | P3-05 | todo | – | – | – |
-| P3-07 | Rendering: walls and floors | P3-04, P3-06 | todo | – | – | – |
+| P3-06 | Default wall and floor textures (self-made), style references | P3-05 | done | agent:claude | main | 2026-12-09 |
+| P3-07 | Rendering: walls and floors | P3-04, P3-06 | done | agent:claude | main | 2026-12-09 |
 | P3-08 | Desktop: room, subtract and wall tools; style chooser | P3-07 | todo | – | – | – |
 | P3-09 | MCP: `add_room`, `subtract_room`, `draw_wall`, `list_wall_styles` | P3-05 | todo | – | – | – |
 | P3-10 | Screenshot tests and comparison with the DungeonDraft test map | P3-07 | todo | – | – | – |

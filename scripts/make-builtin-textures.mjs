@@ -1,0 +1,185 @@
+// Generates Lumencarta's built-in default wall and floor textures (Q-021). Self-made, procedural,
+// released under CC0 with the project. Deterministic: rerunning produces identical files.
+// Run: node scripts/make-builtin-textures.mjs
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+
+const OUT = new URL('../apps/desktop/public/builtin/', import.meta.url);
+mkdirSync(OUT, { recursive: true });
+
+/** Small deterministic random generator (mulberry32). */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function png(width, height, pixel) {
+  const raw = Buffer.alloc(height * (1 + width * 4));
+  for (let y = 0; y < height; y++) {
+    raw[y * (1 + width * 4)] = 0;
+    for (let x = 0; x < width; x++) {
+      const [r, g, b, a] = pixel(x, y);
+      raw.set(
+        [r, g, b, a].map((v) => Math.max(0, Math.min(255, Math.round(v)))),
+        y * (1 + width * 4) + 1 + x * 4,
+      );
+    }
+  }
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const out = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, 'ascii');
+    data.copy(out, 8);
+    out.writeUInt32BE(crc(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Value noise for texture variation. */
+function noise(seed, scale) {
+  const r = rng(seed);
+  const grid = Array.from({ length: 64 * 64 }, () => r());
+  const at = (x, y) => grid[((y & 63) << 6) | (x & 63)];
+  return (x, y) => {
+    const fx = x / scale;
+    const fy = y / scale;
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const tx = fx - x0;
+    const ty = fy - y0;
+    const top = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx;
+    const bottom = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
+    return top * (1 - ty) + bottom * ty;
+  };
+}
+
+// --- walls: horizontal strips like DungeonDraft walls (length repeats, height = thickness) ---
+// Transparent top/bottom margin, dark outline, blocks with mortar joints.
+function wall({ height, base, mortar, outline, blockLength, seed }) {
+  const n = noise(seed, 6);
+  const margin = 2;
+  const rows = 2;
+  const rowHeight = (height - 2 * margin) / rows;
+  return (x, y) => {
+    if (y < margin || y >= height - margin) return [0, 0, 0, 0];
+    if (y < margin + 3 || y >= height - margin - 3) return [...outline, 255];
+    const row = Math.floor((y - margin) / rowHeight);
+    const offset = row % 2 === 0 ? 0 : blockLength / 2;
+    const inJoint =
+      (x + offset) % blockLength < 3 || Math.abs(((y - margin) % rowHeight) - rowHeight) < 2;
+    if (inJoint) return [...mortar, 255];
+    const v = 0.85 + 0.3 * n(x, y);
+    return [base[0] * v, base[1] * v, base[2] * v, 255];
+  };
+}
+
+function end({ width, height, outline, base }) {
+  const margin = 2;
+  return (x, y) => {
+    if (y < margin || y >= height - margin) return [0, 0, 0, 0];
+    if (y < margin + 3 || y >= height - margin - 3 || x >= width - 3) return [...outline, 255];
+    return [...base, 255];
+  };
+}
+
+// --- floors: square tiles, repeated 1:1 in world units (a 512 px tile covers 2×2 cells) ---
+function flagstone(size, seed) {
+  const n = noise(seed, 10);
+  const stones = 4;
+  const s = size / stones;
+  const jitter = rng(seed + 1);
+  const shade = Array.from({ length: stones * stones }, () => 0.85 + 0.25 * jitter());
+  return (x, y) => {
+    const cx = Math.floor(x / s);
+    const cy = Math.floor(y / s);
+    const lx = x - cx * s;
+    const ly = y - cy * s;
+    if (lx < 3 || ly < 3) return [58, 54, 50, 255];
+    const v = shade[cy * stones + cx] * (0.85 + 0.25 * n(x, y));
+    return [132 * v, 126 * v, 116 * v, 255];
+  };
+}
+
+function planks(size, seed) {
+  const n = noise(seed, 14);
+  const plank = size / 8;
+  return (x, y) => {
+    const row = Math.floor(y / plank);
+    const seam = (x + (row % 2) * (size / 2)) % (size / 2) < 2;
+    if (y % plank < 2 || seam) return [60, 40, 24, 255];
+    const grain = 0.8 + 0.35 * n(x * 0.3, y * 3);
+    return [150 * grain, 104 * grain, 64 * grain, 255];
+  };
+}
+
+const files = {
+  'wall-stone.png': [
+    512,
+    48,
+    wall({
+      width: 512,
+      height: 48,
+      base: [150, 146, 138],
+      mortar: [92, 88, 82],
+      outline: [28, 26, 24],
+      blockLength: 64,
+      seed: 1,
+    }),
+  ],
+  'wall-stone_end.png': [
+    12,
+    48,
+    end({ width: 12, height: 48, outline: [28, 26, 24], base: [150, 146, 138] }),
+  ],
+  'wall-wood.png': [
+    512,
+    32,
+    wall({
+      width: 512,
+      height: 32,
+      base: [128, 86, 50],
+      mortar: [70, 46, 26],
+      outline: [30, 20, 12],
+      blockLength: 128,
+      seed: 2,
+    }),
+  ],
+  'wall-wood_end.png': [
+    10,
+    32,
+    end({ width: 10, height: 32, outline: [30, 20, 12], base: [128, 86, 50] }),
+  ],
+  'floor-flagstone.png': [512, 512, flagstone(512, 3)],
+  'floor-wood.png': [512, 512, planks(512, 4)],
+};
+
+for (const [name, [w, h, pixel]] of Object.entries(files)) {
+  writeFileSync(new URL(name, OUT), png(w, h, pixel));
+  console.log(`wrote apps/desktop/public/builtin/${name} (${w}×${h})`);
+}

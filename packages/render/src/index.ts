@@ -7,4 +7,5 @@
 export { computeGridLines, type GridSpec, type Segment } from './grid-lines';
 export { createGridLayer, DEFAULT_GRID_STYLE, type GridStyle } from './grid-layer';
 export { MapView, MAP_BACKGROUND, type ViewState } from './map-view';
-export { AssetLayer, AssetTextures, type AssetBytesLoader } from './asset-layer';
+export { FloorContent } from './floor-content';
+export { TextureCache, textureKey, type TextureBytesLoader } from './textures';

@@ -54,6 +54,33 @@ describe('wallBand', () => {
     expect(totalArea(band)).toBeCloseTo(2 * 975 + 12.5, 6);
   });
 
+  it('keeps the texture perpendicular: u of every quad vertex is its projection onto its segment', () => {
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+      { x: 30, y: 60 },
+    ];
+    const band = wallBand(pts, false, { thickness: 10 });
+    // The segment quads are the last 4 vertices per segment (left start, right start, right end, left end).
+    const segCount = pts.length - 1;
+    const first = band.positions.length / 2 - 4 * segCount;
+    let start = 0;
+    for (let i = 0; i < segCount; i++) {
+      const a = pts[i] ?? { x: 0, y: 0 };
+      const b = pts[i + 1] ?? { x: 0, y: 0 };
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const d = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+      for (let k = 0; k < 4; k++) {
+        const v = first + 4 * i + k;
+        const x = band.positions[2 * v] ?? 0;
+        const y = band.positions[2 * v + 1] ?? 0;
+        expect(band.uvs[2 * v]).toBeCloseTo(start + (x - a.x) * d.x + (y - a.y) * d.y, 9);
+      }
+      start += len;
+    }
+  });
+
   it('mitres the outer corner when asked', () => {
     const band = wallBand(
       [

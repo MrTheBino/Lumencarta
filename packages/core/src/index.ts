@@ -112,3 +112,10 @@ export {
   type WallElement,
 } from './elements/structure';
 export { shapeArea, shapeSchema, type Shape } from './commands/builtin/rooms';
+export {
+  BUILTIN_TEXTURES,
+  builtinFile,
+  findBuiltin,
+  packWallEndPath,
+  type BuiltinTexture,
+} from './elements/builtin-styles';

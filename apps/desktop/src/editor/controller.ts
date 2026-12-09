@@ -14,7 +14,7 @@ import {
   type NewMapOptions,
   type Point,
 } from '@lumencarta/core';
-import { AssetTextures, MapView } from '@lumencarta/render';
+import { MapView, TextureCache } from '@lumencarta/render';
 import type { Application, FederatedPointerEvent, FederatedWheelEvent } from 'pixi.js';
 import { chooseFileToOpen, chooseFileToSave, chooseFolder, confirmDiscard } from './files';
 import type { PackService } from './packs';
@@ -46,7 +46,7 @@ export class EditorController {
       ids: randomIdGenerator,
       files,
     });
-    this.#view = new MapView(new AssetTextures((pack, path) => packs.loadBytes(pack, path)));
+    this.#view = new MapView(new TextureCache((ref) => packs.loadTexture(ref)));
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
       this.session.document.subscribe((_state, reason) => {
@@ -184,7 +184,7 @@ export class EditorController {
   packsChanged(): void {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
-    this.#view = new MapView(new AssetTextures((pack, path) => this.packs.loadBytes(pack, path)));
+    this.#view = new MapView(new TextureCache((ref) => this.packs.loadTexture(ref)));
     this.app.stage.addChildAt(this.#view.root, 0);
     this.#sync();
   }

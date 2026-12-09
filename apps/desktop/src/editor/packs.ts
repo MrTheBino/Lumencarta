@@ -9,6 +9,7 @@ import {
   type PackFile,
   type PackStatus,
 } from '@lumencarta/ddpack';
+import { builtinFile, type TextureRef } from '@lumencarta/core';
 import { invoke } from '@tauri-apps/api/core';
 
 /** Where packs, settings and caches come from: the Tauri shell, or memory in the browser build. */
@@ -146,6 +147,15 @@ export class PackService {
     this.catalog = new Catalog(packs);
     this.#thumbUrls.clear();
     this.#sources.clear();
+  }
+
+  /** Bytes of a texture: from a pack, or a built-in default shipped with the app (Q-021). */
+  async loadTexture(ref: TextureRef): Promise<Uint8Array | null> {
+    if ('builtin' in ref) {
+      const response = await fetch(`./builtin/${builtinFile(ref.builtin)}`);
+      return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+    }
+    return this.loadBytes(ref.pack, ref.path);
   }
 
   /** Full image bytes of an asset, or null if its pack or file is not available. */

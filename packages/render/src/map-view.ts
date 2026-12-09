@@ -1,6 +1,7 @@
 import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics } from 'pixi.js';
-import { AssetLayer, type AssetTextures } from './asset-layer';
+import { FloorContent } from './floor-content';
+import type { TextureCache } from './textures';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
 /** View settings: not part of the map, not undoable (ADR-0006). */
@@ -22,18 +23,18 @@ export class MapView {
   readonly root = new Container({ label: 'map-view' });
   readonly #world = new Container({ label: 'world' });
   readonly #background = new Graphics({ label: 'map-background' });
-  readonly #assets: AssetLayer | undefined;
-  readonly #textures: AssetTextures | undefined;
+  readonly #content: FloorContent | undefined;
+  readonly #textures: TextureCache | undefined;
   #grid: Graphics | undefined;
   #gridKey = '';
 
-  /** Without textures, asset elements are not drawn (e.g. the grid-only fixture). */
-  constructor(textures?: AssetTextures) {
+  /** Without textures, map elements are not drawn (e.g. the grid-only fixture). */
+  constructor(textures?: TextureCache) {
     this.#world.addChild(this.#background);
     this.#textures = textures;
     if (textures) {
-      this.#assets = new AssetLayer(textures);
-      this.#world.addChild(this.#assets.root);
+      this.#content = new FloorContent(textures);
+      this.#world.addChild(this.#content.root);
     }
     this.root.addChild(this.#world);
   }
@@ -54,7 +55,7 @@ export class MapView {
       this.#world.addChild(this.#grid);
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
-    this.#assets?.update(map, view.floorId);
+    this.#content?.update(map, view.floorId);
 
     const { x, y, zoom } = view.camera;
     this.#world.scale.set(zoom);

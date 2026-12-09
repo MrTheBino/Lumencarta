@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BUILTIN_TEXTURES, findBuiltin } from './builtin-styles';
 import { idSchema } from '../model/schema';
 import type { Element } from '../model/types';
 
@@ -10,7 +11,12 @@ const ringSchema = z.array(pointSchema).min(3, 'A ring needs at least 3 points')
 /** Where a wall or floor texture comes from: a pack, or a Lumencarta built-in default (Q-021). */
 export const textureRefSchema = z.union([
   z.object({ pack: z.string().min(1), path: z.string().min(1) }).strict(),
-  z.object({ builtin: z.string().min(1) }).strict(),
+  z
+    .object({ builtin: z.string().min(1) })
+    .strict()
+    .refine((r) => findBuiltin(r.builtin) !== undefined, {
+      error: `Unknown built-in texture. Known: ${BUILTIN_TEXTURES.map((t) => t.id).join(', ')}`,
+    }),
 ]);
 
 export type TextureRef = z.infer<typeof textureRefSchema>;

@@ -327,3 +327,35 @@ describe('layer.patchElements', () => {
     ).toBe('conflict');
   });
 });
+
+describe('styles', () => {
+  it('accepts known built-in and pack textures and rejects unknown built-ins', async () => {
+    const { packWallEndPath, BUILTIN_TEXTURES, findBuiltin, builtinFile } =
+      await import('../../src/elements/builtin-styles');
+    const ok = run(freshMap(), 'room.add', {
+      id: 'r',
+      layerId: 'id-3',
+      shape: rect(0, 0, 1, 1),
+      wall: { pack: 'p', path: 'textures/walls/w.png' },
+      floor: null,
+    }).state;
+    expect(rooms(ok)[0]).toMatchObject({ wall: { pack: 'p' }, floor: null });
+    expect(
+      runFailing(freshMap(), 'room.add', {
+        id: 'r',
+        layerId: 'id-3',
+        shape: rect(0, 0, 1, 1),
+        wall: { builtin: 'marble' },
+      }).message,
+    ).toMatch(/Unknown built-in texture. Known: wall-stone/);
+    expect(packWallEndPath('textures/walls/Castle_Stone_Wall.png')).toBe(
+      'textures/walls/Castle_Stone_Wall_end.png',
+    );
+    expect(
+      BUILTIN_TEXTURES.filter((t) => t.kind === 'wall').every(
+        (t) => t.end && builtinFile(t.end) === `${t.end}.png`,
+      ),
+    ).toBe(true);
+    expect(findBuiltin('nope')).toBeUndefined();
+  });
+});
