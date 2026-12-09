@@ -1,6 +1,6 @@
 # Phase 7 – Objects and shadows: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 7](ROADMAP.md#phase-7--objects-and-shadows)
 **Measurements:** [dungeondraft-objects.md](../behavior/dungeondraft-objects.md),
 [dungeondraft-shadows.md](../behavior/dungeondraft-shadows.md)
@@ -109,10 +109,10 @@ taken over: imported maps already contain hand-made shadows (`dungeondraft-shado
 
 ## Open questions for this phase
 
-- **Q-041:** default shadow look.
-- **Q-042:** keys of the select tool.
-- **Q-043:** scatter as one command.
-- **Q-044:** shadow style per map.
+- **Q-041:** default shadow look – resolved: proposed defaults, tuned on screenshots.
+- **Q-042:** keys – resolved: E select, B scatter, X mirror, Delete, [ ], Ctrl+D.
+- **Q-043:** scatter – resolved: one command `assets.scatter`.
+- **Q-044:** shadow style – resolved: per map, override per object.
 
 ## Out of scope
 

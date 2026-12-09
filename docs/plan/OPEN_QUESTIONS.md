@@ -8,28 +8,16 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-040 · Phase 6 follow-up · Reference image of path editing
+_None._
 
-`apps/desktop/e2e/__reference__/path-edit.png`: a selected path with its control polygon and
-point handles after dragging one point, inserting one and removing one.
-Options: (a) approve as reference – **recommended**; (b) change the look of the handles first.
+## Resolved
+
+### Q-044 · Phase 7 · Where the shadow style lives
+
+Options: (a) per map, with an optional override per object – **recommended**; (b) per floor;
+(c) per layer.
 Raised by: agent, 2026-12-09.
-
-### Q-041 · Phase 7 · Default shadow look
-
-Shadows are our own design (maintainer). Proposed defaults, to be judged on screenshots in P7-11:
-object shadows towards the lower right (direction 135°), distance 0.08 cells, softness 0.05 cells,
-strength 0.45, black; wall shadows 0.25 cells wide inside rooms, strength 0.4.
-Options: (a) start with these and tune them on screenshots – **recommended**; (b) other values now.
-Raised by: agent, 2026-12-09.
-
-### Q-042 · Phase 7 · Keys of the select tool
-
-Proposed: tool key **E** (select/edit); in it: drag = move, Shift+drag = box select, handles
-rotate and scale, **X** mirror, **Delete** delete, **[** / **]** backward / forward, Ctrl+D
-duplicate; scatter tool key **B** (brush).
-Options: (a) as proposed – **recommended**; (b) other keys.
-Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
 ### Q-043 · Phase 7 · Scatter as one command
 
@@ -38,14 +26,33 @@ Options: (a) one command `assets.scatter` that creates them all from the stroke,
 and a seed (one undo step, small history entry, repeatable) – **recommended**; (b) one
 `asset.place` per object grouped as a transaction.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
-### Q-044 · Phase 7 · Where the shadow style lives
+### Q-042 · Phase 7 · Keys of the select tool
 
-Options: (a) per map, with an optional override per object – **recommended**; (b) per floor;
-(c) per layer.
+Proposed: tool key **E** (select/edit); in it: drag = move, Shift+drag = box select, handles
+rotate and scale, **X** mirror, **Delete** delete, **[** / **]** backward / forward, Ctrl+D
+duplicate; scatter tool key **B** (brush).
+Options: (a) as proposed – **recommended**; (b) other keys.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
 
-## Resolved
+### Q-041 · Phase 7 · Default shadow look
+
+Shadows are our own design (maintainer). Proposed defaults, to be judged on screenshots in P7-11:
+object shadows towards the lower right (direction 135°), distance 0.08 cells, softness 0.05 cells,
+strength 0.45, black; wall shadows 0.25 cells wide inside rooms, strength 0.4.
+Options: (a) start with these and tune them on screenshots – **recommended**; (b) other values now.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** recommendation accepted.
+
+### Q-040 · Phase 6 follow-up · Reference image of path editing
+
+`apps/desktop/e2e/__reference__/path-edit.png`: a selected path with its control polygon and
+point handles after dragging one point, inserting one and removing one.
+Options: (a) approve as reference – **recommended**; (b) change the look of the handles first.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-039 · Phase 6 · Reference files for water
 
