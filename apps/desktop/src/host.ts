@@ -8,6 +8,8 @@ export interface LaunchOptions {
   readonly scene: Scene;
   /** Sprite count for the performance scene. */
   readonly perfSprites: number;
+  /** LUMENCARTA_SMOKE: run the start-up self-test and exit. */
+  readonly smoke: boolean;
 }
 
 const DEFAULT_PERF_SPRITES = 5000;
@@ -28,14 +30,17 @@ function sceneFromQuery(): Scene {
 export async function launchOptions(): Promise<LaunchOptions> {
   if (!isTauri()) {
     const sprites = new URLSearchParams(window.location.search).get('sprites');
-    return { scene: sceneFromQuery(), perfSprites: parseCount(sprites) };
+    return { scene: sceneFromQuery(), perfSprites: parseCount(sprites), smoke: false };
   }
-  const options = await invoke<{ scene: string | null; perf_sprites: number | null }>(
-    'launch_options',
-  );
+  const options = await invoke<{
+    scene: string | null;
+    perf_sprites: number | null;
+    smoke: boolean;
+  }>('launch_options');
   return {
     scene: options.scene === 'perf' ? 'perf' : 'editor',
     perfSprites: parseCount(options.perf_sprites?.toString()),
+    smoke: options.smoke,
   };
 }
 
@@ -56,6 +61,12 @@ export function installErrorForwarding(): void {
     const reason: unknown = event.reason;
     forward(reason instanceof Error ? `${reason.message}\n${reason.stack ?? ''}` : String(reason));
   });
+}
+
+/** Prints a line to the app's stdout (Tauri) or the console. */
+export async function logInfo(message: string): Promise<void> {
+  console.info(message);
+  if (isTauri()) await invoke('log_info', { message });
 }
 
 export async function frameRendered(): Promise<void> {

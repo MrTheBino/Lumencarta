@@ -1,11 +1,14 @@
 import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics } from 'pixi.js';
+import { AssetLayer, type AssetTextures } from './asset-layer';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
 /** View settings: not part of the map, not undoable (ADR-0006). */
 export interface ViewState {
   readonly camera: Camera;
   readonly gridVisible: boolean;
+  /** Floor shown in the editor; null = the first floor. */
+  readonly floorId: string | null;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -19,11 +22,19 @@ export class MapView {
   readonly root = new Container({ label: 'map-view' });
   readonly #world = new Container({ label: 'world' });
   readonly #background = new Graphics({ label: 'map-background' });
+  readonly #assets: AssetLayer | undefined;
+  readonly #textures: AssetTextures | undefined;
   #grid: Graphics | undefined;
   #gridKey = '';
 
-  constructor() {
+  /** Without textures, asset elements are not drawn (e.g. the grid-only fixture). */
+  constructor(textures?: AssetTextures) {
     this.#world.addChild(this.#background);
+    this.#textures = textures;
+    if (textures) {
+      this.#assets = new AssetLayer(textures);
+      this.#world.addChild(this.#assets.root);
+    }
     this.root.addChild(this.#world);
   }
 
@@ -43,10 +54,16 @@ export class MapView {
       this.#world.addChild(this.#grid);
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
+    this.#assets?.update(map, view.floorId);
 
     const { x, y, zoom } = view.camera;
     this.#world.scale.set(zoom);
     this.#world.position.set(-x * zoom, -y * zoom);
+  }
+
+  /** Resolves when no asset texture is loading. */
+  whenIdle(): Promise<void> {
+    return this.#textures?.whenIdle() ?? Promise.resolve();
   }
 
   destroy(): void {

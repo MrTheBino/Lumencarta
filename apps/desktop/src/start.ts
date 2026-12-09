@@ -3,8 +3,9 @@ import { Application } from 'pixi.js';
 import { startBridge } from './editor/bridge';
 import { EditorController } from './editor/controller';
 import { memoryFiles, tauriFiles } from './editor/files';
+import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './editor/packs';
 import type { EditorUiState } from './editor/ui-state.svelte';
-import { frameRendered, logRenderer, type Scene } from './host';
+import { frameRendered, logInfo, logRenderer, type Scene } from './host';
 import { startPerfScene } from './perf-scene';
 import { describeRenderer } from './renderer-info';
 import { isTauri } from '@tauri-apps/api/core';
@@ -25,6 +26,7 @@ export async function startScene(
   scene: Scene,
   perfSprites: number,
   ui: EditorUiState,
+  smoke = false,
 ): Promise<Started> {
   const app = new Application();
   let controller: EditorController | null = null;
@@ -53,7 +55,12 @@ export async function startScene(
       resolution: 1,
       autoDensity: false,
     });
-    controller = new EditorController(app, ui, memoryFiles());
+    controller = new EditorController(
+      app,
+      ui,
+      memoryFiles(),
+      new PackService(await testPackHost()),
+    );
   } else {
     await app.init({
       preference: 'webgl',
@@ -64,7 +71,12 @@ export async function startScene(
     if (scene === 'perf') {
       startPerfScene(app, perfSprites);
     } else {
-      controller = new EditorController(app, ui, isTauri() ? tauriFiles : memoryFiles());
+      controller = new EditorController(
+        app,
+        ui,
+        isTauri() ? tauriFiles : memoryFiles(),
+        new PackService(isTauri() ? tauriPackHost : await testPackHost()),
+      );
       const c = controller;
       app.renderer.on('resize', () => {
         c.resized();
@@ -74,6 +86,8 @@ export async function startScene(
   }
 
   host.appendChild(app.canvas);
+  if (controller) await controller.loadPacks();
+  if (controller && smoke) await selfTest(controller);
   await logRenderer(describeRenderer(app.renderer));
   app.render();
   requestAnimationFrame(() => {
@@ -88,4 +102,44 @@ export async function startScene(
       app.destroy(true, { children: true });
     },
   };
+}
+
+/** Self-made test packs for the browser build (no purchased content). Loaded on demand only. */
+async function testPackHost(): Promise<PackHost> {
+  const { miniPack } = await import('@lumencarta/ddpack/testing');
+  return memoryPackHost([{ fileName: 'mini.dungeondraft_pack', bytes: miniPack() }]);
+}
+
+/**
+ * Start-up self-test for `LUMENCARTA_SMOKE` (the app is not scriptable from outside): reports
+ * the packs, makes one thumbnail and draws one placed asset, then the app exits.
+ */
+async function selfTest(controller: EditorController): Promise<void> {
+  const statuses = controller.packs.statuses;
+  const count = (s: string) => statuses.filter((x) => x.status === s).length;
+  await logInfo(
+    `[packs] ${String(statuses.length)} files: ${String(count('loaded'))} loaded, ${String(count('refused'))} refused, ${String(count('duplicate'))} duplicate, ${String(count('error'))} errors; ${String(controller.packs.catalog.size)} assets`,
+  );
+  const entry = controller.packs.catalog.searchAll({ kinds: ['objects'] })[0];
+  if (!entry) {
+    await logInfo('[selftest] no object assets (no pack folder set?)');
+    return;
+  }
+  const started = performance.now();
+  const thumb = await controller.packs.thumbnailUrl(entry);
+  await logInfo(
+    `[selftest] thumbnail ${thumb ? 'ok' : 'FAILED'} for ${entry.packId}/${entry.path} in ${(performance.now() - started).toFixed(0)} ms`,
+  );
+  const target = controller.activeLayer();
+  if (target) {
+    controller.dispatch({
+      type: 'asset.place',
+      params: { layerId: target.layerId, pack: entry.packId, path: entry.path, x: 640, y: 640 },
+    });
+    await controller.whenIdle();
+    const texture = await controller.packs.loadBytes(entry.packId, entry.path);
+    await logInfo(
+      `[selftest] asset placed; image ${texture ? `${String(texture.length)} bytes` : 'MISSING'}`,
+    );
+  }
 }

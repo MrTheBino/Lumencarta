@@ -10,6 +10,7 @@
 //! - `LUMENCARTA_DISCOVERY_DIR=<dir>`: where the bridge writes its discovery file (tests).
 
 mod bridge;
+mod packs;
 
 use std::env;
 
@@ -22,6 +23,7 @@ fn env_flag(name: &str) -> bool {
 struct LaunchOptions {
     scene: Option<String>,
     perf_sprites: Option<u32>,
+    smoke: bool,
 }
 
 #[tauri::command]
@@ -31,7 +33,14 @@ fn launch_options() -> LaunchOptions {
         perf_sprites: env::var("LUMENCARTA_PERF_SPRITES")
             .ok()
             .and_then(|v| v.parse().ok()),
+        smoke: env_flag("LUMENCARTA_SMOKE"),
     }
+}
+
+/// Prints a diagnostic line from the frontend to stdout (smoke self-test).
+#[tauri::command]
+fn log_info(message: String) {
+    println!("{message}");
 }
 
 /// Prints the renderer description (WebGL version, GPU) to stdout.
@@ -73,6 +82,72 @@ fn check_map_path(path: &str) -> Result<(), String> {
     }
 }
 
+/// Current pack settings (folder and where it comes from).
+#[tauri::command]
+fn get_pack_settings(state: tauri::State<'_, packs::PackState>) -> packs::EffectiveSettings {
+    state.effective()
+}
+
+/// Sets and saves the pack folder.
+#[tauri::command]
+fn set_packs_dir(state: tauri::State<'_, packs::PackState>, dir: String) -> Result<packs::EffectiveSettings, String> {
+    state.set_packs_dir(dir)
+}
+
+/// Lists the pack files in the pack folder.
+#[tauri::command]
+fn list_pack_files(state: tauri::State<'_, packs::PackState>) -> Result<Vec<packs::PackFileInfo>, String> {
+    packs::list_pack_files(&state)
+}
+
+#[tauri::command]
+fn pack_size(state: tauri::State<'_, packs::PackState>, file_name: String) -> Result<u64, String> {
+    packs::pack_size(&state, &file_name)
+}
+
+/// Reads a byte range of a pack file as raw bytes.
+#[tauri::command]
+fn read_pack_range(
+    state: tauri::State<'_, packs::PackState>,
+    file_name: String,
+    offset: u64,
+    length: u64,
+) -> Result<tauri::ipc::Response, String> {
+    packs::read_range(&state, &file_name, offset, length).map(tauri::ipc::Response::new)
+}
+
+/// Reads a cache entry as raw bytes; an empty response means "not cached" (entries are never empty).
+#[tauri::command]
+fn cache_get(
+    state: tauri::State<'_, packs::PackState>,
+    area: String,
+    key: String,
+) -> Result<tauri::ipc::Response, String> {
+    let ext = if area == "index" { "json" } else { "bin" };
+    let path = packs::cache_file(&state, &area, &key, ext)?;
+    Ok(tauri::ipc::Response::new(std::fs::read(path).unwrap_or_default()))
+}
+
+/// Writes a cache entry atomically. The value comes as the raw request body.
+#[tauri::command]
+fn cache_set(state: tauri::State<'_, packs::PackState>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned)
+            .ok_or_else(|| format!("missing header {name}"))
+    };
+    let area = header("x-cache-area")?;
+    let key = packs::percent_decode(&header("x-cache-key")?)?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("cache_set expects raw bytes".into());
+    };
+    let ext = if area == "index" { "json" } else { "bin" };
+    packs::write_atomic(&packs::cache_file(&state, &area, &key, ext)?, bytes)
+}
+
 /// The frontend's answer to a live-bridge request.
 #[tauri::command]
 fn bridge_response(pending: tauri::State<'_, bridge::Pending>, bridge_id: u64, result: serde_json::Value) {
@@ -107,6 +182,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(pending.clone())
+        .manage(packs::PackState::load(packs::config_dir(), packs::cache_dir()))
         .setup({
             let discovery_dir = discovery_dir.clone();
             move |app| {
@@ -128,7 +204,15 @@ pub fn run() {
             read_map_file,
             write_map_file,
             bridge_response,
+            get_pack_settings,
+            set_packs_dir,
+            list_pack_files,
+            pack_size,
+            read_pack_range,
+            cache_get,
+            cache_set,
             log_renderer,
+            log_info,
             frame_rendered,
             report_perf
         ])

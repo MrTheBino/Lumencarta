@@ -76,6 +76,7 @@ describe('Catalog', () => {
     expect(page).toMatchObject({ total: 6, offset: 2 });
     expect(page.items).toHaveLength(2);
     expect(catalog.search({ limit: 100000 }).items.length).toBeLessThanOrEqual(500);
+    expect(catalog.searchAll({ kinds: ['objects'] })).toHaveLength(6);
   });
 
   it('summarises packs, kinds, tags and sets', async () => {

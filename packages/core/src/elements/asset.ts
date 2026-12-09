@@ -23,6 +23,17 @@ export interface AssetElement extends Element {
 
 export const ASSET_SCALE_LIMITS = { min: 0.05, max: 20 } as const;
 
+/** DungeonDraft's world units per grid cell; asset images are drawn 1:1 in these units. */
+export const DD_UNITS_PER_CELL = 256;
+
+/**
+ * Factor from asset image pixels to map pixels (Q-019, measured in DungeonDraft 1.2.0.1:
+ * docs/behavior/dungeondraft-map-and-scale.md). The only place this rule lives.
+ */
+export function assetPixelScale(cellSizePx: number, scale: number): number {
+  return (cellSizePx / DD_UNITS_PER_CELL) * scale;
+}
+
 export const assetFields = {
   pack: z.string().min(1, 'Give the pack ID (see list_packs or search_assets).'),
   path: z

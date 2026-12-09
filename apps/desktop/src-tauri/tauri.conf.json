@@ -15,7 +15,8 @@
         "label": "main",
         "title": "Lumencarta",
         "width": 1280,
-        "height": 800
+        "height": 800,
+        "dragDropEnabled": false
       }
     ],
     "security": {

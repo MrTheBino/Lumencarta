@@ -106,6 +106,14 @@ export class Catalog {
   }
 
   search(query: CatalogQuery = {}): CatalogPage {
+    const all = this.searchAll(query);
+    const offset = Math.max(0, query.offset ?? 0);
+    const limit = Math.min(MAX_LIMIT, Math.max(1, query.limit ?? 50));
+    return { total: all.length, offset, items: all.slice(offset, offset + limit) };
+  }
+
+  /** All matches in ranked order, without paging (for virtualised lists). */
+  searchAll(query: Omit<CatalogQuery, 'offset' | 'limit'> = {}): CatalogEntry[] {
     const words = (query.text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
     const kinds = query.kinds && query.kinds.length > 0 ? new Set(query.kinds) : null;
     const packs = query.packIds && query.packIds.length > 0 ? new Set(query.packIds) : null;
@@ -124,13 +132,7 @@ export class Catalog {
       matches.push({ item, rank: rank(item, words) });
     }
     matches.sort((a, b) => a.rank - b.rank || a.item.lowerName.localeCompare(b.item.lowerName));
-    const offset = Math.max(0, query.offset ?? 0);
-    const limit = Math.min(MAX_LIMIT, Math.max(1, query.limit ?? 50));
-    return {
-      total: matches.length,
-      offset,
-      items: matches.slice(offset, offset + limit).map((m) => m.item.entry),
-    };
+    return matches.map((m) => m.item.entry);
   }
 
   summary(): CatalogSummary {

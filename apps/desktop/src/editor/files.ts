@@ -40,6 +40,13 @@ export async function chooseFileToSave(suggestedName: string): Promise<string | 
   return path.endsWith('.lumencarta') ? path : `${path}.lumencarta`;
 }
 
+/** Asks for a folder (e.g. the pack folder). `null` when cancelled or outside Tauri. */
+export async function chooseFolder(): Promise<string | null> {
+  if (!isTauri()) return null;
+  const path = await open({ multiple: false, directory: true });
+  return typeof path === 'string' ? path : null;
+}
+
 /** Asks whether unsaved changes may be discarded. */
 export async function confirmDiscard(): Promise<boolean> {
   const message = 'The map has unsaved changes. Discard them?';

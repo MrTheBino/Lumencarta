@@ -239,6 +239,9 @@ importers:
       '@lumencarta/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lumencarta/ddpack':
+        specifier: workspace:*
+        version: link:../../packages/ddpack
       '@lumencarta/render':
         specifier: workspace:*
         version: link:../../packages/render

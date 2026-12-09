@@ -154,3 +154,14 @@ describe('element.restore', () => {
     ).toBe('invariant_violation');
   });
 });
+
+describe('assetPixelScale (Q-019)', () => {
+  it('draws images 1:1 at 256 px per cell and scales with cell size and element scale', async () => {
+    const { assetPixelScale } = await import('../../src/elements/asset');
+    expect(assetPixelScale(256, 1)).toBe(1);
+    expect(assetPixelScale(128, 1)).toBe(0.5);
+    expect(assetPixelScale(256, 2)).toBe(2);
+    // A 295 px Dysonesque image on a 256 px map is 1.15 cells wide, as in DungeonDraft.
+    expect((295 * assetPixelScale(256, 1)) / 256).toBeCloseTo(1.152, 3);
+  });
+});

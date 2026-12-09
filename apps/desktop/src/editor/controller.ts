@@ -14,9 +14,10 @@ import {
   type NewMapOptions,
   type Point,
 } from '@lumencarta/core';
-import { MapView } from '@lumencarta/render';
+import { AssetTextures, MapView } from '@lumencarta/render';
 import type { Application, FederatedPointerEvent, FederatedWheelEvent } from 'pixi.js';
-import { chooseFileToOpen, chooseFileToSave, confirmDiscard } from './files';
+import { chooseFileToOpen, chooseFileToSave, chooseFolder, confirmDiscard } from './files';
+import type { PackService } from './packs';
 import type { EditorUiState } from './ui-state.svelte';
 
 /** Zoom factor per wheel notch. */
@@ -28,7 +29,7 @@ const WHEEL_ZOOM = 1.15;
  */
 export class EditorController {
   readonly session: EditorSession;
-  readonly #view = new MapView();
+  #view: MapView;
   #camera: Camera = { x: 0, y: 0, zoom: 1 };
   #panning: { last: Point } | null = null;
   #spaceDown = false;
@@ -38,12 +39,14 @@ export class EditorController {
     private readonly app: Application,
     private readonly ui: EditorUiState,
     files: FileAccess,
+    readonly packs: PackService,
   ) {
     this.session = new EditorSession({
       registry: createBuiltinRegistry(),
       ids: randomIdGenerator,
       files,
     });
+    this.#view = new MapView(new AssetTextures((pack, path) => packs.loadBytes(pack, path)));
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
       this.session.document.subscribe((_state, reason) => {
@@ -108,6 +111,89 @@ export class EditorController {
     return this.dispatch({ type: 'map.setProperties', params: changed });
   }
 
+  // --- layers and assets ------------------------------------------------------------------
+
+  /** The layer placing uses (see `resolveActiveLayer`). */
+  activeLayer(): { floorId: string; layerId: string } | null {
+    return resolveActiveLayer(this.session.document.state, this.ui.activeLayerId);
+  }
+
+  setActiveLayer(layerId: string): void {
+    this.ui.activeLayerId = layerId;
+    this.#sync();
+  }
+
+  /** Places an asset at a screen point (e.g. a drop), snapped when snapping is on. One undo step. */
+  placeAssetAt(screen: Point, asset: { pack: string; path: string }): boolean {
+    const target = this.activeLayer();
+    if (!target) return false;
+    const map = this.session.document.state;
+    let world = screenToWorld(this.#camera, screen);
+    if (this.ui.snap) world = snapToGrid(world, map.cellSizePx, 2);
+    return this.dispatch({
+      type: 'asset.place',
+      params: {
+        layerId: target.layerId,
+        pack: asset.pack,
+        path: asset.path,
+        x: Math.round(world.x),
+        y: Math.round(world.y),
+      },
+    });
+  }
+
+  /** Loads (or reloads) the packs from the pack folder, with progress and a report. */
+  async loadPacks(): Promise<void> {
+    try {
+      const settings = await this.packs.host.settings();
+      this.ui.packsDir = settings.packsDir;
+      this.ui.packsDirSource = settings.packsDirSource;
+      this.ui.packProgress = { done: 0, total: 0, fileName: '' };
+      await this.packs.load((done, total, fileName) => {
+        this.ui.packProgress = { done, total, fileName };
+      });
+      this.ui.packStatuses = this.packs.statuses;
+      this.ui.catalog = this.packs.catalog;
+      this.packsChanged();
+      const problems = this.packs.statuses.filter((s) => s.status === 'error').length;
+      if (problems > 0)
+        this.#info(`${problems} pack(s) could not be loaded. See Packs for details.`);
+    } catch (error) {
+      this.#error(
+        `Loading packs failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      this.ui.packProgress = null;
+    }
+  }
+
+  /** Lets the user choose the pack folder, saves it and loads the packs. */
+  async choosePacksDir(): Promise<void> {
+    const dir = await chooseFolder();
+    if (dir === null) return;
+    try {
+      await this.packs.host.setPacksDir(dir);
+    } catch (error) {
+      this.#error(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    await this.loadPacks();
+  }
+
+  /** Rebuilds the view after packs were (re)loaded, so assets and placeholders are redrawn. */
+  packsChanged(): void {
+    this.app.stage.removeChild(this.#view.root);
+    this.#view.destroy();
+    this.#view = new MapView(new AssetTextures((pack, path) => this.packs.loadBytes(pack, path)));
+    this.app.stage.addChildAt(this.#view.root, 0);
+    this.#sync();
+  }
+
+  /** Resolves when all asset textures in view are loaded (screenshot tests). */
+  whenIdle(): Promise<void> {
+    return this.#view.whenIdle();
+  }
+
   // --- files ------------------------------------------------------------------------------
 
   async newMap(options: Partial<NewMapOptions> = {}): Promise<void> {
@@ -155,7 +241,11 @@ export class EditorController {
 
   #sync(): void {
     const map = this.session.document.state;
-    this.#view.update(map, { camera: this.#camera, gridVisible: this.ui.gridVisible });
+    this.#view.update(map, {
+      camera: this.#camera,
+      gridVisible: this.ui.gridVisible,
+      floorId: this.activeLayer()?.floorId ?? null,
+    });
     this.ui.map = map;
     this.ui.path = this.session.path;
     this.ui.history = this.session.document.history;
@@ -286,4 +376,18 @@ function isTyping(e: KeyboardEvent): boolean {
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
   );
+}
+
+/** The chosen layer if it still exists, else the top layer of the first floor. */
+export function resolveActiveLayer(
+  map: MapState,
+  activeLayerId: string | null,
+): { floorId: string; layerId: string } | null {
+  for (const floor of map.floors) {
+    const layer = floor.layers.find((l) => l.id === activeLayerId);
+    if (layer) return { floorId: floor.id, layerId: layer.id };
+  }
+  const floor = map.floors[0];
+  const top = floor?.layers.at(-1);
+  return floor && top ? { floorId: floor.id, layerId: top.id } : null;
 }

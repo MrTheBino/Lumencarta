@@ -1,4 +1,5 @@
 import type { HistorySummary, MapState } from '@lumencarta/core';
+import { Catalog, type PackStatus } from '@lumencarta/ddpack';
 
 const EMPTY_HISTORY: HistorySummary = {
   canUndo: false,
@@ -24,6 +25,19 @@ export class EditorUiState {
   message = $state<{ kind: 'error' | 'info'; text: string } | null>(null);
   /** Whether the "Map properties" panel is open. */
   propertiesOpen = $state(false);
+  /** Whether the pack settings and report panel is open. */
+  packsOpen = $state(false);
+  /** Whether the asset browser is shown. */
+  browserOpen = $state(true);
+  /** Layer that placing uses; null = the top layer of the first floor. */
+  activeLayerId = $state<string | null>(null);
+  /** Pack loading: null when idle. */
+  packProgress = $state<{ done: number; total: number; fileName: string } | null>(null);
+  packStatuses = $state<PackStatus[]>([]);
+  packsDir = $state<string | null>(null);
+  packsDirSource = $state('none');
+  /** The asset catalog; replaced (not mutated) when packs are reloaded. */
+  catalog = $state.raw(new Catalog([]));
 
   get title(): string {
     const name = this.map?.name ?? 'Lumencarta';

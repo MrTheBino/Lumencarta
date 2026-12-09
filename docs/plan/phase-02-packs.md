@@ -35,6 +35,7 @@ on `FA_Objects_A_v3.52` (258,246 files) on the maintainer's machine and recorded
 - [x] Catalog load, warm (index cache): under 1 s. _(0.70 s incl. catalog build)_
 - [x] Memory for the catalog of all 50 local packs: under 500 MB. _(≈ 112 MB)_
 - [ ] Asset browser scrolls at 60 fps; thumbnails of a visible page appear within 0.5 s (warm).
+      _(One thumbnail in the real app: 80 ms cold, 26 ms warm. Scrolling not yet measured.)_
 
 ## Design
 
@@ -219,3 +220,19 @@ in both modes; placing goes through the session as before, so it is live in the 
 
 Walls, rooms and terrain from packs (phases 3 and 6), moving and transforming objects with the
 mouse (phase 7), lights (phase 8), Windows and macOS (Q-010).
+
+## Implementation notes
+
+Recorded during implementation (2026-12-09).
+
+- **Real app check:** `LUMENCARTA_SMOKE=1` now runs a start-up self-test: it reports the packs,
+  makes one thumbnail and draws one placed asset, then exits. With the maintainer's 50 packs:
+  48 loaded, 1 refused, 1 duplicate, 174,466 assets; app start to exit 4.1 s cold, 1.5 s warm.
+- **Svelte 5:** do not name a `$state` variable `set` and use it in an object shorthand
+  (`{ set }`): the asset browser's set filter silently did nothing until the variable was renamed.
+- **WebKitGTK** cannot encode WebP from a canvas; thumbnails are stored in whatever format the
+  browser produced (PNG in the app) and shown without a fixed MIME type.
+- **Tauri:** `dragDropEnabled: false` on the window, so HTML drag and drop from the asset browser
+  reaches the map (the native file drop would otherwise intercept it).
+- **Shared index cache:** the app and the MCP server use the same cache file names
+  (SHA-256 of the key) in `$XDG_CACHE_HOME/lumencarta/index`.

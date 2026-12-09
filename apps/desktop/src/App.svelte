@@ -2,7 +2,9 @@
   import { isTauri } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
+  import AssetBrowser from './components/AssetBrowser.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
+  import PacksPanel from './components/PacksPanel.svelte';
   import MessageBanner from './components/MessageBanner.svelte';
   import TopBar from './components/TopBar.svelte';
   import type { EditorController } from './editor/controller';
@@ -21,7 +23,13 @@
     void (async () => {
       const options = await launchOptions();
       scene = options.scene;
-      const started = await startScene(canvasHost, options.scene, options.perfSprites, ui);
+      const started = await startScene(
+        canvasHost,
+        options.scene,
+        options.perfSprites,
+        ui,
+        options.smoke,
+      );
       controller = started.controller;
       stop = started.stop;
       if (import.meta.env.DEV) window.__lumencarta = { controller: started.controller };
@@ -50,15 +58,49 @@
   });
 
   const isEditor = $derived(scene === 'editor' || scene === 'editor-fixture');
+
+  const ASSET_MIME = 'application/x-lumencarta-asset';
+
+  function dragOver(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes(ASSET_MIME)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    }
+  }
+
+  function drop(event: DragEvent): void {
+    const data = event.dataTransfer?.getData(ASSET_MIME);
+    if (!data || !controller) return;
+    event.preventDefault();
+    const rect = canvasHost.getBoundingClientRect();
+    const asset = JSON.parse(data) as { pack: string; path: string };
+    controller.placeAssetAt({ x: event.clientX - rect.left, y: event.clientY - rect.top }, asset);
+  }
 </script>
 
 <div class="layout" class:editor={isEditor}>
   {#if controller && isEditor}
     <TopBar {controller} {ui} />
   {/if}
-  <div class="canvas" class:fixture={scene === 'editor-fixture'} bind:this={canvasHost}></div>
+  <div class="main">
+    {#if controller && isEditor && ui.browserOpen}
+      <AssetBrowser {controller} {ui} />
+    {/if}
+    <div
+      class="canvas"
+      class:fixture={scene === 'editor-fixture'}
+      bind:this={canvasHost}
+      ondragover={dragOver}
+      ondrop={drop}
+      role="application"
+      data-testid="map-canvas"
+    ></div>
+  </div>
   {#if controller && ui.propertiesOpen}
     <MapPropertiesPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.packsOpen}
+    <PacksPanel {controller} {ui} />
   {/if}
   <MessageBanner {ui} />
 </div>
@@ -71,9 +113,14 @@
     display: flex;
     flex-direction: column;
   }
-  .canvas {
+  .main {
     flex: 1;
     min-height: 0;
+    display: flex;
+  }
+  .canvas {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
   }
   .canvas.fixture {

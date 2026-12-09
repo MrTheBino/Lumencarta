@@ -93,6 +93,8 @@ export {
 export {
   ASSET_SCALE_LIMITS,
   assetElementSchema,
+  assetPixelScale,
+  DD_UNITS_PER_CELL,
   isAssetElement,
   type AssetElement,
 } from './elements/asset';
