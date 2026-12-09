@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+*.png binary
+*.webp binary
+*.jpg binary
+*.dd2vtt text eol=lf
+*.dungeondraft_pack binary
+*.dungeondraft_map text eol=lf

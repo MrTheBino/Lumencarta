@@ -1,0 +1,17 @@
+# Architecture decision records
+
+Short records of decisions that shape the architecture. One file per decision, numbered,
+never renumbered. A decision is changed by a new ADR that supersedes the old one; the old one
+stays and gets the status `Superseded by ADR-NNNN`.
+
+Write an ADR when a choice is hard to reverse, affects more than one package, or someone will
+later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-tech-stack.md) | Tech stack | Accepted (Tauri pending P0-10) |
+| [0003](0003-monorepo-and-package-boundaries.md) | Monorepo and package boundaries | Accepted |
+| [0004](0004-mcp-connection-to-the-app.md) | MCP server connection to the app | Accepted |
+| [0005](0005-plan-and-coordination-in-the-repository.md) | Plan and coordination live in the repository | Accepted |
+| [0006](0006-undo-redo-model.md) | Undo/redo model | Accepted |

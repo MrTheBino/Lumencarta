@@ -1,0 +1,15 @@
+# Measured behaviour
+
+How DungeonDraft, Foundry VTT and our own platform targets actually behave, measured, not
+assumed. CLAUDE.md: "Never guess. If you do not know how DungeonDraft or Foundry behaves, say so,
+measure it, and document it here before implementing."
+
+One file per topic, named `<system>-<topic>.md`, e.g. `dungeondraft-wall-mitre.md`,
+`foundry-dd2vtt-portals.md`, `perf-linux-webkitgtk.md`. Copy [TEMPLATE.md](TEMPLATE.md).
+
+Never commit purchased pack content or images extracted from it. Describe the asset by pack name
+and path; screenshots of our own test maps are fine.
+
+| File | Topic | Phase |
+| --- | --- | --- |
+| _none yet_ | | |

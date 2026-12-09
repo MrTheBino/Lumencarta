@@ -1,0 +1,45 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+reports/
+.stryker-tmp/
+*.tsbuildinfo
+.vite/
+.svelte-kit/
+
+# Tauri / Rust
+apps/desktop/src-tauri/target/
+target/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+# Actual/diff images from failed screenshot runs (references live in __reference__/)
+**/__screenshots__/**/*-actual.png
+**/__screenshots__/**/*-diff.png
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Asset packs: never commit purchased packs or anything extracted from them
+*.dungeondraft_pack
+!packages/ddpack/test/fixtures/**/*.dungeondraft_pack
+.pack-cache/
+packs/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Claude Code local settings
+.claude/settings.local.json
