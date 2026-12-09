@@ -1,65 +1,119 @@
 # Phase 4 – Doors and windows: implementation plan
 
-**Plan state:** draft – the design is finished after the DungeonDraft measurements (P4-01) and then
-submitted for approval.
+**Plan state:** awaiting maintainer approval
 **Roadmap:** [ROADMAP.md – Phase 4](ROADMAP.md#phase-4--doors-and-windows)
+**Measurements:** [docs/behavior/dungeondraft-portals.md](../behavior/dungeondraft-portals.md)
 
 ## Goal
 
-Portals snap into any wall, including angled and curved ones.
+Portals snap into any wall, including angled and curved ones. Curved walls go beyond
+DungeonDraft, which does not allow doors there (measured).
 
 ## Done when (from the roadmap)
 
 - [ ] A door in a round wall sits flush and rotates with the wall.
 - [ ] Moving a room moves its doors with it.
 
-## What is known (measured)
+Additional exit checks derived from CLAUDE.md and the measurements:
 
-- Portal textures are plain images in `textures/portals/` (no definition files): 560 in
-  FA_Objects_A, 99 in FA_Objects_B, a few in Skront, Dysonesque and HellScape packs.
-- Widths are mostly 256 px (one cell) or 512 px (two cells); heights vary widely (43–256 px).
-  Forgotten Adventures names footprints (`_2x1`, `_3x1`) whose image widths do not always equal
-  256 px per cell (e.g. `Door_Frame_Double_…_3x1` is 550–590 px wide). FA ships open variants
-  (`…_Open_…`).
-- DungeonDraft stores portals per wall (`walls[].portals`, empty in the test maps so far).
+- [ ] The wall is cut over the portal's width and gets end caps at the cut; the portal image is
+      drawn at native size, centred on the wall line, rotated with the wall (as DungeonDraft).
+- [ ] Doors stay on their wall when rooms are merged or cut; a portal whose wall disappears is
+      removed in the same undo step.
+- [ ] Every new command: execute and undo tests and an MCP tool.
 
-## What must be measured first (P4-01)
+## Design (ADR-0012 in P4-02)
 
-| #   | Question                                                                                                           |
-| --- | ------------------------------------------------------------------------------------------------------------------ |
-| M1  | How a portal is stored: position along the wall, direction, width, texture, flags (door/window/secret, open, flip) |
-| M2  | How it is drawn: size (native image size?), position across the wall, rotation on angled and curved walls          |
-| M3  | How the wall is cut at the portal (gap width = image width?)                                                       |
-| M4  | Windows vs. doors: what differs in the file and in the export                                                      |
-| M5  | What dd2vtt contains for doors and windows (for phase 5)                                                           |
+### Model
 
-### Test map for P4-01
+```ts
+interface PortalElement extends Element {
+  readonly kind: 'portal';
+  /** The wall it sits on: a room (with the ring index, outer rings and holes in order) or a free wall. */
+  readonly host: { readonly element: Id; readonly ring: number };
+  /** Distance along the ring or wall line from its first point to the portal centre, map pixels. */
+  readonly at: number;
+  /** Width along the wall (DungeonDraft: 2 × radius), map pixels. */
+  readonly width: number;
+  readonly texture: TextureRef;
+  readonly portal: 'door' | 'secret-door' | 'window';
+  readonly state: 'open' | 'closed' | 'locked';
+  /** State used when light is baked (phase 8); default "closed" (roadmap). */
+  readonly bakeState: 'open' | 'closed';
+  readonly flip: boolean;
+}
+```
 
-12×8 cells, grid **off** in the export this time (the grid dots disturbed the wall comparison):
+- A portal is anchored by **distance along its wall**, not by a map position: moving the room
+  (new command `room.move`) moves its doors automatically.
+- When rooms are merged or cut, every portal on an affected room is re-anchored to the nearest
+  point of the new outline (within a quarter cell). Portals whose wall is gone are removed in the
+  same command, so undo restores them.
+- **Curved walls:** the wall is cut over the portal width measured along the ring; the door is
+  drawn on the chord between the two cut points, centred and rotated along it, so it sits flush
+  with both wall ends.
+- File format **version 4** (portal elements) with a migration from version 3.
 
-1. A rectangular room 6×4 cells with a Skront stone wall.
-2. On its top wall: the Skronts-Crypts `Iron_Gate` (256 px); on its right wall: `Iron_Gate_Double_Wide`
-   (512 px).
-3. A round room (radius 2 cells) next to it with a door on the curved wall.
-4. A window (e.g. Skronts-Crystals `Crystal Window Silver` or HellScape `window`) on the bottom wall.
-5. If possible, one door flipped/mirrored and one marked as a secret door.
+### Geometry (`packages/geometry`)
 
-Save as `.dungeondraft_map`; export PNG at 256 px per cell without grid; also export **Universal
-VTT (`.dd2vtt`)** if available.
+- `pointAtDistance(polyline, closed, d)` and `nearestOnPolyline(polyline, closed, p)`.
+- `cutPolyline(polyline, closed, intervals)`: the wall pieces left after cutting out the portal
+  intervals (wrapping around for closed rings). Property tests: total length is preserved minus
+  the cut, pieces never overlap.
 
-## Design candidates (decided after P4-01)
+### Rendering
 
-- `portal` elements attached to a wall: the room or wall element ID, the ring (for rooms) and the
-  position along it, so moving or reshaping the room keeps the door in place.
-- Commands `place_door`, `place_window`, `set_portal_state` (roadmap), plus `delete_element`.
-- Kind (door, secret door, window), state (open, closed, locked), bake state for lighting
-  (default closed).
-- Walls are drawn with a gap where a portal sits; the portal image is drawn aligned to the wall.
+- Room walls and free walls are drawn as their pieces after cutting (open pieces get end caps).
+- Portals: sprite on the chord between the two cut points, native size × `cellSizePx / 256`,
+  rotated with the wall, mirrored when `flip`.
+- **Secret doors (Q-024):** drawn as a continuous wall (no gap, no door image) in the map image.
 
-## Tasks (first version)
+### Commands and MCP
 
-| ID            | Task                                                                     |
-| ------------- | ------------------------------------------------------------------------ |
-| P4-01         | Measure portals in DungeonDraft; `docs/behavior/dungeondraft-portals.md` |
-| P4-02         | Finish this plan; ADR-0012 portal model; maintainer approval             |
-| P4-03 onwards | Defined after P4-02                                                      |
+| Command           | MCP tool           | Effect                                                                                |
+| ----------------- | ------------------ | ------------------------------------------------------------------------------------- |
+| `door.place`      | `place_door`       | Door (or secret door) on the nearest wall to a point; texture from a pack or built-in |
+| `window.place`    | `place_window`     | Window on the nearest wall to a point                                                 |
+| `portal.setState` | `set_portal_state` | Kind, state (open/closed/locked), bake state, flip                                    |
+| `room.move`       | `move_room`        | Moves a room (and with it its doors) by an offset                                     |
+| `wall.move`       | `move_wall`        | Moves a free wall (and its doors)                                                     |
+| –                 | `delete_element`   | Existing; deleting a room or wall also deletes its portals                            |
+
+Width defaults to the texture's width (× cell size / 256); a `width` parameter overrides it.
+
+### Built-in textures (Q-021)
+
+A self-made door, double door and window texture are added to the built-ins, so doors work
+without packs.
+
+### Desktop
+
+- **Door tool (D)** and **Window tool:** moving the mouse near a wall shows where the portal
+  would go (snapped along the wall in half cells when snapping is on); clicking places it.
+- **Asset browser:** dragging a portal asset (kind `portals`) onto a wall places it as a door.
+- **Move tool (M):** drag a room or free wall; its doors move with it (one undo step).
+- Right-click on a portal: open/close, lock, door/secret/window, flip.
+
+## Tasks
+
+| ID    | Task                                                                                                                                   | Depends on          |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| P4-01 | Measure portals in DungeonDraft (done: `dungeondraft-portals.md`)                                                                      | –                   |
+| P4-02 | ADR-0012 portal model                                                                                                                  | approval            |
+| P4-03 | Geometry: point at distance, nearest point, cutting polylines; property tests                                                          | P4-02               |
+| P4-04 | Model and commands: portal element, place door/window, set state, move room/wall, re-anchoring on merge/cut, cascade delete; format v4 | P4-03               |
+| P4-05 | Built-in door, double door and window textures                                                                                         | –                   |
+| P4-06 | Rendering: wall gaps with end caps, portals on straight and curved walls, secret doors                                                 | P4-04, P4-05        |
+| P4-07 | Desktop: door and window tools, drag portal assets onto walls, move tool, portal menu                                                  | P4-06               |
+| P4-08 | MCP tools and tests                                                                                                                    | P4-04               |
+| P4-09 | Screenshot tests (straight, angled, round walls; moved room) and comparison with the DungeonDraft test map                             | P4-06               |
+| P4-10 | Acceptance: door in a round wall, moving a room moves its doors                                                                        | P4-07, P4-08, P4-09 |
+
+## Open questions for this phase
+
+- **Q-024:** how secret doors appear in the map image (OPEN_QUESTIONS.md).
+
+## Out of scope
+
+Lighting through doors and windows (phase 8), dd2vtt export of portals (phase 5; measurement M5
+still open), free-standing portals.

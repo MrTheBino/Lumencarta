@@ -8,7 +8,14 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-024 · Phase 4 · Secret doors in the map image
+
+A secret door must not give itself away on the players' map. How DungeonDraft draws it is not
+measured.
+Options: (a) the wall stays continuous (no gap, no door image); Foundry still gets a secret door
+via dd2vtt – **recommended**; (b) draw it like a normal door; (c) a subtle marker visible only in
+the editor (not in exports).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 
