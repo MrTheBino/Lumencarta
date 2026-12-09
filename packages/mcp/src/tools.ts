@@ -149,5 +149,44 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       toRequest: ({ path }) =>
         typeof path === 'string' ? { op: 'save', path: resolvePath(path) } : { op: 'save' },
     }),
+    exportTool('png', resolvePath),
+    exportTool('dd2vtt', resolvePath),
   ];
+}
+
+/**
+ * Export tools (ADR-0013, Q-027): they render the map image, so they need the running app until
+ * phase 9; without it they answer with code "needs_app".
+ */
+function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => string): ToolSpec {
+  const dd2vtt = format === 'dd2vtt';
+  return sessionTool({
+    name: `export_${format}`,
+    title: dd2vtt ? 'Export Universal VTT (.dd2vtt)' : 'Export PNG',
+    description:
+      (dd2vtt
+        ? 'Exports the map as Universal VTT (.dd2vtt) for Foundry VTT: the map image plus walls, doors and windows of the visible layers of one floor. Secret doors are written as walls; windows as doors (dd2vtt has no window type). '
+        : 'Exports the map as a PNG image (visible layers of one floor). ') +
+      'Needs the running Lumencarta app (it renders the image). Large maps take a while. ' +
+      `Returns the file path, image size and file size.\n\nExample: {"path":"exports/crypt.${format}","pixelsPerGrid":${dd2vtt ? '140' : '256'}}`,
+    inputSchema: z.object({
+      path: z.string().min(1).describe(`Output file, ending in .${format}`),
+      pixelsPerGrid: z
+        .number()
+        .min(16)
+        .max(1024)
+        .optional()
+        .describe("Pixels per grid cell in the image; default: the map's cell size"),
+      grid: z.boolean().optional().describe('Draw the grid into the image (default false)'),
+      floorId: z.string().optional().describe('Floor to export; default: the first floor'),
+    }),
+    toRequest: ({ path, pixelsPerGrid, grid, floorId }) => ({
+      op: 'export',
+      path: resolvePath(String(path)),
+      format,
+      pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
+      grid: grid === true,
+      floorId: typeof floorId === 'string' ? floorId : null,
+    }),
+  });
 }

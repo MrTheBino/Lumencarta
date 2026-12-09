@@ -22,7 +22,23 @@ export async function startBridge(controller: EditorController): Promise<() => v
     void (async () => {
       let result: unknown;
       try {
-        result = await handleSessionRequest(controller.session, request);
+        result = await handleSessionRequest(controller.session, request, {
+          export: async (r) => {
+            const done = await controller.exportMap({
+              ...r,
+              pixelsPerGrid: r.pixelsPerGrid ?? controller.session.document.state.cellSizePx,
+            });
+            return done
+              ? { ok: true, ...done }
+              : {
+                  ok: false,
+                  error: {
+                    code: 'export_failed',
+                    message: controller.lastError() ?? 'The export failed; see the editor.',
+                  },
+                };
+          },
+        });
       } catch (error) {
         result = {
           ok: false,

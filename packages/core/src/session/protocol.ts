@@ -29,14 +29,30 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('redo'), steps: z.number().int().min(1).default(1) }),
   z.object({ op: z.literal('open'), path: z.string().min(1), force: z.boolean().default(false) }),
   z.object({ op: z.literal('save'), path: z.string().min(1).optional() }),
+  z.object({
+    op: z.literal('export'),
+    path: z.string().min(1),
+    format: z.enum(['png', 'webp', 'dd2vtt']),
+    /** null: the map's cell size. */
+    pixelsPerGrid: z.number().min(16).max(1024).nullable().default(null),
+    grid: z.boolean().default(false),
+    floorId: z.string().nullable().default(null),
+  }),
 ]);
 
 export type SessionRequest = z.input<typeof sessionRequestSchema>;
+export type ExportSessionRequest = Extract<z.output<typeof sessionRequestSchema>, { op: 'export' }>;
+
+/** Operations only a host with a renderer can run (the app); headless hosts leave them out. */
+export interface SessionHostHandlers {
+  readonly export?: (request: ExportSessionRequest) => Promise<unknown>;
+}
 
 /** Executes one request on `session`. Never throws for bad input; returns a JSON-safe result. */
 export async function handleSessionRequest(
   session: EditorSession,
   request: unknown,
+  handlers: SessionHostHandlers = {},
 ): Promise<unknown> {
   const parsed = sessionRequestSchema.safeParse(request);
   if (!parsed.success) {
@@ -74,5 +90,17 @@ export async function handleSessionRequest(
       return session.open(r.path, r.force);
     case 'save':
       return session.save(r.path);
+    case 'export':
+      if (!handlers.export) {
+        return {
+          ok: false,
+          error: {
+            code: 'needs_app',
+            message:
+              'Exporting renders the map image and needs the Lumencarta app: start the app (the MCP server connects to it automatically) and open the map there. Export without the app comes in phase 9.',
+          },
+        };
+      }
+      return handlers.export(r);
   }
 }

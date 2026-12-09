@@ -594,6 +594,11 @@ export class EditorController {
     }
   }
 
+  /** The error message shown to the user right now, if any (the live bridge passes it on). */
+  lastError(): string | null {
+    return this.ui.message?.kind === 'error' ? this.ui.message.text : null;
+  }
+
   #error(text: string): void {
     this.ui.message = { kind: 'error', text };
   }

@@ -61,7 +61,17 @@ describe('MCP tools', () => {
       .filter((c) => !c.internal)
       .map((c) => c.mcpName);
     expect(names).toEqual(
-      ['create_map', 'get_map_state', 'undo', 'redo', 'open_map', 'save_map', ...commands].sort(),
+      [
+        'create_map',
+        'get_map_state',
+        'undo',
+        'redo',
+        'open_map',
+        'save_map',
+        'export_png',
+        'export_dd2vtt',
+        ...commands,
+      ].sort(),
     );
     expect(names).not.toContain('restore_floor');
     for (const tool of tools) {
@@ -154,6 +164,59 @@ describe('MCP tools', () => {
     expect(
       (await call('open_map', { path: 'missing.lumencarta', force: true })).data,
     ).toMatchObject({ error: { code: 'file_error' } });
+  });
+
+  it('export tools explain that they need the app when it is not running (Q-027)', async () => {
+    const result = await call('export_dd2vtt', { path: 'crypt.dd2vtt', pixelsPerGrid: 140 });
+    expect(result.data).toMatchObject({
+      mode: 'headless',
+      ok: false,
+      error: { code: 'needs_app', message: expect.stringContaining('Lumencarta app') as unknown },
+    });
+    expect((await call('export_png', { path: 'crypt.png' })).data).toMatchObject({
+      error: { code: 'needs_app' },
+    });
+    expect((await call('export_png', { path: 'crypt.png', pixelsPerGrid: 2 })).isError).toBe(true);
+  });
+
+  it('export tools send the export request with resolved path and defaults', async () => {
+    const requests: unknown[] = [];
+    const server = createServer({
+      registry: createBuiltinRegistry(),
+      call: (request) => {
+        requests.push(request);
+        return Promise.resolve({ ok: true });
+      },
+      mode: () => 'live',
+      resolvePath: (p) => `/work/${p}`,
+    });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    const other = new Client({ name: 'test', version: '1.0.0' });
+    await Promise.all([server.connect(s), other.connect(c)]);
+    await other.callTool({ name: 'export_dd2vtt', arguments: { path: 'a.dd2vtt' } });
+    await other.callTool({
+      name: 'export_png',
+      arguments: { path: 'b.png', pixelsPerGrid: 100, grid: true, floorId: 'id-5' },
+    });
+    expect(requests).toEqual([
+      {
+        op: 'export',
+        path: '/work/a.dd2vtt',
+        format: 'dd2vtt',
+        pixelsPerGrid: null,
+        grid: false,
+        floorId: null,
+      },
+      {
+        op: 'export',
+        path: '/work/b.png',
+        format: 'png',
+        pixelsPerGrid: 100,
+        grid: true,
+        floorId: 'id-5',
+      },
+    ]);
+    await other.close();
   });
 
   it('reports unexpected failures of the session as tool errors', async () => {

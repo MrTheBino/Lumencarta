@@ -71,6 +71,8 @@ export {
   handleSessionRequest,
   SESSION_PROTOCOL_VERSION,
   sessionRequestSchema,
+  type ExportSessionRequest,
+  type SessionHostHandlers,
   type SessionRequest,
 } from './session/protocol';
 

@@ -27,6 +27,17 @@ pub const PROTOCOL_VERSION: u32 = 1;
 pub const REQUEST_EVENT: &str = "lumencarta://bridge-request";
 /// How long a request may take in the frontend.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+/// Exports render and write large images; they get more time (ADR-0013).
+const EXPORT_TIMEOUT: Duration = Duration::from_secs(600);
+
+/// How long the app may take to answer `request`.
+fn timeout_for(request: &Value) -> Duration {
+    if request.get("op").and_then(Value::as_str) == Some("export") {
+        EXPORT_TIMEOUT
+    } else {
+        REQUEST_TIMEOUT
+    }
+}
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct Discovery {
@@ -211,11 +222,12 @@ async fn handle_connection(
 
         let (bridge_id, rx) = pending.register();
         app.emit(REQUEST_EVENT, json!({"bridgeId": bridge_id, "request": request}))?;
-        let result = match tokio::time::timeout(REQUEST_TIMEOUT, rx).await {
+        let timeout = timeout_for(&request);
+        let result = match tokio::time::timeout(timeout, rx).await {
             Ok(Ok(result)) => result,
             _ => {
                 pending.forget(bridge_id);
-                json!({"ok": false, "error": {"code": "app_timeout", "message": "The Lumencarta app did not answer within 30 s. Is a map open in the editor?"}})
+                json!({"ok": false, "error": {"code": "app_timeout", "message": format!("The Lumencarta app did not answer within {} s. Is a map open in the editor?", timeout.as_secs())}})
             }
         };
         ws.send(Message::text(json!({"type": "response", "id": client_id, "result": result}).to_string())).await?;
@@ -226,6 +238,13 @@ async fn handle_connection(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exports_get_a_longer_timeout() {
+        assert_eq!(timeout_for(&json!({"op": "export"})), EXPORT_TIMEOUT);
+        assert_eq!(timeout_for(&json!({"op": "getState"})), REQUEST_TIMEOUT);
+        assert_eq!(timeout_for(&Value::Null), REQUEST_TIMEOUT);
+    }
 
     #[test]
     fn tokens_are_random_hex_and_compared_exactly() {

@@ -3,13 +3,14 @@
 // and edits the open map. The app window stays open until you press Enter, so you can see the
 // map and the shared undo history (History button).
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { PNG } from 'pngjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const appBinary = join(root, 'apps/desktop/src-tauri/target/release/lumencarta-desktop');
@@ -69,6 +70,41 @@ try {
   console.log(`  history in the app: ${state.history.undoSteps.join(' → ')}`);
   console.log(
     `  map: "${state.map.name}", ${state.map.widthCells}×${state.map.heightCells}, floors: ${state.map.floors.map((f) => f.name).join(', ')}`,
+  );
+
+  // Phase 5: export through the app (renders the image), a room with a door on a curved wall.
+  const layerId = state.map.floors[0].layers[0].id;
+  await call('add_room', {
+    layerId,
+    shape: { type: 'rectangle', x: 2, y: 2, width: 6, height: 4 },
+  });
+  await call('place_door', { layerId, near: { x: 5, y: 2 } });
+  await call('add_room', { layerId, shape: { type: 'ellipse', cx: 13, cy: 6, rx: 2, ry: 2 } });
+  await call('place_door', { layerId, near: { x: 14.414, y: 7.414 } });
+  const vtt = await call('export_dd2vtt', { path: join(dir, 'tower.dd2vtt'), pixelsPerGrid: 100 });
+  const png = await call('export_png', { path: join(dir, 'tower.png'), pixelsPerGrid: 64 });
+  const file = JSON.parse(readFileSync(join(dir, 'tower.dd2vtt'), 'utf8'));
+  const image = Buffer.from(file.image, 'base64');
+  if (image.subarray(1, 4).toString() !== 'PNG' || image.readUInt32BE(16) !== 2000)
+    throw new Error('the dd2vtt image is not a 2000 px wide PNG');
+  if (file.portals.length !== 2) throw new Error(`expected 2 portals, got ${file.portals.length}`);
+  // Upright: the first room (cells 2–8 × 2–6) is drawn, its mirror image (rows 6–10) is empty.
+  const decoded = PNG.sync.read(readFileSync(join(dir, 'tower.png')));
+  const rgbAt = (cx, cy) => {
+    const i = (Math.floor(cy * 64) * decoded.width + Math.floor(cx * 64)) * 4;
+    return [...decoded.data.subarray(i, i + 3)]
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('');
+  };
+  if (rgbAt(4.5, 3.5) === '232833' || rgbAt(4.5, 8.5) !== '232833')
+    throw new Error(`the PNG is not upright: room ${rgbAt(4.5, 3.5)}, mirror ${rgbAt(4.5, 8.5)}`);
+  if (process.env.LUMENCARTA_LIVE_CHECK_OUT) {
+    for (const name of ['tower.png', 'tower.dd2vtt'])
+      copyFileSync(join(dir, name), join(process.env.LUMENCARTA_LIVE_CHECK_OUT, name));
+  }
+  console.log(
+    `  dd2vtt: ${vtt.width}×${vtt.height} px, ${file.line_of_sight.length} walls, ${file.portals.length} doors, ${vtt.bytes} bytes; ` +
+      `png: ${png.width}×${png.height} px, ${statSync(join(dir, 'tower.png')).size} bytes`,
   );
   await client.close();
 

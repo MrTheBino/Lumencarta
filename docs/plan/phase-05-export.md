@@ -125,3 +125,10 @@ Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), comp
   image size, WebP limit, progress). Imported maps replace the open map through
   `EditorSession.adoptMap` (no path, fresh history); import warnings are listed one per line in the
   message banner. Reference images await approval (Q-030).
+- **P5-08 (2026-12-09):** Session protocol op `export` (core). A host passes an `export` handler
+  to `handleSessionRequest`; the app runs `EditorController.exportMap`, the headless MCP server
+  answers `needs_app` (Q-027). MCP tools `export_png` and `export_dd2vtt` (pixels per grid default:
+  the map's cell size). The bridge gives exports 600 s instead of 30 s. `pnpm live-check` creates
+  rooms and doors (one on a curved wall), exports both formats through the real app and checks
+  the embedded PNG, the door count and that the image is upright (WebKitGTK read-back).
+  `LUMENCARTA_LIVE_CHECK_OUT=<dir>` keeps copies of the exported files.

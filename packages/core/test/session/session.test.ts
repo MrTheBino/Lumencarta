@@ -209,6 +209,28 @@ describe('handleSessionRequest', () => {
     ).toMatchObject({ ok: true });
   });
 
+  it('passes exports to the host, and explains that headless hosts cannot export', async () => {
+    const session = newSession();
+    const request = { op: 'export', path: '/x/map.dd2vtt', format: 'dd2vtt', pixelsPerGrid: 100 };
+    expect(await handleSessionRequest(session, request)).toMatchObject({
+      ok: false,
+      error: { code: 'needs_app', message: expect.stringContaining('Lumencarta app') as unknown },
+    });
+    const seen: unknown[] = [];
+    const result = await handleSessionRequest(session, request, {
+      export: (r) => {
+        seen.push(r);
+        return Promise.resolve({ ok: true, path: r.path });
+      },
+    });
+    expect(result).toEqual({ ok: true, path: '/x/map.dd2vtt' });
+    expect(seen).toEqual([{ ...request, grid: false, floorId: null }]);
+    expect(await handleSessionRequest(session, { ...request, pixelsPerGrid: 5000 })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_request' },
+    });
+  });
+
   it('rejects malformed requests without throwing', async () => {
     expect(await handleSessionRequest(newSession(), { op: 'explode' })).toMatchObject({
       ok: false,
