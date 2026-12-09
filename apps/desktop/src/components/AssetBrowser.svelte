@@ -84,7 +84,10 @@
           Choose a pack folder
         </button>
       {:else}
-        {results.length.toLocaleString()} assets · drag onto the map
+        {results.length.toLocaleString()} assets ·
+        {#if kind === 'portals'}drop onto a wall to place a door or window
+        {:else}drag onto the map{#if kind === 'objects'}
+            · doors for walls: kind "portals"{/if}{/if}
       {/if}
     </div>
   </div>
