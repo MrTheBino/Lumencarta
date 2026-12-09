@@ -150,3 +150,7 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   with a margin (3 × softness + distance) and cropped, so blurred shadows have no seams at tile
   edges. 9 references regenerated and `shadows.png` added (Q-046). Once, a full parallel e2e run
   failed the two asset screenshot tests; they passed 12 times alone and in three further full runs.
+- **P7-06 core (2026-12-09):** `room.setStyle`, `wall.setStyle`, `portal.setStyle` (a changed width
+  stays on its wall), `water.setStyle`, `asset.replace` (swap the image, keep everything else);
+  optional `wallShadow: "none"` on rooms and free walls (file format 9, identity migration;
+  reference awaiting approval, Q-047).

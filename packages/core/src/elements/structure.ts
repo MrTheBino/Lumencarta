@@ -39,6 +39,8 @@ export const roomElementSchema = z
     wall: textureRefSchema,
     floor: textureRefSchema.nullable(),
     join: wallJoinSchema,
+    /** "none" switches the wall shadow off for this room (absent: the map's style, ADR-0015). */
+    wallShadow: z.literal('none').optional(),
   })
   .strict();
 
@@ -51,6 +53,8 @@ export const wallElementSchema = z
     closed: z.boolean(),
     wall: textureRefSchema,
     join: wallJoinSchema,
+    /** "none" switches the wall shadow off for this wall (absent: the map's style). */
+    wallShadow: z.literal('none').optional(),
   })
   .strict();
 

@@ -8,7 +8,13 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-047 · Phase 7 · Reference file of format version 9
+
+`packages/core/test/file/__reference__/v9-example.lumencarta`: identical to the approved v8 file
+except `"version": 9` (version 9 only adds the optional `wallShadow: "none"` on rooms and walls,
+which the example map does not use).
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

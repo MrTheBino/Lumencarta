@@ -4,6 +4,7 @@ import { moveRoom, moveWall } from './moves';
 import { patchLayerElements, patchManyLayers } from './patch';
 import { setShadowStyle, updateAssets } from './objects';
 import { scatterAssets } from './scatter';
+import { replaceAsset, setPortalStyle, setRoomStyle, setWallStyle, setWaterStyle } from './styles';
 import { placeDoor, placeWindow, setPortalState } from './portals';
 import { addRoom, drawWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
@@ -42,6 +43,11 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   updateAssets,
   setShadowStyle,
   scatterAssets,
+  setRoomStyle,
+  setWallStyle,
+  setPortalStyle,
+  setWaterStyle,
+  replaceAsset,
   addRoom,
   subtractRoom,
   drawWall,

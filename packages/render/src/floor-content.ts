@@ -322,11 +322,14 @@ export class FloorContent {
       });
     }
     // Wall shadow inside the room: under the walls, over the floor (ADR-0015).
-    const shade = wallShade(
-      ringsOf(element.polygons).map((points) => ({ points, closed: true })),
-      shadows,
-      cellSizePx,
-    );
+    const shade =
+      element.wallShadow === 'none'
+        ? null
+        : wallShade(
+            ringsOf(element.polygons).map((points) => ({ points, closed: true })),
+            shadows,
+            cellSizePx,
+          );
     if (shade) floor.addChild(fieldFill(shade, element.polygons));
     const rings = ringsOf(element.polygons);
     void this.#wallTextures(element.wall).then(([texture, end]) => {
@@ -356,11 +359,10 @@ export class FloorContent {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
     // Free walls cast their shadow on both sides, under the wall.
-    const shade = wallShade(
-      [{ points: element.points, closed: element.closed }],
-      shadows,
-      cellSizePx,
-    );
+    const shade =
+      element.wallShadow === 'none'
+        ? null
+        : wallShade([{ points: element.points, closed: element.closed }], shadows, cellSizePx);
     if (shade) main.addChild(fieldFill(shade, null));
     void this.#wallTextures(element.wall).then(([texture, end]) => {
       if (main.destroyed) return;
