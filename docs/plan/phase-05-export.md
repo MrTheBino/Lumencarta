@@ -132,3 +132,6 @@ Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), comp
   rooms and doors (one on a curved wall), exports both formats through the real app and checks
   the embedded PNG, the door count and that the image is upright (WebKitGTK read-back).
   `LUMENCARTA_LIVE_CHECK_OUT=<dir>` keeps copies of the exported files.
+- **Observed (2026-12-09):** once, under a full parallel e2e run, `editor.spec.ts` "mouse wheel zooms
+  around the cursor" timed out waiting for the canvas to be stable (no pixel difference). It
+  passed 8 times alone and in the next full runs. Not changed; watch whether it recurs.
