@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-031 · Reference image of the secret door marker
 
 `apps/desktop/e2e/__reference__/secret-door-marker.png`: a room with a secret door on its left wall
@@ -15,8 +19,7 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 checks that the marker is not in the map image.
 Options: (a) approve as reference – **recommended**; (b) change the look first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-030 · Phase 5 · Reference images of the import and export dialogs
 

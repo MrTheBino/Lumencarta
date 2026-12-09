@@ -85,7 +85,9 @@ a push, as a safety net (decision Q-010). Only Linux matters for now.
 
 - a test for execute and a test for undo (state after undo equals state before, exactly)
 - an MCP tool with a clear description and an example
-- a screenshot test if it changes what the user sees
+- a screenshot test if it changes what the user sees. A visual element that covers less than about
+  0.1 % of the image in the usual view (the screenshot tolerance) gets its own zoomed-in screenshot
+  test, otherwise the reference images cannot notice it.
 
 ## Verification rules
 
