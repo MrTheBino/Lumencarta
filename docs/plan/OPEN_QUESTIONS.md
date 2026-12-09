@@ -8,21 +8,6 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-016 · Phase 2 · Packs that do not allow third-party software (reopened)
-
-Previous decision (2026-12-09): option (a), load packs without the key. New measurement
-([map file](../behavior/dungeondraft-map-and-scale.md)): DungeonDraft 1.2.0.1 writes
-`allow_3rd_party_mapping_software_to_read: false` into a map's asset manifest for packs whose
-`pack.json` has **no** such key. DungeonDraft itself reads a missing key as "not allowed". Under
-that reading, none of the maintainer's 50 packs allows third-party software.
-Options: (a) keep the previous decision (load packs without the key; refuse explicit `false`);
-(b) follow DungeonDraft's reading: load only packs with `true`, which today means no pack, and
-change the product (e.g. creator opt-in, own or freely licensed packs); (c) clarify with pack
-creators or their licence terms first, e.g. Forgotten Adventures, and decide per creator. This is
-a legal and product decision for the maintainer; the agent makes no recommendation beyond
-pointing out that (a) now contradicts DungeonDraft's documented behaviour.
-Raised by: agent, 2026-12-09.
-
 ### Q-018 · Phase 2 · Extract all images, or read them from the packs?
 
 The roadmap says "extract images once into a cache, with thumbnails". The 50 local packs hold
@@ -43,6 +28,26 @@ Dysonesque image) are drawn at native size × scale at 256 px per cell. Rule (a)
 Raised by: agent, 2026-12-09.
 
 ## Resolved
+
+### Q-016 · Phase 2 · Packs that do not allow third-party software (reopened)
+
+Previous decision (2026-12-09): option (a), load packs without the key. New measurement
+([map file](../behavior/dungeondraft-map-and-scale.md)): DungeonDraft 1.2.0.1 writes
+`allow_3rd_party_mapping_software_to_read: false` into a map's asset manifest for packs whose
+`pack.json` has **no** such key. DungeonDraft itself reads a missing key as "not allowed". Under
+that reading, none of the maintainer's 50 packs allows third-party software.
+Options: (a) keep the previous decision (load packs without the key; refuse explicit `false`);
+(b) follow DungeonDraft's reading: load only packs with `true`, which today means no pack, and
+change the product (e.g. creator opt-in, own or freely licensed packs); (c) clarify with pack
+creators or their licence terms first, e.g. Forgotten Adventures, and decide per creator. This is
+a legal and product decision for the maintainer; the agent makes no recommendation beyond
+pointing out that (a) now contradicts DungeonDraft's documented behaviour.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09, confirmed after reopening):** option (a): refuse only packs
+with an explicit `false` (clear message naming the pack); load packs without the key. Reason given
+by the maintainer: the DungeonDraft developer said on Discord, when the maintainer asked, that the
+flag is not meaningful and that pack creators do not use it. (Reported by the maintainer; not
+verified by the agent.)
 
 ### Q-017 · Phase 2 · Real packs for the phase 2 acceptance
 

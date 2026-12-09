@@ -59,7 +59,9 @@ The decisions below are written down as ADR-0010 in task P2-01.
   `walls`, `tilesets`, `lights`, `roofs`, `materials`, `caves`. Wall and tileset definitions
   (`data/walls`, `data/tilesets`) are read and kept for phase 3 and 6.
 - **Permission flag (Q-016):** `false` → the pack is refused with a message naming the pack and
-  the creator's choice. Missing key → loaded.
+  the creator's choice. Missing key → loaded. DungeonDraft itself treats a missing key as `false`
+  ([measurement](../behavior/dungeondraft-map-and-scale.md)); the maintainer decided to load such
+  packs anyway (Q-016).
 - **Duplicate pack IDs:** the first pack file (by name) is loaded; the others are reported as
   duplicates and skipped.
 
