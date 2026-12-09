@@ -11,12 +11,12 @@ Furnished rooms with a 3D feel.
 
 ## Done when (from the roadmap)
 
-- [ ] 5,000 objects on one map stay smooth.
-- [ ] A screenshot test shows object and wall shadows at the expected strength.
+- [x] 5,000 objects on one map stay smooth. (`perf-objects.md`: 60 fps, little headroom.)
+- [x] A screenshot test shows object and wall shadows at the expected strength. (`shadows.png`, Q-046.)
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests (property tests for scatter) and an MCP tool;
+- [x] Every new command: execute and undo tests (property tests for scatter) and an MCP tool;
       zoomed screenshot tests for small visual elements (shadows, handles).
 - [ ] Objects imported from the DungeonDraft samples sit where DungeonDraft draws them (rotation,
       scale, tint), compared per layer with `dd-compare`.
@@ -186,3 +186,7 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   comparison found the tint wrong (per-channel multiply): now red × tint in every channel via a
   colour matrix filter (regression test `e2e/tint.spec.ts`, ADR-0015 corrected). Mirror axis and
   tint of coloured images still wait for the maintainer's sample (warnings on import).
+- **P7-09 (2026-12-09):** all new commands are MCP tools (generated from their schemas; the
+  server test runs every tool's documented example and undoes it): `update_assets`,
+  `replace_asset`, `scatter_assets`, `set_shadow_style`, `set_room_style`, `set_wall_style`,
+  `set_portal_style`, `set_water_style`; plus `import_dungeondraft_map`. 47 tools in total.
