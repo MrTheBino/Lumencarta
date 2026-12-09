@@ -8,7 +8,29 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-032 · Phase 6 · Splat resolution
+
+DungeonDraft stores 4 × 4 terrain weights per cell (measured in the sample maps); how soft and
+detailed its edges look comes from blending and noise, still to be measured (P6-01).
+Options: (a) same resolution as DungeonDraft, so imports and comparisons are 1:1 and memory stays
+small (500 × 500 cells: 4 M splat pixels) – **recommended**, revisit if the brush looks coarse;
+(b) a finer raster (e.g. 16 × 16 per cell) for sharper brush detail, 16 times the memory.
+Raised by: agent, 2026-12-09.
+
+### Q-033 · Phase 6 · Water in this phase
+
+The roadmap lists water with a shoreline in phase 6; it is its own model, tool and shader.
+Options: (a) keep it in phase 6 as the last task (P6-08) – **recommended**; (b) move it to a later
+phase so phase 6 ends with terrain and paths.
+Raised by: agent, 2026-12-09.
+
+### Q-034 · Phase 6 · Splat storage in the map file
+
+The splat raster can be large (8 slots, 500 × 500 cells).
+Options: (a) inside the JSON map file as 64 × 64 tiles, only tiles that differ from the default,
+each run-length encoded and base64 – **recommended** (one file, deterministic, no compression
+library); (b) a separate binary file next to the map (breaks the one-file map).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

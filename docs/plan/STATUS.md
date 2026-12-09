@@ -7,7 +7,11 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 6 – Terrain brush and paths** · implementation plan: not written yet.
+**Phase 6 – Terrain brush and paths** · implementation plan:
+[phase-06-terrain.md](phase-06-terrain.md) · plan state: **awaiting maintainer approval**
+
+Needed first: DungeonDraft sample maps with painted terrain, paths and water, exported as PNG at
+256 px per cell (see the plan, P6-01).
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 

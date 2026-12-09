@@ -1,0 +1,125 @@
+# Phase 6 – Terrain brush and paths: implementation plan
+
+**Plan state:** awaiting maintainer approval
+**Roadmap:** [ROADMAP.md – Phase 6](ROADMAP.md#phase-6--terrain-brush-and-paths)
+**Measurements:** to do in P6-01 (`docs/behavior/dungeondraft-terrain.md`)
+
+## Goal
+
+Paint terrain like in DungeonDraft, with soft transitions; paths along curves; water with a
+shoreline.
+
+## Done when (from the roadmap)
+
+- [ ] A brush stroke across 4 textures runs smoothly at 60 frames per second on a 40×40 map.
+- [ ] A brush stroke is exactly one undo step.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Terrain mask, paths and water of the DungeonDraft sample maps, imported from
+      `.dungeondraft_map`, match DungeonDraft's PNG export per layer (terrain mask, paths, water
+      compared separately; differences grouped).
+- [ ] Every new command: execute and undo tests (undo restores the state exactly, property-based)
+      and an MCP tool; screenshot tests, zoomed in where elements are small.
+
+## What is known already
+
+From the existing sample maps (`.dungeondraft_map`, format 3), not yet measured in images:
+
+- Each level has one `terrain` with `texture_1` … `texture_4` (8 with `expand_slots`),
+  `smooth_blending` and a `splat` (`PoolByteArray`): **4 × 4 splat pixels per cell**, 4 bytes
+  (RGBA) per pixel, one weight per texture slot. All three samples are unpainted (only slot 1).
+- `paths` and `water` exist per level; all samples are empty.
+- The packs in the maintainer's collection hold 2,242 terrain textures (16 packs), 2,578 path
+  textures (33 packs) and 44 materials (3 packs).
+- DungeonDraft's own terrain textures (`res://textures/terrain/…`) are not available to
+  Lumencarta: we need our own CC0 built-ins.
+
+## Measurements needed first (P6-01)
+
+The maintainer makes small sample maps in DungeonDraft and exports them as PNG at 256 px per cell:
+
+1. **Terrain:** 4 terrain slots; one hard and one soft brush stroke; a filled area; one stroke
+   with `smooth_blending` on and one off (two maps, or two exports).
+2. **Paths:** a straight road, a curved river, a closed loop; from a pack and from DungeonDraft's
+   built-ins.
+3. **Water:** one lake with the default shoreline, one with the border disabled.
+
+Measured from these (docs/behavior): splat resolution and blending (bilinear or not, noise),
+terrain texture scale (1:1 like tilesets?), brush falloff, path storage (points, width, texture
+orientation, end caps, smoothing), water storage and shoreline look.
+
+## Design (ADR-0014 in P6-02, after the measurements)
+
+### Model (`packages/core`)
+
+- **Terrain** is an element kind `terrain` on a layer (normally the floor's bottom layer), so it
+  uses commands, undo, the file format and the registry like everything else:
+  - `slots`: 4 or 8 texture refs (pack or built-in);
+  - `splat`: a raster of weights per slot at a fixed resolution per cell (DungeonDraft: 4; final
+    value after Q-032), stored as **tiles of 64 × 64 splat pixels**; tiles that are entirely the
+    default (slot 1) are not stored.
+- **Brush** (pure, deterministic, in `packages/geometry`): a stroke (point list) with size,
+  softness, opacity, fray (deterministic noise seeded from the stroke) and target slot, or erase.
+  The same function runs in the editor while painting and in the command, so the preview and the
+  result are identical.
+- **Commands:** `terrain.paint` (one stroke = one command = one undo step), `terrain.fill`
+  (polygon or a room's area, optional soft edge), `terrain.setSlot`. Inverses are patches of the
+  changed tiles, so undo restores exactly.
+- **Paths:** element kind `path`: curve (points with handles, like room curves), texture, width,
+  closed flag. Drawn as a band along the flattened curve (reusing the wall band geometry).
+- **Water:** element kind `water`: polygons (areas with holes, like rooms), deep and shallow
+  colour, shoreline on or off.
+- **File format version 5** with the new kinds and a migration from version 4 (identity).
+
+### Rendering (`packages/render`)
+
+- Terrain: one mesh over the map with a splat shader: the splat raster as one or two RGBA
+  textures (4 or 8 slots), each terrain texture repeated at its measured scale, weights blended
+  per pixel. Terrain is drawn below rooms.
+- While painting, only the changed splat tiles are re-uploaded (texture sub-region), so a stroke
+  stays at 60 fps.
+- Paths and water as meshes; water with a shoreline band.
+
+### Desktop
+
+- Terrain tool: slot picker (pack terrain assets and built-ins), brush size, softness, opacity,
+  fray, eraser; fill-room action. Path tool (click points, drag handles) and water tool (shapes
+  like rooms).
+
+### MCP
+
+`paint_terrain` (stroke as a point list), `fill_terrain`, `set_terrain_slot`, `draw_path`,
+`add_water`.
+
+### Import
+
+The `.dungeondraft_map` importer learns terrain (slots, splat), paths and water. The comparison
+runs locally against the maintainer's DungeonDraft exports.
+
+## Tasks
+
+| ID    | Task                                                                                  | Depends on          |
+| ----- | ------------------------------------------------------------------------------------- | ------------------- |
+| P6-01 | Measure terrain, paths and water in DungeonDraft (needs the maintainer's sample maps) | samples             |
+| P6-02 | ADR-0014 terrain, paths and water model                                               | P6-01               |
+| P6-03 | Built-in CC0 terrain and path textures                                                | –                   |
+| P6-04 | Core: terrain element, splat tiles, brush, `terrain.*` commands, format v5            | P6-02               |
+| P6-05 | Render: splat shader, incremental tile upload                                         | P6-04               |
+| P6-06 | Desktop: terrain tool with live preview; performance measurement (40×40, 4 textures)  | P6-05               |
+| P6-07 | Paths: model, command, rendering, tool                                                | P6-02               |
+| P6-08 | Water: model, command, rendering with shoreline, tool                                 | P6-02               |
+| P6-09 | MCP tools and tests                                                                   | P6-04, P6-07, P6-08 |
+| P6-10 | Import terrain, paths and water from `.dungeondraft_map`; per-layer comparison        | P6-04, P6-07, P6-08 |
+| P6-11 | Screenshot tests; acceptance by the maintainer                                        | all                 |
+
+## Open questions for this phase
+
+- **Q-032:** splat resolution.
+- **Q-033:** water in this phase or later.
+- **Q-034:** how the splat is stored in the map file.
+
+## Out of scope
+
+Lighting and shadows on terrain (phase 8), cave tool, materials (`textures/materials`, a later
+phase), terrain in the dd2vtt image (works automatically through the map image).
