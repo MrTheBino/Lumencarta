@@ -6,6 +6,8 @@
   import ExportPanel from './components/ExportPanel.svelte';
   import TerrainPanel from './components/TerrainPanel.svelte';
   import SelectionPanel from './components/SelectionPanel.svelte';
+  import ScatterPanel from './components/ScatterPanel.svelte';
+  import ShadowPanel from './components/ShadowPanel.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
@@ -100,6 +102,7 @@
         <ToolBar {controller} {ui} />
         {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
         {#if ui.tool === 'select'}<SelectionPanel {controller} {ui} />{/if}
+        {#if ui.tool === 'scatter'}<ScatterPanel {ui} />{/if}
         <PortalMenu {controller} {ui} />
       {/if}
       <div
@@ -118,6 +121,9 @@
   </div>
   {#if controller && ui.propertiesOpen}
     <MapPropertiesPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.shadowsOpen}
+    <ShadowPanel {controller} {ui} />
   {/if}
   {#if controller && ui.exportOpen}
     <ExportPanel {controller} {ui} />

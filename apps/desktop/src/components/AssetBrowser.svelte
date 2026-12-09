@@ -10,6 +10,17 @@
   }
   let { controller, ui }: Props = $props();
 
+  /** Click chooses an asset for the scatter brush; Ctrl/Shift+click adds or removes it. */
+  function choose(e: CatalogEntry, add: boolean): void {
+    const item = { pack: e.packId, path: e.path, name: e.name };
+    const has = ui.scatterSet.some((a) => a.pack === e.packId && a.path === e.path);
+    ui.scatterSet = add
+      ? has
+        ? ui.scatterSet.filter((a) => !(a.pack === e.packId && a.path === e.path))
+        : [...ui.scatterSet, item]
+      : [item];
+  }
+
   const TILE_W = 100;
   const TILE_H = 120;
 
@@ -106,7 +117,12 @@
           style:left="{(index % columns) * TILE_W}px"
           style:top="{Math.floor(index / columns) * TILE_H}px"
         >
-          <AssetThumb {entry} packs={controller.packs} />
+          <AssetThumb
+            {entry}
+            packs={controller.packs}
+            chosen={ui.scatterSet.some((a) => a.pack === entry.packId && a.path === entry.path)}
+            onchoose={choose}
+          />
         </div>
       {/each}
     </div>

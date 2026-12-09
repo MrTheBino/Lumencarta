@@ -164,3 +164,9 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   shadow), walls (texture, corners, closed, wall shadow), doors and windows (kind, texture, width,
   state, flip), paths (texture, width, closed), water (colours, blend, shoreline). Still to do in
   P7-06: rotate and scale handles on the canvas, box selection.
+- **P7-07 (2026-12-09):** clicking assets in the browser chooses them for the scatter brush
+  (Ctrl/Shift+click adds); scatter tool (B) with brush, density, spacing, rotation and scale ranges,
+  random mirror. While dragging, `assets.scatter` runs on a copy (`applyInvocation`, same seed), so
+  the preview equals the result (e2e compares the canvas); release = one step. Shadow panel
+  ("Shadows…" in the top bar): object and wall shadows of the map, each change one step. Reference
+  image awaiting approval (Q-049).

@@ -49,6 +49,16 @@ export class EditorUiState {
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
   /** Water tool: cut islands instead of adding water. */
   waterCut = $state(false);
+  /** Assets chosen in the browser (click; Ctrl/Shift adds) for the scatter brush. */
+  scatterSet = $state<{ pack: string; path: string; name: string }[]>([]);
+  scatterSize = $state(3);
+  scatterDensity = $state(1);
+  scatterSpacing = $state(0.3);
+  scatterRotation = $state<[number, number]>([0, 360]);
+  scatterScale = $state<[number, number]>([0.8, 1.2]);
+  scatterMirror = $state(false);
+  /** Whether the map's shadow settings panel is open. */
+  shadowsOpen = $state(false);
   /** Select tool: IDs of the selected elements. */
   selection = $state<string[]>([]);
   /** Path tool: the selected path (editing), or null. */

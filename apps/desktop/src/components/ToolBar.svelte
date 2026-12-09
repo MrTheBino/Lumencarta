@@ -50,6 +50,13 @@
         'Water: draw a lake (shapes like rooms); touching water merges. "Cut island" cuts instead',
     },
     {
+      id: 'scatter',
+      label: '⁘',
+      key: 'B',
+      title:
+        'Scatter: paint objects chosen in the browser (click; Ctrl+click adds) – one stroke = one undo step',
+    },
+    {
       id: 'terrain',
       label: '◍',
       key: 'T',

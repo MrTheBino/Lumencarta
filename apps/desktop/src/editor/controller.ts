@@ -25,6 +25,8 @@ import {
   isWaterElement,
   assetPixelScale,
   type AssetElement,
+  applyInvocation,
+  type ExtensionRegistry,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -76,6 +78,8 @@ const WHEEL_ZOOM = 1.15;
  */
 export class EditorController {
   readonly session: EditorSession;
+  /** The session's registry (previews run commands without changing the document). */
+  readonly #registry: ExtensionRegistry;
   #view: MapView;
   #camera: Camera = { x: 0, y: 0, zoom: 1 };
   #panning: { last: Point } | null = null;
@@ -103,6 +107,8 @@ export class EditorController {
   /** Path tool: the selected path, and a control point being dragged. */
   #pathSel: string | null = null;
   #pathDrag: { id: string; index: number; points: Point[] } | null = null;
+  /** Scatter brush: the stroke so far and its fixed seed (preview and result are identical). */
+  #scatter: { layerId: string; points: Point[]; seed: number } | null = null;
   /** Select tool: selected element IDs (several only for objects) and a drag in progress. */
   #selection: string[] = [];
   #selectDrag: { from: Point; to: Point; ids: string[]; kind: string } | null = null;
@@ -119,8 +125,9 @@ export class EditorController {
     readonly packs: PackService,
     readonly exportSink: ExportSink,
   ) {
+    this.#registry = createBuiltinRegistry();
     this.session = new EditorSession({
-      registry: createBuiltinRegistry(),
+      registry: this.#registry,
       ids: randomIdGenerator,
       files,
     });
@@ -170,6 +177,13 @@ export class EditorController {
 
   redo(): void {
     this.#guard(() => this.session.redo());
+  }
+
+  /** Runs a command; failures are shown, but "nothing changed" is not a failure. */
+  dispatchQuiet(invocation: Invocation): boolean {
+    const result = this.session.dispatch(invocation);
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+    return result.ok;
   }
 
   /** Runs a command and reports failures to the user. */
@@ -562,6 +576,86 @@ export class EditorController {
   /** Brush points are never snapped: painting follows the pointer. */
   #brushPoint(screen: Point): Point {
     return screenToWorld(this.#camera, screen);
+  }
+
+  // --- scatter brush (ADR-0015) -------------------------------------------------------------
+
+  #scatterParams(stroke: { layerId: string; points: Point[]; seed: number }, idPrefix: string) {
+    const map = this.session.document.state;
+    return {
+      idPrefix,
+      layerId: stroke.layerId,
+      assets: this.ui.scatterSet.map((a) => ({ pack: a.pack, path: a.path })),
+      points: stroke.points,
+      unit: 'px',
+      size: this.ui.scatterSize * map.cellSizePx,
+      density: this.ui.scatterDensity,
+      spacing: this.ui.scatterSpacing * map.cellSizePx,
+      rotation: { min: this.ui.scatterRotation[0], max: this.ui.scatterRotation[1] },
+      scale: { min: this.ui.scatterScale[0], max: this.ui.scatterScale[1] },
+      mirror: this.ui.scatterMirror,
+      seed: stroke.seed,
+    };
+  }
+
+  #scatterStart(p: Point): void {
+    const target = this.activeLayer();
+    if (!target) return;
+    if (this.ui.scatterSet.length === 0) {
+      this.#info('Choose one or more assets in the browser first (click; Ctrl+click adds more).');
+      return;
+    }
+    this.#scatter = {
+      layerId: target.layerId,
+      points: [p],
+      seed: Math.floor(Math.random() * 2 ** 31),
+    };
+    this.#scatterPreview();
+  }
+
+  #scatterMove(p: Point): void {
+    const stroke = this.#scatter;
+    if (!stroke) return;
+    const last = stroke.points.at(-1);
+    const minStep = (this.ui.scatterSize * this.session.document.state.cellSizePx) / 6;
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < minStep) return;
+    stroke.points.push(p);
+    this.#scatterPreview();
+  }
+
+  /** Shows the scatter result live: the same command on a copy, without touching the history. */
+  #scatterPreview(): void {
+    const stroke = this.#scatter;
+    if (!stroke) return;
+    const outcome = applyInvocation(this.#registry, this.session.document.state, {
+      type: 'assets.scatter',
+      params: this.#scatterParams(stroke, 'scatter-preview'),
+    });
+    this.#shown = outcome.ok ? outcome.state : null;
+    this.#sync();
+  }
+
+  #scatterEnd(): void {
+    const stroke = this.#scatter;
+    this.#scatter = null;
+    this.#shown = null;
+    if (stroke) {
+      const result = this.session.dispatch({
+        type: 'assets.scatter',
+        params: this.#scatterParams(stroke, randomIdGenerator()),
+      });
+      if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+    }
+    this.#sync();
+  }
+
+  /** Scatters along screen points like a mouse drag (tests and the performance scene). */
+  scatterAt(screenPoints: readonly Point[]): void {
+    const [first, ...rest] = screenPoints;
+    if (!first) return;
+    this.#scatterStart(screenToWorld(this.#camera, first));
+    for (const q of rest) this.#scatterMove(screenToWorld(this.#camera, q));
+    this.#scatterEnd();
   }
 
   // --- selecting and changing any element -------------------------------------------------
@@ -1111,6 +1205,15 @@ export class EditorController {
             .stroke({ color: 0xf0c46a, width: 2 / this.#camera.zoom });
       }
     }
+    if (this.ui.tool === 'scatter' && this.#pointer) {
+      const r = (this.ui.scatterSize * this.session.document.state.cellSizePx) / 2;
+      g.circle(this.#pointer.x, this.#pointer.y, r).stroke({
+        color: 0x9ad06a,
+        width: 1.5 / this.#camera.zoom,
+        alpha: 0.9,
+      });
+      return;
+    }
     if (this.ui.tool === 'terrain' && this.#pointer) {
       const r = (this.ui.brushSize * this.session.document.state.cellSizePx) / 2;
       g.circle(this.#pointer.x, this.#pointer.y, r)
@@ -1304,6 +1407,10 @@ export class EditorController {
         this.#lastClick = { time: now, at: screen };
       }
       if (this.ui.tool === 'path' && this.#pathDown(screen, e.button, clicks)) return;
+      if (this.ui.tool === 'scatter' && e.button === 0) {
+        this.#scatterStart(screenToWorld(this.#camera, screen));
+        return;
+      }
       if (this.ui.tool === 'select' && e.button === 0) {
         this.#selectDown(screen, e.shiftKey);
         return;
@@ -1351,6 +1458,12 @@ export class EditorController {
         this.#selectMove(screen);
         return;
       }
+      if (this.ui.tool === 'scatter') {
+        this.#pointer = screenToWorld(this.#camera, screen);
+        if (this.#scatter) this.#scatterMove(this.#pointer);
+        this.#drawPreview();
+        return;
+      }
       if (this.ui.tool === 'terrain') {
         this.#pointer = this.#brushPoint(screen);
         if (this.#stroke) this.#extendStroke(this.#pointer);
@@ -1384,6 +1497,10 @@ export class EditorController {
       }
       if (this.#selectDrag) {
         this.#selectUp();
+        return;
+      }
+      if (this.#scatter) {
+        this.#scatterEnd();
         return;
       }
       if (e?.button === 0 && this.#moveDrag) {
@@ -1473,6 +1590,7 @@ export class EditorController {
           p: 'path',
           a: 'water',
           e: 'select',
+          b: 'scatter',
         };
         const tool = tools[key];
         if (tool)

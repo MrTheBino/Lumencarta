@@ -128,6 +128,14 @@
       Map…
     </button>
     <button
+      class:active={ui.shadowsOpen}
+      onclick={() => (ui.shadowsOpen = !ui.shadowsOpen)}
+      title="Object and wall shadows of the map"
+      data-testid="shadows-button"
+    >
+      Shadows…
+    </button>
+    <button
       class:active={ui.gridVisible}
       onclick={() => {
         controller.toggleGrid();

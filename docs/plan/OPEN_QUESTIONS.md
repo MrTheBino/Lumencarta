@@ -8,7 +8,12 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-049 · Phase 7 · Reference image of the shadow panel
+
+`apps/desktop/e2e/__reference__/shadow-panel.png`: the map's shadow settings (objects off,
+strength 80 %, other defaults; walls on).
+Options: (a) approve as reference – **recommended**; (b) change the panel first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

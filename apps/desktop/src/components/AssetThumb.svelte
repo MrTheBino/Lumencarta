@@ -5,8 +5,11 @@
   interface Props {
     entry: CatalogEntry;
     packs: PackService;
+    /** Chosen for the scatter brush. */
+    chosen?: boolean;
+    onchoose?: (entry: CatalogEntry, add: boolean) => void;
   }
-  let { entry, packs }: Props = $props();
+  let { entry, packs, chosen = false, onchoose }: Props = $props();
 
   let url = $state<string | null>(null);
   let failed = $state(false);
@@ -41,7 +44,14 @@
 
 <div
   class="thumb"
-  role="listitem"
+  class:chosen
+  role="button"
+  tabindex="0"
+  aria-pressed={chosen}
+  onclick={(e) => onchoose?.(entry, e.ctrlKey || e.metaKey || e.shiftKey)}
+  onkeydown={(e) => {
+    if (e.key === 'Enter') onchoose?.(entry, e.ctrlKey || e.shiftKey);
+  }}
   draggable="true"
   ondragstart={dragStart}
   {title}
@@ -59,6 +69,10 @@
 </div>
 
 <style>
+  .thumb.chosen {
+    outline: 2px solid #d9a441;
+    outline-offset: -2px;
+  }
   .thumb {
     display: flex;
     flex-direction: column;
