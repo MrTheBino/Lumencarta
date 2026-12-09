@@ -18,3 +18,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0007](0007-app-shell-tauri-vs-electron.md)             | Stay on Tauri after the Linux performance spike | Accepted |
 | [0008](0008-model-and-commands.md)                      | Immutable map model and pure commands           | Accepted |
 | [0009](0009-map-file-format.md)                         | Map file format                                 | Accepted |
+| [0010](0010-dungeondraft-pack-access.md)                | Access to DungeonDraft packs                    | Accepted |
