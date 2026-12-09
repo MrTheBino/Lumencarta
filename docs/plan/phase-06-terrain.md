@@ -139,3 +139,10 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   `no_change` instead of adding an empty undo step. Format version 5; the example map gained the
   terrain `id-11` (reference awaiting approval, Q-035). Base64 moved to core (export re-exports
   it).
+- **P6-05 (2026-12-09):** `packages/render/src/terrain-view.ts`. One quad over the map with a GLSL
+  shader; the splat is one RGBA texture per 4 slots covering the map exactly, with linear
+  filtering and clamp-to-edge, which is the measured bilinear interpolation between splat pixel
+  centres. Changed tiles are uploaded as row ranges (`BufferImageSource.update(start, end)`,
+  PixiJS 8.23) instead of per-tile meshes. Missing slot textures draw in the placeholder colour.
+  Once a layer has terrain, slot 1 covers the whole map (as in DungeonDraft). Reference image
+  awaiting approval (Q-036).

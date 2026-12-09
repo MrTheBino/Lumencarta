@@ -18,7 +18,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P6-02 | ADR-0014 terrain, paths and water model | P6-01 | done | agent:claude | main | 2026-12-09 |
 | P6-03 | Built-in CC0 terrain and path textures | – | done | agent:claude | main | 2026-12-09 |
 | P6-04 | Core: terrain element, splat tiles, brush, `terrain.*` commands, format v5 | P6-02 | review | agent:claude | main | 2026-12-09 |
-| P6-05 | Render: splat shader, incremental tile upload | P6-04 | todo | – | – | 2026-12-09 |
+| P6-05 | Render: splat shader, incremental tile upload | P6-04 | review | agent:claude | main | 2026-12-09 |
 | P6-06 | Desktop: terrain tool, live preview, performance measurement | P6-05 | todo | – | – | 2026-12-09 |
 | P6-07 | Paths: model, command, rendering, tool | P6-02 | todo | – | – | 2026-12-09 |
 | P6-08 | Water: model, command, rendering with shoreline, tool | P6-02 | todo | – | – | 2026-12-09 |

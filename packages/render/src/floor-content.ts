@@ -5,6 +5,7 @@ import {
   isAssetElement,
   isPortalElement,
   isRoomElement,
+  isTerrainElement,
   isWallElement,
   packWallEndPath,
   type AssetElement,
@@ -18,6 +19,7 @@ import {
 } from '@lumencarta/core';
 import { ringsOf, wallBand, type Point } from '@lumencarta/geometry';
 import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from 'pixi.js';
+import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
 const PLACEHOLDER = 0xd94a8c;
@@ -53,6 +55,8 @@ export interface FloorContentOptions {
 export class FloorContent {
   readonly root = new Container({ label: 'floor-content' });
   readonly #built = new Map<string, Built>();
+  /** Terrain is updated in place: only changed tiles are uploaded again (ADR-0014). */
+  readonly #terrain = new Map<string, TerrainView>();
   #floor: Floor | undefined;
   #cellSizePx = 0;
 
@@ -79,6 +83,17 @@ export class FloorContent {
           portalsByHost.set(e.host.element, [...(portalsByHost.get(e.host.element) ?? []), e]);
       }
       for (const element of layer.elements) {
+        if (isTerrainElement(element)) {
+          let view = this.#terrain.get(element.id);
+          if (!view) {
+            view = new TerrainView(this.textures);
+            this.#terrain.set(element.id, view);
+          }
+          view.update(element, map);
+          floors.addChild(view.mesh); // below the room floors of this layer
+          seen.add(element.id);
+          continue;
+        }
         if (isPortalElement(element)) {
           seen.add(element.id); // drawn by its host
           continue;
@@ -97,6 +112,12 @@ export class FloorContent {
       group.addChild(floors, roomWalls, others);
       layers.push(group);
     }
+    for (const [id, view] of this.#terrain) {
+      if (!seen.has(id)) {
+        view.destroy();
+        this.#terrain.delete(id);
+      }
+    }
     for (const [id, built] of this.#built) {
       if (!seen.has(id)) {
         built.floor?.destroy({ children: true });
@@ -113,6 +134,8 @@ export class FloorContent {
   }
 
   destroy(): void {
+    for (const view of this.#terrain.values()) view.destroy();
+    this.#terrain.clear();
     for (const built of this.#built.values()) {
       built.floor?.destroy({ children: true });
       built.main.destroy({ children: true });

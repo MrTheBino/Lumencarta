@@ -16,6 +16,14 @@ terrain element `id-11` (built-in slots dirt, grass, sand, rock; one soft grass 
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
 
+### Q-036 · Phase 6 · Reference image of terrain rendering
+
+`apps/desktop/e2e/__reference__/terrain.png`: 12 × 8 map with built-in terrain: a soft grass
+stroke, a hard round sand stroke, a frayed rock stroke, a sand fill with a soft edge, and a room
+drawn on top. Weights are interpolated bilinearly between splat pixel centres (as measured).
+Options: (a) approve as reference – **recommended**; (b) change the look first.
+Raised by: agent, 2026-12-09.
+
 ## Resolved
 
 ### Q-032 · Phase 6 · Splat resolution

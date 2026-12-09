@@ -18,3 +18,4 @@ export {
   type ImageTile,
 } from './image-plan';
 export { renderMapImage, type MapImageOptions, type MapImageRows } from './map-image';
+export { TerrainView } from './terrain-view';
