@@ -11,7 +11,7 @@ import {
   type PolyPath64,
   trimCollinear,
 } from 'clipper2-ts';
-import { pointInRing } from './measure';
+import { pointInRing, signedArea } from './measure';
 import type { Area, Point, Polygon, Ring } from './types';
 
 /** Map pixels are scaled to integers for Clipper2: 1/100 px precision. */
@@ -97,6 +97,23 @@ export function splitPinchedRing(ring: readonly Point[]): Point[][] {
   return pieces.filter((r) => r.length >= 3);
 }
 
+/**
+ * Splits a pinched ring and sorts the pieces by winding: pieces that wind like the ring's largest
+ * piece keep its role; pieces that wind the other way are the opposite (a loop of a pinched outer
+ * ring is a hole, a loop of a pinched hole is an island). Found by the union property test.
+ */
+function splitByWinding(path: Path64): { same: Ring[]; opposite: Ring[] } {
+  const pieces = splitPinchedRing(fromPath(path));
+  let main = 0;
+  for (const piece of pieces)
+    if (Math.abs(signedArea(piece)) > Math.abs(main)) main = signedArea(piece);
+  const same: Ring[] = [];
+  const opposite: Ring[] = [];
+  for (const piece of pieces)
+    (Math.sign(signedArea(piece)) === Math.sign(main) ? same : opposite).push(piece);
+  return { same, opposite };
+}
+
 /** Turns Clipper's polygon tree into polygons with holes (islands inside holes become polygons). */
 function fromTree(tree: PolyTree64): Polygon[] {
   const result: Polygon[] = [];
@@ -106,11 +123,17 @@ function fromTree(tree: PolyTree64): Polygon[] {
       const holes: Ring[] = [];
       for (let j = 0; j < outer.count; j++) {
         const hole = outer.child(j);
-        if (hole.polygon) holes.push(...splitPinchedRing(fromPath(hole.polygon)));
+        if (hole.polygon) {
+          const split = splitByWinding(hole.polygon);
+          holes.push(...split.same);
+          for (const island of split.opposite) result.push({ outer: island, holes: [] });
+        }
         visit(hole); // islands inside this hole
       }
       if (!outer.polygon) continue;
-      const outers = splitPinchedRing(fromPath(outer.polygon));
+      const split = splitByWinding(outer.polygon);
+      holes.push(...split.opposite);
+      const outers = split.same;
       for (const ring of outers) {
         // Each hole belongs to the outer piece that contains it.
         const own =
