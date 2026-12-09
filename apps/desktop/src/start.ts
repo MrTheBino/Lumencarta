@@ -1,5 +1,6 @@
 import { createGridLayer } from '@lumencarta/render';
 import { Application } from 'pixi.js';
+import { startBridge } from './editor/bridge';
 import { EditorController } from './editor/controller';
 import { memoryFiles, tauriFiles } from './editor/files';
 import type { EditorUiState } from './editor/ui-state.svelte';
@@ -27,6 +28,7 @@ export async function startScene(
 ): Promise<Started> {
   const app = new Application();
   let controller: EditorController | null = null;
+  let stopBridge: () => void = () => undefined;
 
   if (scene === 'grid-fixture') {
     // Fixed, deterministic setup for the phase 0 screenshot test: no resize, no device pixel ratio.
@@ -67,6 +69,7 @@ export async function startScene(
       app.renderer.on('resize', () => {
         c.resized();
       });
+      stopBridge = await startBridge(c);
     }
   }
 
@@ -80,6 +83,7 @@ export async function startScene(
   return {
     controller,
     stop: () => {
+      stopBridge();
       controller?.destroy();
       app.destroy(true, { children: true });
     },

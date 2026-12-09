@@ -6,6 +6,10 @@
 //! - `LUMENCARTA_SCENE=perf`: start the 5,000-sprite performance scene instead of the editor.
 //! - `LUMENCARTA_PERF_SPRITES=<n>`: sprite count for the performance scene (default 5000).
 //! - `LUMENCARTA_PERF_EXIT=1`: exit after the performance report is printed.
+//! - `LUMENCARTA_NO_BRIDGE=1`: do not start the live MCP bridge.
+//! - `LUMENCARTA_DISCOVERY_DIR=<dir>`: where the bridge writes its discovery file (tests).
+
+mod bridge;
 
 use std::env;
 
@@ -69,6 +73,14 @@ fn check_map_path(path: &str) -> Result<(), String> {
     }
 }
 
+/// The frontend's answer to a live-bridge request.
+#[tauri::command]
+fn bridge_response(pending: tauri::State<'_, bridge::Pending>, bridge_id: u64, result: serde_json::Value) {
+    if !pending.resolve(bridge_id, result) {
+        eprintln!("[bridge] late or unknown response {bridge_id} ignored");
+    }
+}
+
 /// Called by the frontend after the first frame is on screen.
 #[tauri::command]
 fn frame_rendered(app: tauri::AppHandle) {
@@ -90,19 +102,43 @@ fn report_perf(app: tauri::AppHandle, report: String) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let pending = bridge::Pending::default();
+    let discovery_dir = bridge::discovery_dir();
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(pending.clone())
+        .setup({
+            let discovery_dir = discovery_dir.clone();
+            move |app| {
+                if env_flag("LUMENCARTA_NO_BRIDGE") {
+                    return Ok(());
+                }
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = bridge::serve(handle, pending, discovery_dir).await {
+                        eprintln!("[bridge] live MCP bridge unavailable: {e}");
+                    }
+                });
+                Ok(())
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             launch_options,
             log_frontend_error,
             read_map_file,
             write_map_file,
+            bridge_response,
             log_renderer,
             frame_rendered,
             report_perf
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");
+    app.run(move |_app, event| {
+        if let tauri::RunEvent::Exit = event {
+            bridge::remove_discovery(&discovery_dir);
+        }
+    });
 }
 
 #[cfg(test)]

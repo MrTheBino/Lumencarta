@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "live-check": "node scripts/live-check.mjs"
   },
   "dependencies": {
     "@lumencarta/core": "workspace:*",
@@ -18,7 +19,9 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "esbuild": "0.28.2"
+    "@types/ws": "^8.18.2",
+    "esbuild": "0.28.2",
+    "ws": "^8.23.1"
   },
   "bin": {
     "lumencarta-mcp": "./dist/server.js"

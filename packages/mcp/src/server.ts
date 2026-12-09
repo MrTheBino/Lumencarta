@@ -9,7 +9,7 @@ export interface ServerOptions {
   readonly registry: ExtensionRegistry;
   /** Where session requests go; decided per call (live app or headless session). */
   readonly call: SessionCall;
-  /** Describes the current mode for get_map_state, e.g. "headless" or "live". */
+  /** Where the map lives, reported in every result: "live" (the app) or "headless". */
   readonly mode: () => string;
   readonly resolvePath: (path: string) => string;
 }
@@ -32,8 +32,8 @@ export function createServer(options: ServerOptions): McpServer {
       async (args: Record<string, unknown>) => {
         try {
           const result = (await options.call(tool.toRequest(args))) as { ok?: boolean };
-          const payload =
-            tool.name === 'get_map_state' ? { mode: options.mode(), ...result } : result;
+          // Every result says where the map lives, so a switch between app and headless is visible.
+          const payload = { mode: options.mode(), ...result };
           return {
             content: [{ type: 'text' as const, text: JSON.stringify(payload, null, 2) }],
             isError: result.ok !== true,

@@ -59,6 +59,7 @@ pnpm check            # lint + all tests: the gate before every commit (~15 s)
 pnpm smoke            # build the app and check that it starts and renders (~15 s, Linux)
 pnpm test:watch       # unit tests in watch mode while working
 pnpm build:mcp        # build the MCP server used by .mcp.json (packages/mcp/dist/server.js)
+pnpm live-check       # real app + MCP server over the live bridge (needs pnpm smoke first)
 pnpm dev              # run the desktop app in dev mode
 pnpm lint             # ESLint + dependency-cruiser + type check
 pnpm test             # unit, property-based and screenshot tests

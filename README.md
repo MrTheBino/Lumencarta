@@ -94,8 +94,9 @@ pnpm build:mcp        # builds packages/mcp/dist/server.js
   `node <path-to-repo>/packages/mcp/dist/server.js` as a stdio MCP server.
 
 Without the app running, the server edits its own map (save it with `save_map`). With the app
-running, Claude edits the map open in the app, and both share one undo history (live mode, phase 1
-task P1-13).
+running, Claude edits the map open in the app, and both share one undo history (live mode, see
+[docs/mcp-live-protocol.md](docs/mcp-live-protocol.md)). Every tool result says `"mode": "live"` or
+`"mode": "headless"`. `pnpm live-check` demonstrates live mode with the real app.
 
 ## Repository layout
 
