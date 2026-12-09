@@ -10,16 +10,17 @@ The first map lands in Foundry with walls and doors.
 
 ## Done when (from the roadmap)
 
-- [ ] A test map with round and angled walls stands in Foundry, and walls and doors sit exactly
-      on the image.
-- [ ] A test checks the dd2vtt file against a stored reference file.
+- [x] A test map with round and angled walls stands in Foundry, and walls and doors sit exactly
+      on the image. (Maintainer, 2026-12-09: doors and layout correct; windows become doors.)
+- [x] A test checks the dd2vtt file against a stored reference file.
+      (`packages/export/test/reference.test.ts`, Q-028.)
 
 Additional exit checks derived from CLAUDE.md and the measurements:
 
-- [ ] Importing the DungeonDraft test maps (walls and doors) and exporting them again gives the
+- [x] Importing the DungeonDraft test maps (walls and doors) and exporting them again gives the
       same walls and portals as DungeonDraft's own `.dd2vtt` (comparison per layer: walls,
       portals), with grouped differences.
-- [ ] Large maps export without hitting the GPU texture limit (tiled rendering).
+- [x] Large maps export without hitting the GPU texture limit (tiled rendering).
 
 ## Design (ADR-0013 in P5-02)
 

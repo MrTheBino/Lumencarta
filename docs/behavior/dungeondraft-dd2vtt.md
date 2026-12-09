@@ -66,6 +66,8 @@ Lumencarta commands and checks that `toDd2vtt` gives exactly DungeonDraft's wall
 
 ## Open points
 
-- How Foundry V14's Universal Battlemap Importer turns portals into doors (and windows) – checked in
-  the phase 5 acceptance test in Foundry.
+- ~~How Foundry V14's Universal Battlemap Importer turns portals into doors (and windows)~~ –
+  checked by the maintainer on 2026-12-09 (phase 5 acceptance, Lumencarta export): doors are
+  correct doors, walls and doors sit on the image, **windows become doors** (as expected: dd2vtt has
+  no window type; a real window type needs the own Foundry module).
 - How DungeonDraft writes secret doors, open doors and lights (not in this export).
