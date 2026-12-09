@@ -1,5 +1,5 @@
 import type { TextureRef } from '@lumencarta/core';
-import { Texture } from 'pixi.js';
+import { ImageSource, Texture } from 'pixi.js';
 
 /** Loads the bytes of a texture (pack file or built-in); null if it is not available. */
 export type TextureBytesLoader = (ref: TextureRef) => Promise<Uint8Array | null>;
@@ -19,12 +19,17 @@ export class TextureCache {
 
   constructor(private readonly load: TextureBytesLoader) {}
 
-  get(ref: TextureRef, repeat = false): Promise<Texture | null> {
-    const key = `${textureKey(ref)}\0${repeat ? 'repeat' : 'clamp'}`;
+  /**
+   * `straight`: keep the colours as stored, without multiplying them by alpha. Terrain needs this:
+   * DungeonDraft ignores the alpha of terrain textures (measured, dungeondraft-terrain.md), and
+   * pack terrain textures are often mostly transparent.
+   */
+  get(ref: TextureRef, repeat = false, straight = false): Promise<Texture | null> {
+    const key = `${textureKey(ref)}\0${repeat ? 'repeat' : 'clamp'}${straight ? '\0straight' : ''}`;
     let texture = this.#cache.get(key);
     if (!texture) {
       this.#pending++;
-      texture = this.#decode(ref, repeat).finally(() => {
+      texture = this.#decode(ref, repeat, straight).finally(() => {
         this.#pending--;
         if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
       });
@@ -40,12 +45,19 @@ export class TextureCache {
       : new Promise((resolve) => this.#idle.push(resolve));
   }
 
-  async #decode(ref: TextureRef, repeat: boolean): Promise<Texture | null> {
+  async #decode(ref: TextureRef, repeat: boolean, straight: boolean): Promise<Texture | null> {
     try {
       const bytes = await this.load(ref);
       if (!bytes) return null;
-      const bitmap = await createImageBitmap(new Blob([bytes.slice()]));
-      const texture = Texture.from(bitmap);
+      const blob = new Blob([bytes.slice()]);
+      const texture = straight
+        ? new Texture({
+            source: new ImageSource({
+              resource: await createImageBitmap(blob, { premultiplyAlpha: 'none' }),
+              alphaMode: 'no-premultiply-alpha',
+            }),
+          })
+        : Texture.from(await createImageBitmap(blob));
       if (repeat) texture.source.style.addressMode = 'repeat';
       return texture;
     } catch (error) {

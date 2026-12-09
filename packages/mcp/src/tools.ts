@@ -149,6 +149,23 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       toRequest: ({ path }) =>
         typeof path === 'string' ? { op: 'save', path: resolvePath(path) } : { op: 'save' },
     }),
+    sessionTool({
+      name: 'import_dungeondraft_map',
+      title: 'Import DungeonDraft map',
+      description:
+        'Opens a .dungeondraft_map as a new map: walls, doors and windows, terrain (slots and painted weights) and paths. ' +
+        'Objects, lights and other content are not imported yet (the result lists warnings for everything skipped or replaced). ' +
+        'Refuses if the open map has unsaved changes, unless force is true.\n\nExample: {"path":"maps/crypt.dungeondraft_map"}',
+      inputSchema: z.object({
+        path: z.string().min(1).describe('Path to a .dungeondraft_map file'),
+        force: z.boolean().optional().describe('Discard unsaved changes of the open map'),
+      }),
+      toRequest: ({ path, force }) => ({
+        op: 'importDungeondraft',
+        path: resolvePath(String(path)),
+        force: force === true,
+      }),
+    }),
     exportTool('png', resolvePath),
     exportTool('dd2vtt', resolvePath),
   ];

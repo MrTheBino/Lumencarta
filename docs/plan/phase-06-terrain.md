@@ -162,3 +162,15 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   Drawn as a band (mitre joins) in the floor pass: over terrain and room floors in element order,
   under walls. Path tool (P): click points, Enter or click the first point; preview shows the
   smoothed curve. Found and fixed a gap at band corners (Q-038).
+- **P6-09 (2026-12-09):** MCP tools come from the commands (`paint_terrain`, `fill_terrain`,
+  `set_terrain_slot`, `draw_path`); `list_wall_styles` also lists built-in terrain and path
+  textures. New session op `importDungeondraft` and MCP tool `import_dungeondraft_map` (headless:
+  node file access; app: Rust `read_import_file`).
+- **P6-10 (2026-12-09, terrain and paths):** the importer reads terrain (slots, splat into tiles;
+  DungeonDraft's built-in textures mapped by name) and paths onto a layer "Ground" below "Walls".
+  `packages/mcp/scripts/dd-compare.mjs` compares the running app's export with DungeonDraft's PNG
+  per area. It found that DungeonDraft ignores terrain texture alpha: terrain textures are now
+  loaded without premultiplication (`TextureCache.get(…, straight)`), regression test
+  `e2e/terrain-alpha.spec.ts` (fails without the fix: 17, 30, 11 instead of 90, 160, 60).
+  Result: terrain mean 3.1 levels, path area 4.0 (`dungeondraft-terrain.md`). Water follows with
+  P6-08.

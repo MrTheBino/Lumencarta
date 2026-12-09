@@ -28,6 +28,8 @@ export function testImage(
   width: number,
   height: number,
   rgb: readonly [number, number, number],
+  /** Opacity of every pixel (pack terrain textures are often mostly transparent). */
+  alpha = 255,
 ): Uint8Array {
   const px = new Uint8Array(width * height * 4);
   const border = Math.max(2, Math.round(Math.min(width, height) / 16));
@@ -40,7 +42,7 @@ export function testImage(
       px[i] = Math.round(rgb[0] * k);
       px[i + 1] = Math.round(rgb[1] * k);
       px[i + 2] = Math.round(rgb[2] * k);
-      px[i + 3] = 255;
+      px[i + 3] = alpha;
     }
   }
   return encodePng(width, height, px);

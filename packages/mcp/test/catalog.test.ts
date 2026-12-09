@@ -211,7 +211,66 @@ describe('list_wall_styles', () => {
           title: 'Floor (Mini Pack)',
         },
       ]) as unknown,
+      terrain: [
+        { ref: { builtin: 'terrain-dirt' }, title: 'Dirt (built-in)' },
+        { ref: { builtin: 'terrain-grass' }, title: 'Grass (built-in)' },
+        { ref: { builtin: 'terrain-sand' }, title: 'Sand (built-in)' },
+        { ref: { builtin: 'terrain-rock' }, title: 'Rock (built-in)' },
+      ],
+      paths: [
+        { ref: { builtin: 'path-trail' }, title: 'Dirt trail (built-in)' },
+        { ref: { builtin: 'path-cobble' }, title: 'Cobblestone path (built-in)' },
+      ],
     });
+    // Floors are floor textures only (no doors, terrain or paths).
+    const floors = data['floors'] as { ref: { builtin?: string } }[];
+    expect(floors.filter((f) => f.ref.builtin && !f.ref.builtin.startsWith('floor-'))).toEqual([]);
+  });
+
+  it('Claude paints terrain and draws a path with the listed built-ins', async () => {
+    const state = (await call('get_map_state')).data as {
+      map: { floors: { layers: { id: string }[] }[] };
+    };
+    const layerId = state.map.floors[0]?.layers[0]?.id ?? '';
+    expect(
+      (await call('set_terrain_slot', { layerId, slot: 2, texture: { builtin: 'terrain-sand' } }))
+        .data,
+    ).toMatchObject({ ok: true });
+    expect(
+      (
+        await call('paint_terrain', {
+          layerId,
+          slot: 2,
+          points: [
+            { x: 2, y: 2 },
+            { x: 6, y: 4 },
+          ],
+          size: 2,
+        })
+      ).data,
+    ).toMatchObject({ ok: true, history: { undoLabel: 'Paint terrain' } });
+    expect(
+      (
+        await call('fill_terrain', {
+          layerId,
+          slot: 3,
+          shape: { type: 'ellipse', cx: 10, cy: 10, rx: 2, ry: 2 },
+        })
+      ).data,
+    ).toMatchObject({ ok: true });
+    expect(
+      (
+        await call('draw_path', {
+          layerId,
+          points: [
+            { x: 1, y: 8 },
+            { x: 5, y: 6 },
+            { x: 9, y: 9 },
+          ],
+          texture: { builtin: 'path-cobble' },
+        })
+      ).data,
+    ).toMatchObject({ ok: true, history: { undoLabel: 'Draw path' } });
   });
 
   it('still lists the built-ins without a pack folder, with a note', async () => {

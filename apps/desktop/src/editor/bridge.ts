@@ -23,6 +23,31 @@ export async function startBridge(controller: EditorController): Promise<() => v
       let result: unknown;
       try {
         result = await handleSessionRequest(controller.session, request, {
+          importDungeondraft: async (r) => {
+            if (controller.session.document.history.isDirty && !r.force)
+              return {
+                ok: false,
+                error: {
+                  code: 'unsaved_changes',
+                  message:
+                    'The open map has unsaved changes. Save it first, or repeat with force: true to discard them.',
+                },
+              };
+            let text: string;
+            try {
+              text = await invoke<string>('read_import_file', { path: r.path });
+            } catch (error) {
+              return { ok: false, error: { code: 'file_error', message: String(error) } };
+            }
+            const name = (r.path.split(/[\\/]/).at(-1) ?? 'Imported map').replace(
+              /\.dungeondraft_map$/,
+              '',
+            );
+            const result = controller.importDungeondraftResult(text, name);
+            return result.ok
+              ? { ok: true, ...controller.session.snapshot(), warnings: result.warnings }
+              : { ok: false, error: { code: 'invalid_map', message: result.message } };
+          },
           export: async (r) => {
             const done = await controller.exportMap({
               ...r,

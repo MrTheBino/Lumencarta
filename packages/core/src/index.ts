@@ -72,6 +72,7 @@ export {
   SESSION_PROTOCOL_VERSION,
   sessionRequestSchema,
   type ExportSessionRequest,
+  type ImportSessionRequest,
   type SessionHostHandlers,
   type SessionRequest,
 } from './session/protocol';

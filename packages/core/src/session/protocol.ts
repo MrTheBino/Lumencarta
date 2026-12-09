@@ -30,6 +30,11 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('open'), path: z.string().min(1), force: z.boolean().default(false) }),
   z.object({ op: z.literal('save'), path: z.string().min(1).optional() }),
   z.object({
+    op: z.literal('importDungeondraft'),
+    path: z.string().min(1),
+    force: z.boolean().default(false),
+  }),
+  z.object({
     op: z.literal('export'),
     path: z.string().min(1),
     format: z.enum(['png', 'webp', 'dd2vtt']),
@@ -44,8 +49,15 @@ export type SessionRequest = z.input<typeof sessionRequestSchema>;
 export type ExportSessionRequest = Extract<z.output<typeof sessionRequestSchema>, { op: 'export' }>;
 
 /** Operations only a host with a renderer can run (the app); headless hosts leave them out. */
+export type ImportSessionRequest = Extract<
+  z.output<typeof sessionRequestSchema>,
+  { op: 'importDungeondraft' }
+>;
+
 export interface SessionHostHandlers {
   readonly export?: (request: ExportSessionRequest) => Promise<unknown>;
+  /** Reads and imports a `.dungeondraft_map` (the importer lives outside core). */
+  readonly importDungeondraft?: (request: ImportSessionRequest) => Promise<unknown>;
 }
 
 /** Executes one request on `session`. Never throws for bad input; returns a JSON-safe result. */
@@ -90,6 +102,14 @@ export async function handleSessionRequest(
       return session.open(r.path, r.force);
     case 'save':
       return session.save(r.path);
+    case 'importDungeondraft':
+      if (!handlers.importDungeondraft) {
+        return {
+          ok: false,
+          error: { code: 'not_available', message: 'This host cannot import DungeonDraft maps.' },
+        };
+      }
+      return handlers.importDungeondraft(r);
     case 'export':
       if (!handlers.export) {
         return {

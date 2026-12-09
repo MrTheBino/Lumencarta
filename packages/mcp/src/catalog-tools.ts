@@ -44,10 +44,11 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
         'built-in defaults ({"builtin": id}) and those from the loaded packs ({"pack": id, "path": path}). ' +
         'Pass a ref as "wall" or "floor". Also lists the built-in door and window textures (pass as "texture" to place_door/place_window); ' +
         'pack doors and windows are found with search_assets kind "portals" (use their sizeInCells.width as width). ' +
+        'Also lists the built-in terrain textures (for set_terrain_slot) and path textures (for draw_path); pack ones are found with search_assets kind "terrain" or "paths". ' +
         'Without packs only the built-ins are listed.\n\nExample: {}',
       inputSchema: z.object({}),
       run: async () => {
-        const builtin = (kind: 'wall' | 'floor' | 'portal') =>
+        const builtin = (kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path') =>
           BUILTIN_TEXTURES.filter((t) => t.kind === kind).map((t) => ({
             ref: { builtin: t.id },
             title: t.title,
@@ -64,6 +65,8 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
           walls: [...builtin('wall'), ...packs.walls],
           floors: [...builtin('floor'), ...packs.floors],
           portals: builtin('portal'),
+          terrain: builtin('terrain'),
+          paths: builtin('path'),
           ...(note !== undefined && { note: `Only built-in styles: ${note}` }),
         };
       },

@@ -341,6 +341,9 @@ importers:
       '@lumencarta/ddpack':
         specifier: workspace:*
         version: link:../ddpack
+      '@lumencarta/export':
+        specifier: workspace:*
+        version: link:../export
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)

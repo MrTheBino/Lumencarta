@@ -21,7 +21,7 @@ export {
   type DungeondraftImport,
   type DungeondraftImportOptions,
 } from './import/dungeondraft-map';
-export { parsePoolVector2Array, parseVector2, type Vec2 } from './import/godot';
+export { parsePoolByteArray, parsePoolVector2Array, parseVector2, type Vec2 } from './import/godot';
 export {
   compareDd2vtt,
   DEFAULT_COMPARE_TOLERANCE,

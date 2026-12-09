@@ -318,21 +318,30 @@ export class EditorController {
 
   /** Replaces the map with the walls and doors of a DungeonDraft map; reports what was skipped. */
   importDungeondraftText(text: string, name: string): boolean {
+    return this.importDungeondraftResult(text, name).ok;
+  }
+
+  /** Like `importDungeondraftText`, with the warnings or the error (live bridge). */
+  importDungeondraftResult(
+    text: string,
+    name: string,
+  ): { ok: true; warnings: string[] } | { ok: false; message: string } {
     try {
       const { map, warnings } = importDungeondraftMap(text, { name, ids: randomIdGenerator });
       const result = this.session.adoptMap(map, true);
       if (!result.ok) {
         this.#error(result.error.message);
-        return false;
+        return { ok: false, message: result.error.message };
       }
       this.#info(
-        `Imported walls and doors of "${name}".` +
+        `Imported "${name}".` +
           (warnings.length > 0 ? `\n${warnings.map((w) => `• ${w}`).join('\n')}` : ''),
       );
-      return true;
+      return { ok: true, warnings };
     } catch (error) {
-      this.#error(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
-      return false;
+      const message = `Import failed: ${error instanceof Error ? error.message : String(error)}`;
+      this.#error(message);
+      return { ok: false, message };
     }
   }
 

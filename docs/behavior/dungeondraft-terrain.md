@@ -85,6 +85,29 @@ Per level, `paths` (one path in the sample):
 | `layer`                                                        | `100`                                    | user layer 1                                      |
 | `fade_in`, `fade_out`, `grow`, `shrink`, `loop`, `block_light` | `false`                                  |                                                   |
 
+### Terrain texture alpha
+
+The pack terrain textures are mostly transparent (`Alien_A_01.webp`: mean alpha 34 of 255, minimum
+13; `Blood_A_06.webp`: mean 50). The slot colours fitted from DungeonDraft's export equal the
+textures' plain RGB means (Alien (36, 15, 2) vs RGB mean (36.3, 15.4, 2.2); Blood_A_06 (223, 131, 4)
+vs (222.6, 131.2, 4.2)): **DungeonDraft ignores the alpha of terrain textures** and draws the stored
+colours.
+
+### Lumencarta against DungeonDraft (`beispiel_terrain2`)
+
+`packages/mcp/scripts/dd-compare.mjs` imports the map into the running app, exports a PNG at
+256 px per cell and compares 16 × 16 px block colours with DungeonDraft's export (grid lines
+masked), per area:
+
+| Area                         | Blocks | Mean | p95  | p99   | Max   |
+| ---------------------------- | ------ | ---- | ---- | ----- | ----- |
+| Terrain (path area excluded) | 61,258 | 3.12 | 4.48 | 5.17  | 8.53  |
+| Path area                    | 4,278  | 3.96 | 7.71 | 17.53 | 28.82 |
+
+(0–255 per channel, before the alpha fix the terrain mean was 29.2.) Our terrain is on average
+about 4 levels darker (signed mean RGB −4.2, −3.7, −1.4). The path follows the same curve with the
+same width; its texture pattern is shifted along the path (texture phase along the curve).
+
 ### Path curve and width (`beispiel_terrain2`)
 
 A closed path (`loop: true`, `smoothness: 1`, `width: 128`) with 7 edit points. Its pixels (grey,
@@ -121,7 +144,7 @@ point adds a zero-length piece and changes nothing.
 - Store terrain weights at 4 × 4 per cell (Q-032), 4 slots (8 with expansion).
 - Render with `smooth_blending`: bilinear interpolation of the weights between splat pixel
   centres, then a linear mix of the slot textures.
-- Terrain textures: native size, repeated from the map origin (× cellSizePx / 256 on maps with
+- Terrain textures: colours as stored, alpha ignored; native size, repeated from the map origin (× cellSizePx / 256 on maps with
   another cell size, like all pack images, Q-019).
 - Paths with `smoothness: 1`: quadratic uniform B-spline through the edit points as control points
   (closed when `loop`; open paths clamped to their first and last points); the texture is drawn at
@@ -130,6 +153,7 @@ point adds a zero-length piece and changes nothing.
 ## Open points
 
 - `smooth_blending: false` (sharper or height-based blending?): needs an export with it off.
-- Paths: other `smoothness` values, how `width` other than the texture height
+- Terrain: the remaining darker bias of about 4 levels (gamma or colour handling?).
+- Paths: texture phase along the curve; other `smoothness` values, how `width` other than the texture height
   scales the texture, texture repeat and phase along the curve, `fade_in/out`, `grow/shrink`.
 - Water: not in the sample yet.

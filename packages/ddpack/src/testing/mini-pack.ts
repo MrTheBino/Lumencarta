@@ -52,7 +52,8 @@ export function miniPack(options: MiniPackOptions = {}): Uint8Array {
     { path: `${base}/textures/objects/crate_1x1.png`, data: testImage(256, 256, [196, 140, 72]) },
     { path: `${base}/textures/objects/table_2x1.png`, data: testImage(512, 256, [120, 84, 52]) },
     { path: `${base}/textures/objects/Barrel.WEBP`, data: testImage(200, 200, [90, 120, 150]) },
-    { path: `${base}/textures/terrain/grass.png`, data: testImage(64, 64, [128, 128, 128]) },
+    // Mostly transparent like many pack terrain textures; DungeonDraft ignores the alpha (measured).
+    { path: `${base}/textures/terrain/grass.png`, data: testImage(64, 64, [90, 160, 60], 48) },
     { path: `${base}/textures/walls/stone.png`, data: testImage(64, 64, [128, 128, 128]) },
     { path: `${base}/textures/portals/door.png`, data: testImage(64, 64, [128, 128, 128]) },
     { path: `${base}/textures/unknownfolder/thing.png`, data: testImage(64, 64, [128, 128, 128]) },

@@ -55,7 +55,7 @@ test('import walls and doors of a DungeonDraft map', async ({ page }) => {
     DD_MAP,
   );
   expect(ok).toBe(true);
-  await expect(page.getByTestId('message')).toContainText('Imported walls and doors of "dd-test".');
+  await expect(page.getByTestId('message')).toContainText('Imported "dd-test".');
   await expect(page.getByTestId('message')).toContainText('objects');
   await expect(page.getByTestId('status')).toContainText('dd-test');
   await page.getByTestId('message').getByRole('button', { name: 'Dismiss' }).click();

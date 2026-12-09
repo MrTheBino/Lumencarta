@@ -231,6 +231,20 @@ describe('handleSessionRequest', () => {
     });
   });
 
+  it('passes DungeonDraft imports to the host; hosts without an importer say so', async () => {
+    const session = newSession();
+    const request = { op: 'importDungeondraft', path: '/x/a.dungeondraft_map' };
+    expect(await handleSessionRequest(session, request)).toMatchObject({
+      ok: false,
+      error: { code: 'not_available' },
+    });
+    expect(
+      await handleSessionRequest(session, request, {
+        importDungeondraft: (r) => Promise.resolve({ ok: true, path: r.path, force: r.force }),
+      }),
+    ).toEqual({ ok: true, path: '/x/a.dungeondraft_map', force: false });
+  });
+
   it('rejects malformed requests without throwing', async () => {
     expect(await handleSessionRequest(newSession(), { op: 'explode' })).toMatchObject({
       ok: false,

@@ -225,7 +225,7 @@ export class TerrainView {
       this.#slotKeys[k] = key;
       const token = (this.#slotTokens[k] ?? 0) + 1;
       this.#slotTokens[k] = token;
-      void this.textures.get(ref, true).then((texture: Texture | null) => {
+      void this.textures.get(ref, true, true).then((texture: Texture | null) => {
         if (this.mesh.destroyed || this.#slotTokens[k] !== token) return;
         const s = cellSizePx / 256;
         this.#shader.resources[`uT${String(k)}`] = texture?.source ?? this.#placeholder;

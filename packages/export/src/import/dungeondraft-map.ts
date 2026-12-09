@@ -7,8 +7,13 @@ import {
   type IdGenerator,
   type MapState,
   type TextureRef,
+  DEFAULT_TERRAIN_SLOTS,
+  encodeTile,
+  isDefaultTile,
+  SPLAT_PER_CELL,
+  SPLAT_TILE,
 } from '@lumencarta/core';
-import { parsePoolVector2Array, parseVector2, type Vec2 } from './godot';
+import { parsePoolByteArray, parsePoolVector2Array, parseVector2, type Vec2 } from './godot';
 
 /** DungeonDraft world units per grid cell (docs/behavior/dungeondraft-map-and-scale.md). */
 const DD_UNITS_PER_CELL = 256;
@@ -36,10 +41,11 @@ const isObject = (v: unknown): v is Json =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
- * Imports walls and doors of a `.dungeondraft_map` (phase 5, P5-04). Every DungeonDraft level
- * becomes a floor with one layer "Walls"; walls become free walls, portals on walls become doors or
- * windows anchored on them (ADR-0012). Everything else (objects, floors, lights, …) follows with
- * the complete import in phase 10 and is reported in `warnings`.
+ * Imports walls, doors, terrain and paths of a `.dungeondraft_map` (phases 5 and 6). Every
+ * DungeonDraft level becomes a floor with a layer "Ground" (terrain, paths) and a layer "Walls";
+ * walls become free walls, portals on walls become doors or windows anchored on them (ADR-0012).
+ * Everything else (objects, floors, lights, …) follows with the complete import in phase 10 and is
+ * reported in `warnings`.
  *
  * Textures from packs keep their pack ID and path (CLAUDE.md rule 5). DungeonDraft's own built-in
  * textures are not available to Lumencarta; they are replaced by Lumencarta's built-ins.
@@ -143,7 +149,19 @@ export function importDungeondraftMap(
     const freePortals = Array.isArray(level['portals']) ? level['portals'].length : 0;
     if (freePortals > 0)
       warnings.add(`${label}: ${freePortals} free-standing portal(s) skipped (not supported yet).`);
-    const skipped = ['objects', 'lights', 'paths', 'texts', 'patterns'].filter(
+    const ground: Element[] = [];
+    const terrain = importTerrain(level['terrain'], width, height, ids, replacedBuiltins, (m) => {
+      warnings.add(`${label}: ${m}`);
+    });
+    if (terrain) ground.push(terrain);
+    const paths = Array.isArray(level['paths']) ? level['paths'] : [];
+    paths.forEach((path, index) => {
+      const element = importPath(path, ids, replacedBuiltins, (m) => {
+        warnings.add(`${label}, path ${String(index + 1)}: ${m}`);
+      });
+      if (element) ground.push(element);
+    });
+    const skipped = ['objects', 'lights', 'texts', 'patterns'].filter(
       (key) => Array.isArray(level[key]) && (level[key] as unknown[]).length > 0,
     );
     if (skipped.length > 0)
@@ -153,7 +171,12 @@ export function importDungeondraftMap(
     floors.push({
       id: ids(),
       name: label,
-      layers: [{ id: ids(), name: 'Walls', visible: true, elements }],
+      layers: [
+        ...(ground.length > 0
+          ? [{ id: ids(), name: 'Ground', visible: true, elements: ground }]
+          : []),
+        { id: ids(), name: 'Walls', visible: true, elements },
+      ],
     });
   }
   if (floors.length === 0) throw new DungeondraftImportError('The map has no readable level.');
@@ -252,4 +275,119 @@ class Warnings {
   add(message: string): void {
     if (!this.list.includes(message)) this.list.push(message);
   }
+}
+
+/** DungeonDraft's own terrain textures mapped to Lumencarta's built-ins by name (else by slot). */
+const BUILTIN_TERRAIN: Readonly<Record<string, string>> = {
+  dirt: 'terrain-dirt',
+  grass: 'terrain-grass',
+  sand: 'terrain-sand',
+  gravel: 'terrain-rock',
+  rock: 'terrain-rock',
+  stone: 'terrain-rock',
+};
+
+/**
+ * Terrain of a level (docs/behavior/dungeondraft-terrain.md): slots `texture_1` … `texture_8` and
+ * the splat (4 × 4 weights per cell, one byte per slot), cut into Lumencarta's 64 × 64 tiles.
+ */
+function importTerrain(
+  raw: unknown,
+  widthCells: number,
+  heightCells: number,
+  ids: IdGenerator,
+  replaced: Set<string>,
+  warn: (message: string) => void,
+): Element | undefined {
+  if (!isObject(raw) || raw['enabled'] === false) return undefined;
+  const w = widthCells * SPLAT_PER_CELL;
+  const h = heightCells * SPLAT_PER_CELL;
+  const splat = parsePoolByteArray(raw['splat']);
+  const slots = raw['expand_slots'] === true ? 8 : 4;
+  if (splat?.length !== w * h * slots) {
+    warn(
+      `terrain skipped: its weights have ${String(splat?.length ?? 0)} bytes, expected ${String(w * h * slots)} (${String(slots)} per splat pixel).`,
+    );
+    return undefined;
+  }
+  if (raw['smooth_blending'] === false)
+    warn(
+      'terrain uses sharp blending in DungeonDraft; Lumencarta blends smoothly (not measured yet).',
+    );
+  const textures: TextureRef[] = [];
+  for (let k = 0; k < slots; k++) {
+    const path = raw[`texture_${String(k + 1)}`];
+    const slotDefault = DEFAULT_TERRAIN_SLOTS[k % 4];
+    const fallback = slotDefault && 'builtin' in slotDefault ? slotDefault.builtin : 'terrain-dirt';
+    const named =
+      typeof path === 'string'
+        ? Object.entries(BUILTIN_TERRAIN).find(([name]) =>
+            (path.split('/').pop() ?? '').includes(name),
+          )?.[1]
+        : undefined;
+    textures.push(texture(path, named ?? fallback, replaced));
+  }
+  const tiles: Record<string, string> = {};
+  for (let ty = 0; ty * SPLAT_TILE < h; ty++) {
+    for (let tx = 0; tx * SPLAT_TILE < w; tx++) {
+      const tile = new Uint8Array(SPLAT_TILE * SPLAT_TILE * slots);
+      for (let i = 0; i < SPLAT_TILE * SPLAT_TILE; i++) tile[i * slots] = 255; // default outside
+      for (let y = 0; y < SPLAT_TILE && ty * SPLAT_TILE + y < h; y++) {
+        for (let x = 0; x < SPLAT_TILE && tx * SPLAT_TILE + x < w; x++) {
+          const src = ((ty * SPLAT_TILE + y) * w + tx * SPLAT_TILE + x) * slots;
+          const pixel = splat.subarray(src, src + slots);
+          let sum = 0;
+          for (const v of pixel) sum += v;
+          // DungeonDraft's weights sum to 255 (sometimes 254); others are normalised to slot 1.
+          const dst = (y * SPLAT_TILE + x) * slots;
+          if (sum >= 254 && sum <= 255) tile.set(pixel, dst);
+        }
+      }
+      if (!isDefaultTile(tile, slots))
+        tiles[`${String(tx)},${String(ty)}`] = encodeTile(tile, slots);
+    }
+  }
+  return { id: ids(), kind: 'terrain', slots: textures, tiles };
+}
+
+/** A DungeonDraft path: `position` plus relative `edit_points`, `loop`, `texture`, `width`. */
+function importPath(
+  raw: unknown,
+  ids: IdGenerator,
+  replaced: Set<string>,
+  warn: (message: string) => void,
+): Element | undefined {
+  if (!isObject(raw)) {
+    warn('not readable, skipped.');
+    return undefined;
+  }
+  const origin = parseVector2(raw['position']) ?? { x: 0, y: 0 };
+  const points = dedupe(parsePoolVector2Array(raw['edit_points']) ?? []).map((p) => ({
+    x: p.x + origin.x,
+    y: p.y + origin.y,
+  }));
+  const closed = raw['loop'] === true;
+  if (points.length < (closed ? 3 : 2)) {
+    warn('fewer points than a path needs, skipped.');
+    return undefined;
+  }
+  const scale = parseVector2(raw['scale']);
+  if (
+    (typeof raw['rotation'] === 'number' && raw['rotation'] !== 0) ||
+    (scale && (scale.x !== 1 || scale.y !== 1))
+  )
+    warn('rotation or scale of the path is not applied (not measured yet).');
+  if (typeof raw['smoothness'] === 'number' && raw['smoothness'] !== 1)
+    warn(`smoothness ${String(raw['smoothness'])} is drawn as smoothness 1 (only 1 is measured).`);
+  const effects = ['fade_in', 'fade_out', 'grow', 'shrink'].filter((k) => raw[k] === true);
+  if (effects.length > 0) warn(`${effects.join(', ')} not supported yet; drawn without.`);
+  const width = typeof raw['width'] === 'number' && raw['width'] > 0 ? raw['width'] : null;
+  return {
+    id: ids(),
+    kind: 'path',
+    points,
+    closed,
+    texture: texture(raw['texture'], 'path-trail', replaced),
+    width,
+  };
 }

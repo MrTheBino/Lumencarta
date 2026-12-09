@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -68,6 +68,7 @@ describe('MCP tools', () => {
         'redo',
         'open_map',
         'save_map',
+        'import_dungeondraft_map',
         'export_png',
         'export_dd2vtt',
         ...commands,
@@ -164,6 +165,73 @@ describe('MCP tools', () => {
     expect(
       (await call('open_map', { path: 'missing.lumencarta', force: true })).data,
     ).toMatchObject({ error: { code: 'file_error' } });
+  });
+
+  it('imports a DungeonDraft map headless, with warnings, and guards unsaved changes', async () => {
+    const dd = {
+      world: {
+        format: 3,
+        width: 4,
+        height: 3,
+        levels: {
+          '0': {
+            label: 'Cellar',
+            walls: [
+              {
+                points: 'PoolVector2Array( 0, 0, 512, 0 )',
+                loop: false,
+                texture: 'res://textures/walls/battlements.png',
+                portals: [],
+              },
+            ],
+            portals: [],
+            paths: [
+              {
+                position: 'Vector2( 0, 0 )',
+                edit_points: 'PoolVector2Array( 0, 256, 512, 512, 1024, 256 )',
+                texture: 'res://textures/paths/stone_12.png',
+                width: 51,
+                loop: false,
+              },
+            ],
+          },
+        },
+      },
+    };
+    await writeFile(join(dir, 'cellar.dungeondraft_map'), JSON.stringify(dd));
+    await call('rename_floor', { id: 'id-2', name: 'Changed' });
+    expect(
+      (await call('import_dungeondraft_map', { path: 'cellar.dungeondraft_map' })).data,
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'unsaved_changes' },
+    });
+    const imported = (
+      await call('import_dungeondraft_map', { path: 'cellar.dungeondraft_map', force: true })
+    ).data;
+    expect(imported).toMatchObject({
+      mode: 'headless',
+      ok: true,
+      path: null,
+      map: { name: 'cellar', widthCells: 4, heightCells: 3 },
+      warnings: [expect.stringContaining('battlements.png') as unknown],
+    });
+    const layers = (imported as { map: { floors: { name: string; layers: { name: string }[] }[] } })
+      .map.floors[0];
+    expect(layers?.name).toBe('Cellar');
+    expect(layers?.layers.map((l) => l.name)).toEqual(['Ground', 'Walls']);
+    expect(
+      (await call('import_dungeondraft_map', { path: 'missing.dungeondraft_map', force: true }))
+        .data,
+    ).toMatchObject({
+      error: { code: 'file_error' },
+    });
+    await writeFile(join(dir, 'bad.dungeondraft_map'), '{');
+    expect(
+      (await call('import_dungeondraft_map', { path: 'bad.dungeondraft_map', force: true })).data,
+    ).toMatchObject({
+      error: { code: 'invalid_map', message: expect.stringContaining('not valid JSON') as unknown },
+    });
   });
 
   it('export tools explain that they need the app when it is not running (Q-027)', async () => {

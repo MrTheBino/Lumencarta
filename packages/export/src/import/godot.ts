@@ -31,3 +31,20 @@ export function parsePoolVector2Array(text: unknown): Vec2[] | undefined {
     out.push({ x: Number(numbers[i]), y: Number(numbers[i + 1]) });
   return out;
 }
+
+/** `PoolByteArray( b1, b2, … )`, or undefined when the text is not one (or a value is not 0–255). */
+export function parsePoolByteArray(text: unknown): Uint8Array | undefined {
+  if (typeof text !== 'string') return undefined;
+  const m = /^\s*PoolByteArray\((.*)\)\s*$/s.exec(text);
+  if (!m) return undefined;
+  const body = (m[1] ?? '').trim();
+  if (body === '') return new Uint8Array(0);
+  const parts = body.split(',');
+  const out = new Uint8Array(parts.length);
+  for (let i = 0; i < parts.length; i++) {
+    const v = Number((parts[i] ?? '').trim());
+    if (!Number.isInteger(v) || v < 0 || v > 255) return undefined;
+    out[i] = v;
+  }
+  return out;
+}
