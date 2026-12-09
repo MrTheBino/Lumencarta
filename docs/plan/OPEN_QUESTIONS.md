@@ -8,7 +8,17 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-021 · Phase 3 · Default walls and floors when no pack provides them
+
+DungeonDraft ships built-in walls, floors and terrain inside its own program file
+(`Dungeondraft.pck`, stored in Godot's imported texture format, not as PNG). Many maps use them
+(`"uses_default_assets": true`). Lumencarta cannot ship DungeonDraft's built-in assets.
+Options: (a) Lumencarta ships a few simple, self-made default walls and floors (free licence), so
+rooms work without any pack; packs add more – **recommended**; (b) additionally read the built-in
+assets from the user's own DungeonDraft installation, read-only like packs (licence question for
+the maintainer; needs a decoder for Godot's texture format); (c) require a pack for walls and
+floors.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 
