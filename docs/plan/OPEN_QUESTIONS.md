@@ -16,6 +16,30 @@ L-shaped wall, one corner erased) and `packages/core/test/file/__reference__/v10
 Options: (a) approve as references – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
 
+### Q-054 · Phase 8 · The look of light: DungeonDraft's or our own?
+
+DungeonDraft's shadows were poor, so ours are our own design. For light we can either match
+DungeonDraft (measured falloff, colour mixing, ambient), so imported maps look the same, or design
+our own look and tune it on screenshots.
+Options: (a) measure DungeonDraft's light and match it by default; deviate only where it looks
+poor, decided on screenshots – **recommended**; (b) our own look from the start, not compared with
+DungeonDraft.
+Raised by: agent, 2026-12-09.
+
+### Q-055 · Phase 8 · Live preview resolution of the light map
+
+Options: (a) the light map at a quarter of the map resolution in the editor (smooth light needs no
+detail), full resolution on export – **recommended**; (b) full resolution in the editor too
+(slower on large maps).
+Raised by: agent, 2026-12-09.
+
+### Q-056 · Phase 8 · Objects that block light
+
+The roadmap marks it optional. DungeonDraft has a `block_light` flag per object.
+Options: (a) now: objects with `blocksLight` cast light shadows by their image outline, imported
+from DungeonDraft – **recommended**; (b) later (phase 10).
+Raised by: agent, 2026-12-09.
+
 ## Resolved
 
 ### Q-052 · Phase 7 · Reference image import.png without wall shadows

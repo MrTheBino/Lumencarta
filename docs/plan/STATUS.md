@@ -7,7 +7,11 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 8 – Lights and baked light** · implementation plan: not written yet.
+**Phase 8 – Lights and baked light** · implementation plan:
+[phase-08-lights.md](phase-08-lights.md) · plan state: **awaiting maintainer approval**
+
+Needed first: a DungeonDraft sample with lights, ambient light, a closed door and a window
+(PNG with and without baked lighting, and dd2vtt), see the plan (P8-01).
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 

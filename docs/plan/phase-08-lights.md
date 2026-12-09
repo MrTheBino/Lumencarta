@@ -1,0 +1,116 @@
+# Phase 8 – Lights and baked light: implementation plan
+
+**Plan state:** awaiting maintainer approval
+**Roadmap:** [ROADMAP.md – Phase 8](ROADMAP.md#phase-8--lights-and-baked-light)
+**Measurements:** to do in P8-01 (`docs/behavior/dungeondraft-lights.md`, `foundry-lights.md`)
+
+## Goal
+
+Light is baked into the map image and also exported to Foundry as light sources.
+
+## Done when (from the roadmap)
+
+- [ ] A tavern with a fireplace and windows looks the same in Foundry as in the editor, without
+      double brightness.
+- [ ] Light visibly passes through a window, but not through a closed door.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Lights of a DungeonDraft sample, imported, are placed and coloured as in DungeonDraft;
+      the baked light map is compared per layer with DungeonDraft's export (or judged on
+      screenshots, if the look is ours, Q-054).
+- [ ] The dd2vtt lights match the fields DungeonDraft writes (P8-01) and Foundry V14 imports them.
+- [ ] Every new command: execute and undo tests and an MCP tool; zoomed screenshot tests.
+
+## What is known
+
+- Every sample map has `environment: { baked_lighting: true, ambient_light: "ffffffff" }` and no
+  lights; our dd2vtt export writes `lights: []`.
+- CLAUDE.md: baked light is exported to Foundry as **weak vision light** by default, to avoid
+  double lighting.
+- Doors already have a `bakeState` (open/closed for baking, default closed); windows and secret
+  doors are known per portal (phase 4).
+- DungeonDraft objects have a `block_light` flag (seen in the samples).
+
+## Measurements needed first (P8-01)
+
+From the maintainer, one small DungeonDraft map with:
+
+1. three or four lights of different colours, radii and intensities (one with a light texture
+   from a pack, if the dialog offers it), inside a room with a **closed door** and a **window**;
+2. the ambient light dimmed (for example 30 %);
+3. exports: PNG at 256 px per cell **with** baked lighting, the same **without**, and the
+   `.dd2vtt`.
+
+Measured from this: light fields in the map file and in dd2vtt, falloff over the radius, how
+colours add up, how ambient light scales the image, whether light passes windows and is blocked by
+doors and walls, softness of shadow edges. After that, the maintainer imports the dd2vtt into
+Foundry V14 and reports how its lights arrive (P8-09).
+
+## Design (ADR-0016)
+
+### Model (`packages/core`)
+
+- Element `light`: position, colour, bright and dim radius (cells), intensity, falloff (from the
+  measurement), optional light texture (pack), on/off for baking, on/off for export.
+- Map `lighting`: ambient colour and level, baked on/off, Foundry export mode (weak vision light by
+  default, or full light). File format 11 with a migration that adds the defaults (ambient white,
+  baked on).
+- Objects get `blocksLight` (imported from DungeonDraft's `block_light`).
+- Commands: `light.add`, `light.update` (several lights, like `asset.update`), `map.setLighting`.
+
+### Geometry (`packages/geometry`)
+
+- **Visibility polygon** per light within its radius: a ray sweep against wall segments. Blocking:
+  walls (rooms, free walls), doors by their bake state, secret doors; **windows let light
+  through**; objects with `blocksLight` by their outline (optional, roadmap). Property tests: the
+  polygon never crosses a blocking segment; a light in an empty map gives a full circle.
+
+### Rendering (`packages/render`)
+
+- **Light map:** a render texture of the map at reduced resolution in the editor, full resolution
+  on export: ambient + sum of lights, each light its falloff drawn inside its visibility polygon,
+  edges softened by a blur. Final image = base image × light map (multiply), optional subtle glow.
+- Live preview in the editor (updated when lights, walls or doors change); full quality on export.
+- Export variants: with baked light, without, day (ambient bright) and night (ambient dark).
+
+### Export
+
+- dd2vtt `lights` with the fields measured in P8-01; `environment.baked_lighting` and
+  `ambient_light` from the map. Foundry mode: weak vision light (default) or full light.
+
+### Desktop and MCP
+
+- Light tool (key **I**): click to place, drag to set the radius; light panel (colour, radii,
+  intensity, falloff, texture, bake/export); lighting panel (ambient, day/night, export mode); the
+  select tool selects and edits lights.
+- MCP: `add_light`, `update_lights`, `set_lighting` (ambient), `bake_preview` (returns the baked
+  image; live mode only until phase 9).
+
+### Import
+
+DungeonDraft lights and ambient light; object `block_light`.
+
+## Tasks
+
+| ID    | Task                                                                                     | Depends on   |
+| ----- | ---------------------------------------------------------------------------------------- | ------------ |
+| P8-01 | Measure DungeonDraft lights, ambient, baked look and dd2vtt lights (maintainer's sample) | sample       |
+| P8-02 | ADR-0016 lights and baked light                                                          | P8-01        |
+| P8-03 | Core: light element, lighting, `blocksLight`; commands; format 11                        | P8-02        |
+| P8-04 | Geometry: visibility polygons with property tests                                        | P8-02        |
+| P8-05 | Render: light map, soft edges, multiply, live preview, export variants                   | P8-03, P8-04 |
+| P8-06 | Desktop: light tool, light and lighting panels, select tool support                      | P8-05        |
+| P8-07 | dd2vtt lights, Foundry export mode; MCP tools                                            | P8-03        |
+| P8-08 | Import of DungeonDraft lights; comparison with DungeonDraft's export                     | P8-01, P8-05 |
+| P8-09 | Acceptance in Foundry V14: tavern with fireplace and windows; maintainer                 | all          |
+
+## Open questions for this phase
+
+- **Q-054:** the look of light: DungeonDraft's or our own?
+- **Q-055:** live preview resolution.
+- **Q-056:** objects that block light: now or later?
+
+## Out of scope
+
+Animated lights, Foundry light animations, light from other floors (phase 11), roofs.
