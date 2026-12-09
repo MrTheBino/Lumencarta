@@ -1,3 +1,4 @@
+import { checkElements } from '../elements/validate';
 import { checkInvariants, formatPath } from '../model/invariants';
 import type { IdGenerator } from '../model/ids';
 import type { MapState } from '../model/types';
@@ -32,7 +33,7 @@ export function applyInvocation(
   }
   const outcome = command.apply(state, parsed.data);
   if (outcome.ok) {
-    const problems = checkInvariants(outcome.state);
+    const problems = [...checkInvariants(outcome.state), ...checkElements(outcome.state, registry)];
     if (problems.length > 0) {
       // A command produced an inconsistent map: a bug in the command, never the caller's fault.
       return fail(

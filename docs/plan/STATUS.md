@@ -20,7 +20,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | done | agent:claude | main | 2026-12-09 |
 | P2-05 | Catalog: entries, search and filters, index cache, measurement on FA | P2-04 | done | agent:claude | main | 2026-12-09 |
 | P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | done | agent:claude | main | 2026-12-09 |
-| P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | todo | – | – | – |
+| P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | review | agent:claude | main | 2026-12-09 |
 | P2-08 | `AssetLayer` in render with `TextureProvider`, size rule, placeholder | P2-07 | todo | – | – | – |
 | P2-09 | Desktop: settings, Rust range reader and cache, catalog loading, pack report | P2-05 | todo | – | – | – |
 | P2-10 | Desktop: asset browser, active layer selector, drag and drop | P2-08, P2-09 | todo | – | – | – |

@@ -12,12 +12,29 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v1-example.lumencarta'));
+  it('writes the stable reference format (version 2)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v2-example.lumencarta'));
+  });
+
+  it('migrates the phase 1 reference file (version 1) without changing its data', () => {
+    const v1 = JSON.parse(reference('v1-example.lumencarta')) as { map: unknown };
+    expect(parseMap(reference('v1-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+      ok: true,
+      map: v1.map,
+      migratedFrom: 1,
+    });
+  });
+
+  it('validates elements of registered kinds when a registry is given', () => {
+    const text = serializeMap(createExampleMap()).replace('"scale": 1', '"scale": -3');
+    expect(parseMap(text).ok).toBe(true); // without registry: structure only
+    const result = parseMap(text, CURRENT_FORMAT, registry);
+    expect(result).toMatchObject({ ok: false, error: { code: 'invalid_map' } });
+    if (!result.ok) expect(result.error.message).toMatch(/\(asset\) scale: /);
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v1-example.lumencarta'))).toEqual({
+    expect(parseMap(reference('v2-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -65,8 +82,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 2),
-      /saved by a newer Lumencarta \(format 2; this version reads up to 1\)/,
+      envelope({}, 3),
+      /saved by a newer Lumencarta \(format 3; this version reads up to 2\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -120,7 +137,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 1 without migrations', () => {
-    expect(CURRENT_FORMAT).toEqual({ currentVersion: 1, migrations: [] });
+  it('the current format is version 2 with a migration from version 1', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(2);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1]);
   });
 });

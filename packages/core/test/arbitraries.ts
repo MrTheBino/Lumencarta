@@ -23,6 +23,14 @@ export type Intent =
       readonly name: string;
     }
   | {
+      readonly op: 'placeAsset';
+      readonly pick: number;
+      readonly x: number;
+      readonly y: number;
+      readonly rot: number;
+    }
+  | { readonly op: 'removeElement'; readonly pick: number }
+  | {
       readonly op: 'mapProps';
       readonly name: string;
       readonly w: number;
@@ -34,6 +42,14 @@ const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().l
 const small = fc.nat({ max: 20 });
 
 export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
+  fc.record({
+    op: fc.constant('placeAsset' as const),
+    pick: small,
+    x: fc.integer({ min: -500, max: 9000 }),
+    y: fc.integer({ min: -500, max: 9000 }),
+    rot: fc.integer({ min: -360, max: 360 }),
+  }),
+  fc.record({ op: fc.constant('removeElement' as const), pick: small }),
   fc.record({ op: fc.constant('addFloor' as const), at: small, name }),
   fc.record({
     op: fc.constantFrom('removeFloor' as const, 'renameFloor' as const, 'moveFloor' as const),
@@ -104,6 +120,26 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
         type: 'layer.setVisible',
         params: { id: layerAt(intent.pick)?.id, visible: intent.to % 2 === 0 },
       };
+    case 'placeAsset':
+      return {
+        type: 'asset.place',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          pack: 'mini0001',
+          path: 'textures/objects/crate_1x1.png',
+          x: intent.x,
+          y: intent.y,
+          rotation: intent.rot,
+        },
+      };
+    case 'removeElement': {
+      const elements = layers.flatMap((l) => l.elements);
+      return {
+        type: 'element.remove',
+        params: { id: elements[intent.pick % Math.max(1, elements.length)]?.id ?? 'none' },
+      };
+    }
     case 'mapProps':
       return {
         type: 'map.setProperties',

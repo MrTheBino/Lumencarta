@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type { CommandDefinition } from '../commands/types';
 
 /** Something that can be registered under a unique ID. */
@@ -38,6 +39,8 @@ export class RegistrySlot<T> {
 /** A kind of element that can live on a layer (e.g. `asset` in phase 2, `room` in phase 3). */
 export interface ElementKindDefinition extends Registrable {
   readonly title: string;
+  /** Validates elements of this kind in commands and when loading files. */
+  readonly schema?: z.ZodType;
 }
 
 /** An interactive editor tool (e.g. room tool, terrain brush). */

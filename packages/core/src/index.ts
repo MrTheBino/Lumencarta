@@ -89,3 +89,11 @@ export {
   type SnapSubdivisions,
   type ZoomLimits,
 } from './view/camera';
+
+export {
+  ASSET_SCALE_LIMITS,
+  assetElementSchema,
+  isAssetElement,
+  type AssetElement,
+} from './elements/asset';
+export { checkElements } from './elements/validate';

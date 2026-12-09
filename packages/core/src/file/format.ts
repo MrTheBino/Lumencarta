@@ -1,6 +1,8 @@
+import { checkElements } from '../elements/validate';
 import { checkInvariants, formatPath } from '../model/invariants';
 import { mapSchema } from '../model/schema';
 import type { MapState } from '../model/types';
+import type { ExtensionRegistry } from '../registry/registry';
 
 /** Identifies a Lumencarta map file (ADR-0009). */
 export const FILE_FORMAT = 'lumencarta-map';
@@ -22,11 +24,17 @@ export interface FormatSpec {
 }
 
 /**
- * The current format. Version 1 has no predecessor.
- * Every format change: bump the version, add a migration and its test, update the reference file
- * (CLAUDE.md rule 4, ADR-0009).
+ * The current format. Every format change: bump the version, add a migration and its test,
+ * update the reference file (CLAUDE.md rule 4, ADR-0009).
+ *
+ * - v1 (phase 1): map, floors, layers; elements without registered kinds.
+ * - v2 (phase 2): asset elements (`kind: "asset"`). v1 files contain no assets, so the
+ *   migration does not change data.
  */
-export const CURRENT_FORMAT: FormatSpec = { currentVersion: 1, migrations: [] };
+export const CURRENT_FORMAT: FormatSpec = {
+  currentVersion: 2,
+  migrations: [{ from: 1, migrate: (map) => map }],
+};
 
 export type FileErrorCode =
   | 'invalid_json'
@@ -51,8 +59,15 @@ export function serializeMap(map: MapState, spec: FormatSpec = CURRENT_FORMAT): 
   return `${JSON.stringify(sortKeys(envelope), null, 2)}\n`;
 }
 
-/** Parses and validates file content, migrating older versions. Never throws. */
-export function parseMap(text: string, spec: FormatSpec = CURRENT_FORMAT): ParseResult {
+/**
+ * Parses and validates file content, migrating older versions. Never throws.
+ * With a registry, elements of registered kinds are validated against their schema.
+ */
+export function parseMap(
+  text: string,
+  spec: FormatSpec = CURRENT_FORMAT,
+  registry?: ExtensionRegistry,
+): ParseResult {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -98,7 +113,10 @@ export function parseMap(text: string, spec: FormatSpec = CURRENT_FORMAT): Parse
       .join('; ');
     return failure('invalid_map', `The map in this file is invalid: ${details}`);
   }
-  const problems = checkInvariants(parsed.data);
+  const problems = [
+    ...checkInvariants(parsed.data),
+    ...(registry ? checkElements(parsed.data, registry) : []),
+  ];
   if (problems.length > 0) {
     return failure('invalid_map', `The map in this file is inconsistent: ${problems.join('; ')}`);
   }

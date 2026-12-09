@@ -123,7 +123,7 @@ export class EditorSession {
     } catch (error) {
       return fail('file_error', `Cannot read "${path}": ${messageOf(error)}`);
     }
-    const parsed = parseMap(text);
+    const parsed = parseMap(text, undefined, this.options.registry);
     if (!parsed.ok)
       return {
         ok: false,
