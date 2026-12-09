@@ -19,8 +19,8 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format (version 9)', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v9-example.lumencarta'));
+  it('writes the stable reference format (version 10)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v10-example.lumencarta'));
   });
 
   it.each([
@@ -32,6 +32,7 @@ describe('serializeMap / parseMap', () => {
     'v6-example.lumencarta',
     'v7-example.lumencarta',
     'v8-example.lumencarta',
+    'v9-example.lumencarta',
   ])(
     'migrates the older reference %s: unchanged up to v7, then v8 adds shadows and asset fields',
     (file) => {
@@ -89,7 +90,7 @@ describe('serializeMap / parseMap', () => {
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v9-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+    expect(parseMap(reference('v10-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -137,8 +138,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 10),
-      /saved by a newer Lumencarta \(format 10; this version reads up to 9\)/,
+      envelope({}, 11),
+      /saved by a newer Lumencarta \(format 11; this version reads up to 10\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -192,8 +193,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 9 with migrations from versions 1 to 8', () => {
-    expect(CURRENT_FORMAT.currentVersion).toBe(9);
-    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  it('the current format is version 10 with migrations from versions 1 to 9', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(10);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 });

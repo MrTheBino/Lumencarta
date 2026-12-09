@@ -47,6 +47,9 @@ export class EditorUiState {
   shape = $state<ShapeKind>('rectangle');
   wallStyle = $state<TextureRef>(DEFAULT_WALL);
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
+  /** Floor tool: texture of painted floor, and erase mode. */
+  patternStyle = $state<TextureRef>({ builtin: 'floor-wood' });
+  floorErase = $state(false);
   /** Water tool: cut islands instead of adding water. */
   waterCut = $state(false);
   /** Assets chosen in the browser (click; Ctrl/Shift adds) for the scatter brush. */

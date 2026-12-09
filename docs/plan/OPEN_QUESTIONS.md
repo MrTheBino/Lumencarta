@@ -8,7 +8,13 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-053 · Phase 7 follow-up · References for painted floor
+
+`apps/desktop/e2e/__reference__/floor-painted.png` (a wooden floor painted inside a hand-drawn
+L-shaped wall, one corner erased) and `packages/core/test/file/__reference__/v10-example.lumencarta`
+(format 10 adds painted floor; the example map gains the wooden floor `id-14`).
+Options: (a) approve as references – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

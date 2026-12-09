@@ -43,6 +43,13 @@
         'Path: click points of a smooth road or river; Enter ends it, clicking the first point closes it',
     },
     {
+      id: 'floor',
+      label: '▦',
+      key: 'L',
+      title:
+        'Floor: paint floor without walls (shapes like rooms); same floor merges. "Erase" cuts floor away',
+    },
+    {
       id: 'water',
       label: '≈',
       key: 'A',
@@ -114,6 +121,18 @@
     return { walls, floors };
   });
 
+  const patternStyles = $derived.by((): Style[] => [
+    ...styles.floors,
+    ...ui.catalog
+      .searchAll({ kinds: ['patterns'] })
+      .slice(0, 400)
+      .map((e) => ({
+        key: keyOf({ pack: e.packId, path: e.path }),
+        ref: { pack: e.packId, path: e.path },
+        title: `${e.name} (${e.packId})`,
+      })),
+  ]);
+
   const pathStyles = $derived.by((): Style[] => [
     ...BUILTIN_TEXTURES.filter((t) => t.kind === 'path').map((t) => ({
       key: keyOf({ builtin: t.id }),
@@ -150,7 +169,7 @@
       {t.label}
     </button>
   {/each}
-  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water'}
+  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor'}
     <hr />
     {#each shapes as s (s.id)}
       <button
@@ -199,6 +218,26 @@
           <option value={keyOf({ builtin: t.id })}>{t.title}</option>
         {/each}
       </select>
+    </label>
+  {/if}
+  {#if ui.tool === 'floor'}
+    <hr />
+    <label title="Floor texture (built-in, pack tilesets and patterns)">
+      Floor
+      <select
+        data-testid="pattern-style"
+        value={keyOf(ui.patternStyle)}
+        onchange={(e) => {
+          const choice = patternStyles.find((s) => s.key === e.currentTarget.value);
+          if (choice) ui.patternStyle = choice.ref;
+        }}
+      >
+        {#each patternStyles as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
+      </select>
+    </label>
+    <label title="Erase painted floor instead of painting">
+      <input type="checkbox" bind:checked={ui.floorErase} data-testid="floor-erase" />
+      Erase
     </label>
   {/if}
   {#if ui.tool === 'water'}

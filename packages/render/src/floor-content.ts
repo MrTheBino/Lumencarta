@@ -5,6 +5,7 @@ import {
   isAssetElement,
   isPortalElement,
   isPathElement,
+  isPatternElement,
   isRoomElement,
   isTerrainElement,
   isWallElement,
@@ -14,6 +15,7 @@ import {
   type Element,
   type Floor,
   type PathElement,
+  type PatternElement,
   type PortalElement,
   type MapState,
   type ShadowStyle,
@@ -154,7 +156,7 @@ export class FloorContent {
         if (built.floor) {
           floors.addChild(built.floor);
           roomWalls.addChild(built.main);
-        } else if (isPathElement(element) || isWaterElement(element)) {
+        } else if (isPathElement(element) || isWaterElement(element) || isPatternElement(element)) {
           floors.addChild(built.main); // over terrain and earlier room floors, under walls
         } else {
           others.addChild(built.main);
@@ -245,6 +247,7 @@ export class FloorContent {
     else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals, shadows);
     else if (isPathElement(element)) built = { ...this.#path(element, cellSizePx), shadows };
     else if (isWaterElement(element)) built = { ...this.#water(element, cellSizePx), shadows };
+    else if (isPatternElement(element)) built = { ...this.#pattern(element, cellSizePx), shadows };
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
@@ -440,6 +443,16 @@ export class FloorContent {
     return { element, cellSizePx, portals: [], main };
   }
 
+  /** Painted floor: the texture repeats 1:1 from the map origin, like room floors. */
+  #pattern(element: PatternElement, cellSizePx: number): Omit<Built, 'shadows'> {
+    const main = new Container({ label: element.id });
+    void this.textures.get(element.texture, true).then((texture) => {
+      if (main.destroyed) return;
+      main.addChild(areaFill(element.polygons, texture, cellSizePx / 256));
+    });
+    return { element, cellSizePx, portals: [], main };
+  }
+
   /** A path: a band along its smoothed curve, texture 1:1 along the length (ADR-0014). */
   #path(element: PathElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
@@ -553,8 +566,12 @@ function wallMesh(
 
 /** Floor fill: the tileset repeats 1:1 in DungeonDraft units from the map origin. */
 function floorFill(room: RoomElement, texture: Texture | null, s: number): Graphics {
+  return areaFill(room.polygons, texture, s);
+}
+
+function areaFill(polygons: RoomElement['polygons'], texture: Texture | null, s: number): Graphics {
   const g = new Graphics();
-  for (const polygon of room.polygons) {
+  for (const polygon of polygons) {
     g.poly(polygon.outer.flatMap((p) => [p.x, p.y]));
     if (texture) {
       // PixiJS inverts this matrix: it maps texture pixels to map pixels (1:1 at 256 per cell).

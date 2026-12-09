@@ -46,9 +46,11 @@ export interface FormatSpec {
  *   `shadow: "default"` to every asset (the first migration that changes data).
  * - v9 (phase 7): optional `wallShadow: "none"` on rooms and free walls. v8 files have none (the
  *   map's style applies), so the migration does not change data.
+ * - v10 (phase 7 follow-up): painted floor elements (`kind: "pattern"`). v9 files contain none, so
+ *   the migration does not change data.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 9,
+  currentVersion: 10,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -58,6 +60,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 6, migrate: (map) => map },
     { from: 7, migrate: migrateTo8 },
     { from: 8, migrate: (map) => map },
+    { from: 9, migrate: (map) => map },
   ],
 };
 

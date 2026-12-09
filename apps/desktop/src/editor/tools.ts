@@ -12,7 +12,8 @@ export type ToolKind =
   | 'path'
   | 'water'
   | 'select'
-  | 'scatter';
+  | 'scatter'
+  | 'floor';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -44,6 +45,9 @@ export interface ToolContext {
   readonly pathTexture?: TextureRef;
   /** Water tool: cut islands instead of adding water. */
   readonly waterCut?: boolean;
+  /** Floor tool: texture, and erase instead of paint. */
+  readonly floorTexture?: TextureRef;
+  readonly floorErase?: boolean;
   /** Distance in map pixels within which a click on the first point closes a shape. */
   readonly closeDistance: number;
 }
@@ -207,6 +211,18 @@ export class ToolState {
     if (!ctx.layerId) return null;
     if (ctx.tool === 'subtract')
       return { type: 'room.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } };
+    if (ctx.tool === 'floor')
+      return ctx.floorErase
+        ? { type: 'pattern.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } }
+        : {
+            type: 'pattern.add',
+            params: {
+              layerId: ctx.layerId,
+              unit: 'px',
+              shape,
+              ...(ctx.floorTexture && { texture: ctx.floorTexture }),
+            },
+          };
     if (ctx.tool === 'water')
       return ctx.waterCut
         ? { type: 'water.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } }

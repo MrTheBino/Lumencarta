@@ -193,3 +193,14 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
 - **Acceptance (2026-12-09):** accepted by the maintainer. Mirror axis and tint of coloured images
   (P7-01) are deferred to phase 10 (complete import); the importer warns about both. Follow-up
   request: a tool to paint floors without walls (handled before phase 8 code).
+- **Follow-up: painting floor (2026-12-09, maintainer request):** element `pattern` (like
+  DungeonDraft's patterns): merged areas with a floor texture, no walls. Commands `pattern.add` /
+  `paint_floor` (touching floor of the same texture merges), `pattern.subtract` / `erase_floor`,
+  `pattern.setStyle` / `set_floor_style`; file format 10 (identity migration). Floor tool (L) with
+  the room shapes, a texture choice (built-in floors, pack tilesets and patterns) and "Erase";
+  selectable and retexturable in the select tool. References awaiting approval (Q-053).
+- **Fix (2026-12-09, found by the union property test):** a ring Clipper returns pinched can
+  contain a loop of opposite winding; `splitPinchedRing` made it an outer ring, so its area was
+  added instead of subtracted (union 28.6 px² too large). Pieces are now sorted by winding (loops
+  of outer rings become holes, loops of holes become islands). Regression test
+  `packages/geometry/test/pinched-loop.test.ts`; 10 further random runs green.

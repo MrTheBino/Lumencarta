@@ -179,3 +179,4 @@ export {
   waterElementSchema,
   type WaterElement,
 } from './elements/water';
+export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';

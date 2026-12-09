@@ -27,6 +27,7 @@ import {
   type AssetElement,
   applyInvocation,
   type ExtensionRegistry,
+  isPatternElement,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -448,6 +449,8 @@ export class EditorController {
       floor: this.ui.floorStyle,
       pathTexture: this.ui.pathStyle,
       waterCut: this.ui.waterCut,
+      floorTexture: this.ui.patternStyle,
+      floorErase: this.ui.floorErase,
       closeDistance: 10 / this.#camera.zoom,
     };
   }
@@ -737,6 +740,7 @@ export class EditorController {
       (e) => isPathElement(e) && this.#pathAt(screen)?.id === e.id,
       (e) => isWallElement(e) && nearestOnPolyline(e.points, e.closed, p).offset <= near,
       (e) => isWaterElement(e) && pointInArea(e.polygons, p),
+      (e) => isPatternElement(e) && pointInArea(e.polygons, p),
       (e) =>
         isRoomElement(e) &&
         (pointInArea(e.polygons, p) ||
@@ -1097,7 +1101,7 @@ export class EditorController {
           return [e.x + x * Math.cos(r) - y * Math.sin(r), e.y + x * Math.sin(r) + y * Math.cos(r)];
         });
         g.poly(corners.flat()).stroke({ color, width });
-      } else if (isRoomElement(e) || isWaterElement(e)) {
+      } else if (isRoomElement(e) || isWaterElement(e) || isPatternElement(e)) {
         for (const ring of ringsOfArea(e.polygons))
           g.poly(ring.flatMap((q) => [q.x, q.y])).stroke({ color, width });
       } else if (isWallElement(e) || isPathElement(e)) {
@@ -1436,7 +1440,9 @@ export class EditorController {
     const preview = this.#tools.preview(this.#toolContext());
     if (!preview) return;
     const color =
-      this.ui.tool === 'subtract' || (this.ui.tool === 'water' && this.ui.waterCut)
+      this.ui.tool === 'subtract' ||
+      (this.ui.tool === 'water' && this.ui.waterCut) ||
+      (this.ui.tool === 'floor' && this.ui.floorErase)
         ? 0xe07a7a
         : this.ui.tool === 'water'
           ? 0x6ad0d8
@@ -1771,6 +1777,7 @@ export class EditorController {
           a: 'water',
           e: 'select',
           b: 'scatter',
+          l: 'floor',
         };
         const tool = tools[key];
         if (tool)

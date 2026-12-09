@@ -3,6 +3,7 @@
     BUILTIN_TEXTURES,
     isAssetElement,
     isPathElement,
+    isPatternElement,
     isPortalElement,
     isRoomElement,
     isWallElement,
@@ -491,6 +492,23 @@
             controller.changeSelected('path.update', { closed: e.currentTarget.checked });
           }}
         /> Closed loop
+      </label>
+    {:else if isPatternElement(first)}
+      <h2>Floor</h2>
+      <label>
+        Texture
+        <select
+          value={keyOf(first.texture)}
+          onchange={(e) => {
+            const o = options('floor', first.texture).find((x) => x.key === e.currentTarget.value);
+            if (o) controller.changeSelected('pattern.setStyle', { texture: o.ref });
+          }}
+          data-testid="pattern-texture"
+        >
+          {#each options('floor', first.texture) as o (o.key)}<option value={o.key}>
+              {o.title}
+            </option>{/each}
+        </select>
       </label>
     {:else if isWaterElement(first)}
       <h2>Water</h2>
