@@ -17,9 +17,9 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | P2-01 | ADR-0010 pack access (byte ranges, no full extraction, caches, permission flag, settings) | – | done | agent:claude | main | 2026-12-09 |
 | P2-02 | PCK reader over `ByteSource`, limits, `PackError`; Node `ByteSource` | P2-01 | done | agent:claude | main | 2026-12-09 |
 | P2-03 | Mini pack builder, fixtures, fuzz tests for the reader | P2-02 | done | agent:claude | main | 2026-12-09 |
-| P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | todo | – | – | – |
+| P2-04 | Pack metadata, tolerant tags parser, kinds, definitions, permission flag, duplicates | P2-02 | done | agent:claude | main | 2026-12-09 |
 | P2-05 | Catalog: entries, search and filters, index cache, measurement on FA | P2-04 | todo | – | – | – |
-| P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | todo | – | – | – |
+| P2-06 | `pnpm test:packs`: all local packs, acceptance packs, refused pack | P2-05 | in-progress | agent:claude | main | 2026-12-09 |
 | P2-07 | Asset element kind, file format v2, `asset.place`, `element.remove`/`restore` | – | todo | – | – | – |
 | P2-08 | `AssetLayer` in render with `TextureProvider`, size rule, placeholder | P2-07 | todo | – | – | – |
 | P2-09 | Desktop: settings, Rust range reader and cache, catalog loading, pack report | P2-05 | todo | – | – | – |

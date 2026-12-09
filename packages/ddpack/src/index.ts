@@ -10,3 +10,16 @@ export const PACKAGE_NAME = '@lumencarta/ddpack';
 export { memorySource, type ByteSource } from './pck/byte-source';
 export { PackError, type PackErrorCode } from './pck/errors';
 export { readEntry, readPckIndex, type PckEntry, type PckIndex } from './pck/reader';
+
+export { parseTolerantJson } from './pack/tolerant-json';
+export { loadPack } from './pack/load-pack';
+export { loadLibrary, type PackFile, type PackStatus } from './pack/library';
+export {
+  ASSET_KINDS,
+  type AssetKind,
+  type PackContents,
+  type PackInfo,
+  type TextureEntry,
+  type TilesetDefinition,
+  type WallDefinition,
+} from './pack/types';
