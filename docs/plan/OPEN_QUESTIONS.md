@@ -218,3 +218,9 @@ and the hand-written format reference `packages/core/test/file/__reference__/v1-
 `packages/core/test/file/__reference__/v3-example.lumencarta` and
 `apps/desktop/e2e/__reference__/{rooms-merged,walls-angles-curves-corners,tools-drawn}.png`.
 **Decision (maintainer, 2026-12-09):** approved as references.
+
+### Q-025 · Phase 4 · Reference files of phase 4
+
+`packages/core/test/file/__reference__/v4-example.lumencarta` and
+`apps/desktop/e2e/__reference__/{portals,portal-tools}.png`.
+**Decision (maintainer, 2026-12-09):** approved as references.
