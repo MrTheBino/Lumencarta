@@ -10,7 +10,7 @@ lint, boundaries, tests, screenshots, CI) works, so every later phase can rely o
 
 ## Done when (from the roadmap)
 
-- [ ] The app starts on all three systems and shows a grid.
+- [ ] The app starts on Linux and shows a grid. Windows and macOS are deferred (Q-010).
 - [ ] `pnpm test` passes, including the screenshot test.
 
 Additional exit checks derived from the roadmap (risk table and quality tools):
@@ -18,7 +18,8 @@ Additional exit checks derived from the roadmap (risk table and quality tools):
 - [ ] The Linux WebGL performance spike (P0-10) is measured and documented, and the Tauri vs.
       Electron decision is recorded as an ADR.
 - [ ] `pnpm lint` fails on a deliberate boundary violation (e.g. `core` importing `pixi.js`).
-- [ ] CI runs lint, tests and a build on all three systems and blocks merges on failure.
+- [ ] CI runs lint, tests, a build and a launch check on Linux after each push (safety net,
+      not blocking; Q-010). Windows and macOS can be started by hand.
 
 ## Principles for this phase
 

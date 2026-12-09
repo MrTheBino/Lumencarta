@@ -55,6 +55,9 @@ Package boundaries are enforced by dependency-cruiser. Never bypass them.
 
 ```bash
 pnpm install          # install dependencies
+pnpm check            # lint + all tests: the gate before every commit (~15 s)
+pnpm smoke            # build the app and check that it starts and renders (~15 s, Linux)
+pnpm test:watch       # unit tests in watch mode while working
 pnpm dev              # run the desktop app in dev mode
 pnpm lint             # ESLint + dependency-cruiser + type check
 pnpm test             # unit, property-based and screenshot tests
@@ -62,7 +65,8 @@ pnpm test:packs       # tests against the local pack collection (local only, nee
 pnpm build            # production build for the current OS
 ```
 
-Run `pnpm lint && pnpm test` before every commit.
+Run `pnpm check` before every commit. Local verification is the gate; CI only runs on Linux after
+a push, as a safety net (decision Q-010). Only Linux matters for now.
 
 ## Architecture rules
 
@@ -138,8 +142,9 @@ sessions; the repository is the only shared state.
 
 1. `git switch main && git pull --rebase`, then read `docs/plan/STATUS.md`.
 2. If the active phase's plan is not `approved`, write no code for it.
-3. Claim exactly one task as described in `CONTRIBUTING.md`, then work on its own branch.
-4. Never merge your own PR. Never push to `main` except a task claim in `STATUS.md`.
+3. Follow the current mode in `CONTRIBUTING.md` (now: solo, Linux-first; commits go to `main`
+   after a green `pnpm check` and the maintainer's OK).
+4. Never push without the maintainer's OK. In team mode: never merge your own PR.
 5. Write down what you learned where the next agent will find it: the phase plan, an ADR,
    `docs/behavior/` or `OPEN_QUESTIONS.md`. Not in chat only.
 6. All repository content is in English.

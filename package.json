@@ -10,6 +10,9 @@
   "scripts": {
     "dev": "pnpm --filter @lumencarta/desktop tauri dev",
     "build": "pnpm --filter @lumencarta/desktop tauri build",
+    "check": "pnpm lint && pnpm test",
+    "check:full": "pnpm check && pnpm smoke",
+    "smoke": "node scripts/smoke.mjs",
     "lint": "pnpm lint:files && pnpm format:check && pnpm lint:eslint && pnpm lint:deps && pnpm typecheck",
     "lint:eslint": "eslint . --max-warnings 0",
     "lint:deps": "depcruise packages apps plugins --config .dependency-cruiser.cjs",
@@ -17,6 +20,7 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm test:unit && pnpm test:e2e",
     "test:unit": "vitest run --coverage",
+    "test:watch": "vitest",
     "test:e2e": "pnpm --filter @lumencarta/desktop test:e2e",
     "test:packs": "node scripts/test-packs.mjs",
     "test:mutation": "stryker run",

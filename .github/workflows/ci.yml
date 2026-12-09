@@ -1,10 +1,18 @@
 name: CI
 
+# Linux-first (decision Q-010): the local `pnpm check` is the gate; this workflow is a safety net
+# that runs on Linux after a push and blocks nothing. Windows and macOS run only when started by
+# hand: Actions → CI → Run workflow → all_systems.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      all_systems:
+        description: Also run on Windows and macOS
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.all_systems && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

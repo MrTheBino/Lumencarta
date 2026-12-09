@@ -35,8 +35,9 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
   fresh setup. Later phases use one branch per task as described in CONTRIBUTING.md.
 - Maintainer decisions 2026-12-09: grid reference image approved, ADR-0007 accepted (stay on
   Tauri), name "Lumencarta" cleared (P0-13).
-- Open for the phase exit: first CI run on GitHub (all three systems), macOS manual launch check
-  (Q-002), branch protection on `main`.
+- Linux-first and solo mode since 2026-12-09 (Q-010): local `pnpm check` is the gate, CI on
+  Linux is a non-blocking safety net, Windows and macOS are deferred.
+- Open for the phase exit: maintainer accepts the phase 0 result (P0-01 to P0-12).
 
 ## Phase history
 

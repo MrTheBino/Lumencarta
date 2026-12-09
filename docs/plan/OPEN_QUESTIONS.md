@@ -59,6 +59,21 @@ Raised by: agent, 2026-12-09.
 The Code of Conduct needs a contact for reports.
 **Decision (maintainer, 2026-12-09):** reports go to mrthebino@gmail.com.
 
+### Q-010 · Phase 0 · Linux-first and local verification
+
+The maintainer works alone for now and only Linux matters at the start. Waiting for CI after each
+task slows the work down.
+**Decision (maintainer, 2026-12-09):**
+
+- Local verification is the gate: `pnpm check` (lint and all tests) before every commit,
+  `pnpm smoke` when the app shell or rendering changed.
+- Solo mode: after a green `pnpm check`, commits go directly to `main`; no PR, no waiting for CI.
+- CI runs only on Linux after a push, as a safety net that blocks nothing. Windows and macOS run
+  only when started by hand (workflow input `all_systems`).
+- "Starts on all three systems" is deferred: Windows and macOS are verified before the release
+  (phase 10) at the latest.
+- Switch to team mode (branch, PR, required CI) when a second person joins.
+
 ### Q-008 · Phase 0 · Name check (P0-13)
 
 Is "Lumencarta" free to use (trademark, GitHub name, domain)?

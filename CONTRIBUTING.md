@@ -34,6 +34,31 @@ ROADMAP.md            phases 0–11, each with "Done when"           (changes ne
 - Each task has an ID (`P0-03`), dependencies, the packages it touches and acceptance criteria.
   A task is sized for one focused PR.
 
+## Current mode: solo, Linux-first
+
+The maintainer currently works alone with agents in their own sessions, and only Linux matters
+for now (decision Q-010). Speed of the local loop comes first:
+
+1. **Sync.** `git switch main && git pull --rebase`.
+2. **Pick the next task** in STATUS.md (`todo`, dependencies `done`) and set it to
+   `in-progress` in the same commit as the work; no separate claim commit.
+3. **Implement** in small steps with tests. Use `pnpm test:watch` while working.
+4. **Verify locally:** `pnpm check` (lint and all tests, about 15 s). Also `pnpm smoke` (build
+   and launch the app, about 15 s) when the app shell or rendering changed.
+5. **Show the result** to the maintainer in the session: what changed, what was verified,
+   screenshots for visible changes, what could not be verified.
+6. **Commit on `main`** after a green `pnpm check`, with the STATUS.md row set to `done` once the
+   maintainer accepted the task. Push when the maintainer says so.
+7. CI runs on Linux after the push as a safety net. Nobody waits for it; if it turns red, fixing
+   it is the next task.
+
+Unchanged in solo mode: every rule in CLAUDE.md, reference images only with the maintainer's
+approval, ADRs for decisions, measured behaviour in `docs/behavior/`.
+
+## Team mode (when more people join)
+
+Switch to this workflow when a second person or an unattended agent works on the repository.
+
 ## Workflow for one task
 
 1. **Sync.** `git switch main && git pull --rebase`.
@@ -44,8 +69,8 @@ ROADMAP.md            phases 0–11, each with "Done when"           (changes ne
    - If the push is rejected, someone else pushed first: `git pull --rebase`. If the row is now
      taken, drop your change and pick another task. Git's fast-forward check is the lock.
 4. **Branch.** `git switch -c p0-03-short-description`.
-5. **Implement** in small commits, each with tests. Follow CLAUDE.md. Run
-   `pnpm lint && pnpm test` before every commit.
+5. **Implement** in small commits, each with tests. Follow CLAUDE.md. Run `pnpm check` before
+   every commit.
 6. **Open a PR** using the template. Title `[P0-03] Short description`. Fill the checklist
    honestly; say what you could not verify.
 7. **Update STATUS.md in the PR:** state `review`, PR number. The maintainer sets `done` when

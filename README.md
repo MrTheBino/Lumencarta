@@ -62,6 +62,9 @@ pnpm lint && pnpm test
 
 ```bash
 pnpm install      # install dependencies
+pnpm check        # lint + all tests (run before every commit)
+pnpm smoke        # build the app and check that it starts and renders
+pnpm test:watch   # unit tests in watch mode
 pnpm dev          # run the desktop app in dev mode
 pnpm lint         # ESLint + dependency-cruiser + type check
 pnpm test         # unit, property-based and screenshot tests
