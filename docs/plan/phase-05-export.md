@@ -1,0 +1,93 @@
+# Phase 5 – Export v1: PNG and Universal VTT: implementation plan
+
+**Plan state:** awaiting maintainer approval
+**Roadmap:** [ROADMAP.md – Phase 5](ROADMAP.md#phase-5--export-v1-png-and-universal-vtt)
+**Measurements:** [docs/behavior/dungeondraft-dd2vtt.md](../behavior/dungeondraft-dd2vtt.md)
+
+## Goal
+
+The first map lands in Foundry with walls and doors.
+
+## Done when (from the roadmap)
+
+- [ ] A test map with round and angled walls stands in Foundry, and walls and doors sit exactly
+      on the image.
+- [ ] A test checks the dd2vtt file against a stored reference file.
+
+Additional exit checks derived from CLAUDE.md and the measurements:
+
+- [ ] Importing the DungeonDraft test maps (walls and doors) and exporting them again gives the
+      same walls and portals as DungeonDraft's own `.dd2vtt` (comparison per layer: walls,
+      portals), with grouped differences.
+- [ ] Large maps export without hitting the GPU texture limit (tiled rendering).
+
+## Design (ADR-0013 in P5-02)
+
+### `packages/export` (headless)
+
+- **dd2vtt writer:** `toDd2vtt(map, floorId, { pixelsPerGrid, image })` builds the JSON as
+  measured: `format 0.3`, resolution, `line_of_sight` (room rings and free walls, cut at every
+  non-secret portal, in cells; uncut closed walls repeat their first point), `portals` (centre,
+  both ends, rotation, `closed` from the state, `freestanding: false`), `environment`, empty
+  `lights` (phase 8), `image` base64. Pure; coordinates rounded to 1/256 cell like DungeonDraft.
+- **Secret doors:** exported as walls (the line continues), so players cannot open them; Foundry
+  secret doors need the own module (phase 10/11). See Q-026.
+- **Windows (Q-026):** exported as portals, like DungeonDraft.
+- **Renderer interface:** `export` asks for the image through `MapImageRenderer` (implemented by
+  the desktop app; phase 9 adds a windowless one), so `export` stays free of PixiJS.
+
+### Tiled image export (desktop)
+
+- The map is rendered at `pixelsPerGrid` in tiles no larger than the GPU's maximum texture size
+  (and at most 4096 px), each tile read back as pixels.
+- The Rust shell stitches the tiles row by row into the final PNG or WebP file (streamed, so a
+  large map never sits in the webview's memory as one image); for dd2vtt the PNG is embedded.
+- Export settings: pixels per grid (default 256, e.g. 100 or 140 for Foundry), format (PNG,
+  WebP, dd2vtt), grid on/off in the image (default off).
+
+### Import of `.dungeondraft_map` walls and doors (`packages/export`, importer)
+
+- Registered as an importer in the extension registry (CLAUDE.md rule 7).
+- DungeonDraft walls become Lumencarta free walls (open or closed) with their texture (pack or
+  a built-in replacement for DungeonDraft's own textures); their portals become portals anchored
+  by `wall_distance`. Floors, objects and other content follow in phase 10 (complete import).
+
+### Comparison tool (`pnpm compare:dd`, local)
+
+- For a `.dungeondraft_map` and DungeonDraft's `.dd2vtt` of the same map: import, export our
+  dd2vtt, and compare walls and portals point by point (tolerance 1/256 cell); differences are
+  grouped by layer (walls, portals) and kind (missing, extra, moved, different width).
+
+### Desktop and MCP
+
+- Menu **Export…**: dialog with format, pixels per grid, grid on/off, file path; progress while
+  tiles render.
+- **Import…** for `.dungeondraft_map` (walls and doors).
+- MCP `export_png` and `export_dd2vtt` (path, pixels per grid). They need the running app in
+  phase 5 (live mode); without it they explain that rendering without the app comes in phase 9
+  (Q-027).
+
+## Tasks
+
+| ID    | Task                                                                                | Depends on         |
+| ----- | ----------------------------------------------------------------------------------- | ------------------ |
+| P5-01 | Measure DungeonDraft's dd2vtt (done: `dungeondraft-dd2vtt.md`)                      | –                  |
+| P5-02 | ADR-0013 export architecture                                                        | approval           |
+| P5-03 | dd2vtt writer with tests and a reference file                                       | P5-02              |
+| P5-04 | `.dungeondraft_map` importer for walls and doors                                    | P5-02              |
+| P5-05 | Comparison tool against DungeonDraft's dd2vtt; run on the test maps                 | P5-03, P5-04       |
+| P5-06 | Tiled rendering in the desktop app, stitching in Rust, PNG/WebP/dd2vtt files        | P5-03              |
+| P5-07 | Export and import dialogs                                                           | P5-06              |
+| P5-08 | MCP `export_png`, `export_dd2vtt`                                                   | P5-06              |
+| P5-09 | Acceptance in Foundry V14: test map with round and angled walls, doors on the image | P5-07 (maintainer) |
+
+## Open questions for this phase
+
+- **Q-026:** windows and secret doors in dd2vtt.
+- **Q-027:** MCP export without the app.
+- Foundry V14 with the Universal Battlemap Importer is needed for P5-09 (maintainer).
+
+## Out of scope
+
+Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), complete
+`.dungeondraft_map` import (phase 10), rendering without the app (phase 9).

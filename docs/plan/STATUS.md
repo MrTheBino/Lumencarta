@@ -7,10 +7,8 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 5 – Export v1: PNG and Universal VTT** · implementation plan: not written yet.
-
-Needed first: a `.dd2vtt` export from DungeonDraft (test map 3) and access to Foundry V14 with the
-Universal Battlemap Importer for the acceptance test.
+**Phase 5 – Export v1: PNG and Universal VTT** · implementation plan:
+[phase-05-export.md](phase-05-export.md) · plan state: **awaiting maintainer approval**
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 

@@ -8,7 +8,23 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-026 · Phase 5 · Windows and secret doors in dd2vtt
+
+dd2vtt has portals only. DungeonDraft exports windows as ordinary portals (measured), so in
+Foundry they become doors.
+Options for windows: (a) export as portals like DungeonDraft and check in Foundry how the importer
+treats them; a proper window type comes with the own Foundry module – **recommended**; (b) export
+windows as walls (blocking movement and sight). Secret doors: (a) export as walls so players
+cannot find them by the door icon; proper secret doors with the own Foundry module –
+**recommended**; (b) export as normal portals.
+Raised by: agent, 2026-12-09.
+
+### Q-027 · Phase 5 · MCP export without the app
+
+Rendering the map image needs a window until phase 9 (roadmap).
+Options: (a) `export_png`/`export_dd2vtt` work while the app runs (live mode) and explain otherwise
+– **recommended**; (b) a dd2vtt without image in headless mode.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 
