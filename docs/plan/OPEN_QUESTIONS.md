@@ -8,13 +8,9 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-047 · Phase 7 · Reference file of format version 9
+_None._
 
-`packages/core/test/file/__reference__/v9-example.lumencarta`: identical to the approved v8 file
-except `"version": 9` (version 9 only adds the optional `wallShadow: "none"` on rooms and walls,
-which the example map does not use).
-Options: (a) approve as reference – **recommended**; (b) change something first.
-Raised by: agent, 2026-12-09.
+## Resolved
 
 ### Q-048 · Phase 7 · Reference image of the selection panel
 
@@ -23,8 +19,16 @@ object (image drop zone, rotation 45, scale, mirror on, tint, shadow "None", lay
 duplicate buttons, delete).
 Options: (a) approve as reference – **recommended**; (b) change the panel first.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
-## Resolved
+### Q-047 · Phase 7 · Reference file of format version 9
+
+`packages/core/test/file/__reference__/v9-example.lumencarta`: identical to the approved v8 file
+except `"version": 9` (version 9 only adds the optional `wallShadow: "none"` on rooms and walls,
+which the example map does not use).
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-046 · Phase 7 · Shadow look and updated reference images
 
