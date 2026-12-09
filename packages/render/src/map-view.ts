@@ -60,6 +60,7 @@ export class MapView {
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
+    this.#content?.setZoom(view.camera.zoom);
 
     const { x, y, zoom } = view.camera;
     this.#world.scale.set(zoom);

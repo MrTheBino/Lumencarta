@@ -108,3 +108,52 @@ export function dashes(
   }
   return out;
 }
+
+/**
+ * Wall shadow (ADR-0015): `strength × (1 − d / width)` as alpha in `color`, by the distance `d` to
+ * the nearest of the given lines, sampled every `step` map pixels over the lines' box grown by
+ * `width`. Rooms clip it to their inside; free walls draw it on both sides.
+ */
+export function shadeField(
+  lines: readonly { points: readonly { x: number; y: number }[]; closed: boolean }[],
+  widthPx: number,
+  strength: number,
+  color: string,
+  step: number,
+): WaterField | null {
+  const pts = lines.flatMap((l) => l.points);
+  if (pts.length === 0 || !(widthPx > 0) || !(strength > 0)) return null;
+  const x = Math.floor((Math.min(...pts.map((p) => p.x)) - widthPx) / step) * step;
+  const y = Math.floor((Math.min(...pts.map((p) => p.y)) - widthPx) / step) * step;
+  const width = Math.ceil((Math.max(...pts.map((p) => p.x)) + widthPx - x) / step) + 1;
+  const height = Math.ceil((Math.max(...pts.map((p) => p.y)) + widthPx - y) / step) + 1;
+  const [r, g, b] = rgb(color);
+  const rgba = new Uint8Array(width * height * 4);
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const p = { x: x + (i + 0.5) * step, y: y + (j + 0.5) * step };
+      let d = Infinity;
+      for (const line of lines) {
+        const n = line.points.length;
+        const segs = line.closed ? n : n - 1;
+        for (let k = 0; k < segs; k++) {
+          const a = line.points[k];
+          const c = line.points[(k + 1) % n];
+          if (!a || !c) continue;
+          const dx = c.x - a.x;
+          const dy = c.y - a.y;
+          const l2 = dx * dx + dy * dy;
+          const t =
+            l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+          d = Math.min(d, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+        }
+      }
+      const o = (j * width + i) * 4;
+      rgba[o] = r;
+      rgba[o + 1] = g;
+      rgba[o + 2] = b;
+      rgba[o + 3] = Math.round(255 * strength * Math.max(0, 1 - d / widthPx));
+    }
+  }
+  return { x, y, width, height, step, rgba };
+}

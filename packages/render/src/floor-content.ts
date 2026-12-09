@@ -16,6 +16,7 @@ import {
   type PathElement,
   type PortalElement,
   type MapState,
+  type ShadowStyle,
   type RoomElement,
   type TextureRef,
   type WallElement,
@@ -30,6 +31,7 @@ import {
   type Point,
 } from '@lumencarta/geometry';
 import {
+  BlurFilter,
   BufferImageSource,
   Container,
   Graphics,
@@ -39,7 +41,7 @@ import {
   Sprite,
   Texture,
 } from 'pixi.js';
-import { dashes, waterField } from './water-field';
+import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
@@ -58,6 +60,16 @@ interface Built {
   /** For rooms: floor and walls are drawn in separate passes. */
   readonly floor?: Container;
   readonly main: Container;
+  /** The map's shadow style when built (a change rebuilds). */
+  readonly shadows: ShadowStyle;
+  /** Assets: the drop shadow silhouette and its group (same softness, strength, colour). */
+  readonly shadow?: { readonly display: Container; readonly group: string };
+}
+
+interface ShadowGroup {
+  readonly softness: number;
+  readonly strength: number;
+  readonly filter: BlurFilter;
 }
 
 /**
@@ -80,6 +92,10 @@ export class FloorContent {
   readonly #terrain = new Map<string, TerrainView>();
   #floor: Floor | undefined;
   #cellSizePx = 0;
+  #shadows: ShadowStyle | undefined;
+  #zoom = 1;
+  /** One blur filter per shadow group, shared by all layers (ADR-0015). */
+  readonly #groups = new Map<string, ShadowGroup>();
 
   constructor(
     private readonly textures: TextureCache,
@@ -88,9 +104,15 @@ export class FloorContent {
 
   update(map: MapState, floorId: string | null): void {
     const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
-    if (floor === this.#floor && map.cellSizePx === this.#cellSizePx) return;
+    if (
+      floor === this.#floor &&
+      map.cellSizePx === this.#cellSizePx &&
+      map.shadows === this.#shadows
+    )
+      return;
     this.#floor = floor;
     this.#cellSizePx = map.cellSizePx;
+    this.#shadows = map.shadows;
     const seen = new Set<string>();
     const layers: Container[] = [];
     for (const layer of floor?.layers ?? []) {
@@ -98,6 +120,7 @@ export class FloorContent {
       const floors = new Container({ label: `${layer.id}:floors` });
       const roomWalls = new Container({ label: `${layer.id}:room-walls` });
       const others = new Container({ label: `${layer.id}:elements` });
+      const shadowGroups = new Map<string, Container>();
       const portalsByHost = new Map<string, PortalElement[]>();
       for (const e of layer.elements) {
         if (isPortalElement(e))
@@ -119,7 +142,12 @@ export class FloorContent {
           seen.add(element.id); // drawn by its host
           continue;
         }
-        const built = this.#get(element, map.cellSizePx, portalsByHost.get(element.id) ?? []);
+        const built = this.#get(
+          element,
+          map.cellSizePx,
+          portalsByHost.get(element.id) ?? [],
+          map.shadows,
+        );
         if (!built) continue;
         seen.add(element.id);
         if (built.floor) {
@@ -130,9 +158,21 @@ export class FloorContent {
         } else {
           others.addChild(built.main);
         }
+        if (built.shadow) {
+          let groupContainer = shadowGroups.get(built.shadow.group);
+          const info = this.#groups.get(built.shadow.group);
+          if (!groupContainer && info) {
+            groupContainer = new Container({ label: `${layer.id}:shadows` });
+            groupContainer.alpha = info.strength;
+            groupContainer.filters = [info.filter];
+            shadowGroups.set(built.shadow.group, groupContainer);
+          }
+          groupContainer?.addChild(built.shadow.display);
+        }
       }
       const group = new Container({ label: layer.id });
-      group.addChild(floors, roomWalls, others);
+      // Shadows fall on everything below this layer's objects, under the objects themselves.
+      group.addChild(floors, roomWalls, ...shadowGroups.values(), others);
       layers.push(group);
     }
     for (const [id, view] of this.#terrain) {
@@ -144,6 +184,7 @@ export class FloorContent {
     for (const [id, built] of this.#built) {
       if (!seen.has(id)) {
         built.floor?.destroy({ children: true });
+        built.shadow?.display.destroy({ children: true });
         built.main.destroy({ children: true });
         this.#built.delete(id);
       }
@@ -154,6 +195,15 @@ export class FloorContent {
       child.destroy();
     }
     if (layers.length > 0) this.root.addChild(...layers);
+  }
+
+  /**
+   * Blur is applied on screen, so its strength follows the zoom (the editor's camera, or the export
+   * scale) to keep shadows equally soft in map terms.
+   */
+  setZoom(zoom: number): void {
+    this.#zoom = zoom;
+    for (const g of this.#groups.values()) g.filter.strength = g.softness * this.#cellSizePx * zoom;
   }
 
   destroy(): void {
@@ -167,11 +217,17 @@ export class FloorContent {
     this.root.destroy({ children: true });
   }
 
-  #get(element: Element, cellSizePx: number, portals: readonly PortalElement[]): Built | undefined {
+  #get(
+    element: Element,
+    cellSizePx: number,
+    portals: readonly PortalElement[],
+    shadows: ShadowStyle,
+  ): Built | undefined {
     const existing = this.#built.get(element.id);
     if (
       existing?.element === element &&
       existing.cellSizePx === cellSizePx &&
+      existing.shadows === shadows &&
       existing.portals.length === portals.length &&
       existing.portals.every((p, i) => p === portals[i])
     ) {
@@ -179,48 +235,99 @@ export class FloorContent {
     }
     if (existing) {
       existing.floor?.destroy({ children: true });
+      existing.shadow?.display.destroy({ children: true });
       existing.main.destroy({ children: true });
     }
     let built: Built | undefined;
-    if (isAssetElement(element)) built = this.#asset(element, cellSizePx);
-    else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals);
-    else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals);
-    else if (isPathElement(element)) built = this.#path(element, cellSizePx);
-    else if (isWaterElement(element)) built = this.#water(element, cellSizePx);
+    if (isAssetElement(element)) built = this.#asset(element, cellSizePx, shadows);
+    else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals, shadows);
+    else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals, shadows);
+    else if (isPathElement(element)) built = { ...this.#path(element, cellSizePx), shadows };
+    else if (isWaterElement(element)) built = { ...this.#water(element, cellSizePx), shadows };
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
   }
 
-  #asset(element: AssetElement, cellSizePx: number): Built {
+  #asset(element: AssetElement, cellSizePx: number, shadows: ShadowStyle): Built {
     const main = new Container({ label: element.id });
     const factor = assetPixelScale(cellSizePx, element.scale);
-    main.position.set(element.x, element.y);
-    main.rotation = (element.rotation * Math.PI) / 180;
-    main.scale.set(factor);
+    const place = (c: Container, dx: number, dy: number) => {
+      c.position.set(element.x + dx, element.y + dy);
+      c.rotation = (element.rotation * Math.PI) / 180;
+      // Mirror is horizontal, applied before rotation (ADR-0015).
+      c.scale.set(element.mirror ? -factor : factor, factor);
+    };
+    place(main, 0, 0);
+    // Drop shadow: the map's style, overridden per object, or none.
+    const own = typeof element.shadow === 'object' ? element.shadow : {};
+    const base = shadows.objects;
+    const style = {
+      enabled: base.enabled,
+      direction: own.direction ?? base.direction,
+      distance: own.distance ?? base.distance,
+      softness: own.softness ?? base.softness,
+      strength: own.strength ?? base.strength,
+    };
+    const casts = element.shadow !== 'none' && style.enabled && style.strength > 0;
+    let shadow: Built['shadow'];
+    if (casts) {
+      const display = new Container({ label: `${element.id}:shadow` });
+      const angle = (style.direction * Math.PI) / 180;
+      const d = style.distance * cellSizePx;
+      place(display, Math.cos(angle) * d, Math.sin(angle) * d);
+      const group = `${String(style.softness)}|${String(style.strength)}|${shadows.objects.color}`;
+      if (!this.#groups.has(group)) {
+        const filter = new BlurFilter({
+          strength: style.softness * cellSizePx * this.#zoom,
+          quality: 4,
+        });
+        this.#groups.set(group, { softness: style.softness, strength: style.strength, filter });
+      }
+      shadow = { display, group };
+    }
     void this.textures.get({ pack: element.pack, path: element.path }).then((texture) => {
       if (main.destroyed) return;
       if (texture) {
         const sprite = new Sprite(texture);
         sprite.anchor.set(0.5);
+        if (element.tint) sprite.tint = parseInt(element.tint, 16);
         main.addChild(sprite);
+        if (shadow && !shadow.display.destroyed) {
+          const silhouette = new Sprite(texture);
+          silhouette.anchor.set(0.5);
+          silhouette.tint = parseInt(shadows.objects.color, 16);
+          shadow.display.addChild(silhouette);
+        }
       } else {
         main.addChild(cellPlaceholder()); // one cell in DungeonDraft units, scaled with the asset
       }
     });
-    return { element, cellSizePx, portals: [], main };
+    return { element, cellSizePx, portals: [], main, shadows, ...(shadow && { shadow }) };
   }
 
-  #room(element: RoomElement, cellSizePx: number, portals: readonly PortalElement[]): Built {
+  #room(
+    element: RoomElement,
+    cellSizePx: number,
+    portals: readonly PortalElement[],
+    shadows: ShadowStyle,
+  ): Built {
     const floor = new Container({ label: `${element.id}:floor` });
     const main = new Container({ label: `${element.id}:walls` });
     const s = cellSizePx / 256;
     if (element.floor) {
       void this.textures.get(element.floor, true).then((texture) => {
         if (floor.destroyed) return;
-        floor.addChild(floorFill(element, texture, s));
+        floor.addChildAt(floorFill(element, texture, s), 0); // under the wall shadow
       });
     }
+    // Wall shadow inside the room: under the walls, over the floor (ADR-0015).
+    const shade = wallShade(
+      ringsOf(element.polygons).map((points) => ({ points, closed: true })),
+      shadows,
+      cellSizePx,
+    );
+    if (shade) floor.addChild(fieldFill(shade, element.polygons));
     const rings = ringsOf(element.polygons);
     void this.#wallTextures(element.wall).then(([texture, end]) => {
       if (main.destroyed) return;
@@ -237,12 +344,24 @@ export class FloorContent {
         );
       });
     });
-    return { element, cellSizePx, portals, floor, main };
+    return { element, cellSizePx, portals, floor, main, shadows };
   }
 
-  #wall(element: WallElement, cellSizePx: number, portals: readonly PortalElement[]): Built {
+  #wall(
+    element: WallElement,
+    cellSizePx: number,
+    portals: readonly PortalElement[],
+    shadows: ShadowStyle,
+  ): Built {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
+    // Free walls cast their shadow on both sides, under the wall.
+    const shade = wallShade(
+      [{ points: element.points, closed: element.closed }],
+      shadows,
+      cellSizePx,
+    );
+    if (shade) main.addChild(fieldFill(shade, null));
     void this.#wallTextures(element.wall).then(([texture, end]) => {
       if (main.destroyed) return;
       this.#drawWallWithPortals(
@@ -256,7 +375,7 @@ export class FloorContent {
         portals,
       );
     });
-    return { element, cellSizePx, portals, main };
+    return { element, cellSizePx, portals, main, shadows };
   }
 
   /**
@@ -264,7 +383,7 @@ export class FloorContent {
    * then the shoreline: a dark outline about 12 px wide on the shore and broken ripple lines
    * 40–150 px inside (at 256 px per cell).
    */
-  #water(element: WaterElement, cellSizePx: number): Built {
+  #water(element: WaterElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
     const field = waterField(
@@ -319,7 +438,7 @@ export class FloorContent {
   }
 
   /** A path: a band along its smoothed curve, texture 1:1 along the length (ADR-0014). */
-  #path(element: PathElement, cellSizePx: number): Built {
+  #path(element: PathElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
     const line = pathCurve(element.points, element.closed, curveTolerancePx(cellSizePx));
@@ -481,4 +600,45 @@ function secretMarker(id: string, a: Point, b: Point, s: number): Graphics {
   marker.position.set((a.x + b.x) / 2, (a.y + b.y) / 2);
   marker.rotation = Math.atan2(b.y - a.y, b.x - a.x);
   return marker;
+}
+
+/** The wall shadow field of some wall lines, or null when wall shadows are off. */
+function wallShade(
+  lines: readonly { points: readonly Point[]; closed: boolean }[],
+  shadows: ShadowStyle,
+  cellSizePx: number,
+): WaterField | null {
+  const w = shadows.walls;
+  if (!w.enabled) return null;
+  const widthPx = w.width * cellSizePx;
+  return shadeField(lines, widthPx, w.strength, w.color, Math.max(2, widthPx / 8));
+}
+
+/** Fills a field texture over its box, or clipped to an area (rooms). */
+function fieldFill(field: WaterField, area: RoomElement['polygons'] | null): Graphics {
+  const texture = new Texture({
+    source: new BufferImageSource({
+      resource: field.rgba,
+      width: field.width,
+      height: field.height,
+      alphaMode: 'no-premultiply-alpha',
+      scaleMode: 'linear',
+    }),
+  });
+  const g = new Graphics();
+  const matrix = new Matrix().scale(field.step, field.step).translate(field.x, field.y);
+  if (area) {
+    for (const polygon of area) {
+      g.poly(polygon.outer.flatMap((p) => [p.x, p.y]));
+      g.fill({ texture, textureSpace: 'global', matrix });
+      for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+    }
+  } else {
+    g.rect(field.x, field.y, field.width * field.step, field.height * field.step);
+    g.fill({ texture, textureSpace: 'global', matrix });
+  }
+  g.on('destroyed', () => {
+    texture.destroy(true);
+  });
+  return g;
 }

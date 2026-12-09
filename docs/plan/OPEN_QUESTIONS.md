@@ -8,6 +8,20 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
+### Q-046 · Phase 7 · Shadow look and updated reference images
+
+Wall shadows are on by default, so 9 approved screenshots with walls change (import, paths,
+portals, portal-tools, rooms-merged, secret-door-marker, terrain, tools-drawn,
+walls-angles-curves-corners); new zoomed reference `shadows.png` (default, none and own object
+shadow, wall shadow). Options: (a) keep the default look for now, tune it live in the shadow panel
+(P7-07), regenerate the 9 references and add `shadows.png` – **recommended**; (b) other defaults.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** (a).
+
 ### Q-045 · Phase 7 · Reference file of format version 8
 
 `packages/core/test/file/__reference__/v8-example.lumencarta`: the example map with the default
@@ -16,8 +30,7 @@ shadow style (`shadows`) and the crate asset with `mirror: false`, `tint: null`,
 the v8 migration adds exactly these values (tested by removing them again).
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-044 · Phase 7 · Where the shadow style lives
 

@@ -74,7 +74,15 @@ phase can be built before.
 
 ### Desktop
 
-- **Select tool:** click or drag a box to select objects; move by dragging; handles to rotate and
+- **Select tool (extended on the maintainer's request, 2026-12-09):** selects **any element**:
+  objects, rooms, free walls, doors and windows, paths, water. A properties panel shows what the
+  selected element has and changes it as one undo step each: wall and floor texture and corner join
+  of rooms; texture, join and open/closed of free walls; door and window texture, kind and state;
+  path texture and width; water colours, blend and shoreline; for objects the asset image itself
+  (swap), rotation, scale, mirror, tint and shadow. Rooms and walls get a per-element wall shadow
+  switch (default / none). New commands for the style changes (`room.setStyle`, `wall.setStyle`,
+  `portal.setStyle`, `water.setStyle`; `asset.update` gains `pack` / `path`).
+- **Select tool, objects:** click or drag a box to select objects; move by dragging; handles to rotate and
   scale; buttons and keys for mirror, delete, bring forward or backward, move to another layer; an
   object panel with rotation, scale, tint, shadow (default, none, own).
 - **Scatter tool:** paint with the assets chosen in the browser (several can be chosen), with
@@ -135,3 +143,10 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   density per cell, minimum spacing, rotation and scale ranges, random mirror, seed (default from
   the stroke, so repeatable). IDs are `<idPrefix>-1 …` (the prefix is generated). At most 2,000
   objects per call. Property test: objects inside the brush, spacing kept, undo exact.
+- **P7-05 (2026-12-09):** tint (sprite tint), mirror (negative x scale before rotation), object
+  shadows (silhouettes grouped by softness/strength/colour per layer, one `BlurFilter` per group
+  whose strength follows the zoom via `FloorContent.setZoom`), wall shadows (`shadeField` darkness
+  field: inside rooms clipped to the room, both sides of free walls). Export tiles are rendered
+  with a margin (3 × softness + distance) and cropped, so blurred shadows have no seams at tile
+  edges. 9 references regenerated and `shadows.png` added (Q-046). Once, a full parallel e2e run
+  failed the two asset screenshot tests; they passed 12 times alone and in three further full runs.

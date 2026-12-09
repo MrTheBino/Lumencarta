@@ -61,7 +61,13 @@ export async function renderMapImage(
   }
   try {
     content.update(map, options.floorId);
+    content.setZoom(scale);
     await settle(textures);
+    // Tiles are rendered with a margin, so blurred shadows reach across tile edges without seams.
+    const o = map.shadows.objects;
+    const pad = Math.ceil(
+      (o.enabled ? (3 * o.softness + o.distance) * map.cellSizePx * scale : 0) + 8,
+    );
     // extract.pixels reads a whole texture, so each tile size gets its own target (at most four:
     // inner, right edge, bottom edge, corner).
     const targets = new Map<string, RenderTexture>();
@@ -75,18 +81,25 @@ export async function renderMapImage(
       return t;
     };
     try {
-      for (const band of planImageBands(size, options.maxTile, options.maxBandBytes)) {
+      const inner = Math.max(64, options.maxTile - 2 * pad); // tile plus margin fits the GPU
+      for (const band of planImageBands(size, inner, options.maxBandBytes)) {
         const rgba = new Uint8Array(size.width * band.height * 4);
         for (const tile of band.tiles) {
-          const target = targetFor(tile.width, tile.height);
-          world.position.set(-tile.x, -tile.y);
+          const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
+          world.position.set(pad - tile.x, pad - tile.y);
           renderer.render({ container: scene, target, clear: true, clearColor: [0, 0, 0, 1] });
           const { pixels, width } = renderer.extract.pixels(target);
-          if (width !== tile.width)
+          if (width !== tile.width + 2 * pad)
             throw new Error(
-              `Tile read back with width ${String(width)}, expected ${String(tile.width)}.`,
+              `Tile read back with width ${String(width)}, expected ${String(tile.width + 2 * pad)}.`,
             );
-          blitTile(rgba, size.width, tile, band.y, pixels);
+          blitTile(
+            rgba,
+            size.width,
+            tile,
+            band.y,
+            cropPixels(pixels, width, pad, tile.width, tile.height),
+          );
         }
         await onRows({ y: band.y, width: size.width, height: band.height, rgba });
       }
@@ -106,4 +119,20 @@ async function settle(textures: TextureCache): Promise<void> {
     await textures.whenIdle();
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+}
+
+/** The inner `w` × `h` pixels of an RGBA image of row width `stride`, starting at (`pad`, `pad`). */
+function cropPixels(
+  pixels: Uint8Array | Uint8ClampedArray,
+  stride: number,
+  pad: number,
+  w: number,
+  h: number,
+): Uint8Array {
+  const out = new Uint8Array(w * h * 4);
+  for (let row = 0; row < h; row++) {
+    const src = ((row + pad) * stride + pad) * 4;
+    out.set(pixels.subarray(src, src + w * 4), row * w * 4);
+  }
+  return out;
 }
