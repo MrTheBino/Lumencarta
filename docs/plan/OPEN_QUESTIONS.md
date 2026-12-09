@@ -8,6 +8,21 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-016 · Phase 2 · Packs that do not allow third-party software (reopened)
+
+Previous decision (2026-12-09): option (a), load packs without the key. New measurement
+([map file](../behavior/dungeondraft-map-and-scale.md)): DungeonDraft 1.2.0.1 writes
+`allow_3rd_party_mapping_software_to_read: false` into a map's asset manifest for packs whose
+`pack.json` has **no** such key. DungeonDraft itself reads a missing key as "not allowed". Under
+that reading, none of the maintainer's 50 packs allows third-party software.
+Options: (a) keep the previous decision (load packs without the key; refuse explicit `false`);
+(b) follow DungeonDraft's reading: load only packs with `true`, which today means no pack, and
+change the product (e.g. creator opt-in, own or freely licensed packs); (c) clarify with pack
+creators or their licence terms first, e.g. Forgotten Adventures, and decide per creator. This is
+a legal and product decision for the maintainer; the agent makes no recommendation beyond
+pointing out that (a) now contradicts DungeonDraft's documented behaviour.
+Raised by: agent, 2026-12-09.
+
 ### Q-018 · Phase 2 · Extract all images, or read them from the packs?
 
 The roadmap says "extract images once into a cache, with thumbnails". The 50 local packs hold
@@ -23,22 +38,11 @@ of other creators.
 Options: (a) draw at `image size × cellSizePx / 256 × scale` and verify against a DungeonDraft
 export (phase 5 at the latest) – **recommended**; (b) wait for a DungeonDraft measurement before
 placing assets.
+Update 2026-12-09: measured on a DungeonDraft export; all three tested objects (incl. a 295 px
+Dysonesque image) are drawn at native size × scale at 256 px per cell. Rule (a) is confirmed.
 Raised by: agent, 2026-12-09.
 
 ## Resolved
-
-### Q-016 · Phase 2 · Packs that do not allow third-party software
-
-`pack.json` can contain `allow_3rd_party_mapping_software_to_read`. In the maintainer's 50 packs,
-one sets it to `false`, 49 do not contain it, none sets it to `true`
-([measurement](../behavior/dungeondraft-pack-format.md)). Public sources disagree whether a
-missing key means "allowed" or "not allowed"; the original statement could not be verified.
-Options: (a) refuse packs with `false` (clear message naming the pack), load packs without the
-key, and revisit when the meaning of a missing key is confirmed – **recommended**; (b) load only
-packs with `true` (today: none of the 50); (c) ignore the flag (not recommended: it disregards
-the creator's stated wish).
-Raised by: agent, 2026-12-09.
-**Decision (maintainer, 2026-12-09):** option (a): refuse packs with `false` with a clear message, load packs without the key, revisit when the meaning of a missing key is confirmed.
 
 ### Q-017 · Phase 2 · Real packs for the phase 2 acceptance
 
