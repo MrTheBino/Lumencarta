@@ -146,9 +146,9 @@ How it is built:
 
 **Done when:**
 
-- [ ] Every command has a test for execute and for undo.
-- [ ] Claude Code creates a map via MCP and reads its state.
-- [ ] Claude Code undoes and redoes a change via MCP, and the UI shows the same history.
+- [x] Every command has a test for execute and for undo.
+- [x] Claude Code creates a map via MCP and reads its state.
+- [x] Claude Code undoes and redoes a change via MCP, and the UI shows the same history.
 
 ### Phase 2 – DungeonDraft packs and asset browser
 

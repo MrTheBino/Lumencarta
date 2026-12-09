@@ -7,12 +7,16 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 1 – Core: data model, commands, camera** · implementation plan:
-[phase-01-core.md](phase-01-core.md) · plan state: **approved** (maintainer, 2026-12-09)
+**Phase 2 – DungeonDraft packs and asset browser** · implementation plan: not written yet.
+
+Before the plan: measure DungeonDraft's pixels per grid cell from a real pack (Q-013) and
+document it in `docs/behavior/`.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
-## Tasks – phase 1
+## Completed phases
+
+### Phase 1 – Core: data model, commands, camera (done 2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,9 +34,8 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P1-12 | MCP server, headless mode: generated tools, session tools, bundle, `.mcp.json` | P1-06, P1-08 | done | agent:claude | main | 2026-12-09 |
 | P1-13 | Live mode: WebSocket bridge in the app, discovery file, token, MCP client | P1-11, P1-12 | done | agent:claude | main | 2026-12-09 |
 | P1-14 | Screenshot tests: map bounds, grid on/off, zoomed camera, history bar | P1-11 | done | agent:claude | main | 2026-12-09 |
-| P1-15 | Acceptance run: Claude Code creates, reads, undoes, redoes live; screenshots | P1-13, P1-14 | in-progress | maintainer | main | 2026-12-09 |
+| P1-15 | Acceptance run: Claude Code creates, reads, undoes, redoes live; screenshots | P1-13, P1-14 | done | maintainer | main | 2026-12-09 |
 
-## Completed phases
 
 ### Phase 0 – Project scaffold (done 2026-12-09)
 
@@ -60,4 +63,5 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | Phase | Started | Done | Notes |
 | --- | --- | --- | --- |
 | 0 – Project scaffold | 2026-12-09 | 2026-12-09 | Linux-first; Windows/macOS deferred (Q-010) |
-| 1 – Core: data model, commands, camera | 2026-12-09 | – | – |
+| 1 – Core: data model, commands, camera | 2026-12-09 | 2026-12-09 | Live MCP bridge; accepted after live check |
+| 2 – DungeonDraft packs and asset browser | – | – | – |

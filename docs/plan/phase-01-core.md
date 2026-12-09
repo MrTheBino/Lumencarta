@@ -1,6 +1,6 @@
 # Phase 1 – Core: data model, commands, camera: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 1](ROADMAP.md#phase-1--core-data-model-commands-camera)
 
 ## Goal
@@ -10,18 +10,18 @@ MCP, on the same history.
 
 ## Done when (from the roadmap)
 
-- [ ] Every command has a test for execute and for undo.
-- [ ] Claude Code creates a map via MCP and reads its state.
-- [ ] Claude Code undoes and redoes a change via MCP, and the UI shows the same history.
+- [x] Every command has a test for execute and for undo.
+- [x] Claude Code creates a map via MCP and reads its state.
+- [x] Claude Code undoes and redoes a change via MCP, and the UI shows the same history.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every command is exposed as an MCP tool with a description and an example.
-- [ ] Property test: any random sequence of commands, fully undone, gives back the exact initial
+- [x] Every command is exposed as an MCP tool with a description and an example.
+- [x] Property test: any random sequence of commands, fully undone, gives back the exact initial
       state; fully redone, the exact final state; model invariants hold after every step.
-- [ ] Save → load gives back the exact state; the migration mechanism has a test; a file from a
+- [x] Save → load gives back the exact state; the migration mechanism has a test; a file from a
       newer version gives a clear error.
-- [ ] Coverage ≥ 90 % in `core`; screenshot tests for the visible changes.
+- [x] Coverage ≥ 90 % in `core`; screenshot tests for the visible changes.
 
 ## Design
 
