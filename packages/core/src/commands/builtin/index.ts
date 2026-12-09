@@ -1,0 +1,27 @@
+import type { CommandDefinition } from '../types';
+import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor } from './floors';
+import {
+  addLayer,
+  moveLayer,
+  removeLayer,
+  renameLayer,
+  restoreLayer,
+  setLayerVisible,
+} from './layers';
+import { setMapProperties } from './map';
+
+/** All built-in commands. They register through the extension registry like plugins (rule 7). */
+export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
+  setMapProperties,
+  addFloor,
+  removeFloor,
+  restoreFloor,
+  renameFloor,
+  moveFloor,
+  addLayer,
+  removeLayer,
+  restoreLayer,
+  renameLayer,
+  moveLayer,
+  setLayerVisible,
+];

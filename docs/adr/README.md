@@ -16,3 +16,5 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0005](0005-plan-and-coordination-in-the-repository.md) | Plan and coordination live in the repository    | Accepted |
 | [0006](0006-undo-redo-model.md)                         | Undo/redo model                                 | Accepted |
 | [0007](0007-app-shell-tauri-vs-electron.md)             | Stay on Tauri after the Linux performance spike | Accepted |
+| [0008](0008-model-and-commands.md)                      | Immutable map model and pure commands           | Accepted |
+| [0009](0009-map-file-format.md)                         | Map file format                                 | Accepted |

@@ -8,10 +8,15 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-011 · Phase 1 · File extension for maps
 
 Options: (a) `.lumencarta` – **recommended**, unambiguous; (b) a short extension such as `.lmc`.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** maps use the extension `.lumencarta`.
 
 ### Q-012 · Phase 1 · Element commands now or with the first element kind?
 
@@ -20,6 +25,7 @@ Options: (a) phase 1 builds the element container and ID rules; element commands
 first kind in phase 2 – **recommended**, no invented test-only kinds in the product; (b) a
 simple built-in kind (e.g. a text label) now, to exercise element commands early.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** element commands arrive with the first element kind in phase 2; phase 1 builds the container and ID rules.
 
 ### Q-013 · Phase 1 · Default cell size in pixels
 
@@ -28,6 +34,7 @@ not measured yet.
 Options: (a) default `cellSizePx = 256`, and measure DungeonDraft's value from a real pack
 before phase 2 (`docs/behavior/`) – **recommended**; (b) another default.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** default `cellSizePx = 256`; DungeonDraft's value is measured from a real pack before phase 2 and documented in `docs/behavior/`.
 
 ### Q-014 · Phase 1 · MCP tools beyond the roadmap: `open_map`, `save_map`
 
@@ -35,8 +42,7 @@ The roadmap lists `create_map`, `get_map_state`, `undo`, `redo` for phase 1. Wit
 open, Claude cannot persist a map in headless mode.
 Options: (a) add `open_map` and `save_map` in phase 1 – **recommended**; (b) wait for phase 9.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** `open_map` and `save_map` are added in phase 1.
 
 ### Q-001 · Phase 0 · Screenshot references: one set or one per OS?
 

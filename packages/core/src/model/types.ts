@@ -1,0 +1,51 @@
+/** Stable identifier of a map, floor, layer or element. Never reused within a map. */
+export type Id = string;
+
+/** A battle map. Immutable: every change produces a new object (ADR-0008). */
+export interface MapState {
+  readonly id: Id;
+  readonly name: string;
+  /** Width in grid cells. */
+  readonly widthCells: number;
+  /** Height in grid cells. */
+  readonly heightCells: number;
+  /** Pixels per grid cell at full resolution. */
+  readonly cellSizePx: number;
+  /** Floors from bottom to top. Always at least one. */
+  readonly floors: readonly Floor[];
+}
+
+/** One storey of a building. The floor UI follows in phase 11; the model has floors from the start. */
+export interface Floor {
+  readonly id: Id;
+  readonly name: string;
+  /** Layers from bottom to top. Always at least one. */
+  readonly layers: readonly Layer[];
+}
+
+export interface Layer {
+  readonly id: Id;
+  readonly name: string;
+  readonly visible: boolean;
+  /** Elements in draw order. */
+  readonly elements: readonly Element[];
+}
+
+/**
+ * Something placed on a layer. Concrete kinds (assets, rooms, …) register in the extension
+ * registry and arrive with the phases that need them (Q-012). Extra fields are kind-specific.
+ */
+export interface Element {
+  readonly id: Id;
+  readonly kind: string;
+  readonly [field: string]: unknown;
+}
+
+/** Limits for map properties. Checked by commands, the file loader and `checkInvariants`. */
+export const LIMITS = {
+  nameMaxLength: 200,
+  minCells: 1,
+  maxCells: 500,
+  minCellSizePx: 16,
+  maxCellSizePx: 1024,
+} as const;

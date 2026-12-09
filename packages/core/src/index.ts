@@ -5,3 +5,43 @@
  * Must run in Node without a window: no PixiJS, no DOM (enforced by dependency-cruiser and tsconfig).
  */
 export const PACKAGE_NAME = '@lumencarta/core';
+
+export type { Element, Floor, Id, Layer, MapState } from './model/types';
+export { LIMITS } from './model/types';
+export { randomIdGenerator, sequentialIdGenerator, type IdGenerator } from './model/ids';
+export { createMap, NEW_MAP_DEFAULTS, type NewMapOptions } from './model/factory';
+export { checkInvariants } from './model/invariants';
+export { findFloor, findLayer } from './model/queries';
+
+export type {
+  CommandDefinition,
+  CommandError,
+  CommandErrorCode,
+  CommandOutcome,
+  Invocation,
+} from './commands/types';
+export { defineCommand } from './commands/define';
+export { applyInvocation, fillGeneratedIds } from './commands/dispatch';
+export { createExampleMap } from './commands/example-map';
+export { BUILTIN_COMMANDS } from './commands/builtin';
+
+export {
+  MapDocument,
+  HistoryCorruptionError,
+  type ChangeReason,
+  type DispatchResult,
+  type DocumentListener,
+  type HistorySummary,
+} from './document/document';
+export { DEFAULT_HISTORY_LIMITS, type HistoryLimits } from './document/history';
+
+export {
+  ExtensionRegistry,
+  RegistrySlot,
+  type ElementKindDefinition,
+  type ExporterDefinition,
+  type GeneratorDefinition,
+  type ImporterDefinition,
+  type ToolDefinition,
+} from './registry/registry';
+export { createBuiltinRegistry, registerBuiltins } from './registry/builtins';

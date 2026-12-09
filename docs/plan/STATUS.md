@@ -8,7 +8,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 1 – Core: data model, commands, camera** · implementation plan:
-[phase-01-core.md](phase-01-core.md) · plan state: **awaiting maintainer approval**
+[phase-01-core.md](phase-01-core.md) · plan state: **approved** (maintainer, 2026-12-09)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
@@ -16,13 +16,13 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1-01 | ADR-0008 commands and model, ADR-0009 file format | – | todo | – | – | – |
-| P1-02 | Model types, IDs, `checkInvariants` | P1-01 | todo | – | – | – |
-| P1-03 | Command framework: definitions, validation, errors, dispatch | P1-02 | todo | – | – | – |
-| P1-04 | `MapDocument` and history: undo/redo, transactions, limits, dirty | P1-03 | todo | – | – | – |
-| P1-05 | Extension registry; built-ins register through it | P1-03 | todo | – | – | – |
-| P1-06 | Built-in commands with execute and undo tests | P1-04, P1-05 | todo | – | – | – |
-| P1-07 | Property tests: random command sequences, undo/redo round trips | P1-06 | todo | – | – | – |
+| P1-01 | ADR-0008 commands and model, ADR-0009 file format | – | done | agent:claude | main | 2026-12-09 |
+| P1-02 | Model types, IDs, `checkInvariants` | P1-01 | done | agent:claude | main | 2026-12-09 |
+| P1-03 | Command framework: definitions, validation, errors, dispatch | P1-02 | done | agent:claude | main | 2026-12-09 |
+| P1-04 | `MapDocument` and history: undo/redo, transactions, limits, dirty | P1-03 | done | agent:claude | main | 2026-12-09 |
+| P1-05 | Extension registry; built-ins register through it | P1-03 | done | agent:claude | main | 2026-12-09 |
+| P1-06 | Built-in commands with execute and undo tests | P1-04, P1-05 | done | agent:claude | main | 2026-12-09 |
+| P1-07 | Property tests: random command sequences, undo/redo round trips | P1-06 | done | agent:claude | main | 2026-12-09 |
 | P1-08 | Save/load, migrations, clear file errors | P1-02 | todo | – | – | – |
 | P1-09 | Camera and snapping math with property tests | P1-02 | todo | – | – | – |
 | P1-10 | `MapView` in render: bounds, grid from the model, camera | P1-09 | todo | – | – | – |

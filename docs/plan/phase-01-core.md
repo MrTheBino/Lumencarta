@@ -1,6 +1,6 @@
 # Phase 1 – Core: data model, commands, camera: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 1](ROADMAP.md#phase-1--core-data-model-commands-camera)
 
 ## Goal
