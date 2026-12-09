@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checkInvariants, formatPath } from '../../src/model/invariants';
-import { createMap, DEFAULT_SHADOWS, NEW_MAP_DEFAULTS } from '../../src/model/factory';
+import {
+  createMap,
+  DEFAULT_LIGHTING,
+  DEFAULT_SHADOWS,
+  NEW_MAP_DEFAULTS,
+} from '../../src/model/factory';
 import { randomIdGenerator, sequentialIdGenerator } from '../../src/model/ids';
 import {
   findFloor,
@@ -31,6 +36,7 @@ describe('createMap', () => {
         },
       ],
       shadows: DEFAULT_SHADOWS,
+      lighting: DEFAULT_LIGHTING,
     });
     expect(checkInvariants(map)).toEqual([]);
   });

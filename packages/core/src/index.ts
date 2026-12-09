@@ -11,6 +11,7 @@ export type {
   Floor,
   Id,
   Layer,
+  Lighting,
   MapState,
   ObjectShadowStyle,
   ShadowStyle,
@@ -18,7 +19,13 @@ export type {
 } from './model/types';
 export { LIMITS } from './model/types';
 export { randomIdGenerator, sequentialIdGenerator, type IdGenerator } from './model/ids';
-export { createMap, DEFAULT_SHADOWS, NEW_MAP_DEFAULTS, type NewMapOptions } from './model/factory';
+export {
+  createMap,
+  DEFAULT_LIGHTING,
+  DEFAULT_SHADOWS,
+  NEW_MAP_DEFAULTS,
+  type NewMapOptions,
+} from './model/factory';
 export { checkInvariants } from './model/invariants';
 export { findFloor, findLayer } from './model/queries';
 
@@ -181,3 +188,12 @@ export {
 } from './elements/water';
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
+export {
+  DEFAULT_LIGHT,
+  isLightElement,
+  LIGHT_LIMITS,
+  lightElementSchema,
+  lightTextureSchema,
+  type LightElement,
+  type LightTexture,
+} from './elements/light';

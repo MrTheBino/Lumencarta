@@ -6,11 +6,12 @@ import { MapDocument } from '../../src/document/document';
 import {
   CURRENT_FORMAT,
   migrateTo8,
+  migrateTo11,
   parseMap,
   serializeMap,
   type FormatSpec,
 } from '../../src/file/format';
-import { DEFAULT_SHADOWS } from '../../src/model/factory';
+import { DEFAULT_LIGHTING, DEFAULT_SHADOWS } from '../../src/model/factory';
 import { sequentialIdGenerator } from '../../src/model/ids';
 import { scriptArb, toInvocation } from '../arbitraries';
 import { freshMap, registry } from '../helpers';
@@ -19,8 +20,8 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format (version 10)', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v10-example.lumencarta'));
+  it('writes the stable reference format (version 11)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v11-example.lumencarta'));
   });
 
   it.each([
@@ -33,13 +34,14 @@ describe('serializeMap / parseMap', () => {
     'v7-example.lumencarta',
     'v8-example.lumencarta',
     'v9-example.lumencarta',
+    'v10-example.lumencarta',
   ])(
-    'migrates the older reference %s: unchanged up to v7, then v8 adds shadows and asset fields',
+    'migrates the older reference %s: unchanged up to v7, v8 adds shadows and asset fields, v11 lighting',
     (file) => {
       const old = JSON.parse(reference(file)) as { map: unknown; version: number };
       expect(parseMap(reference(file), CURRENT_FORMAT, registry)).toEqual({
         ok: true,
-        map: migrateTo8(old.map),
+        map: migrateTo11(migrateTo8(old.map)),
         migratedFrom: old.version,
       });
     },
@@ -81,6 +83,18 @@ describe('serializeMap / parseMap', () => {
     });
   });
 
+  it('migration 10 → 11 adds the default lighting, nothing else', () => {
+    const v10 = JSON.parse(reference('v10-example.lumencarta')) as { map: Record<string, unknown> };
+    const migrated = migrateTo11(v10.map) as Record<string, unknown>;
+    expect(migrated['lighting']).toEqual(DEFAULT_LIGHTING);
+    const rest = { ...migrated };
+    delete rest['lighting'];
+    expect(rest).toEqual(v10.map);
+    // Values already present are kept; non-objects pass through for the validator.
+    expect(migrateTo11({ lighting: 'x' })).toEqual({ lighting: 'x' });
+    expect(migrateTo11(null)).toBe(null);
+  });
+
   it('validates elements of registered kinds when a registry is given', () => {
     const text = serializeMap(createExampleMap()).replace('"scale": 1', '"scale": -3');
     expect(parseMap(text).ok).toBe(true); // without registry: structure only
@@ -90,7 +104,7 @@ describe('serializeMap / parseMap', () => {
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v10-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+    expect(parseMap(reference('v11-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -138,8 +152,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 11),
-      /saved by a newer Lumencarta \(format 11; this version reads up to 10\)/,
+      envelope({}, 12),
+      /saved by a newer Lumencarta \(format 12; this version reads up to 11\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -193,8 +207,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 10 with migrations from versions 1 to 9', () => {
-    expect(CURRENT_FORMAT.currentVersion).toBe(10);
-    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it('the current format is version 11 with migrations from versions 1 to 10', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(11);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 });

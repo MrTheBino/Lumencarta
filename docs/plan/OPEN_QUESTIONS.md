@@ -8,7 +8,14 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-057 · Phase 8 · Reference file for format 11
+
+`packages/core/test/file/__reference__/v11-example.lumencarta`: format 11 adds lights and the map's
+`lighting`; the example map gains the light `id-15` (soft, warm `ffb060`, range 3 cells, in the
+room's centre) and the default lighting (ambient white, baked, Foundry mode vision). Compared with
+`v10-example.lumencarta` nothing else changes.
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

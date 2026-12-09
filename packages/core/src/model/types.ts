@@ -15,6 +15,18 @@ export interface MapState {
   readonly floors: readonly Floor[];
   /** Object and wall shadows of the whole map (ADR-0015). */
   readonly shadows: ShadowStyle;
+  /** Ambient light, baking and Foundry export of lights (ADR-0016). */
+  readonly lighting: Lighting;
+}
+
+/** Light settings of the whole map. */
+export interface Lighting {
+  /** Ambient light `rrggbb` the light map starts from; white leaves the image unchanged. */
+  readonly ambient: string;
+  /** Whether the light map is multiplied onto the map image (editor and export). */
+  readonly baked: boolean;
+  /** How lights go to Foundry: weak vision light (default, avoids double lighting) or full light. */
+  readonly foundry: 'vision' | 'full';
 }
 
 /** Drop shadow of objects: Lumencarta's own design (dungeondraft-shadows.md). */

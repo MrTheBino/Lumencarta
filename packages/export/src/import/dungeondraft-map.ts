@@ -7,6 +7,7 @@ import {
   type IdGenerator,
   type MapState,
   type TextureRef,
+  DEFAULT_LIGHTING,
   DEFAULT_SHADOWS,
   DEFAULT_TERRAIN_SLOTS,
   encodeTile,
@@ -211,6 +212,8 @@ export function importDungeondraftMap(
       objects: { ...DEFAULT_SHADOWS.objects, enabled: false },
       walls: { ...DEFAULT_SHADOWS.walls, enabled: false },
     },
+    // DungeonDraft's ambient light and lights are imported in P8-08.
+    lighting: DEFAULT_LIGHTING,
   };
   const problems = [...checkInvariants(map), ...checkElements(map, createBuiltinRegistry())];
   if (problems.length > 0) {

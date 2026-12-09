@@ -1,4 +1,4 @@
-// Generates Lumencarta's built-in default wall, floor, portal, terrain and path textures (Q-021). Self-made, procedural,
+// Generates Lumencarta's built-in default wall, floor, portal, terrain, path and light textures (Q-021). Self-made, procedural,
 // released under CC0 with the project. Deterministic: rerunning produces identical files.
 // Run: node scripts/make-builtin-textures.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -317,6 +317,18 @@ Object.assign(files, {
     }),
   ],
 });
+
+// Light textures (ADR-0016): grey, opaque, like the pack light textures. `light-soft` is
+// DungeonDraft's `soft` light as measured (docs/behavior/dungeondraft-lights.md): the value falls
+// linearly from 1 at the centre to 0 at the edge of the inscribed circle.
+function softLight(size) {
+  return (x, y) => {
+    const r = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+    const v = 255 * Math.max(0, 1 - r);
+    return [v, v, v, 255];
+  };
+}
+files['light-soft.png'] = [512, 512, softLight(512)];
 
 for (const [name, [w, h, pixel]] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), png(w, h, pixel));

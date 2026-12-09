@@ -25,6 +25,8 @@ export interface AssetElement extends Element {
   readonly tint: string | null;
   /** Drop shadow: the map's style, none, or the map's style with some values replaced. */
   readonly shadow: AssetShadow;
+  /** Casts light shadows by its image outline (DungeonDraft's `block_light`); absent = no. */
+  readonly blocksLight?: true;
 }
 
 export type AssetShadow = z.infer<typeof assetShadowSchema>;
@@ -78,7 +80,13 @@ export const assetStyleFields = {
 };
 
 export const assetElementSchema = z
-  .object({ id: idSchema, kind: z.literal('asset'), ...assetFields, ...assetStyleFields })
+  .object({
+    id: idSchema,
+    kind: z.literal('asset'),
+    ...assetFields,
+    ...assetStyleFields,
+    blocksLight: z.literal(true).optional(),
+  })
   .strict();
 
 export function isAssetElement(element: Element): element is AssetElement {

@@ -66,6 +66,10 @@ export const shadowStyleSchema = z
   .object({ objects: objectShadowSchema, walls: wallShadowSchema })
   .strict();
 
+export const lightingSchema = z
+  .object({ ambient: colorSchema, baked: z.boolean(), foundry: z.enum(['vision', 'full']) })
+  .strict();
+
 export const mapSchema = z.object({
   id: idSchema,
   name: nameSchema,
@@ -74,4 +78,5 @@ export const mapSchema = z.object({
   cellSizePx: cellSizeSchema,
   floors: z.array(floorSchema).min(1, 'A map needs at least one floor'),
   shadows: shadowStyleSchema,
+  lighting: lightingSchema,
 });

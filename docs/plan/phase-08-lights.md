@@ -127,3 +127,17 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   after cutting out doors and windows (secret doors keep the wall), plus doors whose bake state is
   closed; windows and doors baked open let light through; hidden layers do not block. Tested with
   the visibility polygon: light leaves through a window, not through a closed door.
+- **P8-01 (2026-12-09):** light map measured with white ambient light (`dungeondraft-lights.md`):
+  `lit = unlit × (ambient + Σ intensity × colour × texture)`, texture scaled to 2 × range cells,
+  hard wall cut at the wall's centre line. Still missing: dd2vtt, dimmed ambient, door and window.
+- **P8-02 (2026-12-09):** ADR-0016. Deviation from the design above, following the measurement:
+  a light has range, intensity, colour, texture and rotation instead of bright/dim radius and a
+  falloff curve; Foundry's radii are derived on export (P8-07). `blocksLight` is optional on assets
+  (absent = no), so only `lighting` needs the migration.
+- **P8-03 (2026-12-09):** element `light` (`packages/core/src/elements/light.ts`), map `lighting`,
+  asset `blocksLight`, format 11 (`migrateTo11`), commands `light.add` (`add_light`),
+  `light.update` (`update_lights`), `map.setLighting` (`set_lighting`); `asset.place` and
+  `asset.update` take `blocksLight`; built-in texture `light-soft` (measured linear falloff),
+  listed by `list_wall_styles` as `lights`. Imported DungeonDraft maps get the default lighting
+  until P8-08. Light shadows of objects need their image outline and come with P8-05 (rendering
+  knows the images). Reference `v11-example.lumencarta` waits for approval (Q-057).

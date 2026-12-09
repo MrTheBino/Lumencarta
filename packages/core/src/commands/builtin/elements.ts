@@ -42,7 +42,7 @@ export const placeAsset = defineCommand({
     'Places an asset (an image from a DungeonDraft pack, found with search_assets) on a layer. ' +
     'x and y are the centre in map pixels (cell size × cells; with 256 px per cell, the centre of cell (2, 3) is x 640, y 896). ' +
     'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint multiplies it with a colour ("rrggbb"), ' +
-    'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values. Without index the asset goes on top of the layer.',
+    'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values; blocksLight makes it cast light shadows by its outline. Without index the asset goes on top of the layer.',
   params: z
     .object({
       id: idSchema,
@@ -53,6 +53,7 @@ export const placeAsset = defineCommand({
       mirror: assetStyleFields.mirror.default(false),
       tint: assetStyleFields.tint.default(null),
       shadow: assetStyleFields.shadow.default('default'),
+      blocksLight: z.boolean().default(false),
       index: indexSchema.optional(),
     })
     .strict(),
@@ -80,6 +81,7 @@ export const placeAsset = defineCommand({
       mirror: p.mirror,
       tint: p.tint,
       shadow: p.shadow,
+      ...(p.blocksLight && { blocksLight: true }),
     };
     const next = withElements(state, p.layerId, (elements) =>
       insertAt(elements, p.index ?? elements.length, element),
@@ -98,7 +100,7 @@ export const removeElement = defineCommand({
   mcpName: 'delete_element',
   title: 'Delete element',
   description:
-    'Deletes an element (a placed asset, a room, a wall, a door or window). Deleting a room or wall also deletes its doors and windows.',
+    'Deletes an element (a placed asset, a room, a wall, a door or window, a light). Deleting a room or wall also deletes its doors and windows.',
   params: z.object({ id: idSchema }).strict(),
   example: { id: 'id-7' },
   apply(state, p) {

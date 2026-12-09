@@ -334,4 +334,11 @@ describe('doors and windows via MCP', () => {
       { ref: { builtin: 'window-glass' }, title: 'Window (built-in)' },
     ]);
   });
+
+  it('list_wall_styles includes the built-in light textures', async () => {
+    const { data } = await call('list_wall_styles');
+    expect(data['lights']).toEqual([
+      { ref: { builtin: 'light-soft' }, title: 'Soft light (built-in)' },
+    ]);
+  });
 });

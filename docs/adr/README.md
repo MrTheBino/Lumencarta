@@ -24,3 +24,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0013](0013-export.md)                                  | Export architecture (image and dd2vtt)               | Accepted |
 | [0014](0014-terrain-and-paths.md)                       | Terrain as a splat element, paths as smoothed curves | Accepted |
 | [0015](0015-objects-and-shadows.md)                     | Object properties and our own shadows                | Accepted |
+| [0016](0016-lights-and-baked-light.md)                  | Lights as textures, baked light map                  | Accepted |

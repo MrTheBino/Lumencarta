@@ -5,7 +5,7 @@
  */
 export interface BuiltinTexture {
   readonly id: string;
-  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path';
+  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path' | 'light';
   readonly title: string;
   readonly width: number;
   readonly height: number;
@@ -41,6 +41,8 @@ export const BUILTIN_TEXTURES: readonly BuiltinTexture[] = [
   { id: 'terrain-rock', kind: 'terrain', title: 'Rock (built-in)', width: 512, height: 512 },
   { id: 'path-trail', kind: 'path', title: 'Dirt trail (built-in)', width: 512, height: 96 },
   { id: 'path-cobble', kind: 'path', title: 'Cobblestone path (built-in)', width: 512, height: 96 },
+  // DungeonDraft's `soft` light as measured: linear falloff from the centre to the edge.
+  { id: 'light-soft', kind: 'light', title: 'Soft light (built-in)', width: 512, height: 512 },
 ];
 
 /** File name of a built-in texture or end cap in the `builtin/` folder. */

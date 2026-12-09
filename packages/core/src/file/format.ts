@@ -1,7 +1,7 @@
 import { checkElements } from '../elements/validate';
 import { checkInvariants, formatPath } from '../model/invariants';
 import { mapSchema } from '../model/schema';
-import { DEFAULT_SHADOWS } from '../model/factory';
+import { DEFAULT_LIGHTING, DEFAULT_SHADOWS } from '../model/factory';
 import type { MapState } from '../model/types';
 import type { ExtensionRegistry } from '../registry/registry';
 
@@ -48,9 +48,12 @@ export interface FormatSpec {
  *   map's style applies), so the migration does not change data.
  * - v10 (phase 7 follow-up): painted floor elements (`kind: "pattern"`). v9 files contain none, so
  *   the migration does not change data.
+ * - v11 (phase 8): light elements (`kind: "light"`), the map's `lighting` and optional asset
+ *   `blocksLight` (ADR-0016). The migration adds the default lighting (white ambient, baked,
+ *   Foundry mode vision); v10 files have no lights, so they look the same.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 10,
+  currentVersion: 11,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -61,6 +64,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 7, migrate: migrateTo8 },
     { from: 8, migrate: (map) => map },
     { from: 9, migrate: (map) => map },
+    { from: 10, migrate: migrateTo11 },
   ],
 };
 
@@ -198,4 +202,10 @@ export function migrateTo8(map: unknown): unknown {
       })
     : map['floors'];
   return { ...map, floors, shadows: map['shadows'] ?? DEFAULT_SHADOWS };
+}
+
+/** v10 → v11: default lighting. Leaves bad data to the validator. */
+export function migrateTo11(map: unknown): unknown {
+  if (!isRecord(map)) return map;
+  return { ...map, lighting: map['lighting'] ?? DEFAULT_LIGHTING };
 }

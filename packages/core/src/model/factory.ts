@@ -1,5 +1,5 @@
 import type { IdGenerator } from './ids';
-import type { Floor, Layer, MapState, ShadowStyle } from './types';
+import type { Floor, Layer, Lighting, MapState, ShadowStyle } from './types';
 
 export interface NewMapOptions {
   readonly name: string;
@@ -38,6 +38,9 @@ export const DEFAULT_SHADOWS: ShadowStyle = {
   walls: { enabled: true, width: 0.25, strength: 0.4, color: '000000' },
 };
 
+/** Default lighting (ADR-0016): white ambient (no darkening), baked, weak vision light in Foundry. */
+export const DEFAULT_LIGHTING: Lighting = { ambient: 'ffffff', baked: true, foundry: 'vision' };
+
 export function createMap(options: NewMapOptions, ids: IdGenerator): MapState {
   return {
     id: ids(),
@@ -47,5 +50,6 @@ export function createMap(options: NewMapOptions, ids: IdGenerator): MapState {
     cellSizePx: options.cellSizePx,
     floors: [createFloor(ids(), 'Ground floor', createLayer(ids(), 'Main'))],
     shadows: DEFAULT_SHADOWS,
+    lighting: DEFAULT_LIGHTING,
   };
 }

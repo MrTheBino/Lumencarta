@@ -24,6 +24,7 @@ const changeSchema = z
     mirror: z.boolean().optional(),
     tint: colorSchema.nullable().optional(),
     shadow: assetShadowSchema.optional(),
+    blocksLight: z.boolean().optional(),
   })
   .strict();
 
@@ -33,7 +34,7 @@ export const updateAssets = defineCommand({
   title: 'Change objects',
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
-    'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values). Leave out what stays the same. ' +
+    'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',
   params: z
     .object({
@@ -68,8 +69,12 @@ export const updateAssets = defineCommand({
     const changed = (e: AssetElement): AssetElement => {
       const c = byId.get(e.id);
       if (!c) return e;
+      const plain: AssetElement = { ...e };
+      delete (plain as { blocksLight?: true }).blocksLight;
+      const blocks = c.blocksLight ?? e.blocksLight === true;
       return {
-        ...e,
+        ...plain,
+        ...(blocks && { blocksLight: true as const }),
         x: (c.x ?? e.x) + (c.dx ?? 0),
         y: (c.y ?? e.y) + (c.dy ?? 0),
         rotation: c.rotation ?? e.rotation,
