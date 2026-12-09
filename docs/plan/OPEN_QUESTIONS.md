@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-058 · Phase 8 · Reference image of lights in the editor
 
 `apps/desktop/e2e/__reference__/lights.png`: a 12 × 8 cell map at night (ambient `4d4d4d`), a
@@ -17,8 +21,7 @@ the blue light lights the outside of the room's wall. The editor's light map has
 map's resolution (Q-055), so the cut at walls is slightly soft; the export is sharp.
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-057 · Phase 8 · Reference file for format 11
 

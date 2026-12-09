@@ -152,7 +152,7 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   the walls, rooms and portals change. Export: per tile at full resolution; options `light`
   (false = without light) and `ambient` (day and night variants). The soft edges of the plan
   (blur) are left out: DungeonDraft cuts hard (measured). Tests: `e2e/lights.spec.ts` (model values,
-  walls, closed and baked-open doors, windows, variants; screenshot `lights.png`, Q-058).
+  walls, closed and baked-open doors, windows, variants; screenshot `lights.png`, approved, Q-058).
 - **P8-05 part 2 (2026-12-09):** objects with `blocksLight` block light by their outline:
   `maskOutline` (geometry: opaque runs per row → union → Douglas–Peucker; property test that every
   opaque pixel is inside) on the image's alpha scaled to at most 64 px (`TextureCache.alphaMask`),
