@@ -6,6 +6,7 @@ import {
   randomIdGenerator,
   screenToWorld,
   snapToGrid,
+  worldToScreen,
   zoomAt,
   type Camera,
   type FileAccess,
@@ -216,6 +217,11 @@ export class EditorController {
     this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);
     this.#sync();
+  }
+
+  /** Screen position of a map point (self-test and tests). */
+  toScreen(world: Point): Point {
+    return worldToScreen(this.#camera, world);
   }
 
   /** Resolves when all asset textures in view are loaded (screenshot tests). */

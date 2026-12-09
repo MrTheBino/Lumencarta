@@ -142,4 +142,28 @@ async function selfTest(controller: EditorController): Promise<void> {
       `[selftest] asset placed; image ${texture ? `${String(texture.length)} bytes` : 'MISSING'}`,
     );
   }
+  // Phase 4: the same path as dropping a portal asset from the browser onto a wall.
+  const portal = controller.packs.catalog.searchAll({ kinds: ['portals'] })[0];
+  if (portal && target) {
+    controller.dispatch({
+      type: 'room.add',
+      params: {
+        layerId: target.layerId,
+        shape: { type: 'rectangle', x: 4, y: 4, width: 6, height: 4 },
+      },
+    });
+    const map = controller.session.document.state;
+    const onWall = controller.toScreen({ x: 7 * map.cellSizePx, y: 4 * map.cellSizePx });
+    const before = controller.session.document.history.undoSteps.length;
+    const ok = await controller.placePortal(
+      onWall,
+      { pack: portal.packId, path: portal.path },
+      'door',
+    );
+    const after = controller.session.document.history;
+    await logInfo(
+      `[selftest] portal drop ${ok ? 'ok' : 'FAILED'} for ${portal.packId}/${portal.path} at screen ${onWall.x.toFixed(0)},${onWall.y.toFixed(0)}: ` +
+        `steps ${String(before)} → ${String(after.undoSteps.length)}, last "${after.undoLabel ?? ''}"`,
+    );
+  }
 }
