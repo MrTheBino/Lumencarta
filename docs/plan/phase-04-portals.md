@@ -1,6 +1,6 @@
 # Phase 4 – Doors and windows: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** done – accepted by the maintainer 2026-12-09
 **Roadmap:** [ROADMAP.md – Phase 4](ROADMAP.md#phase-4--doors-and-windows)
 **Measurements:** [docs/behavior/dungeondraft-portals.md](../behavior/dungeondraft-portals.md)
 
@@ -11,16 +11,16 @@ DungeonDraft, which does not allow doors there (measured).
 
 ## Done when (from the roadmap)
 
-- [ ] A door in a round wall sits flush and rotates with the wall.
-- [ ] Moving a room moves its doors with it.
+- [x] A door in a round wall sits flush and rotates with the wall.
+- [x] Moving a room moves its doors with it.
 
 Additional exit checks derived from CLAUDE.md and the measurements:
 
-- [ ] The wall is cut over the portal's width and gets end caps at the cut; the portal image is
+- [x] The wall is cut over the portal's width and gets end caps at the cut; the portal image is
       drawn at native size, centred on the wall line, rotated with the wall (as DungeonDraft).
-- [ ] Doors stay on their wall when rooms are merged or cut; a portal whose wall disappears is
+- [x] Doors stay on their wall when rooms are merged or cut; a portal whose wall disappears is
       removed in the same undo step.
-- [ ] Every new command: execute and undo tests and an MCP tool.
+- [x] Every new command: execute and undo tests and an MCP tool.
 
 ## Design (ADR-0012 in P4-02)
 
@@ -136,3 +136,7 @@ still open), free-standing portals.
   from the centre of a 256 px door (expected 128). A wider automated comparison like the wall test
   was not possible: door and window images overlap the wall outline in the export. Screenshot tests
   cover straight, angled and curved walls, secret doors and a moved room.
+- **Acceptance feedback:** dropping a pack door from the asset browser seemed not to cut the wall;
+  the browser was filtered to kind "objects" (doors stored as objects are placed freely, only kind
+  "portals" goes into walls). The browser now says so; dropdown lists were hard to read (light text
+  on the light system list) and now use a dark colour scheme.

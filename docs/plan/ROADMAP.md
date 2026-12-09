@@ -203,8 +203,8 @@ How it is built:
 
 **Done when:**
 
-- [ ] A door in a round wall sits flush and rotates with the wall.
-- [ ] Moving a room moves its doors with it.
+- [x] A door in a round wall sits flush and rotates with the wall.
+- [x] Moving a room moves its doors with it.
 
 ### Phase 5 – Export v1: PNG and Universal VTT
 

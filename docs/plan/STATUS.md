@@ -7,12 +7,16 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 4 – Doors and windows** · implementation plan: [phase-04-portals.md](phase-04-portals.md)
-· plan state: **approved** (maintainer, 2026-12-09)
+**Phase 5 – Export v1: PNG and Universal VTT** · implementation plan: not written yet.
+
+Needed first: a `.dd2vtt` export from DungeonDraft (test map 3) and access to Foundry V14 with the
+Universal Battlemap Importer for the acceptance test.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
-## Tasks – phase 4
+## Completed phases
+
+### Phase 4 – Doors and windows (done 2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -25,9 +29,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P4-07 | Desktop: door/window tools, drag portal assets, move tool, portal menu | P4-06 | done | agent:claude | main | 2026-12-09 |
 | P4-08 | MCP tools and tests | P4-04 | done | agent:claude | main | 2026-12-09 |
 | P4-09 | Screenshot tests and comparison with the DungeonDraft test map | P4-06 | done | agent:claude | main | 2026-12-09 |
-| P4-10 | Acceptance: door in a round wall; moving a room moves its doors | P4-07, P4-08, P4-09 | todo | – | – | – |
-
-## Completed phases
+| P4-10 | Acceptance: door in a round wall; moving a room moves its doors | P4-07, P4-08, P4-09 | done | maintainer | main | 2026-12-09 |
 
 ### Phase 3 – Rooms and walls (done 2026-12-09)
 
@@ -115,4 +117,5 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | 1 – Core: data model, commands, camera | 2026-12-09 | 2026-12-09 | Live MCP bridge; accepted after live check |
 | 2 – DungeonDraft packs and asset browser | 2026-12-09 | 2026-12-09 | 174,466 assets; refuses explicit permission false |
 | 3 – Rooms and walls | 2026-12-09 | 2026-12-09 | Wall bands within 1.2 px of DungeonDraft |
-| 4 – Doors and windows | 2026-12-09 | – | – |
+| 4 – Doors and windows | 2026-12-09 | 2026-12-09 | Doors on curved walls (beyond DungeonDraft) |
+| 5 – Export v1: PNG and Universal VTT | 2026-12-09 | – | – |
