@@ -31,6 +31,14 @@ export type Intent =
     }
   | { readonly op: 'removeElement'; readonly pick: number }
   | {
+      readonly op: 'addRoom' | 'subtractRoom' | 'drawWall';
+      readonly pick: number;
+      readonly x: number;
+      readonly y: number;
+      readonly w: number;
+      readonly h: number;
+    }
+  | {
       readonly op: 'mapProps';
       readonly name: string;
       readonly w: number;
@@ -42,6 +50,15 @@ const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().l
 const small = fc.nat({ max: 20 });
 
 export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
+  fc.record({
+    op: fc.constantFrom('addRoom' as const, 'subtractRoom' as const, 'drawWall' as const),
+    pick: small,
+    // a small area, so rooms overlap and merge often (with other elements around them)
+    x: fc.integer({ min: 0, max: 6 }),
+    y: fc.integer({ min: 0, max: 6 }),
+    w: fc.integer({ min: 1, max: 4 }),
+    h: fc.integer({ min: 1, max: 4 }),
+  }),
   fc.record({
     op: fc.constant('placeAsset' as const),
     pick: small,
@@ -140,6 +157,35 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
         params: { id: elements[intent.pick % Math.max(1, elements.length)]?.id ?? 'none' },
       };
     }
+    case 'addRoom':
+      return {
+        type: 'room.add',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
+        },
+      };
+    case 'subtractRoom':
+      return {
+        type: 'room.subtract',
+        params: {
+          layerId: layerAt(intent.pick)?.id,
+          shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
+        },
+      };
+    case 'drawWall':
+      return {
+        type: 'wall.draw',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          points: [
+            { x: intent.x, y: intent.y },
+            { x: intent.x + intent.w, y: intent.y + intent.h },
+          ],
+        },
+      };
     case 'mapProps':
       return {
         type: 'map.setProperties',

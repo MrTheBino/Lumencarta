@@ -1,5 +1,7 @@
 import type { CommandDefinition } from '../types';
 import { placeAsset, removeElement, restoreElement } from './elements';
+import { patchLayerElements } from './patch';
+import { addRoom, drawWall, subtractRoom } from './rooms';
 import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor } from './floors';
 import {
   addLayer,
@@ -28,4 +30,8 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   placeAsset,
   removeElement,
   restoreElement,
+  patchLayerElements,
+  addRoom,
+  subtractRoom,
+  drawWall,
 ];

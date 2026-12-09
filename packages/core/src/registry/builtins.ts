@@ -1,10 +1,13 @@
 import { BUILTIN_COMMANDS } from '../commands/builtin';
 import { assetElementSchema } from '../elements/asset';
+import { roomElementSchema, wallElementSchema } from '../elements/structure';
 import { ExtensionRegistry } from './registry';
 
 /** Registers all built-in extensions into `registry`. */
 export function registerBuiltins(registry: ExtensionRegistry): void {
   registry.elementKinds.register({ id: 'asset', title: 'Asset', schema: assetElementSchema });
+  registry.elementKinds.register({ id: 'room', title: 'Room', schema: roomElementSchema });
+  registry.elementKinds.register({ id: 'wall', title: 'Wall', schema: wallElementSchema });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

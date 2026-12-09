@@ -8,9 +8,29 @@ import type { MapState } from '../model/types';
  * - `id-2` floor "Ground floor" with layers `id-3` "Main" and `id-4` "Props"
  * - `id-5` floor "Upper floor" with layer `id-6` "Main"
  * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`
+ * - `id-8` room (4×3 cells at cell 2,2, default styles) on layer `id-3`
  */
 export function createExampleMap(): MapState {
-  const ground = createFloor('id-2', 'Ground floor', createLayer('id-3', 'Main'));
+  const main = createLayer('id-3', 'Main');
+  const room = {
+    id: 'id-8',
+    kind: 'room',
+    polygons: [
+      {
+        outer: [
+          { x: 512, y: 512 },
+          { x: 1536, y: 512 },
+          { x: 1536, y: 1280 },
+          { x: 512, y: 1280 },
+        ],
+        holes: [],
+      },
+    ],
+    wall: { builtin: 'wall-stone' },
+    floor: { builtin: 'floor-flagstone' },
+    join: 'bevel',
+  };
+  const ground = createFloor('id-2', 'Ground floor', { ...main, elements: [room] });
   return {
     id: 'id-1',
     name: 'Example map',

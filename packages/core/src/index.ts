@@ -99,3 +99,16 @@ export {
   type AssetElement,
 } from './elements/asset';
 export { checkElements } from './elements/validate';
+export {
+  DEFAULT_FLOOR,
+  DEFAULT_WALL,
+  isRoomElement,
+  isWallElement,
+  roomElementSchema,
+  textureRefSchema,
+  wallElementSchema,
+  type RoomElement,
+  type TextureRef,
+  type WallElement,
+} from './elements/structure';
+export { shapeArea, shapeSchema, type Shape } from './commands/builtin/rooms';

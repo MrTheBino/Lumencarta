@@ -1,0 +1,259 @@
+import {
+  areaOf,
+  areasConnect,
+  intersectAreas,
+  curveTolerancePx,
+  ellipse,
+  flattenClosedCurve,
+  normalizeArea,
+  rectangle,
+  subtractArea,
+  unionAreas,
+  type Area,
+  type Polygon,
+} from '@lumencarta/geometry';
+import { z } from 'zod';
+import {
+  DEFAULT_FLOOR,
+  DEFAULT_WALL,
+  isRoomElement,
+  pointSchema,
+  textureRefSchema,
+  wallJoinSchema,
+  type RoomElement,
+} from '../../elements/structure';
+import { findLayer, isIdInUse } from '../../model/queries';
+import { idSchema } from '../../model/schema';
+import type { MapState } from '../../model/types';
+import { defineCommand } from '../define';
+import { fail } from '../types';
+import { patchLayer } from './patch';
+
+const positive = z.number().positive();
+
+/** Room shapes, in the unit given by `unit` (cells by default for convenience, or pixels). */
+export const shapeSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('rectangle'),
+      x: z.number(),
+      y: z.number(),
+      width: positive,
+      height: positive,
+    })
+    .strict(),
+  z.object({ type: z.literal('polygon'), points: z.array(pointSchema).min(3) }).strict(),
+  z
+    .object({
+      type: z.literal('ellipse'),
+      cx: z.number(),
+      cy: z.number(),
+      rx: positive,
+      ry: positive,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('curve'),
+      anchors: z
+        .array(z.object({ point: pointSchema, in: pointSchema, out: pointSchema }).strict())
+        .min(2),
+    })
+    .strict(),
+]);
+
+export type Shape = z.infer<typeof shapeSchema>;
+
+const unitSchema = z.enum(['cells', 'px']).default('cells');
+
+/** Builds the area of a shape in map pixels. */
+export function shapeArea(shape: Shape, unit: 'cells' | 'px', cellSizePx: number): Area {
+  const k = unit === 'cells' ? cellSizePx : 1;
+  const tolerance = curveTolerancePx(cellSizePx);
+  const scale = (p: { x: number; y: number }) => ({ x: p.x * k, y: p.y * k });
+  let polygon: Polygon;
+  switch (shape.type) {
+    case 'rectangle':
+      polygon = rectangle(shape.x * k, shape.y * k, shape.width * k, shape.height * k);
+      break;
+    case 'polygon':
+      polygon = { outer: shape.points.map(scale), holes: [] };
+      break;
+    case 'ellipse':
+      polygon = ellipse(shape.cx * k, shape.cy * k, shape.rx * k, shape.ry * k, tolerance);
+      break;
+    case 'curve':
+      polygon = {
+        outer: flattenClosedCurve(
+          shape.anchors.map((a) => ({ point: scale(a.point), in: scale(a.in), out: scale(a.out) })),
+          tolerance,
+        ),
+        holes: [],
+      };
+      break;
+  }
+  return normalizeArea([polygon]);
+}
+
+const roomsOn = (state: MapState, layerId: string): RoomElement[] =>
+  (findLayer(state, layerId)?.layer.elements ?? []).filter(isRoomElement);
+
+export const addRoom = defineCommand({
+  type: 'room.add',
+  mcpName: 'add_room',
+  title: 'Add room',
+  description:
+    'Adds a room (floor area with walls around it) to a layer. Shapes: rectangle (x, y, width, height), ' +
+    'polygon (points), ellipse (cx, cy, rx, ry; a circle when rx = ry) or curve (anchors with in/out handles). ' +
+    'Coordinates are in cells by default (unit "cells"; top-left corner of the map is 0,0) or in pixels (unit "px"). ' +
+    'A room that overlaps or touches other rooms on the layer is merged with them into one room with one shared outer wall. ' +
+    'wall and floor choose textures (see list_wall_styles); defaults are built in.',
+  params: z
+    .object({
+      id: idSchema,
+      layerId: idSchema,
+      shape: shapeSchema,
+      unit: unitSchema,
+      wall: textureRefSchema.default(DEFAULT_WALL),
+      floor: textureRefSchema.nullable().default(DEFAULT_FLOOR),
+      join: wallJoinSchema.default('bevel'),
+    })
+    .strict(),
+  generatedIds: ['id'],
+  example: {
+    id: 'room-1',
+    layerId: 'id-3',
+    shape: { type: 'rectangle', x: 6, y: 3, width: 4, height: 3 },
+  },
+  apply(state, p) {
+    const found = findLayer(state, p.layerId);
+    if (!found)
+      return fail(
+        'not_found',
+        `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
+      );
+    const added = shapeArea(p.shape, p.unit, state.cellSizePx);
+    if (added.length === 0)
+      return fail('invalid_params', 'The shape has no area (are its points all on one line?).');
+    const touching = roomsOn(state, p.layerId).filter((r) => areasConnect(r.polygons, added));
+    const merged = touching.reduce<Area>((area, r) => unionAreas(area, r.polygons), added);
+    const keep = touching[0];
+    const id = keep?.id ?? p.id;
+    if (!keep && isIdInUse(state, p.id))
+      return fail('conflict', `ID "${p.id}" is already used in this map.`);
+    const room: RoomElement = {
+      id,
+      kind: 'room',
+      polygons: toPolygons(merged),
+      wall: p.wall,
+      floor: p.floor,
+      join: p.join,
+    };
+    // The merged room takes the place of the first room it touched (layer order), else goes on top.
+    const removed = new Set(touching.map((t) => t.id));
+    const elements = found.layer.elements;
+    const index = keep
+      ? elements.slice(0, elements.indexOf(keep)).filter((e) => !removed.has(e.id)).length
+      : elements.length;
+    return patchLayer(state, p.layerId, [...removed], [{ index, element: room }]);
+  },
+});
+
+export const subtractRoom = defineCommand({
+  type: 'room.subtract',
+  mcpName: 'subtract_room',
+  title: 'Cut out of rooms',
+  description:
+    'Cuts a shape out of every room on a layer (same shapes and units as add_room). Rooms that disappear completely are removed; ' +
+    'a cut through the middle leaves a hole with its own wall.',
+  params: z.object({ layerId: idSchema, shape: shapeSchema, unit: unitSchema }).strict(),
+  example: { layerId: 'id-3', shape: { type: 'rectangle', x: 3, y: 3, width: 1, height: 1 } },
+  apply(state, p) {
+    const found = findLayer(state, p.layerId);
+    if (!found)
+      return fail(
+        'not_found',
+        `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
+      );
+    const cut = shapeArea(p.shape, p.unit, state.cellSizePx);
+    // A room is hit when the cut overlaps it with some area (touching edges do not count).
+    const hit = new Set(
+      roomsOn(state, p.layerId)
+        .filter((r) => areaOf(intersectAreas(r.polygons, cut)) > 0)
+        .map((r) => r.id),
+    );
+    if (hit.size === 0)
+      return fail(
+        'not_found',
+        'The shape does not overlap any room on this layer; nothing was cut.',
+      );
+    // Hit rooms are removed and, if something is left, put back at their place with the new area.
+    const insert: { index: number; element: RoomElement }[] = [];
+    let finalIndex = 0;
+    for (const element of found.layer.elements) {
+      if (!hit.has(element.id) || !isRoomElement(element)) {
+        finalIndex++;
+        continue;
+      }
+      const room = element;
+      const rest = subtractArea(room.polygons, cut);
+      if (rest.length === 0) continue;
+      insert.push({ index: finalIndex, element: { ...room, polygons: toPolygons(rest) } });
+      finalIndex++;
+    }
+    return patchLayer(state, p.layerId, [...hit], insert);
+  },
+});
+
+export const drawWall = defineCommand({
+  type: 'wall.draw',
+  mcpName: 'draw_wall',
+  title: 'Draw wall',
+  description:
+    'Draws a free wall (not part of a room) along points, open or closed. Units as in add_room (cells by default). ' +
+    'wall chooses the texture (see list_wall_styles).',
+  params: z
+    .object({
+      id: idSchema,
+      layerId: idSchema,
+      points: z.array(pointSchema).min(2),
+      closed: z.boolean().default(false),
+      unit: unitSchema,
+      wall: textureRefSchema.default(DEFAULT_WALL),
+      join: wallJoinSchema.default('bevel'),
+      index: z.number().int().min(0).optional(),
+    })
+    .strict(),
+  generatedIds: ['id'],
+  example: {
+    id: 'wall-1',
+    layerId: 'id-3',
+    points: [
+      { x: 12, y: 2 },
+      { x: 12, y: 8 },
+      { x: 16, y: 8 },
+    ],
+  },
+  apply(state, p) {
+    const found = findLayer(state, p.layerId);
+    if (!found)
+      return fail(
+        'not_found',
+        `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
+      );
+    if (isIdInUse(state, p.id))
+      return fail('conflict', `ID "${p.id}" is already used in this map.`);
+    const k = p.unit === 'cells' ? state.cellSizePx : 1;
+    const points = p.points.map((pt) => ({ x: pt.x * k, y: pt.y * k }));
+    const distinct = new Set(points.map((pt) => `${pt.x},${pt.y}`));
+    if (distinct.size < 2)
+      return fail('invalid_params', 'A wall needs at least two different points.');
+    const wall = { id: p.id, kind: 'wall', points, closed: p.closed, wall: p.wall, join: p.join };
+    const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
+    return patchLayer(state, p.layerId, [], [{ index, element: wall }]);
+  },
+});
+
+function toPolygons(area: Area): RoomElement['polygons'] {
+  return area.map((p) => ({ outer: [...p.outer], holes: p.holes.map((h) => [...h]) }));
+}

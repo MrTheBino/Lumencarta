@@ -282,6 +282,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@lumencarta/geometry':
+        specifier: workspace:*
+        version: link:../geometry
       zod:
         specifier: 4.6.7
         version: 4.6.7

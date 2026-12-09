@@ -30,10 +30,15 @@ export interface FormatSpec {
  * - v1 (phase 1): map, floors, layers; elements without registered kinds.
  * - v2 (phase 2): asset elements (`kind: "asset"`). v1 files contain no assets, so the
  *   migration does not change data.
+ * - v3 (phase 3): room and wall elements (`kind: "room"`, `kind: "wall"`). v2 files contain
+ *   neither, so the migration does not change data.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 2,
-  migrations: [{ from: 1, migrate: (map) => map }],
+  currentVersion: 3,
+  migrations: [
+    { from: 1, migrate: (map) => map },
+    { from: 2, migrate: (map) => map },
+  ],
 };
 
 export type FileErrorCode =
