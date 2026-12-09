@@ -131,3 +131,7 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   `migrateTo8(old map)`, and a separate test checks that removing the added values gives the v7
   map back. Reference awaiting approval (Q-045). Also fixed: TerrainView destroyed textures while
   its shader still held them (PixiJS warning in e2e).
+- **P7-04 (2026-12-09):** `assets.scatter` / `scatter_assets`: brush stroke (points, size) or shape,
+  density per cell, minimum spacing, rotation and scale ranges, random mirror, seed (default from
+  the stroke, so repeatable). IDs are `<idPrefix>-1 …` (the prefix is generated). At most 2,000
+  objects per call. Property test: objects inside the brush, spacing kept, undo exact.
