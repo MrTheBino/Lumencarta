@@ -41,3 +41,14 @@ export {
   type WallCap,
   type WallJoin,
 } from './wall-band';
+export {
+  cutPolyline,
+  nearestOnPolyline,
+  pointAtDistance,
+  polylineLength,
+  subPolyline,
+  type Interval,
+  type LinePiece,
+  type NearestPoint,
+  type PolylinePoint,
+} from './polyline';

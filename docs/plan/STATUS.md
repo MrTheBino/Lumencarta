@@ -18,7 +18,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | --- | --- | --- | --- | --- | --- | --- |
 | P4-01 | Measure portals in DungeonDraft | – | done | agent:claude | main | 2026-12-09 |
 | P4-02 | ADR-0012 portal model | approval | done | agent:claude | main | 2026-12-09 |
-| P4-03 | Geometry: point at distance, nearest point, cutting polylines | P4-02 | todo | – | – | – |
+| P4-03 | Geometry: point at distance, nearest point, cutting polylines | P4-02 | done | agent:claude | main | 2026-12-09 |
 | P4-04 | Model and commands: portals, move room/wall, re-anchoring, cascade delete; format v4 | P4-03 | todo | – | – | – |
 | P4-05 | Built-in door, double door and window textures | – | todo | – | – | – |
 | P4-06 | Rendering: wall gaps, portals on straight and curved walls, secret doors | P4-04, P4-05 | todo | – | – | – |
