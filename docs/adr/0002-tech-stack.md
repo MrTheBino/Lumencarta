@@ -1,6 +1,6 @@
 # ADR-0002: Tech stack
 
-- **Status:** Accepted (app shell pending the Linux performance spike P0-10)
+- **Status:** Accepted (app shell confirmed by ADR-0007)
 - **Date:** 2026-12-09
 - **Phase:** 0
 

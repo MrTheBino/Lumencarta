@@ -1,6 +1,6 @@
 # ADR-0007: Stay on Tauri after the Linux performance spike
 
-- **Status:** Proposed – the maintainer decides
+- **Status:** Accepted (maintainer, 2026-12-09)
 - **Date:** 2026-12-09
 - **Phase:** 0
 
@@ -10,13 +10,13 @@ The roadmap names WebKitGTK's WebGL performance on Linux as the biggest risk and
 early test with 5,000 sprites, with Electron as the fallback. The measurement is in
 [docs/behavior/perf-linux-webkitgtk.md](../behavior/perf-linux-webkitgtk.md).
 
-## Decision (proposed)
+## Decision
 
 Stay on Tauri 2. On the first measured machine (RTX 5080, Wayland), 5,000 sprites use about
 1.3 ms of the 16.7 ms frame budget, and 60 fps hold up to about 50,000 sprites.
 
-Before this ADR is accepted, the same scene should be measured on one low-end Linux machine with
-an integrated GPU. If that machine cannot hold 60 fps with 5,000 sprites, reopen the decision.
+Follow-up: measure the same scene on a low-end Linux machine with an integrated GPU when one is
+available. If it cannot hold 60 fps with 5,000 sprites, reopen this decision with a new ADR.
 
 ## Consequences
 

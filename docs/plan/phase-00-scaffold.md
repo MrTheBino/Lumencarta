@@ -225,5 +225,5 @@ Recorded during implementation (2026-12-09), so the next agent does not rediscov
   Frontend errors are printed to the app's stderr.
 - **Prettier** does not format `docs/plan/STATUS.md`: column padding would turn every task claim
   into a whole-table diff and cause needless merge conflicts.
-- **Bundle identifier** is `org.lumencarta.desktop`. It should not change after the first
-  release; confirm it together with the name check (P0-13).
+- **Bundle identifier** is `org.lumencarta.desktop` (name cleared, Q-008). It must not change
+  after the first release.

@@ -23,18 +23,20 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 | P0-07 | Grid rendering in `packages/render` | P0-04 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
 | P0-08 | Tauri 2 + Svelte 5 desktop app showing the grid | P0-07 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
 | P0-09 | Playwright screenshot test of the grid | P0-08 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-10 | Linux WebGL performance spike (5,000 sprites) (ADR-0007 awaits maintainer decision; low-end machine not yet measured) | P0-08 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
+| P0-10 | Linux WebGL performance spike (5,000 sprites) | P0-08 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
 | P0-11 | GitHub Actions: lint, test, build on 3 OS | P0-05, P0-06, P0-09 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
 | P0-12 | `test:packs` entry point and pack-safety guards | P0-06 | review | agent:claude | `p0-scaffold` | 2026-12-09 |
-| P0-13 | Name check: trademark, GitHub, domain | – | todo | maintainer | – | – |
+| P0-13 | Name check: trademark, GitHub, domain | – | done | maintainer | – | 2026-12-09 |
 
 ## Notes
 
 - P0-02 to P0-12 were implemented together on branch `p0-scaffold` (stacked on
   `p0-01-repo-docs`), one commit per area, because they could only be verified together on a
   fresh setup. Later phases use one branch per task as described in CONTRIBUTING.md.
-- Open for the phase exit: CI run on GitHub (all three systems), macOS manual launch check
-  (Q-002), maintainer decision on ADR-0007, name check P0-13.
+- Maintainer decisions 2026-12-09: grid reference image approved, ADR-0007 accepted (stay on
+  Tauri), name "Lumencarta" cleared (P0-13).
+- Open for the phase exit: first CI run on GitHub (all three systems), macOS manual launch check
+  (Q-002), branch protection on `main`.
 
 ## Phase history
 
