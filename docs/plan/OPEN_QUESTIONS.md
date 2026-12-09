@@ -8,7 +8,12 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-040 · Phase 6 follow-up · Reference image of path editing
+
+`apps/desktop/e2e/__reference__/path-edit.png`: a selected path with its control polygon and
+point handles after dragging one point, inserting one and removing one.
+Options: (a) approve as reference – **recommended**; (b) change the look of the handles first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

@@ -70,3 +70,66 @@ describe('path.draw', () => {
     ).toMatch(/three points/);
   });
 });
+
+describe('path.update', () => {
+  const base = run(freshMap(), 'path.draw', { id: 'p', layerId: 'id-3', points: pts }).state;
+
+  it('execute: changes only what is given; undo restores exactly', () => {
+    const moved = executeAndUndo(base, 'path.update', {
+      id: 'p',
+      points: [
+        { x: 1, y: 1 },
+        { x: 5, y: 3 },
+        { x: 6, y: 5 },
+        { x: 8, y: 6 },
+      ],
+    });
+    expect(moved.after.floors[0]?.layers[0]?.elements[0]).toMatchObject({
+      points: [
+        { x: 256, y: 256 },
+        { x: 1280, y: 768 },
+        { x: 1536, y: 1280 },
+        { x: 2048, y: 1536 },
+      ],
+      closed: false,
+      texture: { builtin: 'path-trail' },
+      width: null,
+    });
+    expect(moved.undone).toEqual(base);
+    const styled = run(base, 'path.update', {
+      id: 'p',
+      closed: true,
+      texture: { builtin: 'path-cobble' },
+      width: 0.25,
+    }).state;
+    expect(styled.floors[0]?.layers[0]?.elements[0]).toMatchObject({
+      closed: true,
+      width: 64,
+      points: base.floors[0]?.layers[0]?.elements[0]?.['points'],
+    });
+    expect(
+      run(styled, 'path.update', { id: 'p', width: null }).state.floors[0]?.layers[0]?.elements[0],
+    ).toMatchObject({ width: null });
+  });
+
+  it('rejects unknown IDs, other kinds, too few points and no-op changes', () => {
+    expect(runFailing(base, 'path.update', { id: 'x', closed: true }).code).toBe('not_found');
+    expect(runFailing(base, 'path.update', { id: 'id-3', closed: true }).code).toBe('not_found');
+    const withWall = run(base, 'wall.draw', { id: 'w', layerId: 'id-3', points: pts }).state;
+    expect(runFailing(withWall, 'path.update', { id: 'w', closed: true }).code).toBe(
+      'invalid_params',
+    );
+    expect(runFailing(base, 'path.update', { id: 'p', points: [pts[0], pts[0]] }).code).toBe(
+      'invalid_params',
+    );
+    const two = run(freshMap(), 'path.draw', {
+      id: 'q',
+      layerId: 'id-3',
+      points: pts.slice(0, 2),
+    }).state;
+    expect(runFailing(two, 'path.update', { id: 'q', closed: true }).message).toMatch(
+      /three points/,
+    );
+    expect(runFailing(base, 'path.update', { id: 'p', closed: false }).code).toBe('no_change');
+  });
+});

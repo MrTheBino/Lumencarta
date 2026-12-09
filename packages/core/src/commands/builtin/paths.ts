@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { DEFAULT_PATH, type PathElement } from '../../elements/path';
+import { DEFAULT_PATH, isPathElement, type PathElement } from '../../elements/path';
 import { pointSchema, textureRefSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
 import { defineCommand } from '../define';
 import { fail } from '../types';
+import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
 
 export const drawPath = defineCommand({
@@ -64,5 +65,66 @@ export const drawPath = defineCommand({
     };
     const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
     return patchLayer(state, p.layerId, [], [{ index, element: path }]);
+  },
+});
+
+export const updatePath = defineCommand({
+  type: 'path.update',
+  mcpName: 'update_path',
+  title: 'Change path',
+  description:
+    'Changes a path after it was drawn (one undo step): its points (all of them, in order; units as in add_room, cells by default), ' +
+    "closed or open, texture, or width (null: the texture's own height). Leave out what stays the same.",
+  params: z
+    .object({
+      id: idSchema,
+      points: z.array(pointSchema).min(2).optional(),
+      unit: z.enum(['cells', 'px']).default('cells'),
+      closed: z.boolean().optional(),
+      texture: textureRefSchema.optional(),
+      width: z.number().positive().nullable().optional(),
+    })
+    .strict(),
+  example: {
+    id: 'id-12',
+    points: [
+      { x: 1, y: 15 },
+      { x: 6, y: 11 },
+      { x: 12, y: 16 },
+      { x: 15, y: 14 },
+    ],
+  },
+  apply(state, p) {
+    const k = p.unit === 'cells' ? state.cellSizePx : 1;
+    for (const floor of state.floors) {
+      for (const layer of floor.layers) {
+        const element = layer.elements.find((e) => e.id === p.id);
+        if (!element) continue;
+        if (!isPathElement(element))
+          return fail('invalid_params', `Element "${p.id}" is a ${element.kind}, not a path.`);
+        const points = p.points?.map((pt) => ({ x: pt.x * k, y: pt.y * k })) ?? element.points;
+        const closed = p.closed ?? element.closed;
+        if (new Set(points.map((pt) => `${String(pt.x)},${String(pt.y)}`)).size < 2)
+          return fail('invalid_params', 'A path needs at least two different points.');
+        if (closed && points.length < 3)
+          return fail('invalid_params', 'A closed path needs at least three points.');
+        const width = p.width === undefined ? element.width : p.width === null ? null : p.width * k;
+        const next: PathElement = {
+          ...element,
+          points,
+          closed,
+          texture: p.texture ?? element.texture,
+          width,
+        };
+        if (JSON.stringify(next) === JSON.stringify(element))
+          return fail('no_change', 'Nothing changed: the path already looks like this.');
+        return setLayerElements(
+          state,
+          layer.id,
+          layer.elements.map((e) => (e === element ? next : e)),
+        );
+      }
+    }
+    return fail('not_found', `No path with ID "${p.id}". Use get_map_state to list elements.`);
   },
 });

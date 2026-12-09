@@ -49,6 +49,8 @@ export class EditorUiState {
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
   /** Water tool: cut islands instead of adding water. */
   waterCut = $state(false);
+  /** Path tool: the selected path (editing), or null. */
+  selectedPath = $state<string | null>(null);
   /** Texture for new paths. */
   pathStyle = $state<TextureRef>({ builtin: 'path-trail' });
   /** Terrain brush (cells for size; 0–1 for the rest). Slot 1 is the base and erases. */

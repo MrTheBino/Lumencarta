@@ -183,3 +183,9 @@ phase), terrain in the dd2vtt image (works automatically through the map image).
   approval (Q-039).
 - **Acceptance (2026-12-09):** accepted by the maintainer. Follow-up request: paths should be
   editable after drawing (handled as a phase 6 follow-up before phase 7 code).
+- **Follow-up: editing paths (2026-12-09, maintainer request):** command `path.update` / MCP
+  `update_path` (points, closed, texture, width; one undo step). In the path tool: click a path to
+  select it (control polygon and handles), drag a handle (live preview, one step on release),
+  double-click the control polygon to insert a point, right-click a handle to remove it, Escape
+  deselects; the toolbar texture applies to the selected path. Double clicks are detected in the
+  controller (PixiJS gives no click count on pointerdown). Reference image awaits approval (Q-040).

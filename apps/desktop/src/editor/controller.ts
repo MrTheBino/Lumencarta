@@ -19,6 +19,8 @@ import {
   SplatRaster,
   StrokePainter,
   type TerrainElement,
+  isPathElement,
+  type PathElement,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -93,6 +95,11 @@ export class EditorController {
   } | null = null;
   /** The map shown while a stroke is in progress (the document is unchanged until release). */
   #shown: MapState | null = null;
+  /** Path tool: the selected path, and a control point being dragged. */
+  #pathSel: string | null = null;
+  #pathDrag: { id: string; index: number; points: Point[] } | null = null;
+  /** Last left click (time, screen point): PixiJS gives no click count on pointerdown. */
+  #lastClick: { time: number; at: Point } | null = null;
   /** Map point under the pointer (brush outline). */
   #pointer: Point | null = null;
   readonly #cleanup: (() => void)[] = [];
@@ -362,6 +369,9 @@ export class EditorController {
     this.#portalHover = null;
     this.#moveDrag = null;
     this.#pointer = null;
+    this.#pathSel = null;
+    this.#pathDrag = null;
+    this.ui.selectedPath = null;
     this.ui.tool = tool;
     this.#drawPreview();
   }
@@ -543,6 +553,146 @@ export class EditorController {
     return screenToWorld(this.#camera, screen);
   }
 
+  // --- editing paths ----------------------------------------------------------------------
+
+  /** Paths of the shown floor, top layer first. */
+  #floorPaths(): PathElement[] {
+    const floorId = this.activeLayer()?.floorId;
+    const floor = this.session.document.state.floors.find((f) => f.id === floorId);
+    return (floor?.layers ?? [])
+      .filter((l) => l.visible)
+      .flatMap((l) => l.elements)
+      .filter(isPathElement)
+      .reverse();
+  }
+
+  /** The path whose drawn curve is under the screen point (within its half width, at least 8 px). */
+  #pathAt(screen: Point): PathElement | undefined {
+    const map = this.session.document.state;
+    const p = screenToWorld(this.#camera, screen);
+    return this.#floorPaths().find((path) => {
+      const line = pathCurve(path.points, path.closed, curveTolerancePx(map.cellSizePx));
+      const half = Math.max((path.width ?? 96 * (map.cellSizePx / 256)) / 2, 8 / this.#camera.zoom);
+      return line.length > 1 && nearestOnPolyline(line, path.closed, p).offset <= half;
+    });
+  }
+
+  /** Index of the selected path's control point under the screen point. */
+  #handleAt(screen: Point): number | null {
+    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
+    if (!path) return null;
+    const i = path.points.findIndex((q) => {
+      const s = this.toScreen(q);
+      return Math.hypot(s.x - screen.x, s.y - screen.y) <= 8;
+    });
+    return i >= 0 ? i : null;
+  }
+
+  /** Where a double click on the selected path's control polygon inserts a point. */
+  #segmentAt(screen: Point): { index: number; at: Point } | null {
+    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
+    if (!path) return null;
+    const pts = path.points.map((q) => this.toScreen(q));
+    const count = path.closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < count; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      if (!a || !b) continue;
+      const near = nearestOnPolyline([a, b], false, screen);
+      if (near.offset <= 8) return { index: i + 1, at: screenToWorld(this.#camera, near.point) };
+    }
+    return null;
+  }
+
+  /** Changes the selected path (texture from the toolbar, points from editing): one undo step. */
+  updateSelectedPath(change: { points?: Point[]; texture?: TextureRef }): void {
+    if (!this.#pathSel) return;
+    const result = this.session.dispatch({
+      type: 'path.update',
+      params: { id: this.#pathSel, unit: 'px', ...change },
+    });
+    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+  }
+
+  /** The selected path's ID (toolbar). */
+  get selectedPath(): string | null {
+    return this.#pathSel;
+  }
+
+  /** Path tool pointer down. Returns true when it handled the click (editing, not drawing). */
+  #pathDown(screen: Point, button: number, clicks: number): boolean {
+    if (this.#tools.busy) return false;
+    const handle = this.#handleAt(screen);
+    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
+    if (path && handle !== null) {
+      if (button === 2) {
+        const points = path.points.filter((_, i) => i !== handle);
+        if (points.length >= (path.closed ? 3 : 2)) this.updateSelectedPath({ points });
+        else this.#info('A path needs at least ' + (path.closed ? 'three' : 'two') + ' points.');
+      } else {
+        this.#pathDrag = { id: path.id, index: handle, points: [...path.points] };
+      }
+      this.#drawPreview();
+      return true;
+    }
+    if (button !== 0) return false;
+    const segment = path ? this.#segmentAt(screen) : null;
+    if (path && segment) {
+      if (clicks >= 2) {
+        const points = [...path.points];
+        points.splice(segment.index, 0, segment.at);
+        this.updateSelectedPath({ points });
+      }
+      this.#drawPreview();
+      return true;
+    }
+    const hit = this.#pathAt(screen);
+    if (hit) {
+      this.#pathSel = hit.id;
+      this.ui.selectedPath = hit.id;
+      this.#drawPreview();
+      return true;
+    }
+    if (this.#pathSel) {
+      this.#pathSel = null;
+      this.ui.selectedPath = null;
+      this.#drawPreview();
+      return true;
+    }
+    return false;
+  }
+
+  /** Moves the dragged control point and shows the path live. */
+  #pathMove(screen: Point): void {
+    const drag = this.#pathDrag;
+    if (!drag) return;
+    drag.points[drag.index] = this.#toolPoint(screen);
+    const map = this.session.document.state;
+    this.#shown = {
+      ...map,
+      floors: map.floors.map((f) => ({
+        ...f,
+        layers: f.layers.map((l) => ({
+          ...l,
+          elements: l.elements.map((e) =>
+            e.id === drag.id && isPathElement(e) ? { ...e, points: [...drag.points] } : e,
+          ),
+        })),
+      })),
+    };
+    this.#sync();
+    this.#drawPreview();
+  }
+
+  #pathUp(): void {
+    const drag = this.#pathDrag;
+    this.#pathDrag = null;
+    this.#shown = null;
+    if (drag) this.updateSelectedPath({ points: drag.points });
+    this.#sync();
+    this.#drawPreview();
+  }
+
   // --- doors, windows, moving --------------------------------------------------------------
 
   /** Width of a portal texture along the wall, in map pixels. */
@@ -649,6 +799,27 @@ export class EditorController {
   #drawPreview(): void {
     const g = this.#preview;
     g.clear();
+    if (this.ui.tool === 'path' && this.#pathSel) {
+      const path = this.#pathDrag
+        ? {
+            points: this.#pathDrag.points,
+            closed: this.#floorPaths().find((q) => q.id === this.#pathSel)?.closed ?? false,
+          }
+        : this.#floorPaths().find((q) => q.id === this.#pathSel);
+      if (path) {
+        const [first, ...rest] = path.points;
+        if (first) {
+          g.moveTo(first.x, first.y);
+          for (const q of rest) g.lineTo(q.x, q.y);
+          if (path.closed) g.closePath();
+          g.stroke({ color: 0xf0c46a, width: 1, pixelLine: true, alpha: 0.6 });
+        }
+        for (const q of path.points)
+          g.circle(q.x, q.y, 6 / this.#camera.zoom)
+            .fill({ color: 0x12151b })
+            .stroke({ color: 0xf0c46a, width: 2 / this.#camera.zoom });
+      }
+    }
     if (this.ui.tool === 'terrain' && this.#pointer) {
       const r = (this.ui.brushSize * this.session.document.state.cellSizePx) / 2;
       g.circle(this.#pointer.x, this.#pointer.y, r)
@@ -829,6 +1000,19 @@ export class EditorController {
         return;
       }
       const screen = { x: e.global.x, y: e.global.y };
+      let clicks = 1;
+      if (e.button === 0) {
+        const now = performance.now();
+        const last = this.#lastClick;
+        if (
+          last &&
+          now - last.time < 400 &&
+          Math.hypot(last.at.x - screen.x, last.at.y - screen.y) < 6
+        )
+          clicks = 2;
+        this.#lastClick = { time: now, at: screen };
+      }
+      if (this.ui.tool === 'path' && this.#pathDown(screen, e.button, clicks)) return;
       if (e.button === 2) {
         const id = this.portalAt(screen);
         this.ui.portalMenu = id ? { id, x: screen.x, y: screen.y } : null;
@@ -864,6 +1048,10 @@ export class EditorController {
       }
       this.#updateCursor({ x: e.global.x, y: e.global.y });
       const screen = { x: e.global.x, y: e.global.y };
+      if (this.#pathDrag) {
+        this.#pathMove(screen);
+        return;
+      }
       if (this.ui.tool === 'terrain') {
         this.#pointer = this.#brushPoint(screen);
         if (this.#stroke) this.#extendStroke(this.#pointer);
@@ -889,6 +1077,10 @@ export class EditorController {
       this.#panning = null;
       if (this.#stroke) {
         this.#finishStroke();
+        return;
+      }
+      if (this.#pathDrag) {
+        this.#pathUp();
         return;
       }
       if (e?.button === 0 && this.#moveDrag) {
@@ -931,7 +1123,10 @@ export class EditorController {
         if (key === 'escape')
           return run(() => {
             if (this.#tools.busy) this.#tools.cancel();
-            else this.setTool('navigate');
+            else if (this.#pathSel) {
+              this.#pathSel = null;
+              this.ui.selectedPath = null;
+            } else this.setTool('navigate');
             this.#drawPreview();
           });
         if (key === 'enter')

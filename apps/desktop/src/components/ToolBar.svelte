@@ -202,7 +202,10 @@
         value={keyOf(ui.pathStyle)}
         onchange={(e) => {
           const choice = pathStyles.find((s) => s.key === e.currentTarget.value);
-          if (choice) ui.pathStyle = choice.ref;
+          if (!choice) return;
+          ui.pathStyle = choice.ref;
+          // With a path selected, the texture applies to it (one undo step).
+          if (ui.selectedPath) controller.updateSelectedPath({ texture: choice.ref });
         }}
       >
         {#each pathStyles as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
