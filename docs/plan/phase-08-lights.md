@@ -159,3 +159,6 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   placed like the object is drawn. Not measured in DungeonDraft yet (open point in
   `dungeondraft-lights.md`). Test: `e2e/lights.spec.ts` (shadow behind a crate, gone without the
   flag).
+- **P8-05 cost (2026-12-09):** visibility polygons for 50 lights against 400 wall segments take
+  about 18 ms in Node; they are rebuilt only when walls, rooms, portals, light-blocking objects or
+  lights change (not when painting terrain, placing other objects or moving the camera).
