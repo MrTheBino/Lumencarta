@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-039 · Phase 6 · Reference files for water
 
 `apps/desktop/e2e/__reference__/water.png` (a lake with an island and shoreline merged with a
@@ -16,8 +20,7 @@ square basin, and a blue pond without shoreline, on sand) and
 Options: (a) approve as references – **recommended**; (b) change the look first (e.g. fewer or
 lighter ripple lines).
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as references.
 
 ### Q-038 · Phase 6 · Gap at band corners; corrected tests and references
 
