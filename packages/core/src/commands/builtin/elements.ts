@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assetFields } from '../../elements/asset';
+import { assetFields, assetStyleFields } from '../../elements/asset';
 import { findLayer, insertAt, isIdInUse, removeAt, replaceAt } from '../../model/queries';
 import { elementSchema, idSchema } from '../../model/schema';
 import type { Element, MapState } from '../../model/types';
@@ -41,7 +41,8 @@ export const placeAsset = defineCommand({
   description:
     'Places an asset (an image from a DungeonDraft pack, found with search_assets) on a layer. ' +
     'x and y are the centre in map pixels (cell size × cells; with 256 px per cell, the centre of cell (2, 3) is x 640, y 896). ' +
-    'rotation is in degrees clockwise, scale 1 is the authored size. Without index the asset goes on top of the layer.',
+    'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint multiplies it with a colour ("rrggbb"), ' +
+    'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values. Without index the asset goes on top of the layer.',
   params: z
     .object({
       id: idSchema,
@@ -49,6 +50,9 @@ export const placeAsset = defineCommand({
       ...assetFields,
       rotation: assetFields.rotation.default(0),
       scale: assetFields.scale.default(1),
+      mirror: assetStyleFields.mirror.default(false),
+      tint: assetStyleFields.tint.default(null),
+      shadow: assetStyleFields.shadow.default('default'),
       index: indexSchema.optional(),
     })
     .strict(),
@@ -73,6 +77,9 @@ export const placeAsset = defineCommand({
       y: p.y,
       rotation: p.rotation,
       scale: p.scale,
+      mirror: p.mirror,
+      tint: p.tint,
+      shadow: p.shadow,
     };
     const next = withElements(state, p.layerId, (elements) =>
       insertAt(elements, p.index ?? elements.length, element),

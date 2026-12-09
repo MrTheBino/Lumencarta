@@ -3,7 +3,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createExampleMap } from '../../src/commands/example-map';
 import { MapDocument } from '../../src/document/document';
-import { CURRENT_FORMAT, parseMap, serializeMap, type FormatSpec } from '../../src/file/format';
+import {
+  CURRENT_FORMAT,
+  migrateTo8,
+  parseMap,
+  serializeMap,
+  type FormatSpec,
+} from '../../src/file/format';
+import { DEFAULT_SHADOWS } from '../../src/model/factory';
 import { sequentialIdGenerator } from '../../src/model/ids';
 import { scriptArb, toInvocation } from '../arbitraries';
 import { freshMap, registry } from '../helpers';
@@ -12,8 +19,8 @@ const reference = (name: string) =>
   readFileSync(new URL(`__reference__/${name}`, import.meta.url), 'utf8');
 
 describe('serializeMap / parseMap', () => {
-  it('writes the stable reference format (version 7)', () => {
-    expect(serializeMap(createExampleMap())).toBe(reference('v7-example.lumencarta'));
+  it('writes the stable reference format (version 8)', () => {
+    expect(serializeMap(createExampleMap())).toBe(reference('v8-example.lumencarta'));
   });
 
   it.each([
@@ -23,21 +30,52 @@ describe('serializeMap / parseMap', () => {
     'v4-example.lumencarta',
     'v5-example.lumencarta',
     'v6-example.lumencarta',
-  ])('migrates the older reference %s without changing its data', (file) => {
-    const old = JSON.parse(reference(file)) as { map: unknown; version: number };
-    expect(parseMap(reference(file), CURRENT_FORMAT, registry)).toEqual({
-      ok: true,
-      map: old.map,
-      migratedFrom: old.version,
-    });
-  });
+    'v7-example.lumencarta',
+  ])(
+    'migrates the older reference %s: unchanged up to v7, then v8 adds shadows and asset fields',
+    (file) => {
+      const old = JSON.parse(reference(file)) as { map: unknown; version: number };
+      expect(parseMap(reference(file), CURRENT_FORMAT, registry)).toEqual({
+        ok: true,
+        map: migrateTo8(old.map),
+        migratedFrom: old.version,
+      });
+    },
+  );
 
-  it('migrates the phase 1 reference file (version 1) without changing its data', () => {
-    const v1 = JSON.parse(reference('v1-example.lumencarta')) as { map: unknown };
-    expect(parseMap(reference('v1-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
-      ok: true,
-      map: v1.map,
-      migratedFrom: 1,
+  it('migration 7 → 8 adds the default shadow style and the new asset fields, nothing else', () => {
+    const v7 = JSON.parse(reference('v7-example.lumencarta')) as {
+      map: { floors: { layers: { elements: Record<string, unknown>[] }[] }[] };
+    };
+    const migrated = migrateTo8(v7.map) as typeof v7.map & { shadows: unknown };
+    expect(migrated.shadows).toEqual(DEFAULT_SHADOWS);
+    const assets = migrated.floors
+      .flatMap((f) => f.layers.flatMap((l) => l.elements))
+      .filter((e) => e['kind'] === 'asset');
+    expect(assets.length).toBeGreaterThan(0);
+    for (const a of assets)
+      expect(a).toMatchObject({ mirror: false, tint: null, shadow: 'default' });
+    // Everything else is unchanged: removing what was added gives the v7 map back.
+    const stripped = JSON.parse(JSON.stringify(migrated)) as typeof migrated & {
+      shadows?: unknown;
+    };
+    delete stripped.shadows;
+    for (const f of stripped.floors)
+      for (const l of f.layers)
+        for (const e of l.elements)
+          if (e['kind'] === 'asset') {
+            delete e['mirror'];
+            delete e['tint'];
+            delete e['shadow'];
+          }
+    expect(stripped).toEqual(v7.map);
+    // Values already present are kept; non-objects pass through for the validator.
+    expect(migrateTo8({ floors: [], shadows: 'x' })).toEqual({ floors: [], shadows: 'x' });
+    expect(migrateTo8(5)).toBe(5);
+    expect(
+      migrateTo8({ floors: [7, { layers: 'x' }, { layers: [3, { elements: 'y' }] }] }),
+    ).toMatchObject({
+      floors: [7, { layers: 'x' }, { layers: [3, { elements: 'y' }] }],
     });
   });
 
@@ -50,7 +88,7 @@ describe('serializeMap / parseMap', () => {
   });
 
   it('reads the reference file back to the same map', () => {
-    expect(parseMap(reference('v7-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
+    expect(parseMap(reference('v8-example.lumencarta'), CURRENT_FORMAT, registry)).toEqual({
       ok: true,
       map: createExampleMap(),
       migratedFrom: null,
@@ -98,8 +136,8 @@ describe('parseMap errors', () => {
     ['unsupported_version', envelope({}, 0), /no valid format version/],
     [
       'newer_version',
-      envelope({}, 8),
-      /saved by a newer Lumencarta \(format 8; this version reads up to 7\)/,
+      envelope({}, 9),
+      /saved by a newer Lumencarta \(format 9; this version reads up to 8\)/,
     ],
     ['invalid_map', envelope({ ...freshMap(), widthCells: -1 }), /map\.widthCells: /],
   ] as const)('%s: %s', (code, text, message) => {
@@ -153,8 +191,8 @@ describe('migrations', () => {
       expect(result.error.message).toBe('Cannot upgrade format 2 to 3: no migration available.');
   });
 
-  it('the current format is version 7 with migrations from versions 1 to 6', () => {
-    expect(CURRENT_FORMAT.currentVersion).toBe(7);
-    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6]);
+  it('the current format is version 8 with migrations from versions 1 to 7', () => {
+    expect(CURRENT_FORMAT.currentVersion).toBe(8);
+    expect(CURRENT_FORMAT.migrations.map((m) => m.from)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });

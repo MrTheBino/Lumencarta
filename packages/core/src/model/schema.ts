@@ -38,6 +38,34 @@ export const floorSchema = z.object({
   layers: z.array(layerSchema).min(1, 'A floor needs at least one layer'),
 });
 
+export const colorSchema = z
+  .string()
+  .regex(/^[0-9a-f]{6}$/, 'Colours are six lowercase hex digits, e.g. "3aa19a"');
+
+export const objectShadowSchema = z
+  .object({
+    enabled: z.boolean(),
+    direction: z.number().min(-360).max(360),
+    distance: z.number().min(0).max(4),
+    softness: z.number().min(0).max(2),
+    strength: z.number().min(0).max(1),
+    color: colorSchema,
+  })
+  .strict();
+
+export const wallShadowSchema = z
+  .object({
+    enabled: z.boolean(),
+    width: z.number().min(0).max(4),
+    strength: z.number().min(0).max(1),
+    color: colorSchema,
+  })
+  .strict();
+
+export const shadowStyleSchema = z
+  .object({ objects: objectShadowSchema, walls: wallShadowSchema })
+  .strict();
+
 export const mapSchema = z.object({
   id: idSchema,
   name: nameSchema,
@@ -45,4 +73,5 @@ export const mapSchema = z.object({
   heightCells: cellCountSchema,
   cellSizePx: cellSizeSchema,
   floors: z.array(floorSchema).min(1, 'A map needs at least one floor'),
+  shadows: shadowStyleSchema,
 });

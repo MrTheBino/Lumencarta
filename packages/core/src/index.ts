@@ -6,10 +6,19 @@
  */
 export const PACKAGE_NAME = '@lumencarta/core';
 
-export type { Element, Floor, Id, Layer, MapState } from './model/types';
+export type {
+  Element,
+  Floor,
+  Id,
+  Layer,
+  MapState,
+  ObjectShadowStyle,
+  ShadowStyle,
+  WallShadowStyle,
+} from './model/types';
 export { LIMITS } from './model/types';
 export { randomIdGenerator, sequentialIdGenerator, type IdGenerator } from './model/ids';
-export { createMap, NEW_MAP_DEFAULTS, type NewMapOptions } from './model/factory';
+export { createMap, DEFAULT_SHADOWS, NEW_MAP_DEFAULTS, type NewMapOptions } from './model/factory';
 export { checkInvariants } from './model/invariants';
 export { findFloor, findLayer } from './model/queries';
 
@@ -100,6 +109,7 @@ export {
   DD_UNITS_PER_CELL,
   isAssetElement,
   type AssetElement,
+  type AssetShadow,
 } from './elements/asset';
 export { checkElements } from './elements/validate';
 export {

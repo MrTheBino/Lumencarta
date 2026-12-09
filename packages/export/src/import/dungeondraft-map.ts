@@ -7,6 +7,7 @@ import {
   type IdGenerator,
   type MapState,
   type TextureRef,
+  DEFAULT_SHADOWS,
   DEFAULT_TERRAIN_SLOTS,
   encodeTile,
   isDefaultTile,
@@ -198,6 +199,7 @@ export function importDungeondraftMap(
     heightCells: height,
     cellSizePx: DD_UNITS_PER_CELL,
     floors,
+    shadows: DEFAULT_SHADOWS,
   };
   const problems = [...checkInvariants(map), ...checkElements(map, createBuiltinRegistry())];
   if (problems.length > 0) {

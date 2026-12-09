@@ -1,4 +1,4 @@
-import { createFloor, createLayer } from '../model/factory';
+import { createFloor, createLayer, DEFAULT_SHADOWS } from '../model/factory';
 import type { MapState } from '../model/types';
 import { DEFAULT_TERRAIN_SLOTS } from '../elements/terrain';
 import { paintStroke } from '../terrain/brush';
@@ -121,6 +121,7 @@ export function createExampleMap(): MapState {
     widthCells: 30,
     heightCells: 20,
     cellSizePx: 256,
+    shadows: DEFAULT_SHADOWS,
     floors: [
       {
         ...ground,
@@ -138,6 +139,9 @@ export function createExampleMap(): MapState {
                 y: 384,
                 rotation: 0,
                 scale: 1,
+                mirror: false,
+                tint: null,
+                shadow: 'default',
               },
             ],
           },

@@ -1,7 +1,8 @@
 import type { CommandDefinition } from '../types';
 import { placeAsset, removeElement, restoreElement } from './elements';
 import { moveRoom, moveWall } from './moves';
-import { patchLayerElements } from './patch';
+import { patchLayerElements, patchManyLayers } from './patch';
+import { setShadowStyle, updateAssets } from './objects';
 import { placeDoor, placeWindow, setPortalState } from './portals';
 import { addRoom, drawWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
@@ -36,6 +37,9 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   removeElement,
   restoreElement,
   patchLayerElements,
+  patchManyLayers,
+  updateAssets,
+  setShadowStyle,
   addRoom,
   subtractRoom,
   drawWall,

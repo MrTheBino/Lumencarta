@@ -13,6 +13,37 @@ export interface MapState {
   readonly cellSizePx: number;
   /** Floors from bottom to top. Always at least one. */
   readonly floors: readonly Floor[];
+  /** Object and wall shadows of the whole map (ADR-0015). */
+  readonly shadows: ShadowStyle;
+}
+
+/** Drop shadow of objects: Lumencarta's own design (dungeondraft-shadows.md). */
+export interface ObjectShadowStyle {
+  readonly enabled: boolean;
+  /** Direction the shadow falls, degrees clockwise from +x (45 = towards the lower right). */
+  readonly direction: number;
+  /** Offset in cells. */
+  readonly distance: number;
+  /** Blur radius in cells. */
+  readonly softness: number;
+  /** Opacity 0–1. */
+  readonly strength: number;
+  /** `rrggbb`. */
+  readonly color: string;
+}
+
+/** Soft dark gradient along walls (inside rooms, both sides of free walls). */
+export interface WallShadowStyle {
+  readonly enabled: boolean;
+  /** Width of the gradient in cells. */
+  readonly width: number;
+  readonly strength: number;
+  readonly color: string;
+}
+
+export interface ShadowStyle {
+  readonly objects: ObjectShadowStyle;
+  readonly walls: WallShadowStyle;
 }
 
 /** One storey of a building. The floor UI follows in phase 11; the model has floors from the start. */

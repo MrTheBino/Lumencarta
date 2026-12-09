@@ -1,6 +1,7 @@
 import { checkElements } from '../elements/validate';
 import { checkInvariants, formatPath } from '../model/invariants';
 import { mapSchema } from '../model/schema';
+import { DEFAULT_SHADOWS } from '../model/factory';
 import type { MapState } from '../model/types';
 import type { ExtensionRegistry } from '../registry/registry';
 
@@ -40,9 +41,12 @@ export interface FormatSpec {
  *   migration does not change data.
  * - v7 (phase 6): water elements (`kind: "water"`, ADR-0014). v6 files contain none, so the
  *   migration does not change data.
+ * - v8 (phase 7): the map's shadow style and asset `mirror`, `tint`, `shadow` (ADR-0015). The
+ *   migration adds the default shadow style and `mirror: false`, `tint: null`,
+ *   `shadow: "default"` to every asset (the first migration that changes data).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 7,
+  currentVersion: 8,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -50,6 +54,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 4, migrate: (map) => map },
     { from: 5, migrate: (map) => map },
     { from: 6, migrate: (map) => map },
+    { from: 7, migrate: migrateTo8 },
   ],
 };
 
@@ -162,4 +167,29 @@ function sortKeys(value: unknown): unknown {
     );
   }
   return value;
+}
+
+/** v7 → v8: default shadow style; assets get `mirror`, `tint`, `shadow`. Leaves bad data to the validator. */
+export function migrateTo8(map: unknown): unknown {
+  if (!isRecord(map)) return map;
+  const floors = Array.isArray(map['floors'])
+    ? (map['floors'] as unknown[]).map((floor: unknown) => {
+        if (!isRecord(floor) || !Array.isArray(floor['layers'])) return floor;
+        return {
+          ...floor,
+          layers: (floor['layers'] as unknown[]).map((layer: unknown) => {
+            if (!isRecord(layer) || !Array.isArray(layer['elements'])) return layer;
+            return {
+              ...layer,
+              elements: (layer['elements'] as unknown[]).map((e: unknown) =>
+                isRecord(e) && e['kind'] === 'asset'
+                  ? { mirror: false, tint: null, shadow: 'default', ...e }
+                  : e,
+              ),
+            };
+          }),
+        };
+      })
+    : map['floors'];
+  return { ...map, floors, shadows: map['shadows'] ?? DEFAULT_SHADOWS };
 }

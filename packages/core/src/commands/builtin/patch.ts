@@ -83,3 +83,51 @@ export const patchLayerElements = defineCommand({
   },
   apply: (state, p) => patchLayer(state, p.layerId, p.remove, p.insert),
 });
+
+const layerPatchSchema = z
+  .object({ layerId: idSchema, remove: z.array(idSchema), insert: z.array(insertionSchema) })
+  .strict();
+type LayerPatch = z.infer<typeof layerPatchSchema>;
+
+/**
+ * Applies several layer patches in order; the inverse undoes them in reverse order. Lets commands
+ * that change elements on several layers (moving objects between layers) stay one exact step.
+ */
+export function patchLayers(state: MapState, patches: readonly LayerPatch[]): CommandOutcome {
+  let current = state;
+  const inverses: LayerPatch[] = [];
+  for (const patch of patches) {
+    const outcome = patchLayer(current, patch.layerId, patch.remove, patch.insert);
+    if (!outcome.ok) return outcome;
+    current = outcome.state;
+    inverses.unshift(outcome.inverse.params as LayerPatch);
+  }
+  return succeed(current, { type: 'layers.patchMany', params: { patches: inverses } });
+}
+
+/** Internal: inverse step of commands that change several layers at once. */
+export const patchManyLayers = defineCommand({
+  type: 'layers.patchMany',
+  mcpName: 'patch_many_layers',
+  title: 'Change elements',
+  description: 'Internal: applies several layer patches in order.',
+  internal: true,
+  params: z.object({ patches: z.array(layerPatchSchema) }).strict(),
+  example: { patches: [{ layerId: 'id-4', remove: ['id-7'], insert: [] }] },
+  apply: (state, p) => patchLayers(state, p.patches),
+});
+
+/** The patch that turns a layer's element list into `next` (same rules as setLayerElements). */
+export function layerPatch(
+  before: readonly Element[],
+  layerId: string,
+  next: readonly Element[],
+): LayerPatch {
+  const had = new Set(before);
+  const keeps = new Set(next);
+  return {
+    layerId,
+    remove: before.filter((e) => !keeps.has(e)).map((e) => e.id),
+    insert: next.flatMap((element, index) => (had.has(element) ? [] : [{ index, element }])),
+  };
+}

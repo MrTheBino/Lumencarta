@@ -7,7 +7,7 @@ const withCrate = () =>
 const elements = (m: ReturnType<typeof freshMap>) => m.floors[0]?.layers[0]?.elements;
 
 describe('asset.place', () => {
-  it('execute: places an asset with defaults for rotation and scale', () => {
+  it('execute: places an asset with defaults for rotation, scale, mirror, tint and shadow', () => {
     const { after } = executeAndUndo(freshMap(), 'asset.place', {
       id: 'a1',
       layerId: 'id-3',
@@ -16,7 +16,18 @@ describe('asset.place', () => {
       y: 896,
     });
     expect(elements(after)).toEqual([
-      { id: 'a1', kind: 'asset', ...crate, x: 640, y: 896, rotation: 0, scale: 1 },
+      {
+        id: 'a1',
+        kind: 'asset',
+        ...crate,
+        x: 640,
+        y: 896,
+        rotation: 0,
+        scale: 1,
+        mirror: false,
+        tint: null,
+        shadow: 'default',
+      },
     ]);
   });
 

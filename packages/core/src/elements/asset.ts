@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idSchema } from '../model/schema';
+import { colorSchema, idSchema } from '../model/schema';
 import type { Element } from '../model/types';
 
 /**
@@ -19,7 +19,15 @@ export interface AssetElement extends Element {
   readonly rotation: number;
   /** 1 = authored size. */
   readonly scale: number;
+  /** Mirrored horizontally (before rotation). */
+  readonly mirror: boolean;
+  /** Colour the image is multiplied with (`rrggbb`), or null. */
+  readonly tint: string | null;
+  /** Drop shadow: the map's style, none, or the map's style with some values replaced. */
+  readonly shadow: AssetShadow;
 }
+
+export type AssetShadow = z.infer<typeof assetShadowSchema>;
 
 export const ASSET_SCALE_LIMITS = { min: 0.05, max: 20 } as const;
 
@@ -49,8 +57,28 @@ export const assetFields = {
   scale: z.number().min(ASSET_SCALE_LIMITS.min).max(ASSET_SCALE_LIMITS.max),
 };
 
+export const assetShadowSchema = z.union([
+  z.literal('default'),
+  z.literal('none'),
+  z
+    .object({
+      direction: z.number().min(-360).max(360).optional(),
+      distance: z.number().min(0).max(4).optional(),
+      softness: z.number().min(0).max(2).optional(),
+      strength: z.number().min(0).max(1).optional(),
+    })
+    .strict(),
+]);
+
+/** Fields added in phase 7 (ADR-0015). */
+export const assetStyleFields = {
+  mirror: z.boolean(),
+  tint: colorSchema.nullable(),
+  shadow: assetShadowSchema,
+};
+
 export const assetElementSchema = z
-  .object({ id: idSchema, kind: z.literal('asset'), ...assetFields })
+  .object({ id: idSchema, kind: z.literal('asset'), ...assetFields, ...assetStyleFields })
   .strict();
 
 export function isAssetElement(element: Element): element is AssetElement {

@@ -118,3 +118,16 @@ taken over: imported maps already contain hand-made shadows (`dungeondraft-shado
 
 Lights and baked light (phase 8); shadows cast by lights (phase 8); object groups and prefabs
 (later); the DungeonDraft shadow flags on import (not used).
+
+## Implementation notes
+
+- **P7-01 (partly, 2026-12-09):** rotation sign and mask tint measured from `beispiel_10x10`
+  (`dungeondraft-objects.md`). RGB tint and mirror wait for the maintainer's sample.
+- **P7-03 (2026-12-09):** `MapState.shadows` (`ShadowStyle`, defaults `DEFAULT_SHADOWS`, 45° =
+  lower right); asset `mirror`, `tint`, `shadow`; commands `asset.update` (several assets, move,
+  reorder, change layer; one step via the new internal `layers.patchMany`, which applies several
+  layer patches and undoes them in reverse) and `map.setShadowStyle`. File format 8: `migrateTo8`
+  adds the defaults (first migration that changes data); the older reference tests now expect
+  `migrateTo8(old map)`, and a separate test checks that removing the added values gives the v7
+  map back. Reference awaiting approval (Q-045). Also fixed: TerrainView destroyed textures while
+  its shader still held them (PixiJS warning in e2e).

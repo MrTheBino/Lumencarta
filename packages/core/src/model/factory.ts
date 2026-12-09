@@ -1,5 +1,5 @@
 import type { IdGenerator } from './ids';
-import type { Floor, Layer, MapState } from './types';
+import type { Floor, Layer, MapState, ShadowStyle } from './types';
 
 export interface NewMapOptions {
   readonly name: string;
@@ -25,6 +25,19 @@ export function createFloor(id: string, name: string, layer: Layer): Floor {
 }
 
 /** A new map with one floor ("Ground floor") holding one layer ("Main"). */
+/** Default shadows (Q-041, ADR-0015): tuned on screenshots by the maintainer. */
+export const DEFAULT_SHADOWS: ShadowStyle = {
+  objects: {
+    enabled: true,
+    direction: 45,
+    distance: 0.08,
+    softness: 0.05,
+    strength: 0.45,
+    color: '000000',
+  },
+  walls: { enabled: true, width: 0.25, strength: 0.4, color: '000000' },
+};
+
 export function createMap(options: NewMapOptions, ids: IdGenerator): MapState {
   return {
     id: ids(),
@@ -33,5 +46,6 @@ export function createMap(options: NewMapOptions, ids: IdGenerator): MapState {
     heightCells: options.heightCells,
     cellSizePx: options.cellSizePx,
     floors: [createFloor(ids(), 'Ground floor', createLayer(ids(), 'Main'))],
+    shadows: DEFAULT_SHADOWS,
   };
 }

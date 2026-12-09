@@ -8,7 +8,14 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-045 · Phase 7 · Reference file of format version 8
+
+`packages/core/test/file/__reference__/v8-example.lumencarta`: the example map with the default
+shadow style (`shadows`) and the crate asset with `mirror: false`, `tint: null`,
+`shadow: "default"`. All older references (v1–v7) are migrated in a test: unchanged up to v7, then
+the v8 migration adds exactly these values (tested by removing them again).
+Options: (a) approve as reference – **recommended**; (b) change something first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

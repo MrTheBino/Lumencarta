@@ -133,6 +133,8 @@ export class TerrainView {
 
   destroy(): void {
     this.mesh.destroy();
+    // The shader holds the textures: release it before destroying them.
+    this.#shader.destroy();
     this.#splat?.forEach((s) => {
       s.destroy();
     });
@@ -149,9 +151,7 @@ export class TerrainView {
     });
     this.#uniforms.uniforms['uMapSize'] = new Float32Array([pw, ph]);
     this.#uniforms.update();
-    this.#splat?.forEach((s) => {
-      s.destroy();
-    });
+    const old = this.#splat;
     const make = () =>
       new BufferImageSource({
         resource: new Uint8Array(w * h * 4),
@@ -168,6 +168,9 @@ export class TerrainView {
     this.#write(element, w, h, keys);
     this.#shader.resources['uSplatA'] = this.#splat[0];
     this.#shader.resources['uSplatB'] = this.#splat[1];
+    old?.forEach((s) => {
+      s.destroy(); // after the shader no longer refers to them
+    });
   }
 
   #patch(element: TerrainElement, w: number, h: number): void {
