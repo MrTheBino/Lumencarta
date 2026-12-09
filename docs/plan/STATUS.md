@@ -14,7 +14,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P6-01 | Measure terrain, paths and water in DungeonDraft | samples | in-progress | agent:claude | main | 2026-12-09 |
+| P6-01 | Measure terrain, paths and water in DungeonDraft | samples | done | agent:claude | main | 2026-12-09 |
 | P6-02 | ADR-0014 terrain, paths and water model | P6-01 | done | agent:claude | main | 2026-12-09 |
 | P6-03 | Built-in CC0 terrain and path textures | – | done | agent:claude | main | 2026-12-09 |
 | P6-04 | Core: terrain element, splat tiles, brush, `terrain.*` commands, format v5 | P6-02 | done | agent:claude | main | 2026-12-09 |
