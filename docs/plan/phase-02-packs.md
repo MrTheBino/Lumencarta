@@ -1,6 +1,6 @@
 # Phase 2 – DungeonDraft packs and asset browser: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 2](ROADMAP.md#phase-2--dungeondraft-packs-and-asset-browser)
 **Measurements:** [docs/behavior/dungeondraft-pack-format.md](../behavior/dungeondraft-pack-format.md)
 
@@ -24,6 +24,17 @@ Additional exit checks derived from CLAUDE.md and the measurements:
 - [ ] `pnpm test:packs` reads all 50 local packs without a crash and reports per pack.
 - [ ] Claude places an asset via MCP (`search_assets` → `place_asset`), live in the app.
 - [ ] Coverage ≥ 90 % in `ddpack`; execute and undo tests and MCP tools for the new commands.
+
+### Performance targets for large packs
+
+DungeonDraft is known to struggle with very large packs; Lumencarta should not. Targets, measured
+on `FA_Objects_A_v3.52` (258,246 files) on the maintainer's machine and recorded in
+`docs/behavior/` (proposals, adjusted by measurement with the maintainer's approval):
+
+- [ ] Catalog load, cold (first time): under 30 s, with visible progress.
+- [ ] Catalog load, warm (index cache): under 1 s.
+- [ ] Memory for the catalog of all 50 local packs: under 500 MB.
+- [ ] Asset browser scrolls at 60 fps; thumbnails of a visible page appear within 0.5 s (warm).
 
 ## Design
 

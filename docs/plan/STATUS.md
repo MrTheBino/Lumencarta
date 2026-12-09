@@ -8,7 +8,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 2 – DungeonDraft packs and asset browser** · implementation plan:
-[phase-02-packs.md](phase-02-packs.md) · plan state: **awaiting maintainer approval**
+[phase-02-packs.md](phase-02-packs.md) · plan state: **approved** (maintainer, 2026-12-09)
 
 ## Tasks – phase 2
 

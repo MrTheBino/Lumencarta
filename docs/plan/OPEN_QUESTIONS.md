@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-018 · Phase 2 · Extract all images, or read them from the packs?
 
 The roadmap says "extract images once into a cache, with thumbnails". The 50 local packs hold
@@ -15,6 +19,7 @@ The roadmap says "extract images once into a cache, with thumbnails". The 50 loc
 Options: (a) read full images from the packs by byte range, cache only thumbnails (FA ships its
 own) – **recommended**; (b) extract every image once into the cache, as worded in the roadmap.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** option (a): read full images from the packs by byte range; cache only thumbnails.
 
 ### Q-019 · Phase 2 · Size of assets on the map
 
@@ -26,8 +31,7 @@ placing assets.
 Update 2026-12-09: measured on a DungeonDraft export; all three tested objects (incl. a 295 px
 Dysonesque image) are drawn at native size × scale at 256 px per cell. Rule (a) is confirmed.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** option (a): draw at `image size × cellSizePx / 256 × scale` (confirmed by measurement).
 
 ### Q-016 · Phase 2 · Packs that do not allow third-party software (reopened)
 

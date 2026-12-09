@@ -295,6 +295,10 @@ How it is built:
 - Skill "dungeon design": grid sizes, room sizes, a focal point per room, light moods
 - Skill "adventure to map": translate an adventure module's room descriptions into a map
 - Setup guide for Claude Desktop and Claude Code
+- Own Lumencarta asset pack format for new assets (own, freely licensed, or published by creators
+  for Lumencarta): built for very large packs (index, thumbnails, footprint metadata, streaming).
+  Designed in an ADR first. DungeonDraft packs are never converted into it (CLAUDE.md: packs are
+  read-only, never re-packed). Added by the maintainer on 2026-12-09.
 - Public plugin API as its own package, with documentation and stable versioning
 - Plugins sandboxed in a Web Worker, permission system for files and network
 - Plugin commands appear automatically as MCP tools
@@ -305,6 +309,8 @@ How it is built:
 
 - [ ] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
       preview and exports it as dd2vtt.
+- [ ] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
+      browser and its assets can be placed.
 
 ### Phase 10 – Polish and release
 
