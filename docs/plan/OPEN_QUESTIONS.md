@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-067 · Phase 9 · Reference image of a generated room complex
 
 `apps/desktop/e2e/__reference__/generate-rooms.png`: `generate_rooms` over a whole 24 × 16 map
@@ -16,6 +20,7 @@ corridors along the shortest connections plus one loop, and a wooden door in a s
 every corridor mouth that meets a room side square on.
 Options: (a) approve as reference – **recommended**; (b) change the look first.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-066 · Phase 9 · Reference image of a generated cave
 
@@ -27,8 +32,7 @@ the screenshot shows the corrected rule.)
 Options: (a) approve as reference – **recommended**; (b) change the look first (e.g. finer
 outline, other defaults).
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-065 · Phase 9 · Where plugin code runs and how it changes the map
 

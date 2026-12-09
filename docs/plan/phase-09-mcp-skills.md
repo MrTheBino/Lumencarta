@@ -138,11 +138,11 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   and normalised; added with `addRoomArea` (extracted from `room.add`, so caves merge with rooms
   they touch). Seeded (default seed 1). Tests: execute/undo, determinism, merging, errors,
   connectivity of the grid, property test (150 runs: one piece, no self-intersection, inside the
-  region, or the "solid rock" error); screenshot `generate-cave.png` (Q-066).
+  region, or the "solid rock" error); screenshot `generate-cave.png` (approved, Q-066).
 - **P9-04 (2026-12-09):** `generate.rooms` (`generate_rooms`): rooms placed at random at least
   one cell apart, joined along a minimum spanning tree of their centres plus a loop per four
   rooms by L-shaped corridors; rooms and corridors become one room (`addRoomArea`); a door sits in
   a short free wall across each corridor mouth that meets a room side square on (`wall.draw` and
   `door.place` applied in turn, returned as one layer patch = one undo step). Tests: execute/undo,
   determinism, `doors: false`, errors, property test (100 runs: rooms apart and inside, one
-  connected room, every door on a room side); screenshot `generate-rooms.png` (Q-067).
+  connected room, every door on a room side); screenshot `generate-rooms.png` (approved, Q-067).
