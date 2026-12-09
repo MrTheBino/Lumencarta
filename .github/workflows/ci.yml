@@ -62,6 +62,9 @@ jobs:
       - name: Unit and property tests with coverage
         run: pnpm test:unit
 
+      - name: Rust tests (desktop shell)
+        run: pnpm test:rust
+
       - name: Install Playwright Chromium
         run: pnpm --filter @lumencarta/desktop exec playwright install --with-deps chromium
 

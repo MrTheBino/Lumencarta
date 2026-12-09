@@ -1,18 +1,35 @@
 import { createGridLayer } from '@lumencarta/render';
 import { Application } from 'pixi.js';
-import { frameRendered, launchOptions, logRenderer } from './host';
+import { EditorController } from './editor/controller';
+import { memoryFiles, tauriFiles } from './editor/files';
+import type { EditorUiState } from './editor/ui-state.svelte';
+import { frameRendered, logRenderer, type Scene } from './host';
 import { startPerfScene } from './perf-scene';
 import { describeRenderer } from './renderer-info';
+import { isTauri } from '@tauri-apps/api/core';
 
 const BACKGROUND = 0x1b1f27;
 
-/** Starts the editor surface inside `host`. Returns a function that tears it down. */
-export async function startEditor(host: HTMLElement): Promise<() => void> {
-  const { scene, perfSprites } = await launchOptions();
+/** Fixed canvas size for the deterministic editor screenshot fixture. */
+export const EDITOR_FIXTURE_SIZE = { width: 960, height: 640 } as const;
+
+export interface Started {
+  readonly controller: EditorController | null;
+  readonly stop: () => void;
+}
+
+/** Starts the scene inside `host`. */
+export async function startScene(
+  host: HTMLElement,
+  scene: Scene,
+  perfSprites: number,
+  ui: EditorUiState,
+): Promise<Started> {
   const app = new Application();
+  let controller: EditorController | null = null;
 
   if (scene === 'grid-fixture') {
-    // Fixed, deterministic setup for the screenshot test: no resize, no device pixel ratio.
+    // Fixed, deterministic setup for the phase 0 screenshot test: no resize, no device pixel ratio.
     await app.init({
       preference: 'webgl',
       width: 720,
@@ -25,6 +42,16 @@ export async function startEditor(host: HTMLElement): Promise<() => void> {
     const grid = createGridLayer({ widthCells: 10, heightCells: 10, cellSize: 70 });
     grid.position.set(10.5, 10.5);
     app.stage.addChild(grid);
+  } else if (scene === 'editor-fixture') {
+    await app.init({
+      preference: 'webgl',
+      ...EDITOR_FIXTURE_SIZE,
+      background: BACKGROUND,
+      antialias: false,
+      resolution: 1,
+      autoDensity: false,
+    });
+    controller = new EditorController(app, ui, memoryFiles());
   } else {
     await app.init({
       preference: 'webgl',
@@ -35,9 +62,11 @@ export async function startEditor(host: HTMLElement): Promise<() => void> {
     if (scene === 'perf') {
       startPerfScene(app, perfSprites);
     } else {
-      const grid = createGridLayer({ widthCells: 30, heightCells: 20, cellSize: 50 });
-      grid.position.set(20.5, 20.5);
-      app.stage.addChild(grid);
+      controller = new EditorController(app, ui, isTauri() ? tauriFiles : memoryFiles());
+      const c = controller;
+      app.renderer.on('resize', () => {
+        c.resized();
+      });
     }
   }
 
@@ -48,7 +77,11 @@ export async function startEditor(host: HTMLElement): Promise<() => void> {
     void frameRendered();
   });
 
-  return () => {
-    app.destroy(true, { children: true });
+  return {
+    controller,
+    stop: () => {
+      controller?.destroy();
+      app.destroy(true, { children: true });
+    },
   };
 }

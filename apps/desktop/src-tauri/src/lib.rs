@@ -42,6 +42,33 @@ fn log_frontend_error(message: String) {
     eprintln!("[frontend error] {message}");
 }
 
+/// Reads a map file chosen by the user. Only `.lumencarta` files are accepted.
+#[tauri::command]
+fn read_map_file(path: String) -> Result<String, String> {
+    check_map_path(&path)?;
+    std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+}
+
+/// Writes a map file atomically: write a temporary file next to it, then rename.
+#[tauri::command]
+fn write_map_file(path: String, contents: String) -> Result<(), String> {
+    check_map_path(&path)?;
+    let tmp = format!("{path}.tmp");
+    std::fs::write(&tmp, contents).map_err(|e| format!("{e}"))?;
+    std::fs::rename(&tmp, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("{e}")
+    })
+}
+
+fn check_map_path(path: &str) -> Result<(), String> {
+    if path.ends_with(".lumencarta") {
+        Ok(())
+    } else {
+        Err(format!("Only .lumencarta files can be opened or saved here: {path}"))
+    }
+}
+
 /// Called by the frontend after the first frame is on screen.
 #[tauri::command]
 fn frame_rendered(app: tauri::AppHandle) {
@@ -64,13 +91,39 @@ fn report_perf(app: tauri::AppHandle, report: String) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             launch_options,
             log_frontend_error,
+            read_map_file,
+            write_map_file,
             log_renderer,
             frame_rendered,
             report_perf
         ])
         .run(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn map_paths_must_end_in_lumencarta() {
+        assert!(check_map_path("/tmp/a.lumencarta").is_ok());
+        assert!(check_map_path("/etc/passwd").is_err());
+        assert!(check_map_path("/tmp/a.lumencarta.bak").is_err());
+    }
+
+    #[test]
+    fn writes_and_reads_back_atomically() {
+        let dir = std::env::temp_dir().join(format!("lumencarta-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("m.lumencarta").to_string_lossy().into_owned();
+        write_map_file(path.clone(), "{}\n".into()).unwrap();
+        assert_eq!(read_map_file(path.clone()).unwrap(), "{}\n");
+        assert!(!std::path::Path::new(&format!("{path}.tmp")).exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

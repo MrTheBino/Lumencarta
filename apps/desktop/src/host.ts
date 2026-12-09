@@ -1,7 +1,8 @@
 // Bridge to the Tauri shell. In a plain browser (Playwright, vite dev) the calls are no-ops.
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import type { EditorController } from './editor/controller';
 
-export type Scene = 'editor' | 'grid-fixture' | 'perf';
+export type Scene = 'editor' | 'editor-fixture' | 'grid-fixture' | 'perf';
 
 export interface LaunchOptions {
   readonly scene: Scene;
@@ -19,6 +20,7 @@ function parseCount(value: string | null | undefined): number {
 function sceneFromQuery(): Scene {
   const params = new URLSearchParams(window.location.search);
   if (params.get('fixture') === 'grid') return 'grid-fixture';
+  if (params.get('fixture') === 'editor') return 'editor-fixture';
   if (params.get('scene') === 'perf') return 'perf';
   return 'editor';
 }
@@ -70,5 +72,7 @@ declare global {
   interface Window {
     /** Set after the first frame is on screen; used by screenshot tests. */
     __lumencartaReady?: boolean;
+    /** Dev builds only: access for end-to-end tests. */
+    __lumencarta?: { controller: EditorController | null };
   }
 }

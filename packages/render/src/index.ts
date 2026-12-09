@@ -6,3 +6,4 @@
  */
 export { computeGridLines, type GridSpec, type Segment } from './grid-lines';
 export { createGridLayer, DEFAULT_GRID_STYLE, type GridStyle } from './grid-layer';
+export { MapView, MAP_BACKGROUND, type ViewState } from './map-view';
