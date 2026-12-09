@@ -5,9 +5,12 @@ import type { IndexCache } from '../catalog/index-cache';
 import type { PackFile } from '../pack/library';
 import { openFileSource } from './file-source';
 
-/** All `.dungeondraft_pack` files in `dir` (not recursive), with stamps for the index cache. */
+/**
+ * All pack files in `dir` (not recursive): DungeonDraft's `.dungeondraft_pack` and Lumencarta's
+ * `.lcpack` (ADR-0018), with stamps for the index cache.
+ */
 export async function listPackFiles(dir: string): Promise<PackFile[]> {
-  const names = (await readdir(dir)).filter((n) => n.toLowerCase().endsWith('.dungeondraft_pack'));
+  const names = (await readdir(dir)).filter((n) => /\.(dungeondraft_pack|lcpack)$/i.test(n));
   return Promise.all(
     names.map(async (fileName) => {
       const path = join(dir, fileName);

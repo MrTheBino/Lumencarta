@@ -178,3 +178,12 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   "apply_style cave" exceeded Playwright's 30 s test timeout (alone it takes 6 s; the two
   following full runs passed). Not changed; if it happens again, raise a question about the test
   timeout (like Q-050) instead of loosening it silently.
+- **P9-09 / P9-10 (2026-12-09):** ADR-0018, `docs/pack-format.md`. Deviation from the design
+  above, explained in the ADR: the zip directory is the index (no `index.bin`) and the app keeps
+  making and caching thumbnails (no atlases): 10,000 assets load and are catalogued in about 30 ms.
+  `loadPack` reads both formats (`packages/ddpack/src/lcpack/zip.ts`); the app (Rust) and the MCP
+  server list `.lcpack` files; `pnpm lumencarta-pack build` (streaming, zip64, fixed date; `unzip
+-t` passes). Tests: round trip (property), zip64 directory of a 5 GiB pack, refusals with clear
+  messages, both formats in one catalog, 10,000 assets (load 32 ms, search 1.5 ms), the folder
+  builder, fuzzing (4,000 runs); e2e `large-pack.spec.ts`: the editor with a generated
+  10,000-asset pack (ready after about 1 s), search in the browser, drag an asset onto the map.

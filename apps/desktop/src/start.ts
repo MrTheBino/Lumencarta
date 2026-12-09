@@ -133,8 +133,13 @@ export async function startScene(
 
 /** Self-made test packs for the browser build (no purchased content). Loaded on demand only. */
 async function testPackHost(): Promise<PackHost> {
-  const { miniPack } = await import('@lumencarta/ddpack/testing');
-  return memoryPackHost([{ fileName: 'mini.dungeondraft_pack', bytes: miniPack() }]);
+  const { largeLcpack, miniPack } = await import('@lumencarta/ddpack/testing');
+  // `?largepack=<n>`: also a generated Lumencarta pack of n assets (phase 9 scale test).
+  const large = Number(new URLSearchParams(window.location.search).get('largepack') ?? 0);
+  return memoryPackHost([
+    { fileName: 'mini.dungeondraft_pack', bytes: miniPack() },
+    ...(large > 0 ? [{ fileName: 'large.lcpack', bytes: largeLcpack(large) }] : []),
+  ]);
 }
 
 /**

@@ -26,3 +26,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0015](0015-objects-and-shadows.md)                     | Object properties and our own shadows                | Accepted |
 | [0016](0016-lights-and-baked-light.md)                  | Lights as textures, baked light map                  | Accepted |
 | [0017](0017-rendering-without-the-editor.md)            | Rendering without the editor: hidden render mode     | Accepted |
+| [0018](0018-lumencarta-pack-format.md)                  | Lumencarta pack format: stored zip, directory index  | Accepted |

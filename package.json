@@ -28,7 +28,8 @@
     "test:packs": "node scripts/test-packs.mjs",
     "test:mutation": "stryker run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lumencarta-pack": "pnpm --silent --filter @lumencarta/ddpack build:cli && node packages/ddpack/dist/lumencarta-pack.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

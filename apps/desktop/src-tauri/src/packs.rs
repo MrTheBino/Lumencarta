@@ -1,8 +1,9 @@
 //! File access for DungeonDraft packs (ADR-0010): settings, listing the pack folder, reading
 //! byte ranges of pack files, and the index and thumbnail caches.
 //!
-//! Packs are only read. Range reads are limited to `.dungeondraft_pack` files directly inside the
-//! configured pack folder, so the frontend cannot read arbitrary files.
+//! Packs are only read. Range reads are limited to pack files (`.dungeondraft_pack` and Lumencarta's
+//! `.lcpack`, ADR-0018) directly inside the configured pack folder, so the frontend cannot read
+//! arbitrary files.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -97,11 +98,17 @@ impl PackState {
         if file_name.contains('/') || file_name.contains('\\') || file_name.starts_with('.') {
             return Err(format!("Invalid pack file name: {file_name}"));
         }
-        if !file_name.to_lowercase().ends_with(".dungeondraft_pack") {
+        if !is_pack_file(file_name) {
             return Err(format!("Not a pack file: {file_name}"));
         }
         Ok(self.packs_dir()?.join(file_name))
     }
+}
+
+/// A DungeonDraft pack or a Lumencarta pack (ADR-0018), by its file name.
+pub fn is_pack_file(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.ends_with(".dungeondraft_pack") || lower.ends_with(".lcpack")
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -118,7 +125,7 @@ pub fn list_pack_files(state: &PackState) -> Result<Vec<PackFileInfo>, String> {
     let mut files = Vec::new();
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.to_lowercase().ends_with(".dungeondraft_pack") {
+        if !is_pack_file(&name) {
             continue;
         }
         let Ok(meta) = entry.metadata() else { continue };
@@ -236,6 +243,7 @@ mod tests {
         assert!(read_range(&state, "notes.txt", 0, 1).unwrap_err().contains("Not a pack file"));
         assert!(read_range(&state, ".hidden.dungeondraft_pack", 0, 1).is_err());
         assert_eq!(pack_size(&state, "a.dungeondraft_pack").unwrap(), 10);
+        assert!(is_pack_file("b.lcpack") && is_pack_file("C.LCPACK") && !is_pack_file("b.zip"));
         let files = list_pack_files(&state).unwrap();
         assert_eq!(files.len(), 1);
         assert!(files[0].stamp.starts_with("10@"));

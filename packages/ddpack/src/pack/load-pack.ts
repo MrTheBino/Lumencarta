@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ByteSource } from '../pck/byte-source';
 import { PackError } from '../pck/errors';
 import { readEntry, readPckIndex, type PckEntry } from '../pck/reader';
+import { checkLocalHeader, readZipIndex } from '../lcpack/zip';
 import { parseTolerantJson } from './tolerant-json';
 import {
   ASSET_KINDS,
@@ -44,6 +45,11 @@ const tilesetSchema = z.looseObject({
  *   warnings so the rest of the pack still loads.
  */
 export async function loadPack(source: ByteSource, fileName: string): Promise<PackContents> {
+  // A Lumencarta pack is a zip ("PK"); a DungeonDraft pack a Godot PCK ("GDPC").
+  if (source.size >= 4) {
+    const magic = await source.read(0, 4);
+    if (magic[0] === 0x50 && magic[1] === 0x4b) return loadLumencartaPack(source, fileName);
+  }
   const index = await readPckIndex(source, fileName);
   const packJsons = index.entries.filter((e) => /^packs\/[^/]+\/pack\.json$/.test(e.path));
   const packJson = packJsons[0];
@@ -168,4 +174,85 @@ function kindOf(rel: string): AssetKind {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+const lcpackJsonSchema = z.looseObject({
+  format: z.literal('lumencarta-pack', {
+    error: 'pack.json must say "format": "lumencarta-pack"',
+  }),
+  formatVersion: z.literal(1, { error: 'This Lumencarta reads pack format 1 only.' }),
+  id: z.string().min(1),
+  name: z.string().min(1),
+  version: z.union([z.string(), z.number()]).transform(String),
+  author: z.string().default(''),
+  license: z.string().default(''),
+});
+
+/**
+ * A Lumencarta pack (`.lcpack`, ADR-0018): `pack.json`, images under `textures/<kind>/`,
+ * optional `tags.json` (tags and sets like DungeonDraft's), `data/walls/*.json` and
+ * `data/tilesets/*.json` (as DungeonDraft's wall and tileset definitions).
+ */
+async function loadLumencartaPack(source: ByteSource, fileName: string): Promise<PackContents> {
+  const entries = await readZipIndex(source, fileName);
+  const packJson = entries.find((e) => e.path === 'pack.json');
+  if (!packJson)
+    throw new PackError('corrupt', fileName, 'The Lumencarta pack has no pack.json at its top.');
+  await checkLocalHeader(source, packJson, fileName);
+  const parsed = lcpackJsonSchema.safeParse(await readJson(source, packJson, fileName));
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+      .join('; ');
+    throw new PackError('corrupt', fileName, `pack.json is invalid: ${details}`);
+  }
+  const p = parsed.data;
+  const info: PackInfo = {
+    id: p.id,
+    name: p.name,
+    version: p.version,
+    author: p.author,
+    allowThirdParty: true,
+  };
+  const warnings: string[] = [];
+  const textures: TextureEntry[] = [];
+  let tags = new Map<string, readonly string[]>();
+  let sets = new Map<string, readonly string[]>();
+  const walls: WallDefinition[] = [];
+  const tilesets: TilesetDefinition[] = [];
+  for (const entry of entries) {
+    const rel = entry.path;
+    if (rel.startsWith('textures/') && IMAGE.test(rel))
+      textures.push({ path: rel, kind: kindOf(rel), entry });
+  }
+  const tagsEntry = entries.find((e) => e.path === 'tags.json');
+  if (tagsEntry) {
+    try {
+      const t = tagsSchema.parse(await readJson(source, tagsEntry, fileName));
+      tags = new Map(Object.entries(t.tags));
+      sets = new Map(Object.entries(t.sets));
+    } catch (error) {
+      warnings.push(`tags.json ignored: ${messageOf(error)}`);
+    }
+  }
+  for (const entry of entries) {
+    try {
+      if (entry.path.startsWith('data/walls/') && entry.path.endsWith('.json')) {
+        const w = wallSchema.parse(await readJson(source, entry, fileName));
+        walls.push({ file: entry.path, texture: w.path, color: w.color ?? null });
+      } else if (entry.path.startsWith('data/tilesets/') && entry.path.endsWith('.json')) {
+        const t = tilesetSchema.parse(await readJson(source, entry, fileName));
+        tilesets.push({
+          file: entry.path,
+          name: t.name,
+          texture: t.path,
+          type: t.type,
+          color: t.color ?? null,
+        });
+      }
+    } catch (error) {
+      warnings.push(`${entry.path} ignored: ${messageOf(error)}`);
+    }
+  }
+  return { fileName, info, textures, tags, sets, walls, tilesets, warnings };
 }
