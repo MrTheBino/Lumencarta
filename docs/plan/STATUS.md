@@ -7,10 +7,16 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 8 – Lights and baked light** · implementation plan:
-[phase-08-lights.md](phase-08-lights.md) · plan state: **approved** (2026-12-09)
+**Phase 9 – Complete MCP and skills** · implementation plan:
+[phase-09-mcp-skills.md](phase-09-mcp-skills.md) · plan state: **draft, waiting for approval**
+(Q-062 to Q-065). Started before phase 8's acceptance (Q-061).
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Waiting phase
+
+**Phase 8 – Lights and baked light** · implementation plan:
+[phase-08-lights.md](phase-08-lights.md) · plan state: **approved** (2026-12-09)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

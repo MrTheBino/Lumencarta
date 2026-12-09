@@ -8,9 +8,53 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-065 · Phase 9 · Where plugin code runs and how it changes the map
+
+Options: (a) plugins run in a Web Worker (app) or a `worker_thread` (MCP server); a plugin command
+gets a copy of the map and returns a new one, which the host turns into one undoable patch and
+validates like any command; file and network only through host calls the user permitted –
+**recommended**; (b) plugins send built-in commands only (safer, but generators would need many
+steps and could not add new element kinds); (c) plugins run in the main thread (no sandbox; against
+the roadmap).
+Raised by: agent, 2026-12-09.
+
+### Q-064 · Phase 9 · Container of the Lumencarta asset pack format
+
+Options: (a) a plain folder with `pack.json`, a binary index, thumbnail atlases and the images,
+optionally bundled as one uncompressed archive (`.lcpack`, zip without compression) so single
+files can be read by offset without unpacking – **recommended**; (b) one SQLite file with images
+as blobs (one file, but a native dependency and large writes); (c) a Godot PCK like DungeonDraft
+(no index, no thumbnails; slow for 10,000+ assets).
+Raised by: agent, 2026-12-09.
+
+### Q-063 · Phase 9 · Style presets and pack assets
+
+Presets (crypt, tavern, cave, castle) need textures and objects. Pack assets cannot ship with
+Lumencarta. Options: (a) presets use built-in textures and lights, and search the loaded packs for
+objects by tags and names (e.g. "sarcophagus", "barrel"); with no pack loaded they leave objects
+out and say so – **recommended**; (b) presets list fixed assets of particular packs (only useful
+to owners of those packs); (c) built-ins only (no objects).
+Raised by: agent, 2026-12-09.
+
+### Q-062 · Phase 9 · `render_preview` and export without the app
+
+The image needs WebGL; the MCP server is plain Node. Options: (a) the MCP server starts the
+installed Lumencarta app in a hidden render mode (no window shown, no editor) and talks to it over
+the existing bridge; it ends after a minute without requests – same renderer as the editor, so
+images are identical, no new dependency – **recommended**; (b) headless Chromium (Playwright) with
+the render package (large download for every MCP user; slightly different WebGL); (c) a native
+WebGL for Node (`headless-gl`; native build, WebGL 1 only, PixiJS v8 needs WebGL 2).
+Raised by: agent, 2026-12-09.
 
 ## Resolved
+
+### Q-061 · Phase 8/9 · Start phase 9 before phase 8's acceptance in Foundry
+
+P8-09 (acceptance in Foundry V14) is prepared but not done; CLAUDE.md says to work on one phase
+at a time.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** start phase 9 now; P8-09 is checked later, and faults found
+there are fixed first.
 
 ### Q-060 · Phase 8 · Strength of "full light" in Foundry
 

@@ -1,0 +1,121 @@
+# Phase 9 – Complete MCP and skills: implementation plan
+
+**Plan state:** draft – waiting for the maintainer's approval
+**Roadmap:** [ROADMAP.md – Phase 9](ROADMAP.md#phase-9--complete-mcp-and-skills)
+**Started before phase 8's acceptance:** Q-061 (P8-09 is checked later; faults found there come
+first).
+
+## Goal
+
+Claude builds a finished, lit map from a description and checks it itself.
+
+## Done when (from the roadmap)
+
+- [ ] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
+      preview and exports it as dd2vtt.
+- [ ] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
+      browser and its assets can be placed.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Every new command: execute and undo tests (property tests for the generators) and an MCP tool
+      with a description and an example; screenshot tests for what changes the view.
+- [ ] `render_preview` without the app gives the same image as the app (compared per pixel).
+- [ ] A plugin command becomes an MCP tool; a plugin without the file permission cannot read files.
+
+## What is known
+
+- Every public command already is an MCP tool, generated from its schema, with an example that
+  runs on the example map (framework test). Session tools: map files, undo/redo, import, export,
+  `bake_preview` (live mode only).
+- Rendering needs WebGL (PixiJS); the MCP server is a Node process without one (ADR-0004,
+  ADR-0013). The app renders previews and exports today.
+- `assets.scatter` exists (phase 7). The extension registry registers commands, element kinds,
+  and is the base for plugins (phase 1). `packages/plugin-api` is an empty package.
+- DungeonDraft packs are read through the catalog with caches (ADR-0010); packs are read-only and
+  never converted (CLAUDE.md).
+- `skills/` is empty; there is no setup guide for Claude Desktop or Claude Code.
+
+## Design
+
+### A. MCP, previews, generators, presets, skills
+
+1. **`render_preview` without the app (ADR-0017):** the MCP server starts the installed app in a
+   hidden render mode (no window shown, no editor) when no app is running, sends it the map and
+   gets the image back over the existing bridge; it stops after a minute without requests (Q-062).
+   Regions: `x, y, width, height` in cells and `maxSize`. `bake_preview` becomes an alias of it.
+   Export (`export_png`, `export_dd2vtt`) uses the same path, so it works headless too.
+2. **Generators as commands** (each one undo step, seeded, so preview and result are equal):
+   - `generate.cave` (`generate_cave`): cellular automaton on a cell grid in a region (fill,
+     steps, seed) → the cave as a room area with a cave wall texture, smoothed outline;
+   - `generate.rooms` (`generate_rooms`): room complex in a region (room count, room sizes,
+     corridor width, seed): rooms and corridors as merged rooms, doors where corridors meet rooms;
+   - scattering exists (`assets.scatter`); presets give it asset groups.
+3. **Style presets** (`list_styles`, `apply_style`): crypt, tavern, cave, castle. A preset names
+   wall, floor, terrain and path textures, door and window textures, asset groups (search terms
+   and tags, not fixed packs) and light values (ambient, light colour, range). Built-in textures
+   always work; pack textures are used when the pack is loaded (Q-063).
+4. **Skills** (`skills/`): "dungeon design" (grid sizes, room sizes, a focal point per room, light
+   moods, check with `render_preview`), "adventure to map" (room list → rooms, connections,
+   contents, lights), each with a worked example using the real tool names.
+5. **Setup guide** (`docs/setup-claude.md`): Claude Code (`.mcp.json`) and Claude Desktop
+   (config file per system), checking the connection, live and headless mode.
+
+### B. Lumencarta asset pack format (ADR-0018, Q-064)
+
+- A pack is a folder (or a single uncompressed `.lcpack` archive of that folder): `pack.json`
+  (ID, name, version, author, licence, format version), `index.bin` (all assets: path, kind,
+  tags, size in pixels, footprint in cells, thumbnail slot; sorted, binary-searchable),
+  thumbnail atlases (`thumbs/NNN.webp`, 64 px), the images. Built for 100,000 assets: the index
+  loads in one read, thumbnails stream per atlas, images load on use.
+- The catalog gets a second reader; search, browser and placing treat both formats alike.
+  Assets of Lumencarta packs are referenced like DungeonDraft assets (pack ID and path).
+- A CLI `lumencarta-pack build <folder>` makes a pack from a folder of images (own or freely
+  licensed assets). DungeonDraft packs are never converted.
+- Test: a generated pack of 10,000 small CC0 images (made at test time, not stored) loads, is
+  searched in the browser and placed; load time and memory measured.
+
+### C. Plugins (ADR-0019, Q-065)
+
+- `packages/plugin-api`: versioned (semver, `apiVersion` in `plugin.json`), defines what a plugin
+  may register: commands (schema, apply on a map copy, MCP description and example), generators,
+  importers, exporters. Plugins see the map model and the geometry helpers through this API only.
+- Sandbox: each plugin runs in a Web Worker in the app and in a `worker_thread` in the headless MCP
+  server; it gets the map, returns the new map; the host turns the result into one undoable patch
+  and checks it like any command (schema, invariants). File and network access only through API
+  calls the host grants per permission (`plugin.json`), asked once and stored.
+- Plugin commands register in the extension registry, so they appear as MCP tools automatically.
+- Two example plugins (`plugins/random-traps`: a generator command; `plugins/export-json`: an
+  exporter), a template (`plugins/template`) with a test, a skill "write a plugin".
+
+## Tasks
+
+| ID    | Task                                                                                 | Depends on |
+| ----- | ------------------------------------------------------------------------------------ | ---------- |
+| P9-01 | ADR-0017 headless rendering; hidden render mode of the app; `render_preview` regions | Q-062      |
+| P9-02 | Export and preview without the app through the render mode; MCP tests                | P9-01      |
+| P9-03 | `generate_cave` with property tests and screenshot                                   | –          |
+| P9-04 | `generate_rooms` (rooms, corridors, doors) with property tests and screenshot        | –          |
+| P9-05 | Style presets and `apply_style`; scatter groups                                      | Q-063      |
+| P9-06 | MCP review: descriptions and examples of all tools; tool list test                   | –          |
+| P9-07 | Skills "dungeon design", "adventure to map"; setup guide                             | P9-01..06  |
+| P9-08 | Acceptance run: the crypt from the description, by an agent through MCP only         | P9-07      |
+| P9-09 | ADR-0018 pack format; reader in the catalog; `lumencarta-pack build`                 | Q-064      |
+| P9-10 | 10,000-asset test pack: load, search, place; measured                                | P9-09      |
+| P9-11 | ADR-0019 plugin API, sandbox and permissions                                         | Q-065      |
+| P9-12 | Plugin host in the app and in the MCP server; plugin commands as MCP tools           | P9-11      |
+| P9-13 | Example plugins, template, skill "write a plugin"                                    | P9-12      |
+
+Order: block A first (it gives Claude the tools to build maps), then B, then C.
+
+## Open questions for this phase
+
+- **Q-062:** how `render_preview` renders without the app.
+- **Q-063:** style presets with pack assets.
+- **Q-064:** the pack format's container.
+- **Q-065:** where plugin code runs and how a plugin command changes the map.
+
+## Out of scope
+
+Plugin manager (install, enable, update: phase 10), UI panels and render effects from plugins
+(later; the API leaves room for them), towns and canals generators, publishing packs.
