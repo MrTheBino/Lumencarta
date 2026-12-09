@@ -58,7 +58,14 @@ import {
   type FederatedPointerEvent,
   type FederatedWheelEvent,
 } from 'pixi.js';
-import { exportMap, type ExportRequest, type ExportResult, type ExportSink } from './exporting';
+import {
+  exportMap,
+  renderPreview,
+  type ExportRequest,
+  type ExportResult,
+  type ExportSink,
+  type PreviewOptions,
+} from './exporting';
 import {
   chooseExportPath,
   chooseFileToOpen,
@@ -358,6 +365,33 @@ export class EditorController {
     const path = await chooseExportPath(request.format, this.session.document.state.name);
     if (path === null) return null;
     return this.exportMap({ ...request, path });
+  }
+
+  /** A small image of the map with baked light (MCP `bake_preview`). */
+  async previewImage(options: PreviewOptions): Promise<unknown> {
+    const textures = this.#view.textures;
+    if (!textures)
+      return {
+        ok: false,
+        error: { code: 'not_available', message: 'The preview is not available in this view.' },
+      };
+    try {
+      const result = await renderPreview(
+        this.app.renderer,
+        textures,
+        this.session.document.state,
+        options,
+      );
+      return { ok: true, ...result };
+    } catch (error) {
+      return {
+        ok: false,
+        error: {
+          code: 'preview_failed',
+          message: `The preview failed: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      };
+    }
   }
 
   /** Imports walls and doors of a DungeonDraft map chosen by the user (P5-04). */

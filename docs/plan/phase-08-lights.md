@@ -181,3 +181,10 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   the image variant (without light → `baked_lighting: false`). Full Foundry mode: intensity × 10
   (Q-060). `export_png` and `export_dd2vtt` (MCP) and the session protocol take `light` and
   `ambient`.
+- **P8-07 part 2 (2026-12-09):** `bake_preview` (MCP): session op `preview` (max size, floor,
+  light, ambient); the app renders the export image small (`renderPreview`) and returns a PNG,
+  which the MCP server sends as image content (the JSON keeps width and height only). Headless:
+  `needs_app`. `pnpm live-check` now adds a light, sets night, checks the dd2vtt light and
+  environment, and checks `bake_preview` through the real app (passed: 400×240 px, lit 363 vs
+  dark 38 summed RGB). The MCP tools `add_light`, `update_lights`, `set_lighting` come from the
+  commands (P8-03).

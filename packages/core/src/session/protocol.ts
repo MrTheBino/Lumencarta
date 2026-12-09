@@ -51,10 +51,26 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
       .nullable()
       .default(null),
   }),
+  z.object({
+    op: z.literal('preview'),
+    floorId: z.string().nullable().default(null),
+    /** Longest side of the image in pixels. */
+    maxSize: z.number().int().min(64).max(2048).default(1024),
+    light: z.boolean().default(true),
+    ambient: z
+      .string()
+      .regex(/^[0-9a-f]{6}$/)
+      .nullable()
+      .default(null),
+  }),
 ]);
 
 export type SessionRequest = z.input<typeof sessionRequestSchema>;
 export type ExportSessionRequest = Extract<z.output<typeof sessionRequestSchema>, { op: 'export' }>;
+export type PreviewSessionRequest = Extract<
+  z.output<typeof sessionRequestSchema>,
+  { op: 'preview' }
+>;
 
 /** Operations only a host with a renderer can run (the app); headless hosts leave them out. */
 export type ImportSessionRequest = Extract<
@@ -64,6 +80,11 @@ export type ImportSessionRequest = Extract<
 
 export interface SessionHostHandlers {
   readonly export?: (request: ExportSessionRequest) => Promise<unknown>;
+  /**
+   * Renders a small image of the map (with baked light) and returns
+   * `{ ok, width, height, image: { mimeType, data (base64) } }`.
+   */
+  readonly preview?: (request: PreviewSessionRequest) => Promise<unknown>;
   /** Reads and imports a `.dungeondraft_map` (the importer lives outside core). */
   readonly importDungeondraft?: (request: ImportSessionRequest) => Promise<unknown>;
 }
@@ -130,5 +151,17 @@ export async function handleSessionRequest(
         };
       }
       return handlers.export(r);
+    case 'preview':
+      if (!handlers.preview) {
+        return {
+          ok: false,
+          error: {
+            code: 'needs_app',
+            message:
+              'The preview renders the map image and needs the Lumencarta app: start the app (the MCP server connects to it automatically) and open the map there.',
+          },
+        };
+      }
+      return handlers.preview(r);
   }
 }

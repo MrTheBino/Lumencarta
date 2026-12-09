@@ -71,6 +71,7 @@ describe('MCP tools', () => {
         'import_dungeondraft_map',
         'export_png',
         'export_dd2vtt',
+        'bake_preview',
         ...commands,
       ].sort(),
     );
@@ -295,6 +296,45 @@ describe('MCP tools', () => {
         ambient: '4d4d4d',
       },
     ]);
+    await other.close();
+  });
+
+  it('bake_preview sends a preview request and returns the image as image content', async () => {
+    const requests: unknown[] = [];
+    const server = createServer({
+      registry: createBuiltinRegistry(),
+      call: (request) => {
+        requests.push(request);
+        return Promise.resolve({
+          ok: true,
+          width: 2,
+          height: 1,
+          image: { mimeType: 'image/png', data: 'iVBORw0KGgo=' },
+        });
+      },
+      mode: () => 'live',
+      resolvePath: (p) => p,
+    });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    const other = new Client({ name: 'test', version: '1.0.0' });
+    await Promise.all([server.connect(s), other.connect(c)]);
+    const result = await other.callTool({
+      name: 'bake_preview',
+      arguments: { maxSize: 512, ambient: '4d4d4d' },
+    });
+    expect(requests).toEqual([
+      { op: 'preview', maxSize: 512, floorId: null, light: true, ambient: '4d4d4d' },
+    ]);
+    const content = result.content as { type: string; text?: string; data?: string }[];
+    expect(content.map((x) => x.type)).toEqual(['text', 'image']);
+    expect(content[1]).toMatchObject({ data: 'iVBORw0KGgo=', mimeType: 'image/png' });
+    // The JSON part has the size but not the image data.
+    expect(JSON.parse(content[0]?.text ?? '{}')).toEqual({
+      mode: 'live',
+      ok: true,
+      width: 2,
+      height: 1,
+    });
     await other.close();
   });
 

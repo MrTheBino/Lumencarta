@@ -40,11 +40,21 @@ export function createServer(options: ServerOptions): McpServer {
       { title: tool.title, description: tool.description, inputSchema: tool.inputSchema },
       async (args: Record<string, unknown>) => {
         try {
-          const result = (await tool.run(args, options.call)) as { ok?: boolean };
+          const result = (await tool.run(args, options.call)) as {
+            ok?: boolean;
+            image?: { mimeType: string; data: string };
+          };
           // Every result says where the map lives, so a switch between app and headless is visible.
-          const payload = { mode: options.mode(), ...result };
+          // An image (bake_preview) goes out as image content, not inside the JSON.
+          const { image, ...rest } = result;
+          const payload = { mode: options.mode(), ...rest };
           return {
-            content: [{ type: 'text' as const, text: JSON.stringify(payload, null, 2) }],
+            content: [
+              { type: 'text' as const, text: JSON.stringify(payload, null, 2) },
+              ...(image
+                ? [{ type: 'image' as const, data: image.data, mimeType: image.mimeType }]
+                : []),
+            ],
             isError: result.ok !== true,
           };
         } catch (error) {

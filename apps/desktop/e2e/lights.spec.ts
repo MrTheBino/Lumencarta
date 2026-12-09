@@ -224,3 +224,41 @@ test('an object that blocks light casts a light shadow by its outline', async ({
     'behind the crate that does not block',
   );
 });
+
+test('bake_preview: a small PNG of the map with the baked light', async ({ page }) => {
+  await setup(page, 4, 2);
+  await dispatch(page, 'light.add', { x: 256, y: 256, range: 1, color: 'ffffff' });
+  await settled(page);
+  const result = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const r = (await c.previewImage({
+      floorId: null,
+      maxSize: 200,
+      light: true,
+      ambient: null,
+    })) as {
+      ok: boolean;
+      width: number;
+      height: number;
+      image: { mimeType: string; data: string };
+    };
+    const bytes = Uint8Array.from(atob(r.image.data), (ch) => ch.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: r.image.mimeType }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('no 2d context');
+    context.drawImage(bitmap, 0, 0);
+    const px = (x: number, y: number) =>
+      Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+    // 50 px per cell: the light's centre (cell 1, 1) and a far corner without light.
+    return { ok: r.ok, width: r.width, height: r.height, centre: px(50, 50), corner: px(195, 95) };
+  });
+  expect(result).toMatchObject({ ok: true, width: 200, height: 100 });
+  expectNear(result.corner, BG, 'outside the light');
+  expectNear(
+    result.centre,
+    BG.map((b) => b * 2),
+    'at the light (×2)',
+  );
+});

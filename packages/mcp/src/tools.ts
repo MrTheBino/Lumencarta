@@ -168,6 +168,37 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
     }),
     exportTool('png', resolvePath),
     exportTool('dd2vtt', resolvePath),
+    sessionTool({
+      name: 'bake_preview',
+      title: 'Preview the map with light',
+      description:
+        'Returns a small image of the map as it will be exported: one floor, visible layers, with the baked light (lights, ambient light, shadows of walls, closed doors and light-blocking objects). ' +
+        'Use it to check lighting and layout after changes. light false shows it without light; ambient "rrggbb" tries another ambient light (e.g. "4d4d4d" night) without changing the map. ' +
+        'Needs the running Lumencarta app (it renders the image).\n\nExample: {"maxSize":768,"ambient":"4d4d4d"}',
+      inputSchema: z.object({
+        maxSize: z
+          .number()
+          .int()
+          .min(64)
+          .max(2048)
+          .optional()
+          .describe('Longest side of the image in pixels (default 1024)'),
+        floorId: z.string().optional().describe('Floor to show; default: the first floor'),
+        light: z.boolean().optional().describe('With the baked light (default true)'),
+        ambient: z
+          .string()
+          .regex(/^[0-9a-f]{6}$/)
+          .optional()
+          .describe('Ambient light "rrggbb" instead of the map\'s'),
+      }),
+      toRequest: ({ maxSize, floorId, light, ambient }) => ({
+        op: 'preview',
+        ...(typeof maxSize === 'number' && { maxSize }),
+        floorId: typeof floorId === 'string' ? floorId : null,
+        light: light !== false,
+        ambient: typeof ambient === 'string' ? ambient : null,
+      }),
+    }),
   ];
 }
 

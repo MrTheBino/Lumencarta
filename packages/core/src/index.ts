@@ -88,6 +88,7 @@ export {
   SESSION_PROTOCOL_VERSION,
   sessionRequestSchema,
   type ExportSessionRequest,
+  type PreviewSessionRequest,
   type ImportSessionRequest,
   type SessionHostHandlers,
   type SessionRequest,

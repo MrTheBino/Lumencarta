@@ -106,6 +106,30 @@ try {
     `  dd2vtt: ${vtt.width}×${vtt.height} px, ${file.line_of_sight.length} walls, ${file.portals.length} doors, ${vtt.bytes} bytes; ` +
       `png: ${png.width}×${png.height} px, ${statSync(join(dir, 'tower.png')).size} bytes`,
   );
+  // Phase 8: a light at night; dd2vtt carries it, bake_preview shows it through the bridge.
+  await call('add_light', { layerId, x: 5 * 256, y: 4 * 256, range: 3, color: 'ffb060' });
+  await call('set_lighting', { ambient: '4d4d4d' });
+  await call('export_dd2vtt', { path: join(dir, 'lit.dd2vtt'), pixelsPerGrid: 50 });
+  const lit = JSON.parse(readFileSync(join(dir, 'lit.dd2vtt'), 'utf8'));
+  if (lit.lights.length !== 1 || lit.lights[0].color !== 'ffffb060')
+    throw new Error(`expected one light in the dd2vtt, got ${JSON.stringify(lit.lights)}`);
+  if (lit.environment.ambient_light !== 'ff4d4d4d')
+    throw new Error(`unexpected environment ${JSON.stringify(lit.environment)}`);
+  const preview = await client.callTool({ name: 'bake_preview', arguments: { maxSize: 400 } });
+  const shot = preview.content.find((c) => c.type === 'image');
+  if (preview.isError || !shot) throw new Error(`bake_preview failed: ${preview.content[0].text}`);
+  const pic = PNG.sync.read(Buffer.from(shot.data, 'base64'));
+  const lum = (cx, cy) => {
+    const i = (Math.floor(cy * 20) * pic.width + Math.floor(cx * 20)) * 4;
+    return pic.data[i] + pic.data[i + 1] + pic.data[i + 2];
+  };
+  if (pic.width !== 400 || lum(5, 4) <= lum(18, 11))
+    throw new Error(
+      `bake_preview: ${pic.width} px wide, light ${lum(5, 4)} vs dark ${lum(18, 11)}`,
+    );
+  console.log(
+    `✓ bake_preview → ${pic.width}×${pic.height} px; at the light ${lum(5, 4)}, in the dark ${lum(18, 11)}`,
+  );
   await client.close();
 
   if (process.stdin.isTTY && !process.env.CI) {

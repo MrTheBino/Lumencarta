@@ -231,6 +231,32 @@ describe('handleSessionRequest', () => {
     });
   });
 
+  it('passes previews to the host with defaults; headless hosts say the app is needed', async () => {
+    const session = newSession();
+    expect(await handleSessionRequest(session, { op: 'preview' })).toMatchObject({
+      ok: false,
+      error: { code: 'needs_app' },
+    });
+    const seen: unknown[] = [];
+    await handleSessionRequest(
+      session,
+      { op: 'preview', ambient: '4d4d4d' },
+      {
+        preview: (r) => {
+          seen.push(r);
+          return Promise.resolve({ ok: true });
+        },
+      },
+    );
+    expect(seen).toEqual([
+      { op: 'preview', floorId: null, maxSize: 1024, light: true, ambient: '4d4d4d' },
+    ]);
+    expect(await handleSessionRequest(session, { op: 'preview', maxSize: 10 })).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_request' },
+    });
+  });
+
   it('passes DungeonDraft imports to the host; hosts without an importer say so', async () => {
     const session = newSession();
     const request = { op: 'importDungeondraft', path: '/x/a.dungeondraft_map' };

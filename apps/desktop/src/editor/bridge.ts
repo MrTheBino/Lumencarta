@@ -48,6 +48,7 @@ export async function startBridge(controller: EditorController): Promise<() => v
               ? { ok: true, ...controller.session.snapshot(), warnings: result.warnings }
               : { ok: false, error: { code: 'invalid_map', message: result.message } };
           },
+          preview: (r) => controller.previewImage(r),
           export: async (r) => {
             const { ambient, ...rest } = r;
             const done = await controller.exportMap({

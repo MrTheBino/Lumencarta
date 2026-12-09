@@ -1,4 +1,4 @@
-import type { MapState } from '@lumencarta/core';
+import { toBase64, type MapState } from '@lumencarta/core';
 import { serializeDd2vtt, toDd2vtt } from '@lumencarta/export';
 import { exportImageSize, renderMapImage, type TextureCache } from '@lumencarta/render';
 import { invoke } from '@tauri-apps/api/core';
@@ -122,6 +122,54 @@ export function maxTileSize(renderer: Renderer): number {
 
 /** One band of rows is at most this large in the webview. */
 const MAX_BAND_BYTES = 64 * 1024 * 1024;
+
+export interface PreviewOptions {
+  readonly floorId: string | null;
+  /** Longest side in pixels. */
+  readonly maxSize: number;
+  readonly light: boolean;
+  readonly ambient: string | null;
+}
+
+/**
+ * A small image of the map as the export draws it (light included), PNG as base64: what Claude
+ * sees through `bake_preview`.
+ */
+export async function renderPreview(
+  renderer: Renderer,
+  textures: TextureCache,
+  map: MapState,
+  options: PreviewOptions,
+): Promise<{ width: number; height: number; image: { mimeType: string; data: string } }> {
+  const pixelsPerGrid = options.maxSize / Math.max(map.widthCells, map.heightCells);
+  const size = exportImageSize(map, pixelsPerGrid);
+  const rgba = new Uint8ClampedArray(size.width * size.height * 4);
+  await renderMapImage(
+    renderer,
+    textures,
+    map,
+    {
+      floorId: options.floorId,
+      pixelsPerGrid,
+      grid: false,
+      maxTile: maxTileSize(renderer),
+      maxBandBytes: MAX_BAND_BYTES,
+      light: options.light,
+      ...(options.ambient !== null && { ambient: options.ambient }),
+    },
+    (rows) => {
+      rgba.set(rows.rgba, rows.y * size.width * 4);
+      return Promise.resolve();
+    },
+  );
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No 2D canvas to encode the preview.');
+  context.putImageData(new ImageData(rgba, size.width, size.height), 0, 0);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  const data = toBase64(new Uint8Array(await blob.arrayBuffer()));
+  return { width: size.width, height: size.height, image: { mimeType: 'image/png', data } };
+}
 
 /**
  * Exports the map: renders it in tiles and streams the rows to `sink`, which writes the file.
