@@ -8,9 +8,24 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 4 – Doors and windows** · implementation plan: [phase-04-portals.md](phase-04-portals.md)
-· plan state: **awaiting maintainer approval** (measurements done: `docs/behavior/dungeondraft-portals.md`)
+· plan state: **approved** (maintainer, 2026-12-09)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Tasks – phase 4
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P4-01 | Measure portals in DungeonDraft | – | done | agent:claude | main | 2026-12-09 |
+| P4-02 | ADR-0012 portal model | approval | done | agent:claude | main | 2026-12-09 |
+| P4-03 | Geometry: point at distance, nearest point, cutting polylines | P4-02 | todo | – | – | – |
+| P4-04 | Model and commands: portals, move room/wall, re-anchoring, cascade delete; format v4 | P4-03 | todo | – | – | – |
+| P4-05 | Built-in door, double door and window textures | – | todo | – | – | – |
+| P4-06 | Rendering: wall gaps, portals on straight and curved walls, secret doors | P4-04, P4-05 | todo | – | – | – |
+| P4-07 | Desktop: door/window tools, drag portal assets, move tool, portal menu | P4-06 | todo | – | – | – |
+| P4-08 | MCP tools and tests | P4-04 | todo | – | – | – |
+| P4-09 | Screenshot tests and comparison with the DungeonDraft test map | P4-06 | todo | – | – | – |
+| P4-10 | Acceptance: door in a round wall; moving a room moves its doors | P4-07, P4-08, P4-09 | todo | – | – | – |
 
 ## Completed phases
 

@@ -20,3 +20,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0009](0009-map-file-format.md)                         | Map file format                                 | Accepted |
 | [0010](0010-dungeondraft-pack-access.md)                | Access to DungeonDraft packs                    | Accepted |
 | [0011](0011-rooms-and-walls.md)                         | Rooms as merged areas, walls derived from them  | Accepted |
+| [0012](0012-portals.md)                                 | Portals anchored by distance along their wall   | Accepted |

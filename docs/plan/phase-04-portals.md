@@ -1,6 +1,6 @@
 # Phase 4 – Doors and windows: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 4](ROADMAP.md#phase-4--doors-and-windows)
 **Measurements:** [docs/behavior/dungeondraft-portals.md](../behavior/dungeondraft-portals.md)
 
