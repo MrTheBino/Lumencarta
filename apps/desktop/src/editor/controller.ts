@@ -15,9 +15,15 @@ import {
   type Point,
 } from '@lumencarta/core';
 import { MapView, TextureCache } from '@lumencarta/render';
-import type { Application, FederatedPointerEvent, FederatedWheelEvent } from 'pixi.js';
+import {
+  Graphics,
+  type Application,
+  type FederatedPointerEvent,
+  type FederatedWheelEvent,
+} from 'pixi.js';
 import { chooseFileToOpen, chooseFileToSave, chooseFolder, confirmDiscard } from './files';
 import type { PackService } from './packs';
+import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import type { EditorUiState } from './ui-state.svelte';
 
 /** Zoom factor per wheel notch. */
@@ -33,6 +39,8 @@ export class EditorController {
   #camera: Camera = { x: 0, y: 0, zoom: 1 };
   #panning: { last: Point } | null = null;
   #spaceDown = false;
+  readonly #tools = new ToolState();
+  #preview = new Graphics({ label: 'tool-preview' });
   readonly #cleanup: (() => void)[] = [];
 
   constructor(
@@ -47,6 +55,7 @@ export class EditorController {
       files,
     });
     this.#view = new MapView(new TextureCache((ref) => packs.loadTexture(ref)));
+    this.#view.overlay.addChild(this.#preview);
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
       this.session.document.subscribe((_state, reason) => {
@@ -185,6 +194,8 @@ export class EditorController {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
     this.#view = new MapView(new TextureCache((ref) => this.packs.loadTexture(ref)));
+    this.#preview = new Graphics({ label: 'tool-preview' });
+    this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);
     this.#sync();
   }
@@ -192,6 +203,79 @@ export class EditorController {
   /** Resolves when all asset textures in view are loaded (screenshot tests). */
   whenIdle(): Promise<void> {
     return this.#view.whenIdle();
+  }
+
+  // --- drawing tools ----------------------------------------------------------------------
+
+  setTool(tool: ToolKind): void {
+    this.#tools.cancel();
+    this.ui.tool = tool;
+    this.#drawPreview();
+  }
+
+  setShape(shape: ShapeKind): void {
+    this.#tools.cancel();
+    this.ui.shape = shape;
+    this.#drawPreview();
+  }
+
+  /** Finishes a polygon, curve or open wall (Enter). */
+  finishShape(): void {
+    this.#runTool(this.#tools.finish(this.#toolContext()));
+  }
+
+  #toolContext(): ToolContext {
+    return {
+      tool: this.ui.tool,
+      shape: this.ui.shape,
+      layerId: this.activeLayer()?.layerId ?? null,
+      wall: this.ui.wallStyle,
+      floor: this.ui.floorStyle,
+      closeDistance: 10 / this.#camera.zoom,
+    };
+  }
+
+  #toolPoint(screen: Point): Point {
+    const map = this.session.document.state;
+    const world = screenToWorld(this.#camera, screen);
+    return this.ui.snap ? snapToGrid(world, map.cellSizePx, 2) : world;
+  }
+
+  #runTool(command: Invocation | null): void {
+    if (command) this.dispatch(command);
+    this.#drawPreview();
+  }
+
+  #drawPreview(): void {
+    const g = this.#preview;
+    g.clear();
+    const preview = this.#tools.preview(this.#toolContext());
+    if (!preview) return;
+    const color = this.ui.tool === 'subtract' ? 0xe07a7a : 0xf0c46a;
+    if (preview.kind === 'box') {
+      let w = preview.to.x - preview.from.x;
+      let h = preview.to.y - preview.from.y;
+      if (preview.circle) {
+        const size = Math.max(Math.abs(w), Math.abs(h));
+        w = Math.sign(w || 1) * size;
+        h = Math.sign(h || 1) * size;
+      }
+      const x = Math.min(preview.from.x, preview.from.x + w);
+      const y = Math.min(preview.from.y, preview.from.y + h);
+      if (preview.shape === 'ellipse')
+        g.ellipse(x + Math.abs(w) / 2, y + Math.abs(h) / 2, Math.abs(w) / 2, Math.abs(h) / 2);
+      else g.rect(x, y, Math.abs(w), Math.abs(h));
+      g.fill({ color, alpha: 0.15 }).stroke({ color, width: 2, pixelLine: true });
+      return;
+    }
+    const pts = preview.cursor ? [...preview.points, preview.cursor] : [...preview.points];
+    const first = pts[0];
+    if (!first) return;
+    g.moveTo(first.x, first.y);
+    for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+    if (preview.closedLoop && pts.length > 2) g.closePath().fill({ color, alpha: 0.12 });
+    g.stroke({ color, width: 2, pixelLine: true });
+    for (const p of preview.points) g.circle(p.x, p.y, 4 / this.#camera.zoom).fill({ color });
   }
 
   // --- files ------------------------------------------------------------------------------
@@ -283,8 +367,12 @@ export class EditorController {
       this.#sync();
     });
     stage.on('pointerdown', (e: FederatedPointerEvent) => {
-      if (e.button === 1 || (e.button === 0 && this.#spaceDown)) {
+      if (e.button === 1 || (e.button === 0 && (this.#spaceDown || this.ui.tool === 'navigate'))) {
         this.#panning = { last: { x: e.global.x, y: e.global.y } };
+        return;
+      }
+      if (e.button === 0) {
+        this.#runTool(this.#tools.down(this.#toolContext(), this.#toolPoint(e.global), e.shiftKey));
       }
     });
     stage.on('pointermove', (e: FederatedPointerEvent) => {
@@ -298,9 +386,16 @@ export class EditorController {
         this.#sync();
       }
       this.#updateCursor({ x: e.global.x, y: e.global.y });
+      if (this.ui.tool !== 'navigate') {
+        this.#tools.move(this.#toolContext(), this.#toolPoint(e.global), e.shiftKey);
+        this.#drawPreview();
+      }
     });
-    const stopPan = (): void => {
+    const stopPan = (e?: FederatedPointerEvent): void => {
       this.#panning = null;
+      if (e?.button === 0 && this.ui.tool !== 'navigate') {
+        this.#runTool(this.#tools.up(this.#toolContext(), this.#toolPoint(e.global)));
+      }
     };
     stage.on('pointerup', stopPan);
     stage.on('pointerupoutside', stopPan);
@@ -323,6 +418,32 @@ export class EditorController {
         if (mod && key === 's' && e.shiftKey) return run(() => void this.saveAs());
         if (mod && key === 's') return run(() => void this.save());
         if (mod) return false;
+        if (key === 'escape')
+          return run(() => {
+            if (this.#tools.busy) this.#tools.cancel();
+            else this.setTool('navigate');
+            this.#drawPreview();
+          });
+        if (key === 'enter')
+          return run(() => {
+            this.finishShape();
+          });
+        if (key === 'backspace' && this.#tools.busy)
+          return run(() => {
+            this.#tools.undoPoint();
+            this.#drawPreview();
+          });
+        const tools: Record<string, ToolKind> = {
+          v: 'navigate',
+          r: 'room',
+          c: 'subtract',
+          w: 'wall',
+        };
+        const tool = tools[key];
+        if (tool)
+          return run(() => {
+            this.setTool(tool);
+          });
         if (key === 'g')
           return run(() => {
             this.toggleGrid();

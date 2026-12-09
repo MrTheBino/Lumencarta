@@ -1,0 +1,197 @@
+<script lang="ts">
+  import { BUILTIN_TEXTURES, type TextureRef } from '@lumencarta/core';
+  import type { EditorController } from '../editor/controller';
+  import type { ShapeKind, ToolKind } from '../editor/tools';
+  import type { EditorUiState } from '../editor/ui-state.svelte';
+
+  interface Props {
+    controller: EditorController;
+    ui: EditorUiState;
+  }
+  let { controller, ui }: Props = $props();
+
+  const tools: { id: ToolKind; label: string; key: string; title: string }[] = [
+    { id: 'navigate', label: '✥', key: 'V', title: 'Navigate: drag to pan' },
+    { id: 'room', label: '▣', key: 'R', title: 'Room: draw a room; overlapping rooms merge' },
+    { id: 'subtract', label: '⊟', key: 'C', title: 'Cut: cut a shape out of rooms' },
+    {
+      id: 'wall',
+      label: '╱',
+      key: 'W',
+      title: 'Wall: click points, Enter for an open wall, click the first point to close',
+    },
+  ];
+  const shapes: { id: ShapeKind; label: string; title: string }[] = [
+    { id: 'rectangle', label: '▭', title: 'Rectangle: drag' },
+    { id: 'ellipse', label: '◯', title: 'Ellipse: drag (Shift: circle)' },
+    {
+      id: 'polygon',
+      label: '⬠',
+      title: 'Polygon: click points, click the first point or press Enter',
+    },
+    { id: 'curve', label: '∿', title: 'Curve: click points of a smooth outline, Enter to finish' },
+  ];
+
+  interface Style {
+    key: string;
+    ref: TextureRef;
+    title: string;
+  }
+  const keyOf = (ref: TextureRef | null) =>
+    ref === null ? 'none' : 'builtin' in ref ? `b:${ref.builtin}` : `p:${ref.pack}:${ref.path}`;
+
+  const styles = $derived.by(() => {
+    const walls: Style[] = [];
+    const floors: Style[] = [];
+    for (const t of BUILTIN_TEXTURES) {
+      const style = { key: keyOf({ builtin: t.id }), ref: { builtin: t.id }, title: t.title };
+      (t.kind === 'wall' ? walls : floors).push(style);
+    }
+    for (const s of ui.packStatuses) {
+      if (s.status !== 'loaded') continue;
+      const { id, name } = s.pack.info;
+      for (const w of s.pack.walls) {
+        const ref = { pack: id, path: w.texture };
+        walls.push({
+          key: keyOf(ref),
+          ref,
+          title: `${w.texture.split('/').pop() ?? w.texture} (${name})`,
+        });
+      }
+      for (const t of s.pack.tilesets) {
+        const ref = { pack: id, path: t.texture };
+        floors.push({
+          key: keyOf(ref),
+          ref,
+          // pack tilesets may have an empty name: fall back to the file name
+          title: `${t.name !== '' ? t.name : (t.texture.split('/').pop() ?? t.texture)} (${name})`,
+        });
+      }
+    }
+    return { walls, floors };
+  });
+
+  function chooseWall(key: string): void {
+    const style = styles.walls.find((s) => s.key === key);
+    if (style) ui.wallStyle = style.ref;
+  }
+  function chooseFloor(key: string): void {
+    ui.floorStyle =
+      key === 'none' ? null : (styles.floors.find((s) => s.key === key)?.ref ?? ui.floorStyle);
+  }
+</script>
+
+<div class="toolbar" data-testid="toolbar">
+  {#each tools as t (t.id)}
+    <button
+      class:active={ui.tool === t.id}
+      title="{t.title} ({t.key})"
+      data-testid="tool-{t.id}"
+      onclick={() => {
+        controller.setTool(t.id);
+      }}
+    >
+      {t.label}
+    </button>
+  {/each}
+  {#if ui.tool === 'room' || ui.tool === 'subtract'}
+    <hr />
+    {#each shapes as s (s.id)}
+      <button
+        class:active={ui.shape === s.id}
+        title={s.title}
+        data-testid="shape-{s.id}"
+        onclick={() => {
+          controller.setShape(s.id);
+        }}
+      >
+        {s.label}
+      </button>
+    {/each}
+  {/if}
+  {#if ui.tool === 'room' || ui.tool === 'wall'}
+    <hr />
+    <label title="Wall texture">
+      Wall
+      <select
+        value={keyOf(ui.wallStyle)}
+        onchange={(e) => {
+          chooseWall(e.currentTarget.value);
+        }}
+        data-testid="wall-style"
+      >
+        {#each styles.walls as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
+      </select>
+    </label>
+  {/if}
+  {#if ui.tool === 'room'}
+    <label title="Floor texture">
+      Floor
+      <select
+        value={keyOf(ui.floorStyle)}
+        onchange={(e) => {
+          chooseFloor(e.currentTarget.value);
+        }}
+        data-testid="floor-style"
+      >
+        <option value="none">No floor</option>
+        {#each styles.floors as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
+      </select>
+    </label>
+  {/if}
+</div>
+
+<style>
+  .toolbar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    background: #12151bdd;
+    border: 1px solid #2c323d;
+    border-radius: 6px;
+    color: #d6dae2;
+    font:
+      12px system-ui,
+      sans-serif;
+  }
+  button {
+    width: 34px;
+    height: 30px;
+    background: #222832;
+    color: inherit;
+    border: 1px solid #343b47;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  button.active {
+    border-color: #d9a441;
+    color: #f0c46a;
+  }
+  hr {
+    width: 100%;
+    border: none;
+    border-top: 1px solid #2c323d;
+    margin: 2px 0;
+  }
+  label {
+    display: grid;
+    gap: 2px;
+    width: 34px;
+    font-size: 10px;
+    color: #9aa3b2;
+  }
+  select {
+    width: 34px;
+    background: #222832;
+    color: #d6dae2;
+    border: 1px solid #343b47;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+</style>

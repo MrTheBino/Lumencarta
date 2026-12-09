@@ -18,6 +18,7 @@ export default defineConfig({
       threshold: 0.02,
       maxDiffPixelRatio: 0.001,
       animations: 'disabled',
+      stylePath: './e2e/screenshot.css',
     },
   },
   use: { baseURL: 'http://localhost:1420' },

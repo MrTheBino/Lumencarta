@@ -20,6 +20,14 @@ export default defineConfig({
       })),
       {
         test: {
+          name: 'desktop',
+          root: 'apps/desktop',
+          include: ['test/**/*.test.ts'],
+          environment: 'node' as const,
+        },
+      },
+      {
+        test: {
           name: 'repo',
           include: ['test/**/*.test.ts'],
           environment: 'node' as const,

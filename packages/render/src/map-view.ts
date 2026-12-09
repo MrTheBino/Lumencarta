@@ -22,6 +22,8 @@ export class MapView {
   /** Add this to the stage. */
   readonly root = new Container({ label: 'map-view' });
   readonly #world = new Container({ label: 'world' });
+  /** Drawn above the map in map pixels (tool previews). */
+  readonly overlay = new Container({ label: 'overlay' });
   readonly #background = new Graphics({ label: 'map-background' });
   readonly #content: FloorContent | undefined;
   readonly #textures: TextureCache | undefined;
@@ -36,6 +38,7 @@ export class MapView {
       this.#content = new FloorContent(textures);
       this.#world.addChild(this.#content.root);
     }
+    this.#world.addChild(this.overlay);
     this.root.addChild(this.#world);
   }
 
@@ -53,6 +56,7 @@ export class MapView {
         { ...DEFAULT_GRID_STYLE, pixelLine: true },
       );
       this.#world.addChild(this.#grid);
+      this.#world.addChild(this.overlay); // keep previews above the grid
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);

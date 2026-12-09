@@ -1,4 +1,11 @@
-import type { HistorySummary, MapState } from '@lumencarta/core';
+import {
+  DEFAULT_FLOOR,
+  DEFAULT_WALL,
+  type HistorySummary,
+  type MapState,
+  type TextureRef,
+} from '@lumencarta/core';
+import type { ShapeKind, ToolKind } from './tools';
 import { Catalog, type PackStatus } from '@lumencarta/ddpack';
 
 const EMPTY_HISTORY: HistorySummary = {
@@ -29,6 +36,10 @@ export class EditorUiState {
   packsOpen = $state(false);
   /** Whether the asset browser is shown. */
   browserOpen = $state(true);
+  tool = $state<ToolKind>('navigate');
+  shape = $state<ShapeKind>('rectangle');
+  wallStyle = $state<TextureRef>(DEFAULT_WALL);
+  floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
   /** Layer that placing uses; null = the top layer of the first floor. */
   activeLayerId = $state<string | null>(null);
   /** Pack loading: null when idle. */

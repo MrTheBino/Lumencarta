@@ -6,6 +6,7 @@
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import MessageBanner from './components/MessageBanner.svelte';
+  import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
   import type { EditorController } from './editor/controller';
   import { confirmDiscard } from './editor/files';
@@ -86,15 +87,20 @@
     {#if controller && isEditor && ui.browserOpen}
       <AssetBrowser {controller} {ui} />
     {/if}
-    <div
-      class="canvas"
-      class:fixture={scene === 'editor-fixture'}
-      bind:this={canvasHost}
-      ondragover={dragOver}
-      ondrop={drop}
-      role="application"
-      data-testid="map-canvas"
-    ></div>
+    <div class="canvas-area">
+      {#if controller && isEditor}
+        <ToolBar {controller} {ui} />
+      {/if}
+      <div
+        class="canvas"
+        class:fixture={scene === 'editor-fixture'}
+        bind:this={canvasHost}
+        ondragover={dragOver}
+        ondrop={drop}
+        role="application"
+        data-testid="map-canvas"
+      ></div>
+    </div>
   </div>
   {#if controller && ui.propertiesOpen}
     <MapPropertiesPanel {controller} {ui} />
@@ -116,6 +122,12 @@
   .main {
     flex: 1;
     min-height: 0;
+    display: flex;
+  }
+  .canvas-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
     display: flex;
   }
   .canvas {
