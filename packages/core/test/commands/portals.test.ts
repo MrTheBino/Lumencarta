@@ -1,6 +1,7 @@
 import { pointAtDistance, polylineLength } from '@lumencarta/geometry';
 import { describe, expect, it } from 'vitest';
 import {
+  cutHostLine,
   hostLine,
   isPortalElement,
   portalCentre,
@@ -301,3 +302,31 @@ function setLayerElementsOk(
   if (!outcome.ok) throw new Error(outcome.error.message);
   return outcome.state;
 }
+
+describe('cutHostLine', () => {
+  it('cuts doors and windows out, keeps secret doors in the wall and returns their chords apart', () => {
+    let m = run(freshMap(), 'room.add', {
+      id: 'r',
+      layerId: 'id-3',
+      shape: rect(1, 1, 6, 4),
+    }).state;
+    m = run(m, 'door.place', { id: 'd', layerId: 'id-3', near: { x: 4, y: 1 } }).state;
+    m = run(m, 'door.place', {
+      id: 's',
+      layerId: 'id-3',
+      near: { x: 1, y: 3 },
+      portal: 'secret-door',
+    }).state;
+    const line = hostLine(byId(m, 'r'), 0);
+    if (!line) throw new Error('room has a ring');
+    const { pieces, chords, secrets } = cutHostLine(line, portals(m));
+    expect(pieces).toHaveLength(1); // one cut opens the ring into one piece
+    expect(chords.map((c) => c.portal.id)).toEqual(['d']);
+    expect(secrets.map((c) => c.portal.id)).toEqual(['s']);
+    const [secret] = secrets;
+    expect(secret && Math.hypot(secret.b.x - secret.a.x, secret.b.y - secret.a.y)).toBeCloseTo(256);
+    expect(secret?.a.x).toBe(256);
+    const total = polylineLength(line.points, true);
+    expect(polylineLength(pieces[0]?.points ?? [], false)).toBeCloseTo(total - 256);
+  });
+});

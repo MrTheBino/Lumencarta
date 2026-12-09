@@ -115,23 +115,28 @@ export interface PortalChord {
 
 /**
  * Cuts a host line open where its portals sit. Secret doors keep the wall continuous (Q-024,
- * Q-026). Returns the remaining wall pieces and the chord of every other portal. The renderer and
- * the exporters use this one function, so the map image and the exported walls always agree.
+ * Q-026). Returns the remaining wall pieces, the chord of every other portal, and the chords of
+ * secret doors separately (the editor marks them; the map image and exports do not). The renderer
+ * and the exporters use this one function, so the map image and the exported walls always agree.
  */
 export function cutHostLine(
   line: HostLine,
   portals: readonly PortalElement[],
-): { pieces: LinePiece[]; chords: PortalChord[] } {
+): { pieces: LinePiece[]; chords: PortalChord[]; secrets: PortalChord[] } {
+  const chordOf = (portal: PortalElement): PortalChord => ({
+    portal,
+    a: pointAtDistance(line.points, line.closed, portal.at - portal.width / 2).point,
+    b: pointAtDistance(line.points, line.closed, portal.at + portal.width / 2).point,
+  });
   const open = portals.filter((p) => p.portal !== 'secret-door');
   const pieces = cutPolyline(
     line.points,
     line.closed,
     open.map((p) => ({ start: p.at - p.width / 2, end: p.at + p.width / 2 })),
   );
-  const chords = open.map((portal) => ({
-    portal,
-    a: pointAtDistance(line.points, line.closed, portal.at - portal.width / 2).point,
-    b: pointAtDistance(line.points, line.closed, portal.at + portal.width / 2).point,
-  }));
-  return { pieces, chords };
+  return {
+    pieces,
+    chords: open.map(chordOf),
+    secrets: portals.filter((p) => p.portal === 'secret-door').map(chordOf),
+  };
 }

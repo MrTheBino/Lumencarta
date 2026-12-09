@@ -8,7 +8,13 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-031 · Reference image of the secret door marker
+
+`apps/desktop/e2e/__reference__/secret-door-marker.png`: a room with a secret door on its left wall
+(violet band and diamond, editor only) and a normal door on top, zoomed to fit. The export test
+checks that the marker is not in the map image.
+Options: (a) approve as reference – **recommended**; (b) change the look first.
+Raised by: agent, 2026-12-09.
 
 ## Resolved
 

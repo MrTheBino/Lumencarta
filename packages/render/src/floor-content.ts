@@ -21,6 +21,8 @@ import { Container, Graphics, Matrix, Mesh, MeshGeometry, Sprite, Texture } from
 import type { TextureCache } from './textures';
 
 const PLACEHOLDER = 0xd94a8c;
+/** Editor-only marker of secret doors (never in the map image or exports). */
+const SECRET_MARKER = 0xb57bff;
 /** Thickness of a wall drawn when its texture is missing, in DungeonDraft units. */
 const PLACEHOLDER_WALL_DD = 16;
 
@@ -40,13 +42,24 @@ interface Built {
  * walls, then the other elements (assets, free walls) in their order (docs/behavior and
  * ADR-0011). Display objects are rebuilt only for changed elements.
  */
+export interface FloorContentOptions {
+  /**
+   * Mark secret doors (the editor). The map image keeps the wall continuous (Q-024), so exports
+   * leave this off and players see no hint.
+   */
+  readonly markSecretDoors?: boolean;
+}
+
 export class FloorContent {
   readonly root = new Container({ label: 'floor-content' });
   readonly #built = new Map<string, Built>();
   #floor: Floor | undefined;
   #cellSizePx = 0;
 
-  constructor(private readonly textures: TextureCache) {}
+  constructor(
+    private readonly textures: TextureCache,
+    private readonly options: FloorContentOptions = {},
+  ) {}
 
   update(map: MapState, floorId: string | null): void {
     const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
@@ -212,7 +225,7 @@ export class FloorContent {
     s: number,
     portals: readonly PortalElement[],
   ): void {
-    const { pieces, chords } = cutHostLine({ points, closed }, portals);
+    const { pieces, chords, secrets } = cutHostLine({ points, closed }, portals);
     for (const piece of pieces)
       container.addChild(wallMesh(piece.points, piece.closed, join, texture, end, s));
     for (const { portal, a, b } of chords) {
@@ -237,6 +250,9 @@ export class FloorContent {
         sprite.scale.set(chord / tex.width, (portal.flip ? -1 : 1) * s);
         holder.addChild(sprite);
       });
+    }
+    if (this.options.markSecretDoors) {
+      for (const { portal, a, b } of secrets) container.addChild(secretMarker(portal.id, a, b, s));
     }
   }
 
@@ -317,4 +333,30 @@ function cellPlaceholder(): Graphics {
     .moveTo(128, -128)
     .lineTo(-128, 128)
     .stroke({ color: PLACEHOLDER, width: 8 });
+}
+
+/**
+ * A violet, half-transparent band with end ticks over the wall where a secret door is, and a
+ * diamond in its middle so it stays visible when zoomed out: visible to the map maker, absent
+ * from the map image.
+ */
+function secretMarker(id: string, a: Point, b: Point, s: number): Graphics {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const half = 36 * s;
+  const d = 64 * s; // diamond radius: a quarter cell
+  const marker = new Graphics({ label: `${id}:secret-marker` })
+    .rect(-length / 2, -half, length, 2 * half)
+    .fill({ color: SECRET_MARKER, alpha: 0.35 })
+    .stroke({ color: SECRET_MARKER, width: 4 * s, alpha: 0.9 })
+    .moveTo(-length / 2, -half * 1.8)
+    .lineTo(-length / 2, half * 1.8)
+    .moveTo(length / 2, -half * 1.8)
+    .lineTo(length / 2, half * 1.8)
+    .stroke({ color: SECRET_MARKER, width: 6 * s, alpha: 0.9 })
+    .poly([0, -d, d, 0, 0, d, -d, 0])
+    .fill({ color: SECRET_MARKER, alpha: 0.95 })
+    .stroke({ color: 0x1b1f27, width: 6 * s });
+  marker.position.set((a.x + b.x) / 2, (a.y + b.y) / 2);
+  marker.rotation = Math.atan2(b.y - a.y, b.x - a.x);
+  return marker;
 }

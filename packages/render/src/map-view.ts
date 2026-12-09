@@ -35,7 +35,7 @@ export class MapView {
     this.#world.addChild(this.#background);
     this.#textures = textures;
     if (textures) {
-      this.#content = new FloorContent(textures);
+      this.#content = new FloorContent(textures, { markSecretDoors: true });
       this.#world.addChild(this.#content.root);
     }
     this.#world.addChild(this.overlay);

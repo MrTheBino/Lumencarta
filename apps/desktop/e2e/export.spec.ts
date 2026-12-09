@@ -50,6 +50,8 @@ test('tiled export: small tiles give the one-pass image, upright, with dd2vtt wa
       // Cell (5, 3) is inside the hall (cells 2–10 × 2–7); cell (5, 15) is the mirrored spot.
       hall: px(5 * 32 + 16, 3 * 32 + 16),
       mirrored: px(5 * 32 + 16, 15 * 32 + 16),
+      // The secret door on the hall's left wall (cell 2, 4): the editor marks it, the image must not.
+      secretDoor: px(2 * 32, 4 * 32),
       ppg: dd2vtt.resolution.pixels_per_grid,
       portals: dd2vtt.portals.length,
     };
@@ -63,6 +65,9 @@ test('tiled export: small tiles give the one-pass image, upright, with dd2vtt wa
   expect(result.background).toEqual([0x23, 0x28, 0x33]);
   expect(result.hall).not.toEqual([0x23, 0x28, 0x33]);
   expect(result.mirrored).toEqual([0x23, 0x28, 0x33]);
+  const [r, g, b] = result.secretDoor;
+  expect((b ?? 0) - (g ?? 0), `secret door pixel ${String(result.secretDoor)}`).toBeLessThan(40);
+  expect(r).toBeGreaterThan(0x40); // the wall itself is drawn there
   expect(result.ppg).toBe(32);
   expect(result.portals).toBeGreaterThanOrEqual(4);
 });

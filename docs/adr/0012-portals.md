@@ -25,7 +25,9 @@ a segment index and a fraction along the wall, and cuts the wall over the portal
 5. Walls are drawn as the pieces that remain after cutting out the portal widths (measured along
    the line); each piece gets end caps. Portals are drawn on the chord between the two cut points:
    on curved walls the door sits flush with both wall ends.
-6. Secret doors leave the wall continuous in the map image (Q-024).
+6. Secret doors leave the wall continuous in the map image (Q-024). The editor marks them with a
+   violet band and diamond over the wall (maintainer request, 2026-12-09); the map image and
+   exports never contain the marker.
 7. File format version 4 adds portal elements; version 3 files migrate unchanged.
 
 ## Consequences
