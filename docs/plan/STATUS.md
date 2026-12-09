@@ -8,9 +8,25 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 ## Current phase
 
 **Phase 3 – Rooms and walls** · implementation plan: [phase-03-rooms-walls.md](phase-03-rooms-walls.md)
-· plan state: **awaiting maintainer approval** (measurements done: `docs/behavior/dungeondraft-walls.md`)
+· plan state: **approved** (maintainer, 2026-12-09)
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+## Tasks – phase 3
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P3-01 | Measure walls, rooms and floors in DungeonDraft | – | done | agent:claude | main | 2026-12-09 |
+| P3-02 | ADR-0011 room and wall model | approval | done | agent:claude | main | 2026-12-09 |
+| P3-03 | Geometry: Clipper2 binding, shape builders, curve flattening, property tests | P3-02 | todo | – | – | – |
+| P3-04 | Geometry: wall band (bevel/mitre corners, square ends, 1:1 `u`) | P3-03 | todo | – | – | – |
+| P3-05 | Model and commands: room and wall elements, add/subtract room, draw wall; format v3 | P3-03 | todo | – | – | – |
+| P3-06 | Default wall and floor textures (self-made), style references | P3-05 | todo | – | – | – |
+| P3-07 | Rendering: walls and floors | P3-04, P3-06 | todo | – | – | – |
+| P3-08 | Desktop: room, subtract and wall tools; style chooser | P3-07 | todo | – | – | – |
+| P3-09 | MCP: `add_room`, `subtract_room`, `draw_wall`, `list_wall_styles` | P3-05 | todo | – | – | – |
+| P3-10 | Screenshot tests and comparison with the DungeonDraft test map | P3-07 | todo | – | – | – |
+| P3-11 | Acceptance: round room, angled corridor and L-room merged; Claude builds a room | P3-08, P3-09, P3-10 | todo | – | – | – |
 
 ## Completed phases
 

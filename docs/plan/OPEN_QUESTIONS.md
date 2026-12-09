@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-021 · Phase 3 · Default walls and floors when no pack provides them
 
 DungeonDraft ships built-in walls, floors and terrain inside its own program file
@@ -19,6 +23,7 @@ assets from the user's own DungeonDraft installation, read-only like packs (lice
 the maintainer; needs a decoder for Godot's texture format); (c) require a pack for walls and
 floors.
 Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** option (a): Lumencarta ships a few self-made default walls and floors (free licence); DungeonDraft's built-in assets are not read.
 
 ### Q-022 · Phase 3 · Corner style of walls
 
@@ -29,8 +34,7 @@ Options: (a) bevel by default, like DungeonDraft, so maps look the same and expo
 offer mitre (with a limit for very acute angles) as a wall setting – **recommended**; (b) mitre
 by default as the roadmap says; (c) bevel only.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** option (a): bevel by default like DungeonDraft; mitre (with a limit for very acute angles) as a wall setting.
 
 ### Q-018 · Phase 2 · Extract all images, or read them from the packs?
 

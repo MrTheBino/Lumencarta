@@ -1,6 +1,6 @@
 # Phase 3 – Rooms and walls: implementation plan
 
-**Plan state:** awaiting maintainer approval
+**Plan state:** approved (maintainer, 2026-12-09)
 **Roadmap:** [ROADMAP.md – Phase 3](ROADMAP.md#phase-3--rooms-and-walls)
 **Measurements:** [docs/behavior/dungeondraft-walls.md](../behavior/dungeondraft-walls.md)
 
