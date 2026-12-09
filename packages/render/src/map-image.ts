@@ -1,0 +1,109 @@
+import type { MapState } from '@lumencarta/core';
+import { Container, Graphics, RenderTexture, type Renderer } from 'pixi.js';
+import { FloorContent } from './floor-content';
+import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
+import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
+import { MAP_BACKGROUND } from './map-view';
+import type { TextureCache } from './textures';
+
+export interface MapImageOptions {
+  /** Floor to draw; null = the first floor. */
+  readonly floorId: string | null;
+  readonly pixelsPerGrid: number;
+  /** Draw the grid into the image. */
+  readonly grid: boolean;
+  /** Largest tile edge; at most the GPU's maximum texture size. */
+  readonly maxTile: number;
+  /** Upper bound of one band in bytes (RGBA). */
+  readonly maxBandBytes: number;
+}
+
+/** Whole rows of the image, RGBA, top to bottom. */
+export interface MapImageRows {
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rgba: Uint8Array;
+}
+
+/**
+ * Renders the map without camera, overlay or selection, tile by tile, and hands the image to
+ * `onRows` as bands of whole rows (ADR-0013). Uses the editor's texture cache, so textures are
+ * decoded once. Missing textures are drawn as the same visible placeholders as in the editor.
+ */
+export async function renderMapImage(
+  renderer: Renderer,
+  textures: TextureCache,
+  map: MapState,
+  options: MapImageOptions,
+  onRows: (rows: MapImageRows) => Promise<void>,
+): Promise<ImageSize> {
+  const size = exportImageSize(map, options.pixelsPerGrid);
+  const scale = options.pixelsPerGrid / map.cellSizePx;
+  const scene = new Container({ label: 'export' });
+  const world = new Container({ label: 'export-world' });
+  scene.addChild(world);
+  world.scale.set(scale);
+  world.addChild(
+    new Graphics()
+      .rect(0, 0, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx)
+      .fill({ color: MAP_BACKGROUND }),
+  );
+  const content = new FloorContent(textures);
+  world.addChild(content.root);
+  if (options.grid) {
+    world.addChild(
+      createGridLayer(
+        { widthCells: map.widthCells, heightCells: map.heightCells, cellSize: map.cellSizePx },
+        { ...DEFAULT_GRID_STYLE, width: 1 / scale }, // one output pixel
+      ),
+    );
+  }
+  try {
+    content.update(map, options.floorId);
+    await settle(textures);
+    // extract.pixels reads a whole texture, so each tile size gets its own target (at most four:
+    // inner, right edge, bottom edge, corner).
+    const targets = new Map<string, RenderTexture>();
+    const targetFor = (width: number, height: number): RenderTexture => {
+      const key = `${String(width)}x${String(height)}`;
+      let t = targets.get(key);
+      if (!t) {
+        t = RenderTexture.create({ width, height, resolution: 1 });
+        targets.set(key, t);
+      }
+      return t;
+    };
+    try {
+      for (const band of planImageBands(size, options.maxTile, options.maxBandBytes)) {
+        const rgba = new Uint8Array(size.width * band.height * 4);
+        for (const tile of band.tiles) {
+          const target = targetFor(tile.width, tile.height);
+          world.position.set(-tile.x, -tile.y);
+          renderer.render({ container: scene, target, clear: true, clearColor: [0, 0, 0, 1] });
+          const { pixels, width } = renderer.extract.pixels(target);
+          if (width !== tile.width)
+            throw new Error(
+              `Tile read back with width ${String(width)}, expected ${String(tile.width)}.`,
+            );
+          blitTile(rgba, size.width, tile, band.y, pixels);
+        }
+        await onRows({ y: band.y, width: size.width, height: band.height, rgba });
+      }
+    } finally {
+      for (const t of targets.values()) t.destroy(true);
+    }
+  } finally {
+    content.destroy();
+    scene.destroy({ children: true });
+  }
+  return size;
+}
+
+/** Waits until every texture is decoded and drawn (draw callbacks run after the decode settles). */
+async function settle(textures: TextureCache): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await textures.whenIdle();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}

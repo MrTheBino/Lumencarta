@@ -66,6 +66,11 @@ export class MapView {
     this.#world.position.set(-x * zoom, -y * zoom);
   }
 
+  /** The texture cache of this view (shared with image export, so textures decode once). */
+  get textures(): TextureCache | undefined {
+    return this.#textures;
+  }
+
   /** Resolves when no asset texture is loading. */
   whenIdle(): Promise<void> {
     return this.#textures?.whenIdle() ?? Promise.resolve();

@@ -35,6 +35,7 @@ import {
   type FederatedPointerEvent,
   type FederatedWheelEvent,
 } from 'pixi.js';
+import { exportMap, type ExportRequest, type ExportResult, type ExportSink } from './exporting';
 import { chooseFileToOpen, chooseFileToSave, chooseFolder, confirmDiscard } from './files';
 import type { PackService } from './packs';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
@@ -67,6 +68,7 @@ export class EditorController {
     private readonly ui: EditorUiState,
     files: FileAccess,
     readonly packs: PackService,
+    readonly exportSink: ExportSink,
   ) {
     this.session = new EditorSession({
       registry: createBuiltinRegistry(),
@@ -217,6 +219,42 @@ export class EditorController {
     this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);
     this.#sync();
+  }
+
+  /**
+   * Exports the map as PNG, WebP or dd2vtt (ADR-0013). Reports progress in the UI and errors as
+   * messages; returns null when it failed.
+   */
+  async exportMap(request: ExportRequest): Promise<ExportResult | null> {
+    const textures = this.#view.textures;
+    if (!textures) {
+      this.#error('Export is not available in this view.');
+      return null;
+    }
+    if (this.ui.exportProgress !== null) {
+      this.#error('An export is already running.');
+      return null;
+    }
+    this.ui.exportProgress = 0;
+    try {
+      const result = await exportMap(
+        this.app.renderer,
+        textures,
+        this.session.document.state,
+        request,
+        this.exportSink,
+        (done) => {
+          this.ui.exportProgress = done;
+        },
+      );
+      this.#info(`Exported ${String(result.width)}×${String(result.height)} px to ${result.path}.`);
+      return result;
+    } catch (error) {
+      this.#error(`Export failed: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    } finally {
+      this.ui.exportProgress = null;
+    }
   }
 
   /** Screen position of a map point (self-test and tests). */

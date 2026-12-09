@@ -13,6 +13,7 @@
   "dependencies": {
     "@lumencarta/core": "workspace:*",
     "@lumencarta/ddpack": "workspace:*",
+    "@lumencarta/export": "workspace:*",
     "@lumencarta/geometry": "workspace:*",
     "@lumencarta/render": "workspace:*",
     "@tauri-apps/api": "2.13.0",

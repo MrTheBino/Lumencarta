@@ -10,6 +10,7 @@
 //! - `LUMENCARTA_DISCOVERY_DIR=<dir>`: where the bridge writes its discovery file (tests).
 
 mod bridge;
+mod export;
 mod packs;
 
 use std::env;
@@ -148,6 +149,46 @@ fn cache_set(state: tauri::State<'_, packs::PackState>, request: tauri::ipc::Req
     packs::write_atomic(&packs::cache_file(&state, &area, &key, ext)?, bytes)
 }
 
+/// Starts writing an exported image or dd2vtt file (ADR-0013). Returns the export ID.
+#[tauri::command]
+fn export_begin(
+    exports: tauri::State<'_, export::Exports>,
+    path: String,
+    format: export::Format,
+    width: u32,
+    height: u32,
+    dd2vtt: Option<String>,
+) -> Result<u64, String> {
+    exports.begin(path, format, width, height, dd2vtt)
+}
+
+/// Appends whole RGBA rows (raw request body; header `x-export-id`).
+#[tauri::command]
+fn export_rows(exports: tauri::State<'_, export::Exports>, request: tauri::ipc::Request<'_>) -> Result<u32, String> {
+    let id = request
+        .headers()
+        .get("x-export-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok())
+        .ok_or("missing header x-export-id")?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("export_rows expects raw bytes".into());
+    };
+    exports.rows(id, bytes)
+}
+
+/// Completes the export file; returns its size in bytes.
+#[tauri::command]
+fn export_finish(exports: tauri::State<'_, export::Exports>, id: u64) -> Result<u64, String> {
+    exports.finish(id)
+}
+
+/// Stops an export and removes its temporary files.
+#[tauri::command]
+fn export_cancel(exports: tauri::State<'_, export::Exports>, id: u64) {
+    exports.cancel(id);
+}
+
 /// The frontend's answer to a live-bridge request.
 #[tauri::command]
 fn bridge_response(pending: tauri::State<'_, bridge::Pending>, bridge_id: u64, result: serde_json::Value) {
@@ -182,6 +223,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(pending.clone())
+        .manage(export::Exports::default())
         .manage(packs::PackState::load(packs::config_dir(), packs::cache_dir()))
         .setup({
             let discovery_dir = discovery_dir.clone();
@@ -214,7 +256,11 @@ pub fn run() {
             log_renderer,
             log_info,
             frame_rendered,
-            report_perf
+            report_perf,
+            export_begin,
+            export_rows,
+            export_finish,
+            export_cancel
         ])
         .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");

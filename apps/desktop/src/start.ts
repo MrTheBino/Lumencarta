@@ -2,6 +2,7 @@ import { createGridLayer } from '@lumencarta/render';
 import { Application } from 'pixi.js';
 import { startBridge } from './editor/bridge';
 import { EditorController } from './editor/controller';
+import { MemoryExportSink, tauriExportSink } from './editor/exporting';
 import { memoryFiles, tauriFiles } from './editor/files';
 import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './editor/packs';
 import type { EditorUiState } from './editor/ui-state.svelte';
@@ -60,6 +61,7 @@ export async function startScene(
       ui,
       memoryFiles(),
       new PackService(await testPackHost()),
+      new MemoryExportSink(),
     );
   } else {
     await app.init({
@@ -76,6 +78,7 @@ export async function startScene(
         ui,
         isTauri() ? tauriFiles : memoryFiles(),
         new PackService(isTauri() ? tauriPackHost : await testPackHost()),
+        isTauri() ? tauriExportSink : new MemoryExportSink(),
       );
       const c = controller;
       app.renderer.on('resize', () => {

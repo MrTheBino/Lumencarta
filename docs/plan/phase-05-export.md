@@ -113,3 +113,10 @@ Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), comp
   `LUMENCARTA_DD_SAMPLES` (pairs `<name>.dungeondraft_map` + `<name>.dd2vtt`) instead of a separate
   `pnpm compare:dd` command. Result for `beispiel_12x8`: 35 wall segments and 3 portals match, no
   differences.
+- **P5-06 (2026-12-09):** `renderMapImage` (render) draws the map without camera and overlay into
+  tiles of at most the GPU limit (4096) and hands bands of whole rows (≤ 64 MB) to an
+  `ExportSink`. The Rust shell (`src-tauri/src/export.rs`) streams PNG rows to a temporary file,
+  embeds the PNG as base64 for dd2vtt without holding it in memory, and collects WebP (format limit
+  16383 px per side) in memory. Exports are renamed into place when complete; nothing remains after
+  a cancel or error. Tiles differ from a one-pass render by at most one step per channel (GPU
+  rounding, Q-029); the e2e test checks that and the orientation.

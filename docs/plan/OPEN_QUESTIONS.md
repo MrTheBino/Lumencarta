@@ -8,6 +8,23 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
+### Q-029 · Phase 5 · Tolerance of the tiled-export test
+
+The e2e test `apps/desktop/e2e/export.spec.ts` renders the same map once in one pass and once in
+70 px tiles and compares the images. Measured (SwiftShader, 960×640 px): 686 of 2.4 M bytes
+differ, **all by exactly 1** (of 255), none at tile seams. The cause is GPU float rounding of the
+same geometry drawn at another offset; it cannot be avoided in general. A misplaced, missing or
+flipped tile would differ by far more. Separate checks in the same test find a flipped image.
+Options: (a) the test allows at most 1 step per channel and fewer than 0.1 % differing bytes –
+**recommended**; (b) exact equality (the test fails today); (c) no comparison with the one-pass
+image, only checks of seams and orientation.
+Raised by: agent, 2026-12-09.
+**Decision (maintainer, 2026-12-09):** (a).
+
 ### Q-028 · Phase 5 · Reference file of the dd2vtt export
 
 `packages/export/test/__reference__/export-test-map.dd2vtt`: the dd2vtt of the export test map
@@ -17,8 +34,7 @@ image. Walls and portals of the same code match DungeonDraft's export exactly (t
 `dd2vtt.test.ts`).
 Options: (a) approve as reference – **recommended**; (b) change something first.
 Raised by: agent, 2026-12-09.
-
-## Resolved
+**Decision (maintainer, 2026-12-09):** approved as reference.
 
 ### Q-026 · Phase 5 · Windows and secret doors in dd2vtt
 

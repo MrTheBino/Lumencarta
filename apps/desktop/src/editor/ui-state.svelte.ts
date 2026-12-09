@@ -52,6 +52,8 @@ export class EditorUiState {
   packStatuses = $state<PackStatus[]>([]);
   packsDir = $state<string | null>(null);
   packsDirSource = $state('none');
+  /** Running export: share of rows written (0–1); null when idle. */
+  exportProgress = $state<number | null>(null);
   /** The asset catalog; replaced (not mutated) when packs are reloaded. */
   catalog = $state.raw(new Catalog([]));
 

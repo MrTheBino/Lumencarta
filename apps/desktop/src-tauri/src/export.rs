@@ -1,0 +1,465 @@
+//! Writes exported map images (ADR-0013). The frontend renders the map in tiles and sends whole
+//! rows (RGBA, top to bottom); this module streams them into a PNG, WebP or dd2vtt file, so the
+//! full image never sits in the webview. Files are written to a temporary file and renamed when
+//! complete; a cancelled or failed export leaves nothing behind.
+
+use base64::Engine;
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::{BufReader, BufWriter, Read, Write};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+/// PNG viewers and Foundry handle large images poorly beyond this; the format allows more.
+pub const MAX_PNG_SIDE: u32 = 65_535;
+/// Hard limit of the WebP format.
+pub const MAX_WEBP_SIDE: u32 = 16_383;
+/// What the dd2vtt JSON from the frontend must end with: the image comes last (packages/export).
+const DD2VTT_TAIL: &str = "\"image\":\"\"}";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    Png,
+    Webp,
+    Dd2vtt,
+}
+
+impl Format {
+    fn extension(self) -> &'static str {
+        match self {
+            Format::Png => ".png",
+            Format::Webp => ".webp",
+            Format::Dd2vtt => ".dd2vtt",
+        }
+    }
+}
+
+enum Sink {
+    /// PNG rows streamed into `png_tmp`.
+    Png(Box<png::StreamWriter<'static, BufWriter<File>>>),
+    /// WebP needs the whole image: RGB rows are collected here.
+    Webp(Vec<u8>),
+}
+
+struct Job {
+    format: Format,
+    path: PathBuf,
+    png_tmp: Option<PathBuf>,
+    width: u32,
+    height: u32,
+    rows: u32,
+    sink: Option<Sink>,
+    /// dd2vtt: the JSON without the image value (ends with `"image":"`).
+    dd2vtt_head: Option<String>,
+}
+
+impl Job {
+    fn cleanup(&self) {
+        if let Some(tmp) = &self.png_tmp {
+            let _ = std::fs::remove_file(tmp);
+        }
+        let _ = std::fs::remove_file(tmp_path(&self.path));
+    }
+}
+
+fn tmp_path(path: &std::path::Path) -> PathBuf {
+    let mut s = path.as_os_str().to_owned();
+    s.push(".tmp");
+    PathBuf::from(s)
+}
+
+/// Running exports, by ID.
+#[derive(Default)]
+pub struct Exports {
+    jobs: Mutex<HashMap<u64, Job>>,
+    next: AtomicU64,
+}
+
+impl Exports {
+    /// Starts an export to `path`. For dd2vtt, `dd2vtt` is the file's JSON with an empty image.
+    pub fn begin(
+        &self,
+        path: String,
+        format: Format,
+        width: u32,
+        height: u32,
+        dd2vtt: Option<String>,
+    ) -> Result<u64, String> {
+        if !path.to_lowercase().ends_with(format.extension()) {
+            return Err(format!(
+                "The file name must end in {}: {path}",
+                format.extension()
+            ));
+        }
+        let max = if format == Format::Webp {
+            MAX_WEBP_SIDE
+        } else {
+            MAX_PNG_SIDE
+        };
+        if width == 0 || height == 0 || width > max || height > max {
+            return Err(format!(
+                "The image would be {width}×{height} px; {} allows 1 to {max} px per side. Lower the pixels per grid cell.",
+                match format {
+                    Format::Webp => "WebP",
+                    _ => "PNG",
+                }
+            ));
+        }
+        let dd2vtt_head = match (format, dd2vtt) {
+            (Format::Dd2vtt, Some(json)) => match json.strip_suffix(DD2VTT_TAIL) {
+                Some(head) => Some(format!("{head}\"image\":\"")),
+                None => return Err("dd2vtt content must end with an empty \"image\" value.".into()),
+            },
+            (Format::Dd2vtt, None) => return Err("dd2vtt export needs the file content.".into()),
+            _ => None,
+        };
+        let path = PathBuf::from(path);
+        let (sink, png_tmp) = match format {
+            Format::Webp => {
+                let bytes = (width as usize) * (height as usize) * 3;
+                (Sink::Webp(Vec::with_capacity(bytes)), None)
+            }
+            Format::Png | Format::Dd2vtt => {
+                let png_tmp = if format == Format::Png {
+                    tmp_path(&path)
+                } else {
+                    let mut s = path.as_os_str().to_owned();
+                    s.push(".png.tmp");
+                    PathBuf::from(s)
+                };
+                let file = File::create(&png_tmp)
+                    .map_err(|e| format!("Cannot write {}: {e}", png_tmp.display()))?;
+                let mut encoder = png::Encoder::new(BufWriter::new(file), width, height);
+                encoder.set_color(png::ColorType::Rgb);
+                encoder.set_depth(png::BitDepth::Eight);
+                let stream = encoder
+                    .write_header()
+                    .and_then(|w| w.into_stream_writer())
+                    .map_err(|e| {
+                        let _ = std::fs::remove_file(&png_tmp);
+                        format!("Cannot start the PNG: {e}")
+                    })?;
+                (Sink::Png(Box::new(stream)), Some(png_tmp))
+            }
+        };
+        let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
+        self.jobs
+            .lock()
+            .map_err(|_| "export state poisoned")?
+            .insert(
+                id,
+                Job {
+                    format,
+                    path,
+                    png_tmp,
+                    width,
+                    height,
+                    rows: 0,
+                    sink: Some(sink),
+                    dd2vtt_head,
+                },
+            );
+        Ok(id)
+    }
+
+    /// Appends whole RGBA rows. Returns the number of rows received so far.
+    pub fn rows(&self, id: u64, rgba: &[u8]) -> Result<u32, String> {
+        let mut jobs = self.jobs.lock().map_err(|_| "export state poisoned")?;
+        let job = jobs
+            .get_mut(&id)
+            .ok_or_else(|| format!("No running export {id}."))?;
+        let row_bytes = job.width as usize * 4;
+        if rgba.is_empty() || !rgba.len().is_multiple_of(row_bytes) {
+            return Err(format!(
+                "Export rows must be whole rows of {row_bytes} bytes, got {}.",
+                rgba.len()
+            ));
+        }
+        let count = (rgba.len() / row_bytes) as u32;
+        if job.rows + count > job.height {
+            return Err(format!(
+                "Too many rows: {} of {}.",
+                job.rows + count,
+                job.height
+            ));
+        }
+        let rgb: Vec<u8> = rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        let result = match job.sink.as_mut() {
+            Some(Sink::Png(w)) => w
+                .write_all(&rgb)
+                .map_err(|e| format!("Cannot write the PNG: {e}")),
+            Some(Sink::Webp(buf)) => {
+                buf.extend_from_slice(&rgb);
+                Ok(())
+            }
+            None => Err("Export already finished.".to_string()),
+        };
+        if let Err(e) = result {
+            if let Some(job) = jobs.remove(&id) {
+                job.cleanup();
+            }
+            return Err(e);
+        }
+        job.rows += count;
+        Ok(job.rows)
+    }
+
+    /// Completes the file once every row arrived. Returns the file size in bytes.
+    pub fn finish(&self, id: u64) -> Result<u64, String> {
+        let mut job = self
+            .jobs
+            .lock()
+            .map_err(|_| "export state poisoned")?
+            .remove(&id)
+            .ok_or_else(|| format!("No running export {id}."))?;
+        let result = finish_job(&mut job);
+        if result.is_err() {
+            job.cleanup();
+        }
+        result
+    }
+
+    /// Stops an export and removes its temporary files. Unknown IDs are ignored.
+    pub fn cancel(&self, id: u64) {
+        if let Ok(mut jobs) = self.jobs.lock() {
+            if let Some(job) = jobs.remove(&id) {
+                job.cleanup();
+            }
+        }
+    }
+}
+
+fn finish_job(job: &mut Job) -> Result<u64, String> {
+    if job.rows != job.height {
+        return Err(format!(
+            "The export is incomplete: {} of {} rows.",
+            job.rows, job.height
+        ));
+    }
+    let tmp = tmp_path(&job.path);
+    match job.sink.take() {
+        Some(Sink::Png(w)) => w
+            .finish()
+            .map_err(|e| format!("Cannot finish the PNG: {e}"))?,
+        Some(Sink::Webp(rgb)) => {
+            let file =
+                File::create(&tmp).map_err(|e| format!("Cannot write {}: {e}", tmp.display()))?;
+            let mut out = BufWriter::new(file);
+            image_webp::WebPEncoder::new(&mut out)
+                .encode(&rgb, job.width, job.height, image_webp::ColorType::Rgb8)
+                .map_err(|e| format!("Cannot encode the WebP: {e}"))?;
+            out.flush()
+                .map_err(|e| format!("Cannot write the WebP: {e}"))?;
+        }
+        None => return Err("Export already finished.".into()),
+    }
+    if job.format == Format::Dd2vtt {
+        let png_tmp = job.png_tmp.clone().ok_or("missing PNG")?;
+        write_dd2vtt(
+            &tmp,
+            job.dd2vtt_head.as_deref().unwrap_or_default(),
+            &png_tmp,
+        )?;
+        let _ = std::fs::remove_file(&png_tmp);
+    }
+    std::fs::rename(&tmp, &job.path)
+        .map_err(|e| format!("Cannot write {}: {e}", job.path.display()))?;
+    std::fs::metadata(&job.path)
+        .map(|m| m.len())
+        .map_err(|e| format!("{e}"))
+}
+
+/// Writes `head`, the PNG as base64 (streamed, in chunks of whole 3-byte groups), and the tail.
+fn write_dd2vtt(
+    out_path: &std::path::Path,
+    head: &str,
+    png: &std::path::Path,
+) -> Result<(), String> {
+    let err = |e: std::io::Error| format!("Cannot write {}: {e}", out_path.display());
+    let mut out = BufWriter::new(File::create(out_path).map_err(err)?);
+    out.write_all(head.as_bytes()).map_err(err)?;
+    let mut input = BufReader::new(File::open(png).map_err(err)?);
+    let mut chunk = vec![0u8; 3 * 256 * 1024];
+    loop {
+        let mut filled = 0;
+        while filled < chunk.len() {
+            let n = input.read(&mut chunk[filled..]).map_err(err)?;
+            if n == 0 {
+                break;
+            }
+            filled += n;
+        }
+        if filled == 0 {
+            break;
+        }
+        out.write_all(
+            base64::engine::general_purpose::STANDARD
+                .encode(&chunk[..filled])
+                .as_bytes(),
+        )
+        .map_err(err)?;
+        if filled < chunk.len() {
+            break;
+        }
+    }
+    out.write_all(b"\"}").map_err(err)?;
+    out.flush().map_err(err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir(name: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("lumencarta-export-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// 3×2 image: red, green, blue / white, black, grey.
+    fn rows() -> Vec<u8> {
+        [
+            [255, 0, 0],
+            [0, 255, 0],
+            [0, 0, 255],
+            [255, 255, 255],
+            [0, 0, 0],
+            [128, 128, 128],
+        ]
+        .iter()
+        .flat_map(|p| [p[0], p[1], p[2], 255])
+        .collect()
+    }
+
+    fn decode_png(bytes: &[u8]) -> (u32, u32, Vec<u8>) {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+            .read_info()
+            .unwrap();
+        let mut buf = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut buf).unwrap();
+        (info.width, info.height, buf[..info.buffer_size()].to_vec())
+    }
+
+    #[test]
+    fn png_in_two_bands() {
+        let d = dir("png");
+        let path = d.join("map.png");
+        let exports = Exports::default();
+        let id = exports
+            .begin(path.to_string_lossy().into(), Format::Png, 3, 2, None)
+            .unwrap();
+        let all = rows();
+        assert_eq!(exports.rows(id, &all[..12]).unwrap(), 1);
+        assert_eq!(exports.rows(id, &all[12..]).unwrap(), 2);
+        assert!(exports.finish(id).unwrap() > 0);
+        let (w, h, rgb) = decode_png(&std::fs::read(&path).unwrap());
+        assert_eq!((w, h), (3, 2));
+        assert_eq!(
+            rgb,
+            all.chunks(4)
+                .flat_map(|p| [p[0], p[1], p[2]])
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            std::fs::read_dir(&d).unwrap().count(),
+            1,
+            "no temporary files left"
+        );
+    }
+
+    #[test]
+    fn dd2vtt_embeds_the_png() {
+        let d = dir("dd2vtt");
+        let path = d.join("map.dd2vtt");
+        let exports = Exports::default();
+        let json = r#"{"format":0.3,"image":""}"#.to_string();
+        let id = exports
+            .begin(
+                path.to_string_lossy().into(),
+                Format::Dd2vtt,
+                3,
+                2,
+                Some(json),
+            )
+            .unwrap();
+        exports.rows(id, &rows()).unwrap();
+        exports.finish(id).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(value["format"], 0.3);
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(value["image"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(decode_png(&png).0, 3);
+        assert_eq!(
+            std::fs::read_dir(&d).unwrap().count(),
+            1,
+            "no temporary files left"
+        );
+    }
+
+    #[test]
+    fn webp_is_written() {
+        let d = dir("webp");
+        let path = d.join("map.webp");
+        let exports = Exports::default();
+        let id = exports
+            .begin(path.to_string_lossy().into(), Format::Webp, 3, 2, None)
+            .unwrap();
+        exports.rows(id, &rows()).unwrap();
+        exports.finish(id).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(&bytes[..4], b"RIFF");
+        assert_eq!(&bytes[8..12], b"WEBP");
+    }
+
+    #[test]
+    fn refuses_bad_input_with_clear_errors_and_cleans_up() {
+        let d = dir("errors");
+        let p = |n: &str| d.join(n).to_string_lossy().into_owned();
+        let exports = Exports::default();
+        assert!(exports
+            .begin(p("a.jpg"), Format::Png, 3, 2, None)
+            .unwrap_err()
+            .contains(".png"));
+        assert!(exports
+            .begin(p("a.webp"), Format::Webp, 20_000, 2, None)
+            .unwrap_err()
+            .contains("16383"));
+        assert!(exports.begin(p("a.png"), Format::Png, 0, 2, None).is_err());
+        assert!(exports
+            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, None)
+            .is_err());
+        assert!(exports
+            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, Some("{}".into()))
+            .is_err());
+
+        let id = exports.begin(p("a.png"), Format::Png, 3, 2, None).unwrap();
+        assert!(exports
+            .rows(id, &[0; 5])
+            .unwrap_err()
+            .contains("whole rows"));
+        assert!(exports
+            .rows(id, &[0; 36])
+            .unwrap_err()
+            .contains("Too many rows"));
+        exports.rows(id, &rows()[..12]).unwrap();
+        assert!(exports.finish(id).unwrap_err().contains("1 of 2 rows"));
+        assert!(exports.finish(id).is_err(), "a failed export is gone");
+
+        let id = exports.begin(p("b.png"), Format::Png, 3, 2, None).unwrap();
+        exports.cancel(id);
+        exports.cancel(999);
+        assert!(exports.rows(id, &rows()).is_err());
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0, "no files left");
+    }
+}
