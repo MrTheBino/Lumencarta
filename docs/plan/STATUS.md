@@ -28,8 +28,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 · plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
 **Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
-[phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **proposed** (2026-12-10), waiting
-for approval and Q-110 to Q-115. No code before approval.
+[phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -65,6 +64,22 @@ for approval and Q-110 to Q-115. No code before approval.
 | P14-06 | Desktop: check, diff, save, version, use on the map, add pack | P14-04, P14-05 | done | agent:claude | main | 2026-12-10 |
 | P14-07 | MCP tools and skill make-a-pack | P14-02, P14-06 | done | agent:claude | main | 2026-12-10 |
 | P14-08 | Acceptance: an artist's pack made, shared, loaded elsewhere | all | todo | maintainer | – | 2026-12-10 |
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P15-01 | Measure DungeonDraft roofs (test map) | approval | todo | maintainer | – | 2026-12-10 |
+| P15-02 | Measure Foundry V14 roofs (test scene) | approval | todo | agent:claude | main | 2026-12-10 |
+| P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | todo | – | – | 2026-12-10 |
+| P15-04 | Geometry: roof faces, shadow sweep | P15-01 | todo | – | – | 2026-12-10 |
+| P15-05 | Core: roof, lighting.sun, object height, format | P15-03 | todo | – | – | 2026-12-10 |
+| P15-06 | ddpack: roof styles, built-in styles | P15-01 | todo | – | – | 2026-12-10 |
+| P15-07 | Render: roofs with slope shading | P15-04–06 | todo | – | – | 2026-12-10 |
+| P15-08 | Render: sun light, long shadows, tile margin | P15-04, P15-05 | todo | – | – | 2026-12-10 |
+| P15-09 | Desktop: roof tool, Sun section, object height | P15-07, P15-08 | todo | – | – | 2026-12-10 |
+| P15-10 | Export: roofs in PNG/dd2vtt, .lcscene foreground and ceilings | P15-02, P15-07 | todo | – | – | 2026-12-10 |
+| P15-11 | Pack editor: Roofs kind | P15-06 | todo | – | – | 2026-12-10 |
+| P15-12 | MCP tools and skill section | P15-05 | todo | – | – | 2026-12-10 |
+| P15-13 | Acceptance: roofed, moonlit village (editor, Foundry) | all | todo | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

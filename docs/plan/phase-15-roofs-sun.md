@@ -1,6 +1,6 @@
 # Phase 15 – Roofs and directional light: implementation plan
 
-**Plan state:** proposed (2026-12-10), waiting for the maintainer's approval and Q-110 to Q-115.
+**Plan state:** approved (maintainer, 2026-12-10; Q-110 to Q-115: recommendations accepted).
 
 ## Goal
 

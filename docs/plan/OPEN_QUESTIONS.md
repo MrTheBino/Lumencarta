@@ -8,8 +8,44 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-Questions Q-110 to Q-115 belong to the phase 15 plan ([phase-15-roofs-sun.md](phase-15-roofs-sun.md));
-the plan has the context.
+_None._
+
+## Resolved
+
+### Q-115 · Phase 15 · Object height for long shadows
+
+Options: (a) a default per kind of object, from the pack folder (trees tall, furniture low), plus
+an override per object – **recommended**; (b) one height for the whole map.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+
+### Q-114 · Phase 15 · Roofs in PNG and dd2vtt
+
+Options: (a) off by default, because players need to see inside; an export option turns them on
+– **recommended**; (b) on by default. The `.lcscene` always has roofs (foreground image).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+
+### Q-113 · Phase 15 · Object drop shadows while the sun is on
+
+Options: (a) they follow the sun's direction and take their length from it – **recommended**;
+(b) they stay independent of the sun.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+
+### Q-112 · Phase 15 · Where the sun or moon shines
+
+Options: (a) everywhere that no wall, roof or object shades – **recommended**: a roofed house is
+dark inside because its roof shades it, a ruin without a roof is lit; (b) only outside rooms.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+
+### Q-111 · Phase 15 · Which roof shapes
+
+Options: (a) the shapes DungeonDraft's roof tool offers, measured in P15-01 – **recommended**;
+(b) hip roofs only for a start.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
 
 ### Q-110 · Phase 15 · How pack roof styles are laid out
 
@@ -17,38 +53,7 @@ Options: (a) exactly as DungeonDraft lays out `tiles`, `edge`, `ridge` and `hip`
 P15-01) – **recommended**: the pack styles are drawn for that layout; (b) a layout of Lumencarta's
 own.
 Raised by: agent, 2026-12-10.
-
-### Q-111 · Phase 15 · Which roof shapes
-
-Options: (a) the shapes DungeonDraft's roof tool offers, measured in P15-01 – **recommended**;
-(b) hip roofs only for a start.
-Raised by: agent, 2026-12-10.
-
-### Q-112 · Phase 15 · Where the sun or moon shines
-
-Options: (a) everywhere that no wall, roof or object shades – **recommended**: a roofed house is
-dark inside because its roof shades it, a ruin without a roof is lit; (b) only outside rooms.
-Raised by: agent, 2026-12-10.
-
-### Q-113 · Phase 15 · Object drop shadows while the sun is on
-
-Options: (a) they follow the sun's direction and take their length from it – **recommended**;
-(b) they stay independent of the sun.
-Raised by: agent, 2026-12-10.
-
-### Q-114 · Phase 15 · Roofs in PNG and dd2vtt
-
-Options: (a) off by default, because players need to see inside; an export option turns them on
-– **recommended**; (b) on by default. The `.lcscene` always has roofs (foreground image).
-Raised by: agent, 2026-12-10.
-
-### Q-115 · Phase 15 · Object height for long shadows
-
-Options: (a) a default per kind of object, from the pack folder (trees tall, furniture low), plus
-an override per object – **recommended**; (b) one height for the whole map.
-Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
 
 ### Q-109 · Roadmap · What comes after phase 14?
 
