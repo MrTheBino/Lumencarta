@@ -126,6 +126,11 @@ describe('discovery', () => {
       '/run/user/1000/lumencarta',
       expect.stringMatching(/lumencarta-ann$/),
     ]);
+    // With XDG_RUNTIME_DIR set elsewhere, /run/user/<uid> is not searched.
+    expect(discoveryDirs({ XDG_RUNTIME_DIR: '/tmp/xdg', USER: 'ann' }, 1000)).toEqual([
+      '/tmp/xdg/lumencarta',
+      expect.stringMatching(/lumencarta-ann$/),
+    ]);
     expect(discoveryDirs({ LUMENCARTA_DISCOVERY_DIR: '/x' }, 1000)).toEqual(['/x']);
   });
 

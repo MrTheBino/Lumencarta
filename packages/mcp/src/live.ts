@@ -43,7 +43,9 @@ export function discoveryDirs(
   const user = env['USER'] ?? env['USERNAME'] ?? 'user';
   const dirs = [
     discoveryDir(env),
-    ...(uid !== undefined ? [join('/run/user', String(uid), 'lumencarta')] : []),
+    ...(uid !== undefined && !env['XDG_RUNTIME_DIR']
+      ? [join('/run/user', String(uid), 'lumencarta')]
+      : []),
     join(tmpdir(), `lumencarta-${user}`),
   ];
   return [...new Set(dirs)];
