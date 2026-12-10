@@ -125,6 +125,11 @@ Additional exit checks derived from CLAUDE.md:
 - Found by the tests: sorting with `localeCompare` made the file order depend on the language
   setting (and differ from Rust's byte order); `planPack` and `diffPacks` sort by code units now.
 
+- P14-04: `pack_write.rs` writes a plan like `zip.ts` (stored, fixed date, zip64), reading user
+  files and opened-pack entries in 1 MiB chunks (once for the CRC, once to copy), through a temporary
+  file. Commands `pack_write` and `list_image_files`. Node and Rust write the same bytes for the same
+  plan: both tests assert the same SHA-256 (`plan-cross-check.test.ts`, `same_bytes_as_typescript`).
+
 ## Tasks
 
 | ID     | Task                                                                     | Depends on |

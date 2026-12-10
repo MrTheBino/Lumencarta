@@ -16,6 +16,7 @@
 mod bridge;
 mod export;
 mod crashlog;
+mod pack_write;
 mod packs;
 mod plugins;
 mod recovery;
@@ -177,6 +178,22 @@ fn set_plugin_enabled(plugin_id: String, enabled: bool) -> Result<serde_json::Va
 #[tauri::command]
 fn read_plugin_folder(path: String) -> Result<Vec<(String, String)>, String> {
     plugins::read_folder(std::path::Path::new(&path))
+}
+
+/// Writes a pack from a plan made by `planPack` (ADR-0022); returns its size in bytes.
+#[tauri::command]
+async fn pack_write(plan: Vec<pack_write::PlannedFile>, out: String, opened: Option<String>) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        pack_write::write_pack(&plan, std::path::Path::new(&out), opened.as_deref().map(std::path::Path::new))
+    })
+    .await
+    .map_err(|e| format!("{e}"))?
+}
+
+/// The image files below a folder (adding a whole folder to a pack).
+#[tauri::command]
+fn list_image_files(dir: String) -> Result<Vec<String>, String> {
+    pack_write::image_files(std::path::Path::new(&dir))
 }
 
 /// Reads any file as bytes (a `.lcplugin` chosen to install; the frontend reads the zip).
@@ -455,7 +472,9 @@ pub fn run() {
             read_plugin_folder,
             read_file_bytes,
             read_text_file,
-            write_text_file
+            write_text_file,
+            pack_write,
+            list_image_files
         ])
         .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");

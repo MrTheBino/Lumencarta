@@ -56,7 +56,7 @@ plan state: **approved** (2026-12-10).
 | P14-01 | ADR-0022 pack editor, draft, writer | approval | done | agent:claude | main | 2026-12-10 |
 | P14-02 | ddpack: PackDraft, checkPack, diffPacks, planPack | P14-01 | done | agent:claude | main | 2026-12-10 |
 | P14-03 | ddpack: streaming writer from a plan; property tests | P14-01 | done | agent:claude | main | 2026-12-10 |
-| P14-04 | Rust: pack write command, file dialogs | P14-03 | todo | – | – | 2026-12-10 |
+| P14-04 | Rust: pack write command, file dialogs | P14-03 | done | agent:claude | main | 2026-12-10 |
 | P14-05 | Desktop: the pack editor area | P14-02 | todo | – | – | 2026-12-10 |
 | P14-06 | Desktop: check, diff, save, version, use on the map, add pack | P14-04, P14-05 | todo | – | – | 2026-12-10 |
 | P14-07 | MCP tools and skill make-a-pack | P14-02, P14-06 | todo | – | – | 2026-12-10 |
