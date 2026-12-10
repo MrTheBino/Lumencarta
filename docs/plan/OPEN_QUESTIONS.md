@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-109 · Roadmap · What comes after phase 14?
 
 Phase 12 is done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08); phase 10
@@ -26,8 +30,7 @@ Options: (a) a phase 15 "Roofs and directional light" with the first two – **r
 finish the look of buildings, and roofs use what P12-01 measured; posts stay a phase 10 UI item;
 (b) only roofs; (c) only directional light; (d) something else (say what).
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted: phase 15 "Roofs and directional light".
 
 ### Q-108 · Tests · The pack editor's "new version" test is close to its time limit
 
