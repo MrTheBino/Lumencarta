@@ -65,7 +65,7 @@ interface ElementBase {
 }
 ```
 
-- Floors are in the model from the start (roadmap); the floor UI follows in phase 11.
+- Floors are in the model from the start (roadmap); the floor UI follows in phase 12.
 - Element kinds arrive with the phases that need them; phase 1 has the container only (Q-012).
 - `checkInvariants(map)` returns every violation (unique IDs, at least one floor and layer,
   positive integer sizes, …). Property tests run it after every command.
@@ -189,7 +189,7 @@ the document notifies a change. It never changes the model.
   `Ctrl+N` / `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` new, open, save, save as.
 - Minimal top bar: undo/redo buttons with the step label as tooltip, a history list (the same
   steps Claude sees), dirty marker; window title `name – Lumencarta` with `•` when dirty.
-- A minimal floors/layers panel is not part of phase 1 (floors UI is phase 11); layers become
+- A minimal floors/layers panel is not part of phase 1 (floors UI is phase 12); layers become
   visible in the UI when there is something to put on them (phase 2/3).
 
 ### MCP server (`packages/mcp`)
@@ -257,5 +257,5 @@ Q-011 to Q-014 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Out of scope
 
-Assets and the pack reader (phase 2), rooms and walls (phase 3), floors UI (phase 11), Windows
+Assets and the pack reader (phase 2), rooms and walls (phase 3), floors UI (phase 12), Windows
 and macOS checks (Q-010).

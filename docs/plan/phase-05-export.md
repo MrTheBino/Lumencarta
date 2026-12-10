@@ -32,7 +32,7 @@ Additional exit checks derived from CLAUDE.md and the measurements:
   both ends, rotation, `closed` from the state, `freestanding: false`), `environment`, empty
   `lights` (phase 8), `image` base64. Pure; coordinates rounded to 1/256 cell like DungeonDraft.
 - **Secret doors:** exported as walls (the line continues), so players cannot open them; Foundry
-  secret doors need the own module (phase 10/11). See Q-026.
+  secret doors need the own module (phase 11/12). See Q-026.
 - **Windows (Q-026):** exported as portals, like DungeonDraft.
 - **Renderer interface:** `export` asks for the image through `MapImageRenderer` (implemented by
   the desktop app; phase 9 adds a windowless one), so `export` stays free of PixiJS.
@@ -51,7 +51,7 @@ Additional exit checks derived from CLAUDE.md and the measurements:
 - Registered as an importer in the extension registry (CLAUDE.md rule 7).
 - DungeonDraft walls become Lumencarta free walls (open or closed) with their texture (pack or
   a built-in replacement for DungeonDraft's own textures); their portals become portals anchored
-  by `wall_distance`. Floors, objects and other content follow in phase 10 (complete import).
+  by `wall_distance`. Floors, objects and other content follow in phase 11 (complete import).
 
 ### Comparison tool (local, `pnpm test:packs`)
 
@@ -92,8 +92,8 @@ Additional exit checks derived from CLAUDE.md and the measurements:
 
 ## Out of scope
 
-Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 10/11), complete
-`.dungeondraft_map` import (phase 10), rendering without the app (phase 9).
+Lights in dd2vtt (phase 8), own Foundry module or scene JSON (phase 11/12), complete
+`.dungeondraft_map` import (phase 11), rendering without the app (phase 9).
 
 ## Implementation notes
 

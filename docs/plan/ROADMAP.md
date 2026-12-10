@@ -46,12 +46,13 @@ phase 5 the first map with walls and doors already reaches Foundry.
 The phases run one after another. Each stage ends with a milestone that is checked in Foundry or
 against a real pack.
 
-| Stage                               | Phases | Milestone                                                                   |
-| ----------------------------------- | ------ | --------------------------------------------------------------------------- |
-| Foundation                          | 0 – 2  | Real DungeonDraft packs load and an asset can be placed on a map            |
-| Buildings and first Foundry export  | 3 – 5  | A map with round and angled walls and doors stands in Foundry               |
-| Look and light                      | 6 – 8  | A lit tavern looks the same in Foundry as in the editor                     |
-| Claude integration, release, floors | 9 – 11 | Claude builds a map from a description; installers ship; multi-floor scenes |
+| Stage                              | Phases  | Milestone                                                                |
+| ---------------------------------- | ------- | ------------------------------------------------------------------------ |
+| Foundation                         | 0 – 2   | Real DungeonDraft packs load and an asset can be placed on a map         |
+| Buildings and first Foundry export | 3 – 5   | A map with round and angled walls and doors stands in Foundry            |
+| Look and light                     | 6 – 8   | A lit tavern looks the same in Foundry as in the editor                  |
+| Claude integration and UI          | 9 – 10  | Claude builds a map from a description; the editor is comfortable to use |
+| Release and floors                 | 11 – 12 | Installers ship; multi-floor scenes                                      |
 
 ## Project structure and MCP connection
 
@@ -83,7 +84,7 @@ everything else also runs in Node.
 ## Plugin system
 
 The editor gets its own plugin system. The extension registry is built in phase 1, the public
-plugin API in phase 9, the plugin manager in phase 10. DungeonDraft mods are not supported.
+plugin API in phase 9, the plugin manager in phase 11. DungeonDraft mods are not supported.
 
 What a plugin can contribute:
 
@@ -135,7 +136,7 @@ How it is built:
 **Goal:** A map can be created, saved, loaded and edited with undo/redo.
 
 - Data model: map (size, grid size in pixels per cell), floors and layers, elements with stable
-  IDs. Floors are in the model from the start; the UI for them follows in phase 11.
+  IDs. Floors are in the model from the start; the UI for them follows in phase 12.
 - Command system with undo/redo and grouping (one brush stroke = one command); one history per
   map shared by UI, MCP and plugins; history in memory only, bounded by step count and memory
   budget (see [ADR-0006](../adr/0006-undo-redo-model.md))
@@ -281,7 +282,7 @@ How it is built:
 
 ---
 
-## Phases 9–11: Claude integration, release and floors
+## Phases 9–12: Claude integration, user interface, release and floors
 
 ### Phase 9 – Complete MCP and skills
 
@@ -312,7 +313,20 @@ How it is built:
 - [ ] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
       browser and its assets can be placed.
 
-### Phase 10 – Polish and release
+### Phase 10 – User interface
+
+**Goal:** The editor is comfortable to use by hand, before it is released (Q-070).
+
+- The maintainer's list of UI improvements, collected at the start of the phase; the phase plan
+  groups and orders it
+- Every change keeps the architecture rules: the UI only dispatches commands, every visible change
+  gets a screenshot test
+
+**Done when:**
+
+- [ ] Every item of the maintainer's UI list is done and accepted on screenshots or in the app.
+
+### Phase 11 – Polish and release
 
 **Goal:** Installable versions for all three systems.
 
@@ -330,7 +344,7 @@ How it is built:
 - [ ] A fresh install on each system loads packs, builds a map and exports it without manual
       steps.
 
-### Phase 11 – Multiple floors
+### Phase 12 – Multiple floors
 
 **Goal:** Buildings with cellar, ground floor and tower in one file, exported as a Foundry scene
 with levels.
@@ -366,7 +380,7 @@ the end.
 | Some creators' packs deviate from the standard                   | Test collection with packs from several creators, tolerant reader with clear messages                                                           | Phase 2    |
 | Image preview without a running app needs windowless rendering   | Use a hidden app window or headless Chromium via Playwright                                                                                     | Phase 9    |
 | Third-party plugins can do damage or slow down the editor        | Web Worker without access to internals, permissions only after approval, time limits for plugin calls                                           | Phase 9    |
-| macOS requires signing and notarization                          | Set up an Apple developer account in time                                                                                                       | Phase 10   |
+| macOS requires signing and notarization                          | Set up an Apple developer account in time                                                                                                       | Phase 11   |
 
 ### Decisions
 

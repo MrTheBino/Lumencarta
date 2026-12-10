@@ -12,6 +12,16 @@ _None._
 
 ## Resolved
 
+### Q-070 · Roadmap · Where the UI improvements go
+
+The maintainer wants many UI improvements; phase 10 (polish and release) had only shortcuts and
+settings. Options: (a) a UI phase of its own before the release – **recommended**; (b) put them
+into phase 10; (c) after the release.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a). Phase 10 is now "User interface"; release becomes
+phase 11, multiple floors phase 12. References in plans and ADRs were renumbered; resolved
+questions keep their original wording (their "phase 10" means the release phase, now 11).
+
 ### Q-069 · Phase 9 · Reference image of the Plugins panel
 
 New UI (P9-12/P9-13): the Plugins panel with the three example plugins (Export JSON, Random

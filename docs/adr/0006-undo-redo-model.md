@@ -38,7 +38,7 @@ redo as an MCP tool and left the rest of the design to the agent (2026-12-09).
 
 ## Consequences
 
-- Closing and reopening a map loses its history, as in most editors. Autosave (phase 10) does not
+- Closing and reopening a map loses its history, as in most editors. Autosave (phase 11) does not
   change this.
 - Commands that cannot cheaply store their inverse must be designed until they can; there is no
   snapshot fallback.

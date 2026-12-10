@@ -116,7 +116,7 @@ DungeonDraft lights and ambient light; object `block_light`.
 
 ## Out of scope
 
-Animated lights, Foundry light animations, light from other floors (phase 11), roofs.
+Animated lights, Foundry light animations, light from other floors (phase 12), roofs.
 
 ## Implementation notes
 

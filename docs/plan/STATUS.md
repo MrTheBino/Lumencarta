@@ -7,7 +7,8 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-None. Next: phase 10 – Polish and release; its implementation plan is not written yet.
+None. Next: phase 10 – User interface (Q-070); its implementation plan is not written yet. It
+needs the maintainer's list of UI improvements.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
@@ -49,7 +50,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P7-01 | Measure tint on RGB images and mirror | sample | deferred to phase 10 | maintainer | – | 2026-12-09 |
+| P7-01 | Measure tint on RGB images and mirror | sample | deferred to phase 11 | maintainer | – | 2026-12-09 |
 | P7-02 | ADR-0015 objects and shadows | approval | done | agent:claude | main | 2026-12-09 |
 | P7-03 | Core: asset mirror, tint, shadow; `asset.update`; shadow style; format v8 | P7-02 | done | agent:claude | main | 2026-12-09 |
 | P7-04 | Core: `assets.scatter` with property tests | P7-02 | done | agent:claude | main | 2026-12-09 |

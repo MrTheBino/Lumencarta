@@ -122,7 +122,7 @@ Order: block A first (it gives Claude the tools to build maps), then B, then C.
 
 ## Out of scope
 
-Plugin manager (install, enable, update: phase 10), UI panels and render effects from plugins
+Plugin manager (install, enable, update: phase 11), UI panels and render effects from plugins
 (later; the API leaves room for them), towns and canals generators, publishing packs.
 
 ## Implementation notes

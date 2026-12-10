@@ -191,7 +191,7 @@ Lights and baked light (phase 8); shadows cast by lights (phase 8); object group
   `replace_asset`, `scatter_assets`, `set_shadow_style`, `set_room_style`, `set_wall_style`,
   `set_portal_style`, `set_water_style`; plus `import_dungeondraft_map`. 47 tools in total.
 - **Acceptance (2026-12-09):** accepted by the maintainer. Mirror axis and tint of coloured images
-  (P7-01) are deferred to phase 10 (complete import); the importer warns about both. Follow-up
+  (P7-01) are deferred to phase 11 (complete import); the importer warns about both. Follow-up
   request: a tool to paint floors without walls (handled before phase 8 code).
 - **Follow-up: painting floor (2026-12-09, maintainer request):** element `pattern` (like
   DungeonDraft's patterns): merged areas with a floor texture, no walls. Commands `pattern.add` /

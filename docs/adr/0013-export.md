@@ -33,7 +33,7 @@ doors in the dd2vtt file must sit exactly on the image. DungeonDraft's export is
 - dd2vtt logic is tested in Node, including an exact comparison with DungeonDraft's own export of
   the same room and a stored reference file.
 - Large maps do not depend on the maximum texture size or the webview's memory.
-- Windows open like doors in Foundry until the own Foundry module (phase 10/11) adds a real
+- Windows open like doors in Foundry until the own Foundry module (phase 11/12) adds a real
   window type.
 
 ## Alternatives considered
