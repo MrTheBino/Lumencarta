@@ -1,6 +1,6 @@
 # Phase 8 – Lights and baked light: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09)
+**Plan state:** approved (maintainer, 2026-12-09) · **Phase done:** 2026-12-10
 **Roadmap:** [ROADMAP.md – Phase 8](ROADMAP.md#phase-8--lights-and-baked-light)
 **Measurements:** to do in P8-01 (`docs/behavior/dungeondraft-lights.md`, `foundry-lights.md`)
 
@@ -10,17 +10,20 @@ Light is baked into the map image and also exported to Foundry as light sources.
 
 ## Done when (from the roadmap)
 
-- [ ] A tavern with a fireplace and windows looks the same in Foundry as in the editor, without
-      double brightness.
-- [ ] Light visibly passes through a window, but not through a closed door.
+- [x] A tavern with a fireplace and windows looks the same in Foundry as in the editor, without
+      double brightness. (P8-09, accepted by the maintainer 2026-12-10)
+- [x] Light visibly passes through a window, but not through a closed door. (visibility test,
+      `lights.png`, P8-09)
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Lights of a DungeonDraft sample, imported, are placed and coloured as in DungeonDraft;
+- [x] Lights of a DungeonDraft sample, imported, are placed and coloured as in DungeonDraft;
       the baked light map is compared per layer with DungeonDraft's export (or judged on
       screenshots, if the look is ours, Q-054).
-- [ ] The dd2vtt lights match the fields DungeonDraft writes (P8-01) and Foundry V14 imports them.
-- [ ] Every new command: execute and undo tests and an MCP tool; zoomed screenshot tests.
+- [x] The dd2vtt lights match the fields DungeonDraft writes (P8-01) and Foundry V14 imports them.
+      (P8-07, P8-09)
+- [x] Every new command: execute and undo tests and an MCP tool; zoomed screenshot tests.
+      (`lights.png`, `light-markers.png`)
 
 ## What is known
 
@@ -202,3 +205,5 @@ Animated lights, Foundry light animations, light from other floors (phase 11), r
   full Foundry lights, for Q-060). To check in Foundry V14 (Universal Battlemap Importer): lights
   sit on the image (fireplace at the north wall), no double brightness with `tavern.dd2vtt`, light
   through the windows but not through the closed door, and how `tavern-full-light.dd2vtt` looks.
+- **P8-09 (2026-12-10):** accepted by the maintainer in Foundry V14. Phase 8 done. Still open as
+  optional measurements (P8-01): dimmed ambient, a `block_light` object, a rotated light.

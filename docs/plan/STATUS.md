@@ -11,14 +11,13 @@ None. Next: phase 10 – Polish and release; its implementation plan is not writ
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
-## Waiting phase
+## Completed phases
 
-**Phase 8 – Lights and baked light** · implementation plan:
-[phase-08-lights.md](phase-08-lights.md) · plan state: **approved** (2026-12-09)
+### Phase 8 – Lights and baked light (done 2026-12-10)
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P8-01 | Measure DungeonDraft lights, ambient, baked look, dd2vtt lights | sample | in progress (light map measured; dd2vtt, dimmed ambient, door/window missing) | maintainer | – | 2026-12-09 |
+| P8-01 | Measure DungeonDraft lights, ambient, baked look, dd2vtt lights | sample | done for phase 8; optional: dimmed ambient, block_light object, rotated light | maintainer | – | 2026-12-10 |
 | P8-02 | ADR-0016 lights and baked light | P8-01 | done | agent:claude | main | 2026-12-09 |
 | P8-03 | Core: light element, lighting, `blocksLight`; commands; format 11 | P8-02 | done | agent:claude | main | 2026-12-09 |
 | P8-04 | Geometry: visibility polygons with property tests | P8-02 | done | agent:claude | main | 2026-12-09 |
@@ -26,9 +25,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P8-06 | Desktop: light tool, panels, select tool support | P8-05 | done | agent:claude | main | 2026-12-09 |
 | P8-07 | dd2vtt lights, Foundry export mode; MCP tools | P8-03 | done | agent:claude | main | 2026-12-09 |
 | P8-08 | Import of DungeonDraft lights; comparison | P8-01, P8-05 | done | agent:claude | main | 2026-12-09 |
-| P8-09 | Acceptance in Foundry V14 | all | waiting (files prepared, see plan) | maintainer | – | 2026-12-09 |
-
-## Completed phases
+| P8-09 | Acceptance in Foundry V14 | all | done (accepted) | maintainer | – | 2026-12-10 |
 
 ### Phase 9 – Complete MCP and skills (done 2026-12-10)
 
@@ -198,3 +195,4 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | 4 – Doors and windows | 2026-12-09 | 2026-12-09 | Doors on curved walls (beyond DungeonDraft) |
 | 5 – Export v1: PNG and Universal VTT | 2026-12-09 | – | – |
 | 9 – Complete MCP and skills | 2026-12-09 | 2026-12-10 | Crypt accepted in Lumencarta and Foundry; plugins sandboxed |
+| 8 – Lights and baked light | 2026-12-09 | 2026-12-10 | Accepted in Foundry V14 (tavern, crypt) |
