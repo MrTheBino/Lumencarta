@@ -294,3 +294,35 @@ describe('packs of a new map (UI-3)', () => {
     expect(session.document.state.packs).toEqual(['fa01', 'mini0001']);
   });
 });
+
+describe('restoring unsaved work (P11-03)', () => {
+  it('keeps the file path, counts as unsaved until saved, and refuses broken maps', async () => {
+    const files = new MemoryFiles();
+    const session = newSession(files);
+    const before = session.document.state;
+    const map = { ...before, name: 'Recovered' };
+    const result = session.restoreUnsaved(map, '/maps/crypt.lumencarta');
+    expect(result).toMatchObject({
+      ok: true,
+      path: '/maps/crypt.lumencarta',
+      history: { isDirty: true, canUndo: false },
+    });
+    expect(session.document.state.name).toBe('Recovered');
+    expect((await session.save()).ok).toBe(true);
+    expect(session.document.history.isDirty).toBe(false);
+    expect(files.files.has('/maps/crypt.lumencarta')).toBe(true);
+    const broken = { ...map, floors: [] };
+    expect(session.restoreUnsaved(broken, null)).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_map' },
+    });
+  });
+
+  it('an undo step after restoring and its undo keep the map unsaved', () => {
+    const session = newSession();
+    session.restoreUnsaved(session.document.state, null);
+    session.dispatch({ type: 'floor.add', params: { name: 'Upper' } });
+    session.undo();
+    expect(session.document.history.isDirty).toBe(true);
+  });
+});

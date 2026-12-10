@@ -17,6 +17,7 @@ mod bridge;
 mod export;
 mod packs;
 mod plugins;
+mod recovery;
 
 use std::env;
 
@@ -83,6 +84,22 @@ fn write_map_file(path: String, contents: String) -> Result<(), String> {
         let _ = std::fs::remove_file(&tmp);
         format!("{e}")
     })
+}
+
+/// Writes the autosave copy of an unsaved map (P11-03).
+#[tauri::command]
+fn recovery_write(map_id: String, text: String) -> Result<(), String> {
+    recovery::write(&recovery::recovery_dir(), &map_id, &text)
+}
+
+#[tauri::command]
+fn recovery_remove(map_id: String) -> Result<(), String> {
+    recovery::remove(&recovery::recovery_dir(), &map_id)
+}
+
+#[tauri::command]
+fn recovery_list() -> Vec<recovery::RecoveryFile> {
+    recovery::list(&recovery::recovery_dir())
 }
 
 /// The plugin folders with their plugin.json and script (ADR-0019).
@@ -342,6 +359,9 @@ pub fn run() {
             export_cancel,
             list_plugins,
             plugins_dir,
+            recovery_write,
+            recovery_remove,
+            recovery_list,
             get_plugin_grants,
             set_plugin_grant,
             read_text_file,

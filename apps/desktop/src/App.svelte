@@ -59,7 +59,10 @@
   onMount(() => {
     if (!isTauri()) return;
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (ui.history.isDirty && !(await confirmDiscard())) event.preventDefault();
+      if (!ui.history.isDirty) return;
+      if (!(await confirmDiscard())) event.preventDefault();
+      // The user discarded the changes: no recovery copy is offered next time (P11-03).
+      else await controller?.discardRecovery();
     });
     return () => {
       void unlisten.then((fn) => {

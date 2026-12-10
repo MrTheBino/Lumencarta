@@ -47,6 +47,18 @@ export async function chooseFolder(): Promise<string | null> {
   return typeof path === 'string' ? path : null;
 }
 
+/** Asks whether unsaved work found after a crash shall be restored. */
+export async function confirmRestore(name: string, when: string): Promise<boolean> {
+  const message = `Lumencarta found unsaved work on "${name}" from ${when}. Restore it?`;
+  if (!isTauri()) return window.confirm(message);
+  return ask(message, {
+    title: 'Restore unsaved work',
+    kind: 'info',
+    okLabel: 'Restore',
+    cancelLabel: 'Discard',
+  });
+}
+
 /** Asks whether unsaved changes may be discarded. */
 export async function confirmDiscard(): Promise<boolean> {
   const message = 'The map has unsaved changes. Discard them?';

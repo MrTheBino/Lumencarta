@@ -18,8 +18,8 @@ state: **approved** (2026-12-10). Worked on alongside phase 10 (UI items come fi
 | --- | --- | --- | --- | --- | --- | --- |
 | P11-01 | Shortcut table, handler from it, overview dialog | Q-075 | todo | – | – | 2026-12-10 |
 | P11-02 | Settings dialog and settings file | – | todo | – | – | 2026-12-10 |
-| P11-03 | Autosave and recovery | Q-076 | in-progress | agent:claude | main | 2026-12-10 |
-| P11-04 | Crash reports (local) | Q-077 | todo | – | – | 2026-12-10 |
+| P11-03 | Autosave and recovery | Q-076 | done | agent:claude | main | 2026-12-10 |
+| P11-04 | Crash reports (local) | Q-077 | in-progress | agent:claude | main | 2026-12-10 |
 | P11-05 | Plugin manager | Q-078 | todo | – | – | 2026-12-10 |
 | P11-06 | Small items: cut removes fills; git hook | Q-079 | todo | – | – | 2026-12-10 |
 

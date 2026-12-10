@@ -6,6 +6,7 @@ import { MemoryExportSink, tauriExportSink } from './editor/exporting';
 import { memoryFiles, tauriFiles } from './editor/files';
 import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './editor/packs';
 import { memoryPluginHost, tauriPluginHost } from './editor/plugins';
+import { localRecoveryStore, tauriRecoveryStore } from './editor/recovery';
 import type { EditorUiState } from './editor/ui-state.svelte';
 import { frameRendered, logInfo, logRenderer, type Scene } from './host';
 import { startPerfScene } from './perf-scene';
@@ -118,6 +119,11 @@ export async function startScene(
     await controller.loadPacks();
     // Not in the render mode: it never runs commands.
     await controller.loadPlugins(isTauri() ? tauriPluginHost : memoryPluginHost());
+    // Autosave (P11-03): every 2 minutes; the browser build takes `?autosave=<seconds>` for tests.
+    const store = isTauri() ? tauriRecoveryStore : localRecoveryStore();
+    const seconds = Number(new URLSearchParams(window.location.search).get('autosave') ?? 120);
+    controller.startAutosave(store, seconds > 0 ? seconds * 1000 : null);
+    if (!smoke) await controller.offerRecovery(store);
   }
   if (controller && smoke) await selfTest(controller);
   await logRenderer(describeRenderer(app.renderer));

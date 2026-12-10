@@ -142,11 +142,15 @@ export class MapDocument {
     return labels;
   }
 
-  /** Replaces the whole map (new or opened file) and clears the history. */
-  replace(state: MapState): void {
+  /**
+   * Replaces the whole map (new or opened file) and clears the history. With `unsaved` the map
+   * counts as changed (restored unsaved work) until it is saved.
+   */
+  replace(state: MapState, options: { readonly unsaved?: boolean } = {}): void {
     this.#assertNoTransaction('replace the map');
     this.#state = state;
     this.#history.clear();
+    if (options.unsaved) this.#history.markUnsaved();
     this.#emit('replace');
   }
 

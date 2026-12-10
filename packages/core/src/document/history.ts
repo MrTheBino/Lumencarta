@@ -23,6 +23,8 @@ export const DEFAULT_HISTORY_LIMITS: HistoryLimits = { maxSteps: 500, maxBytes: 
 
 /** Origin position: no step applied, nothing dropped. */
 const ORIGIN = 0;
+/** A saved position no step ever has: the state differs from every saved file. */
+const NEVER_SAVED = -1;
 
 /** Rough size of a step in memory: JavaScript strings use two bytes per character. */
 export function estimateBytes(
@@ -97,6 +99,11 @@ export class History {
   /** Remembers the current position as saved. */
   markSaved(): void {
     this.#savedPosition = this.#position();
+  }
+
+  /** Marks the current state as not saved (restored unsaved work). Saving clears it again. */
+  markUnsaved(): void {
+    this.#savedPosition = NEVER_SAVED;
   }
 
   /** Forgets everything, e.g. after opening another map. The new state counts as saved. */

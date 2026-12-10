@@ -72,8 +72,10 @@ import {
   chooseFileToSave,
   chooseFolder,
   confirmDiscard,
+  confirmRestore,
 } from './files';
 import { lockedLayerHit } from './layer-lock';
+import { Autosaver, parseRecovery, recoveredMap, type RecoveryStore } from './recovery';
 import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
@@ -164,6 +166,7 @@ export class EditorController {
       this.session.document.subscribe((_state, reason) => {
         if (reason === 'replace') this.fit();
         this.#sync();
+        this.#recoveryFollows(reason);
         // An opened map may use packs that are off or missing even with the same choice.
         if (reason === 'replace' && this.#packChoice !== undefined)
           this.ui.packsOff = packsOff(this.session.document.state, this.packs);
@@ -1847,7 +1850,95 @@ export class EditorController {
     if (!result.ok) this.#error(result.error.message);
   }
 
+  // --- autosave and recovery (P11-03) ------------------------------------------------------
+
+  #autosaver: Autosaver | null = null;
+  #autosaveTimer: ReturnType<typeof setInterval> | null = null;
+  #mapId = '';
+
+  /** Writes a recovery copy of unsaved work every `intervalMs`; null stops it. */
+  startAutosave(store: RecoveryStore, intervalMs: number | null): void {
+    if (this.#autosaveTimer !== null) clearInterval(this.#autosaveTimer);
+    this.#autosaveTimer = null;
+    this.#autosaver = new Autosaver(store);
+    this.#mapId = this.session.document.state.id;
+    if (intervalMs !== null)
+      this.#autosaveTimer = setInterval(() => {
+        void this.autosaveNow();
+      }, intervalMs);
+  }
+
+  /** One autosave step now (the timer, and tests). */
+  async autosaveNow(): Promise<boolean> {
+    const saver = this.#autosaver;
+    if (!saver) return false;
+    const { document } = this.session;
+    try {
+      return await saver.tick({
+        map: document.state,
+        path: this.session.path,
+        dirty: document.history.isDirty,
+      });
+    } catch (error) {
+      this.#error(`Autosave failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+  }
+
+  /** The user discarded the open map's unsaved changes (closing the app): its copy goes. */
+  async discardRecovery(): Promise<void> {
+    await this.#autosaver?.forget(this.session.document.state.id);
+  }
+
+  /** Keeps recovery files in step: a saved map, or one left after discarding, loses its copy. */
+  #recoveryFollows(reason: string): void {
+    const saver = this.#autosaver;
+    if (!saver) return;
+    const id = this.session.document.state.id;
+    if (reason === 'saved') void saver.forget(id);
+    if (reason === 'replace' && id !== this.#mapId) void saver.forget(this.#mapId);
+    this.#mapId = id;
+  }
+
+  /**
+   * Offers unsaved work found after a crash, newest first (Q-076). Restored work keeps its file and
+   * stays marked as unsaved; discarded work is deleted.
+   */
+  async offerRecovery(
+    store: RecoveryStore,
+    ask: (name: string, when: string) => Promise<boolean> = confirmRestore,
+  ): Promise<void> {
+    const found = (await store.list())
+      .flatMap((f) => {
+        const r = parseRecovery(f.id, f.text);
+        return r ? [r] : [];
+      })
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+    for (const recovery of found) {
+      const when = new Date(recovery.savedAt).toLocaleString();
+      if (!(await ask(recovery.name, when))) {
+        await store.remove(recovery.mapId);
+        continue;
+      }
+      const map = recoveredMap(recovery, this.#registry);
+      if (!map.ok) {
+        this.#error(`The unsaved work on "${recovery.name}" cannot be read: ${map.message}`);
+        continue;
+      }
+      const result = this.session.restoreUnsaved(map.map, recovery.path);
+      if (!result.ok) {
+        this.#error(result.error.message);
+        continue;
+      }
+      this.#info(
+        `Restored the unsaved work on "${recovery.name}" from ${when}. Save it to keep it.`,
+      );
+      return;
+    }
+  }
+
   destroy(): void {
+    if (this.#autosaveTimer !== null) clearInterval(this.#autosaveTimer);
     this.plugins?.close();
     for (const fn of this.#cleanup) fn();
     this.#view.destroy();

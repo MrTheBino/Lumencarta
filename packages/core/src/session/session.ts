@@ -114,6 +114,19 @@ export class EditorSession {
     return { ok: true, ...this.snapshot() };
   }
 
+  /**
+   * Puts back unsaved work after a crash (autosave recovery): the map with the file it belongs to,
+   * marked as unsaved, so saving writes it to that file. Checked like a loaded map.
+   */
+  restoreUnsaved(map: MapState, path: string | null): SessionResult<SessionSnapshot> {
+    const problems = [...checkInvariants(map), ...checkElements(map, this.options.registry)];
+    if (problems.length > 0)
+      return fail('invalid_map', `The map is not valid: ${problems.slice(0, 3).join('; ')}`);
+    this.document.replace(map, { unsaved: true });
+    this.#path = path;
+    return { ok: true, ...this.snapshot() };
+  }
+
   /** Runs a command. Missing generated IDs are filled in. */
   dispatch(invocation: Invocation): SessionResult<SessionSnapshot> {
     const command = this.options.registry.commands.get(invocation.type);

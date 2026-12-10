@@ -112,3 +112,17 @@ Order: P11-03 and P11-04 first (they protect work), then P11-02, P11-01, P11-05,
 
 Installers and automatic updates (paused), editable shortcuts, sending crash reports, a plugin
 store or download from the internet, the Foundry module (proposed for phase 12).
+
+## Implementation notes
+
+- **P11-03 (2026-12-10):** core: `History.markUnsaved`, `MapDocument.replace(map, { unsaved })`,
+  `EditorSession.restoreUnsaved(map, path)` (checked like a loaded map; keeps the file path;
+  unsaved until saved). Rust `recovery.rs`: `recovery_write`, `recovery_remove`, `recovery_list` in
+  `<cache>/lumencarta/recovery/<map id>.json` (IDs checked, atomic writes). App
+  `editor/recovery.ts`: recovery file format (`lumencarta-recovery` 1: name, path, time, the map
+  file), `Autosaver` (writes only unsaved maps, once per change), stores for Tauri and the browser's
+  local storage. The controller autosaves every 2 minutes (browser build: `?autosave=<seconds>`),
+  removes the copy when the map is saved, left after a discard or the app is closed with
+  "Discard", and on start offers every copy found, newest first ("Restore" / "Discard"). Tests:
+  core session tests, Rust, `recovery.test.ts`, e2e `autosave.spec.ts` (a reload stands for the
+  crash). The interval moves into Settings with P11-02.
