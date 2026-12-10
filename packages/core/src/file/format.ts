@@ -53,9 +53,11 @@ export interface FormatSpec {
  *   Foundry mode vision); v10 files have no lights, so they look the same.
  * - v12 (phase 10): optional `locked: true` on layers (locked against changes by hand, UI-2). The
  *   migration does not change data: v11 layers are unlocked.
+ * - v13 (phase 10): optional `packs` on the map (the packs it uses, UI-3). The migration does not
+ *   change data: without `packs` a map uses every pack, as before.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 12,
+  currentVersion: 13,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -68,6 +70,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 9, migrate: (map) => map },
     { from: 10, migrate: migrateTo11 },
     { from: 11, migrate: (map) => map },
+    { from: 12, migrate: (map) => map },
   ],
 };
 

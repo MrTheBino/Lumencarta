@@ -92,7 +92,9 @@ export class EditorSession {
         `Invalid map options: ${check.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
       );
     }
-    this.document.replace(map);
+    // A new map starts with the packs of the map open before (UI-3).
+    const packs = this.document.state.packs;
+    this.document.replace(packs ? { ...map, packs } : map);
     this.#path = null;
     return { ok: true, ...this.snapshot() };
   }

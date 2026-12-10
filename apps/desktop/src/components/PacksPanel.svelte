@@ -9,10 +9,27 @@
   }
   let { controller, ui }: Props = $props();
 
+  const loadable = $derived(ui.packSummaries.filter((s) => s.status === 'loaded'));
   const counts = $derived({
-    loaded: ui.packStatuses.filter((s) => s.status === 'loaded').length,
-    other: ui.packStatuses.filter((s) => s.status !== 'loaded').length,
+    used: loadable.filter((s) => s.used).length,
+    loadable: loadable.length,
+    other: ui.packSummaries.length - loadable.length,
   });
+  let filter = $state('');
+  const shown = $derived.by(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    return ui.packSummaries.filter((s) =>
+      words.every((w) => `${s.name} ${s.author} ${s.fileName}`.toLowerCase().includes(w)),
+    );
+  });
+
+  /** Switches one pack on or off for the open map (one undo step). */
+  function toggle(id: string, on: boolean): void {
+    const used = loadable.filter((s) => s.used && s.id !== null).map((s) => s.id ?? '');
+    const next = on ? [...used, id] : used.filter((u) => u !== id);
+    // Every pack on: the map follows the folder again (new packs are used too).
+    controller.choosePacks(next.length === loadable.length ? null : next);
+  }
 </script>
 
 <section class="panel" data-testid="packs-panel">
@@ -33,26 +50,81 @@
         Reload
       </button>
     </div>
-    <div class="hint">Packs are only read, never changed or copied.</div>
+    <div class="hint">
+      Packs are only read, never changed or copied. Tick the packs this map uses; the choice is
+      saved with the map, and a new map starts with the same packs.
+    </div>
   </div>
   {#if ui.packProgress}
     <progress max={ui.packProgress.total || 1} value={ui.packProgress.done}></progress>
     <div class="hint">{ui.packProgress.fileName}</div>
   {:else}
-    <div class="summary">
-      {counts.loaded} loaded{counts.other ? `, ${String(counts.other)} not loaded` : ''}
+    <div class="summary" data-testid="packs-summary">
+      This map uses {counts.used} of {counts.loadable} packs{counts.other
+        ? `; ${String(counts.other)} not loadable`
+        : ''}.
     </div>
   {/if}
+  {#if ui.packsOff.length > 0}
+    <div class="off" data-testid="packs-off">
+      {#each ui.packsOff as p (p.id)}
+        <div>
+          {p.elements} element(s) use <strong>{p.name}</strong>:
+          {#if p.reason === 'off'}
+            switched off for this map.
+            <button
+              onclick={() => {
+                toggle(p.id, true);
+              }}
+            >
+              Switch on
+            </button>
+          {:else}
+            the pack is not in the pack folder.
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
+  <div class="actions">
+    <input placeholder="Search packs…" bind:value={filter} data-testid="packs-search" />
+    <button
+      onclick={() => {
+        controller.choosePacks(null);
+      }}
+      data-testid="packs-all"
+    >
+      All on
+    </button>
+    <button
+      onclick={() => {
+        controller.choosePacks([]);
+      }}
+      data-testid="packs-none"
+    >
+      All off
+    </button>
+  </div>
   <ul>
-    {#each ui.packStatuses as status (status.fileName)}
-      <li class={status.status}>
-        <span class="badge">{status.status}</span>
+    {#each shown as status (status.fileName)}
+      <li class={status.status} data-testid="pack-row">
+        {#if status.status === 'loaded'}
+          <input
+            type="checkbox"
+            checked={status.used}
+            title={status.used ? 'Used by this map: switch off' : 'Not used by this map: switch on'}
+            onchange={(e) => {
+              toggle(status.id ?? '', e.currentTarget.checked);
+            }}
+            data-testid="pack-used"
+          />
+        {:else}
+          <span class="badge">{status.status}</span>
+        {/if}
         <span class="file">
-          {status.status === 'loaded' ? status.pack.info.name : status.fileName}
+          {status.name}
           {#if status.status === 'loaded'}
-            <small>
-              {status.pack.info.author} · {status.pack.textures.length.toLocaleString()} assets
-            </small>
+            <small>{status.author} · {status.assets.toLocaleString()} assets</small>
           {:else}
             <small>{status.message}</small>
           {/if}
@@ -134,6 +206,25 @@
     width: 70px;
     font-size: 11px;
     text-transform: uppercase;
+  }
+  .off {
+    padding: 6px;
+    border: 1px solid #6b5a2a;
+    border-radius: 4px;
+    background: #2a2418;
+  }
+  .actions input {
+    flex: 1;
+    min-width: 0;
+    background: #11151c;
+    color: inherit;
+    border: 1px solid #343b47;
+    border-radius: 4px;
+    padding: 3px 6px;
+    font: inherit;
+  }
+  li input[type='checkbox'] {
+    margin-top: 2px;
   }
   li.loaded .badge {
     color: #7fb07f;

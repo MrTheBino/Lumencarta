@@ -17,6 +17,11 @@ export interface MapState {
   readonly shadows: ShadowStyle;
   /** Ambient light, baking and Foundry export of lights (ADR-0016). */
   readonly lighting: Lighting;
+  /**
+   * IDs of the packs this map uses (UI-3); absent: every pack in the pack folder (maps before
+   * format 13). The editor offers and draws only these packs.
+   */
+  readonly packs?: readonly string[] | undefined;
 }
 
 /** Light settings of the whole map. */

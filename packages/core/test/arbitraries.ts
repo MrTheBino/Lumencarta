@@ -50,7 +50,8 @@ export type Intent =
       readonly w: number;
       readonly h: number;
       readonly cell: number;
-    };
+    }
+  | { readonly op: 'setPacks'; readonly packs: readonly string[] | null };
 
 const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().length > 0);
 const small = fc.nat({ max: 20 });
@@ -105,6 +106,10 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
     w: fc.integer({ min: 1, max: 500 }),
     h: fc.integer({ min: 1, max: 500 }),
     cell: fc.integer({ min: 16, max: 1024 }),
+  }),
+  fc.record({
+    op: fc.constant('setPacks' as const),
+    packs: fc.option(fc.array(fc.constantFrom('fa01', 'mini0001', 'lcbig001'), { maxLength: 3 })),
   }),
 );
 
@@ -246,6 +251,8 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
           cellSizePx: intent.cell,
         },
       };
+    case 'setPacks':
+      return { type: 'map.setPacks', params: { packs: intent.packs } };
   }
 }
 

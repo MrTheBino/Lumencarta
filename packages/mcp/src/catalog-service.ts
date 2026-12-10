@@ -29,6 +29,8 @@ export interface PackReport {
     readonly author?: string;
     readonly version?: string;
     readonly assets?: number;
+    /** Whether the open map uses this pack (UI-3). */
+    readonly usedByMap?: boolean;
     readonly message?: string;
   }[];
 }
@@ -82,7 +84,11 @@ export class CatalogService {
 
   constructor(private readonly options: CatalogServiceOptions) {}
 
-  async listPacks(reload = false): Promise<PackReport> {
+  /**
+   * The packs in the pack folder. With `chosen` (the open map's packs, UI-3), each loaded pack says
+   * whether the map uses it.
+   */
+  async listPacks(reload = false, chosen: readonly string[] | null = null): Promise<PackReport> {
     const loaded = await this.#load(reload);
     const counts = new Map(loaded.catalog.summary().packs.map((p) => [p.id, p.assets]));
     return {
@@ -98,6 +104,7 @@ export class CatalogService {
             author,
             version,
             assets: counts.get(id) ?? 0,
+            usedByMap: chosen === null || chosen.includes(id),
           };
         }
         if (s.status === 'error')
@@ -114,13 +121,16 @@ export class CatalogService {
     };
   }
 
-  /** Wall and floor styles from the loaded packs (wall definitions and tilesets). */
-  async packStyles(): Promise<{ walls: PackStyle[]; floors: PackStyle[] }> {
+  /** Wall and floor styles from the loaded packs (wall definitions and tilesets) the map uses. */
+  async packStyles(
+    chosen: readonly string[] | null = null,
+  ): Promise<{ walls: PackStyle[]; floors: PackStyle[] }> {
     const loaded = await this.#load(false);
     const walls: PackStyle[] = [];
     const floors: PackStyle[] = [];
     for (const s of loaded.statuses) {
       if (s.status !== 'loaded') continue;
+      if (chosen !== null && !chosen.includes(s.pack.info.id)) continue;
       const { info } = s.pack;
       for (const w of s.pack.walls) {
         walls.push({
@@ -142,14 +152,26 @@ export class CatalogService {
     return (await this.#load(false)).catalog.summary();
   }
 
+  /** Searches the assets; with `chosen` (the open map's packs, UI-3) only in those packs. */
   async search(
     input: SearchInput,
+    chosen: readonly string[] | null = null,
   ): Promise<{ total: number; offset: number; items: AssetResult[] }> {
     const loaded = await this.#load(false);
+    const packIds =
+      chosen === null
+        ? input.pack === undefined
+          ? undefined
+          : [input.pack]
+        : input.pack === undefined
+          ? [...chosen]
+          : chosen.filter((id) => id === input.pack);
+    // An empty list means "no pack": search nothing instead of everything.
+    if (packIds?.length === 0) return { total: 0, offset: input.offset ?? 0, items: [] };
     const page = loaded.catalog.search({
       ...(input.query !== undefined && { text: input.query }),
       ...(input.kind !== undefined && { kinds: [input.kind] }),
-      ...(input.pack !== undefined && { packIds: [input.pack] }),
+      ...(packIds !== undefined && { packIds }),
       ...(input.tag !== undefined && { tags: [input.tag] }),
       ...(input.set !== undefined && { set: input.set }),
       offset: input.offset ?? 0,

@@ -80,4 +80,5 @@ export const mapSchema = z.object({
   floors: z.array(floorSchema).min(1, 'A map needs at least one floor'),
   shadows: shadowStyleSchema,
   lighting: lightingSchema,
+  packs: z.array(z.string().min(1)).optional(),
 });

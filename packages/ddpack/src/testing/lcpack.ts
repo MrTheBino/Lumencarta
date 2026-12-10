@@ -37,6 +37,33 @@ export function miniLcpack(id = 'lcmini01'): Uint8Array {
   ]);
 }
 
+/**
+ * A tiny self-made Lumencarta pack with two floor patterns (marble, moss) and one object, for
+ * tests of patterns as room floors and pack choices (phase 10).
+ */
+export function patternLcpack(id = 'lcpat001'): Uint8Array {
+  return buildZip([
+    {
+      path: 'pack.json',
+      bytes: json({
+        format: 'lumencarta-pack',
+        formatVersion: 1,
+        id,
+        name: 'Pattern Pack',
+        version: '1.0',
+        author: 'Lumencarta tests',
+        license: 'CC0-1.0',
+      }),
+    },
+    {
+      path: 'textures/patterns/normal/marble_white.png',
+      bytes: testImage(128, 128, [226, 222, 214]),
+    },
+    { path: 'textures/patterns/normal/moss_green.png', bytes: testImage(128, 128, [70, 120, 60]) },
+    { path: 'textures/objects/urn_1x1.png', bytes: testImage(256, 256, [150, 110, 80]) },
+  ]);
+}
+
 const WORDS = [
   'stone',
   'wooden',

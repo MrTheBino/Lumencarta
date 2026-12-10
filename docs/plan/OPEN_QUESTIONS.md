@@ -12,6 +12,22 @@ _None._
 
 ## Resolved
 
+### Q-072 · Phase 10 · Reference files for UI-3 to UI-5
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10/`:
+
+- `v13-example.lumencarta`: the example map in file format 13; differs from
+  `v12-example.lumencarta` only in `"version": 13` (maps gained the optional `packs`).
+- `packs-panel.png` (new): the map uses one of two packs, a notice for an object from the
+  switched-off pack with "Switch on", "All on", "All off", search, a box per pack.
+- `room-pattern-floors.png` (new): left a room whose floor is a pack pattern (UI-4), right a room
+  with a pattern fill over its floor and under its walls (UI-5). The patterns are self-made test
+  images (128 px, so two repeats per cell).
+
+Options: (a) approve all three – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-071 · Phase 10 · Reference files for UI-1 and UI-2
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10/`:

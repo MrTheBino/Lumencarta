@@ -289,3 +289,14 @@ describe('handleSessionRequest', () => {
     });
   });
 });
+
+describe('packs of a new map (UI-3)', () => {
+  it('a new map starts with the packs of the map open before', () => {
+    const session = newSession();
+    expect(session.createMap({}).ok).toBe(true);
+    expect(session.document.state).not.toHaveProperty('packs');
+    session.dispatch({ type: 'map.setPacks', params: { packs: ['fa01', 'mini0001'] } });
+    expect(session.createMap({}, true).ok).toBe(true);
+    expect(session.document.state.packs).toEqual(['fa01', 'mini0001']);
+  });
+});

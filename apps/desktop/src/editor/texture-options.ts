@@ -44,7 +44,8 @@ export function textureTitle(ref: TextureRef): string {
 /** Built-in kind and catalog kinds per choice. */
 const SOURCES: Record<TextureKind, { builtin: string[]; catalog: AssetKind[] }> = {
   wall: { builtin: ['wall'], catalog: [] },
-  floor: { builtin: ['floor'], catalog: [] },
+  // Room floors also offer patterns: a Lumencarta extension (UI-4), DungeonDraft does not.
+  floor: { builtin: ['floor'], catalog: ['patterns'] },
   pattern: { builtin: ['floor'], catalog: ['patterns'] },
   portal: { builtin: ['portal'], catalog: ['portals'] },
   path: { builtin: ['path'], catalog: ['paths'] },

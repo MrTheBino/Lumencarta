@@ -76,7 +76,7 @@ import {
 } from './files';
 import { importDungeondraftMap } from '@lumencarta/export';
 import { lockedLayerHit } from './layer-lock';
-import type { PackService } from './packs';
+import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import type { EditorUiState } from './ui-state.svelte';
@@ -165,6 +165,10 @@ export class EditorController {
       this.session.document.subscribe((_state, reason) => {
         if (reason === 'replace') this.fit();
         this.#sync();
+        // An opened map may use packs that are off or missing even with the same choice.
+        if (reason === 'replace' && this.#packChoice !== undefined)
+          this.ui.packsOff = packsOff(this.session.document.state, this.packs);
+        void this.#followPackChoice();
       }),
     );
     this.#bindInput();
@@ -352,6 +356,45 @@ export class EditorController {
     });
   }
 
+  /** The map's pack choice the loaded packs follow (UI-3). */
+  #packChoice: readonly string[] | null | undefined = undefined;
+
+  #showPacks(): void {
+    this.ui.packStatuses = this.packs.statuses;
+    this.ui.packSummaries = this.packs.summaries;
+    this.ui.catalog = this.packs.catalog;
+    this.ui.packsOff = packsOff(this.session.document.state, this.packs);
+    this.packsChanged();
+  }
+
+  /**
+   * Follows the open map's pack choice (a new or opened map, the Packs panel, undo, Claude): the
+   * newly used packs are loaded, the others dropped, without a restart (UI-3).
+   */
+  async #followPackChoice(): Promise<void> {
+    const chosen = this.session.document.state.packs ?? null;
+    if (this.#packChoice === undefined || chosen === this.#packChoice) return;
+    this.#packChoice = chosen;
+    try {
+      await this.packs.choose(chosen);
+      this.#showPacks();
+      const off = this.ui.packsOff.filter((p) => p.reason === 'off');
+      if (off.length > 0)
+        this.#info(
+          `This map uses ${off.map((p) => `"${p.name}"`).join(', ')}, switched off for it. Switch them on under Packs.`,
+        );
+    } catch (error) {
+      this.#error(
+        `Loading packs failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** Chooses the packs of the open map (one undo step); null: every pack. */
+  choosePacks(packs: readonly string[] | null): void {
+    this.dispatchQuiet({ type: 'map.setPacks', params: { packs } });
+  }
+
   /** Loads (or reloads) the packs from the pack folder, with progress and a report. */
   async loadPacks(): Promise<void> {
     try {
@@ -359,12 +402,12 @@ export class EditorController {
       this.ui.packsDir = settings.packsDir;
       this.ui.packsDirSource = settings.packsDirSource;
       this.ui.packProgress = { done: 0, total: 0, fileName: '' };
+      const chosen = this.session.document.state.packs ?? null;
       await this.packs.load((done, total, fileName) => {
         this.ui.packProgress = { done, total, fileName };
-      });
-      this.ui.packStatuses = this.packs.statuses;
-      this.ui.catalog = this.packs.catalog;
-      this.packsChanged();
+      }, chosen);
+      this.#packChoice = chosen;
+      this.#showPacks();
       const problems = this.packs.statuses.filter((s) => s.status === 'error').length;
       if (problems > 0)
         this.#info(`${problems} pack(s) could not be loaded. See Packs for details.`);
@@ -1648,8 +1691,34 @@ export class EditorController {
   }
 
   #runTool(command: Invocation | null): void {
-    if (command) this.dispatch(command);
+    const fill = this.ui.roomFill;
+    if (command?.type === 'room.add' && fill) this.#addRoomWithFill(command, fill);
+    else if (command) this.dispatch(command);
     this.#drawPreview();
+  }
+
+  /**
+   * The room tool with a pattern fill (UI-5): the room and a floor area of the pattern in its
+   * shape, in one undo step.
+   */
+  #addRoomWithFill(room: Invocation, fill: TextureRef): void {
+    const p = room.params as { layerId: string; unit: string; shape: unknown };
+    try {
+      this.session.document.transaction('Add room with floor pattern', () => {
+        for (const invocation of [
+          room,
+          {
+            type: 'pattern.add',
+            params: { layerId: p.layerId, unit: p.unit, shape: p.shape, texture: fill },
+          },
+        ]) {
+          const result = this.#run(invocation);
+          if (!result.ok) throw new Error(result.error.message);
+        }
+      });
+    } catch (error) {
+      this.#error(error instanceof Error ? error.message : String(error));
+    }
   }
 
   #drawPreview(): void {

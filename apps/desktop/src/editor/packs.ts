@@ -9,7 +9,7 @@ import {
   type PackFile,
   type PackStatus,
 } from '@lumencarta/ddpack';
-import { builtinFile, type TextureRef } from '@lumencarta/core';
+import { builtinFile, type MapState, type TextureRef } from '@lumencarta/core';
 import { invoke } from '@tauri-apps/api/core';
 
 /** Where packs, settings and caches come from: the Tauri shell, or memory in the browser build. */
@@ -108,6 +108,58 @@ export function memoryPackHost(
   };
 }
 
+/** One pack file of the pack folder as the Packs panel lists it (UI-3). */
+export interface PackSummary {
+  readonly fileName: string;
+  readonly status: PackStatus['status'];
+  readonly id: string | null;
+  readonly name: string;
+  readonly author: string;
+  readonly assets: number;
+  /** Why it is not loaded (refused, duplicate, error). */
+  readonly message: string | null;
+  /** Whether the open map uses it (loaded packs only). */
+  readonly used: boolean;
+}
+
+function summaryOf(s: PackStatus, used: boolean, assets: number): PackSummary {
+  switch (s.status) {
+    case 'loaded':
+      return {
+        fileName: s.fileName,
+        status: s.status,
+        id: s.pack.info.id,
+        name: s.pack.info.name,
+        author: s.pack.info.author,
+        assets,
+        message: null,
+        used,
+      };
+    case 'error':
+      return {
+        fileName: s.fileName,
+        status: s.status,
+        id: null,
+        name: s.fileName,
+        author: '',
+        assets: 0,
+        message: s.message,
+        used: false,
+      };
+    default:
+      return {
+        fileName: s.fileName,
+        status: s.status,
+        id: s.info.id,
+        name: s.info.name,
+        author: s.info.author,
+        assets: 0,
+        message: s.message,
+        used: false,
+      };
+  }
+}
+
 /** Longest side of a thumbnail in pixels. */
 export const THUMB_SIZE = 96;
 
@@ -115,38 +167,120 @@ export const THUMB_SIZE = 96;
  * Loads the pack library and catalog and serves image bytes and thumbnails (ADR-0010).
  * Full images are read from the packs on demand; only thumbnails are cached.
  */
+type PackContents = Extract<PackStatus, { status: 'loaded' }>['pack'];
+
+/** Contents dropped from memory; the info stays for the panel. */
+const EMPTY = new WeakSet<PackContents>();
+function emptied(pack: PackContents): PackContents {
+  const empty = {
+    ...pack,
+    textures: [],
+    walls: [],
+    tilesets: [],
+    tags: new Map(),
+    sets: new Map(),
+  };
+  EMPTY.add(empty);
+  return empty;
+}
+
 export class PackService {
+  /** The packs the open map uses (with their contents) and the packs that could not be loaded. */
   statuses: PackStatus[] = [];
+  /** Every pack file of the pack folder, used by the map or not (UI-3). */
+  summaries: PackSummary[] = [];
   catalog = new Catalog([]);
-  #files = new Map<string, PackFile>(); // pack ID → file
+  #files = new Map<string, PackFile>(); // pack ID → file, every loadable pack
+  #all: PackStatus[] = []; // the folder scan; contents of unused packs are dropped
+  #chosen: ReadonlySet<string> | null = null;
+  readonly #assets = new Map<string, number>(); // pack ID → asset count, kept when unused
   readonly #sources = new Map<string, Promise<ByteSource>>(); // pack ID → opened file
   readonly #thumbUrls = new Map<string, Promise<string | null>>();
 
   constructor(readonly host: PackHost) {}
 
-  async load(onProgress?: (done: number, total: number, fileName: string) => void): Promise<void> {
+  /**
+   * Scans the pack folder and keeps the packs the map uses (`chosen`; null: all). The others are
+   * listed in `summaries` without their contents, so they take no memory (UI-3).
+   */
+  async load(
+    onProgress?: (done: number, total: number, fileName: string) => void,
+    chosen: readonly string[] | null = null,
+  ): Promise<void> {
     const settings = await this.host.settings();
     if (!settings.packsDir) {
       this.statuses = [];
+      this.summaries = [];
+      this.#all = [];
       this.catalog = new Catalog([]);
       return;
     }
     const files = await this.host.listFiles();
     const byName = new Map(files.map((f) => [f.fileName, f]));
-    this.statuses = await loadLibrary(files, {
+    const all = await loadLibrary(files, {
       cache: this.host.indexCache,
       ...(onProgress && { onProgress }),
     });
-    const packs = this.statuses.flatMap((s) => (s.status === 'loaded' ? [s.pack] : []));
     this.#files = new Map(
-      packs.flatMap((p) => {
-        const file = byName.get(p.fileName);
-        return file ? [[p.info.id, file] as const] : [];
+      all.flatMap((s) => {
+        const file = s.status === 'loaded' ? byName.get(s.fileName) : undefined;
+        return s.status === 'loaded' && file ? [[s.pack.info.id, file] as const] : [];
       }),
     );
-    this.catalog = new Catalog(packs);
+    this.#all = all;
+    this.#assets.clear();
+    for (const s of all)
+      if (s.status === 'loaded') this.#assets.set(s.pack.info.id, s.pack.textures.length);
     this.#thumbUrls.clear();
     this.#sources.clear();
+    this.#chosen = chosen === null ? null : new Set(chosen);
+    this.#apply();
+  }
+
+  /**
+   * Switches to the packs another map uses, without a restart: newly used packs are loaded (from
+   * the index cache), unused ones dropped.
+   */
+  async choose(chosen: readonly string[] | null): Promise<void> {
+    const next = chosen === null ? null : new Set(chosen);
+    for (const [index, status] of this.#all.entries()) {
+      if (status.status !== 'loaded' || !this.#isEmpty(status)) continue;
+      const id = status.pack.info.id;
+      const file = this.#files.get(id);
+      if (!file || (next !== null && !next.has(id))) continue;
+      const [loaded] = await loadLibrary([file], { cache: this.host.indexCache });
+      if (loaded) this.#all[index] = loaded;
+    }
+    this.#chosen = next;
+    this.#apply();
+  }
+
+  /** Whether the pack folder has a loadable pack with this ID. */
+  has(packId: string): boolean {
+    return this.#files.has(packId);
+  }
+
+  #isEmpty(status: Extract<PackStatus, { status: 'loaded' }>): boolean {
+    return EMPTY.has(status.pack);
+  }
+
+  #apply(): void {
+    const used = (id: string) => this.#chosen === null || this.#chosen.has(id);
+    this.summaries = this.#all.map((s) =>
+      s.status === 'loaded'
+        ? summaryOf(s, used(s.pack.info.id), this.#assets.get(s.pack.info.id) ?? 0)
+        : summaryOf(s, false, 0),
+    );
+    // Unused packs keep their summary only: their contents are released.
+    this.#all = this.#all.map((s) =>
+      s.status === 'loaded' && !used(s.pack.info.id) && !this.#isEmpty(s)
+        ? { ...s, pack: emptied(s.pack) }
+        : s,
+    );
+    this.statuses = this.#all.filter((s) => s.status !== 'loaded' || used(s.pack.info.id));
+    this.catalog = new Catalog(
+      this.statuses.flatMap((s) => (s.status === 'loaded' ? [s.pack] : [])),
+    );
   }
 
   /** Bytes of a texture: from a pack, or a built-in default shipped with the app (Q-021). */
@@ -223,4 +357,58 @@ async function makeThumbnail(image: Uint8Array): Promise<Uint8Array> {
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', encoder.encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** A pack the map's elements use that is not available: switched off for the map, or not installed. */
+export interface PackOff {
+  readonly id: string;
+  readonly name: string;
+  readonly reason: 'off' | 'missing';
+  /** How many elements use it. */
+  readonly elements: number;
+}
+
+/** Pack IDs an element refers to (an asset's pack, texture references in any field). */
+function packsOfElement(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const v of value) packsOfElement(v, out);
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  const record = value as Record<string, unknown>;
+  if (typeof record['pack'] === 'string' && typeof record['path'] === 'string')
+    out.add(record['pack']);
+  for (const v of Object.values(record)) if (typeof v === 'object') packsOfElement(v, out);
+}
+
+/** The packs the map's elements use that are switched off for it or not installed (UI-3). */
+export function packsOff(
+  map: MapState,
+  packs: {
+    readonly statuses: readonly PackStatus[];
+    has(packId: string): boolean;
+    readonly summaries: readonly PackSummary[];
+  },
+): PackOff[] {
+  const used = new Map<string, number>();
+  for (const floor of map.floors)
+    for (const layer of floor.layers)
+      for (const element of layer.elements) {
+        const ids = new Set<string>();
+        packsOfElement(element, ids);
+        for (const id of ids) used.set(id, (used.get(id) ?? 0) + 1);
+      }
+  const loaded = new Set(
+    packs.statuses.flatMap((s) => (s.status === 'loaded' ? [s.pack.info.id] : [])),
+  );
+  const names = new Map(packs.summaries.flatMap((s) => (s.id ? [[s.id, s.name] as const] : [])));
+  return [...used]
+    .filter(([id]) => !loaded.has(id))
+    .map(([id, elements]) => ({
+      id,
+      name: names.get(id) ?? id,
+      reason: packs.has(id) ? ('off' as const) : ('missing' as const),
+      elements,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

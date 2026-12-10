@@ -2,4 +2,4 @@
 export { buildPck, type PackFile as PckFileSpec } from './build-pack';
 export { miniPack, packFile, type MiniPackOptions } from './mini-pack';
 export { encodePng, testImage } from './png';
-export { largeLcpack, miniLcpack } from './lcpack';
+export { largeLcpack, miniLcpack, patternLcpack } from './lcpack';

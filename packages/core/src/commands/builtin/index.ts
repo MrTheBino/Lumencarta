@@ -24,11 +24,12 @@ import {
   setLayerLocked,
   setLayerVisible,
 } from './layers';
-import { setMapProperties } from './map';
+import { setMapPacks, setMapProperties } from './map';
 
 /** All built-in commands. They register through the extension registry like plugins (rule 7). */
 export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   setMapProperties,
+  setMapPacks,
   addFloor,
   removeFloor,
   restoreFloor,

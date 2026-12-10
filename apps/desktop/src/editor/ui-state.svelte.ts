@@ -1,4 +1,5 @@
 import type { Grants, PluginStatus } from './plugins';
+import type { PackOff, PackSummary } from './packs';
 import { z } from 'zod';
 import { rememberRecent, TEXTURE_KINDS, type TextureKind } from './texture-options';
 import {
@@ -78,6 +79,8 @@ export class EditorUiState {
   shape = $state<ShapeKind>('rectangle');
   wallStyle = $state<TextureRef>(DEFAULT_WALL);
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
+  /** Room tool: a pattern laid over each new room in its shape (UI-5); null: none. */
+  roomFill = $state<TextureRef | null>(null);
   /** Floor tool: texture of painted floor, and erase mode. */
   patternStyle = $state<TextureRef>({ builtin: 'floor-wood' });
   floorErase = $state(false);
@@ -119,6 +122,10 @@ export class EditorUiState {
   /** Pack loading: null when idle. */
   packProgress = $state<{ done: number; total: number; fileName: string } | null>(null);
   packStatuses = $state<PackStatus[]>([]);
+  /** Every pack of the pack folder with whether the open map uses it (UI-3). */
+  packSummaries = $state<PackSummary[]>([]);
+  /** Packs the map's elements use that are switched off or not installed. */
+  packsOff = $state<PackOff[]>([]);
   packsDir = $state<string | null>(null);
   packsDirSource = $state('none');
   /** Running export: share of rows written (0–1); null when idle. */

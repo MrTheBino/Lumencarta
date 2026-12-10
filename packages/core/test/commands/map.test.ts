@@ -34,3 +34,29 @@ describe('map.setProperties', () => {
     );
   });
 });
+
+describe('map.setPacks', () => {
+  it('execute: stores the chosen packs sorted and once each; null means every pack', () => {
+    const chosen = executeAndUndo(freshMap(), 'map.setPacks', { packs: ['b', 'a', 'b'] });
+    expect(chosen.after.packs).toEqual(['a', 'b']);
+    const all = executeAndUndo(chosen.after, 'map.setPacks', { packs: null });
+    expect(all.after).not.toHaveProperty('packs');
+    expect(executeAndUndo(freshMap(), 'map.setPacks', { packs: [] }).after.packs).toEqual([]);
+  });
+
+  it('undo: restores the exact map, with or without a choice', () => {
+    const before = freshMap();
+    const chosen = executeAndUndo(before, 'map.setPacks', { packs: ['a'] });
+    expect(chosen.undone).toEqual(before);
+    expect(executeAndUndo(chosen.after, 'map.setPacks', { packs: null }).undone).toEqual(
+      chosen.after,
+    );
+    expect(executeAndUndo(chosen.after, 'map.setPacks', { packs: ['c'] }).undone).toEqual(
+      chosen.after,
+    );
+  });
+
+  it('rejects empty pack IDs', () => {
+    expect(runFailing(freshMap(), 'map.setPacks', { packs: [''] }).code).toBe('invalid_params');
+  });
+});

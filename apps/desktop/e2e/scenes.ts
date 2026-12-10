@@ -22,8 +22,8 @@ export async function dispatch(
   );
 }
 
-export async function openEditor(page: Page): Promise<void> {
-  await page.goto('/?fixture=editor');
+export async function openEditor(page: Page, query = ''): Promise<void> {
+  await page.goto(`/?fixture=editor${query}`);
   await page.waitForFunction(() => window.__lumencartaReady === true);
 }
 

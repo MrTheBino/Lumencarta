@@ -22,7 +22,23 @@ const pack = {
     ],
   },
 } as unknown as PackStatus;
-const sources = { packStatuses: [pack], catalog: new Catalog([]) };
+const entry = { offset: 0, size: 1 };
+const catalog = new Catalog([
+  {
+    fileName: 'stone.dungeondraft_pack',
+    info: { id: 'stone01', name: 'Stone Pack', version: '1', author: '', allowThirdParty: null },
+    textures: [
+      { path: 'textures/patterns/normal/Marble_A.webp', kind: 'patterns', entry },
+      { path: 'textures/objects/crate.png', kind: 'objects', entry },
+    ],
+    tags: new Map(),
+    sets: new Map(),
+    walls: [],
+    tilesets: [],
+    warnings: [],
+  } as unknown as ConstructorParameters<typeof Catalog>[0][number],
+]);
+const sources = { packStatuses: [pack], catalog };
 
 describe('texture options', () => {
   it('offer built-ins of the kind first, then the packs, grouped by pack name', () => {
@@ -33,9 +49,11 @@ describe('texture options', () => {
       ['Stone Pack', 'rough stone'],
     ]);
     const floors = textureOptions('floor', sources);
+    // Room floors: tileset definitions, and patterns as a Lumencarta extension (UI-4).
     expect(floors.filter((o) => o.group === 'Stone Pack').map((o) => o.title)).toEqual([
       'Slate',
       'dirt floor',
+      'Marble A',
     ]);
     expect(groupOptions(floors).map((g) => g.group)).toEqual(['Built-in', 'Stone Pack']);
     expect(textureOptions('portal', sources).every((o) => o.group === 'Built-in')).toBe(true);

@@ -1,6 +1,7 @@
 # Phase 10 – User interface: implementation plan
 
-**Plan state:** UI-1 and UI-2 approved for implementation (maintainer, 2026-12-10: "setze die
+**Plan state:** UI-1 to UI-5 approved for implementation (UI-3 to UI-5: "setze UI-3 bis UI-5
+um", 2026-12-10); UI-1 and UI-2 approved (maintainer, 2026-12-10: "setze die
 beiden UI-Sachen um"); more items follow while the maintainer builds maps by hand. Further items
 need approval before code.
 
@@ -73,8 +74,8 @@ in the Packs panel a switch per pack, "all on", "all off" and a search; elements
 switched off or missing are shown with a clear hint ("pack X is off – switch it on?") instead of
 an empty placeholder; `search_assets` and `list_packs` follow the map's choice.
 
-**Open questions for the plan:** which packs a new map starts with (all, none, or those of the
-last map); whether switched-off packs stay loaded in memory for a quick switch back.
+**Decided (maintainer, 2026-12-10):** a new map starts with the packs of the map open before;
+switched-off packs do not stay in memory (they are loaded again from the index cache).
 
 ### UI-4 · Patterns as room floors (Lumencarta extension)
 
@@ -135,3 +136,37 @@ _(More items follow.)_
   `layer-bar.spec.ts` (add, rename, drag, hide, remove with the undo labels; a locked layer refuses
   selection and drawing by hand with a message, a command still changes it); screenshot
   `layer-bar.png` (new), approved (Q-071).
+
+## Implementation (UI-3 to UI-5)
+
+**UI-3 packs per map**
+
+- Core: `MapState.packs?` (absent: every pack), command `map.setPacks` (MCP `set_map_packs`; IDs
+  sorted, once each; undo exact; in the random scripts); `EditorSession.createMap` gives a new map
+  the packs of the map before; file format 13 (identity migration; reference
+  `v13-example.lumencarta`, approved in Q-072).
+- MCP: `search_assets`, `list_wall_styles` and `list_styles` search only the open map's packs;
+  `list_packs` says `usedByMap` (tests in `catalog.test.ts`).
+- App: `PackService.load` scans the folder and keeps only the map's packs, `choose` switches
+  without a restart (newly used packs come from the index cache, the contents of unused ones are
+  released; asset counts stay for the panel). The controller follows every change of the choice
+  (Packs panel, undo, a new or opened map, Claude). Packs panel: a box per pack, "All on" (the map
+  follows the folder again), "All off", search, and a notice for packs the map's elements use that
+  are off ("Switch on") or not in the folder. The asset browser says "This map uses no packs"
+  instead of "No packs loaded" when all are off.
+- Browser build: `?patternpack` adds a small self-made pack with two floor patterns and an object.
+- Tests: `packs-off.test.ts`; e2e `packs-per-map.spec.ts` (choose, undo, notice and "Switch on",
+  a new map inherits); screenshot `packs-panel.png` (new), approved (Q-072). `assets.spec.ts` now expects
+  the panel's new summary ("This map uses 1 of 1 packs" instead of "1 loaded").
+
+**UI-4 patterns as room floors:** the room floor choice also lists the packs' patterns
+(`texture-options.ts`); drawing needed no change (room floors and pattern areas tile the same
+way). `list_wall_styles` tells Claude that a room floor may be a pattern.
+
+**UI-5 room tool with a pattern fill:** "Fill" in the room tool (texture picker with "No fill");
+the controller adds the room and a pattern area of the same shape in one transaction, labelled
+"Add room with floor pattern". The cut tool cuts rooms only, so a fill stays where a room is cut
+away (cut the floor with the floor tool's "Erase").
+
+Screenshot `room-pattern-floors.png` (new): a room with a pattern floor and a room with a pattern
+fill over its floor and under its walls, approved (Q-072).

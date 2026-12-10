@@ -90,6 +90,10 @@
     <div class="count" data-testid="asset-count">
       {#if ui.packProgress}
         Loading packs… {ui.packProgress.done}/{ui.packProgress.total}
+      {:else if summary.packs.length === 0 && ui.packSummaries.some((p) => p.status === 'loaded')}
+        This map uses no packs. <button class="link" onclick={() => (ui.packsOpen = true)}>
+          Choose packs
+        </button>
       {:else if summary.packs.length === 0}
         No packs loaded. <button class="link" onclick={() => (ui.packsOpen = true)}>
           Choose a pack folder

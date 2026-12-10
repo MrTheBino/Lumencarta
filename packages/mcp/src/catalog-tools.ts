@@ -4,24 +4,36 @@ import { z } from 'zod';
 import type { CatalogService } from './catalog-service';
 import type { ToolSpec } from './tools';
 
-/** MCP tools for the DungeonDraft pack catalog (phase 2). They do not change the map. */
-export function catalogTools(service: CatalogService): ToolSpec[] {
+/** The packs the open map uses; null: all (UI-3). */
+export type MapPacks = () => Promise<readonly string[] | null>;
+
+/**
+ * MCP tools for the DungeonDraft pack catalog (phase 2). They do not change the map. With
+ * `mapPacks` they search only the packs the open map uses (UI-3).
+ */
+export function catalogTools(
+  service: CatalogService,
+  mapPacks: MapPacks = () => Promise.resolve(null),
+): ToolSpec[] {
   return [
     {
       name: 'list_packs',
       title: 'List packs',
       description:
         'Lists the DungeonDraft packs in the pack folder with ID, name, author, version, asset count and status ' +
-        '(loaded, refused because the creator disallows other software, duplicate, error with message). ' +
-        'Use reload after packs were added or removed.\n\nExample: {}',
+        '(loaded, refused because the creator disallows other software, duplicate, error with message), and usedByMap: whether the open map uses the pack ' +
+        '(choose the packs with set_map_packs; search_assets searches only those). Use reload after packs were added or removed.\n\nExample: {}',
       inputSchema: z.object({ reload: z.boolean().optional().describe('Re-read the pack folder') }),
-      run: async (args) => ({ ok: true, ...(await service.listPacks(args['reload'] === true)) }),
+      run: async (args) => ({
+        ok: true,
+        ...(await service.listPacks(args['reload'] === true, await mapPacks())),
+      }),
     },
     {
       name: 'search_assets',
       title: 'Search assets',
       description:
-        'Searches the assets of all loaded packs. All words of query must occur in the name or path. ' +
+        'Searches the assets of the packs the open map uses (all loaded packs unless set_map_packs chose some). All words of query must occur in the name or path. ' +
         'Filter by kind (objects, terrain, walls, portals, paths, lights, …), pack ID, tag or set. ' +
         'Each result has pack and path (use them with place_asset), the image size in pixels and the size on the map in cells at scale 1.\n\n' +
         'Example: {"query":"treasure chest","kind":"objects","limit":5}',
@@ -34,7 +46,7 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
         offset: z.number().int().min(0).optional(),
         limit: z.number().int().min(1).max(100).optional().describe('Default 20'),
       }),
-      run: async (args) => ({ ok: true, ...(await service.search(args)) }),
+      run: async (args) => ({ ok: true, ...(await service.search(args, await mapPacks())) }),
     },
     {
       name: 'list_wall_styles',
@@ -42,7 +54,7 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
       description:
         'Lists the wall textures and floor textures (tilesets) that add_room, subtract_room and draw_wall accept: ' +
         'built-in defaults ({"builtin": id}) and those from the loaded packs ({"pack": id, "path": path}). ' +
-        'Pass a ref as "wall" or "floor". Also lists the built-in door and window textures (pass as "texture" to place_door/place_window); ' +
+        'Pass a ref as "wall" or "floor"; a room floor may also be a pack pattern (search_assets kind "patterns"). Also lists the built-in door and window textures (pass as "texture" to place_door/place_window); ' +
         'pack doors and windows are found with search_assets kind "portals" (use their sizeInCells.width as width). ' +
         'Also lists the built-in terrain textures (for set_terrain_slot) and path textures (for draw_path); pack ones are found with search_assets kind "terrain" or "paths". ' +
         'Also lists the built-in light textures (texture of add_light). ' +
@@ -57,7 +69,7 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
         let packs: { walls: unknown[]; floors: unknown[] } = { walls: [], floors: [] };
         let note: string | undefined;
         try {
-          packs = await service.packStyles();
+          packs = await service.packStyles(await mapPacks());
         } catch (error) {
           note = error instanceof Error ? error.message : String(error);
         }
@@ -108,7 +120,10 @@ export function catalogTools(service: CatalogService): ToolSpec[] {
               continue;
             }
             try {
-              const found = await service.search({ query: term, kind: 'objects', limit: perTerm });
+              const found = await service.search(
+                { query: term, kind: 'objects', limit: perTerm },
+                await mapPacks(),
+              );
               objects[term] = found.items.map((i) => ({
                 pack: i.pack,
                 path: i.path,

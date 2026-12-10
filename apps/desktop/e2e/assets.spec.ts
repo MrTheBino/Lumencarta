@@ -50,7 +50,7 @@ test.describe('asset browser', () => {
     await openEditor(page);
     await page.getByTestId('packs-button').click();
     await expect(page.getByTestId('packs-panel')).toContainText('Mini Pack');
-    await expect(page.getByTestId('packs-panel')).toContainText('1 loaded');
+    await expect(page.getByTestId('packs-panel')).toContainText('This map uses 1 of 1 packs');
   });
 });
 

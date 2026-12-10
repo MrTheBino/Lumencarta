@@ -112,6 +112,36 @@ describe('catalog tools', () => {
     });
   });
 
+  it('the tools follow the packs the open map uses (UI-3)', async () => {
+    await writeFile(
+      join(packsDir ?? '', 'second.dungeondraft_pack'),
+      miniPack({ id: 'second01', name: 'Second' }),
+    );
+    await call('list_packs', { reload: true });
+    expect((await call('search_assets', { query: 'table' })).data).toMatchObject({ total: 2 });
+    expect((await call('set_map_packs', { packs: ['second01'] })).isError).toBe(false);
+    const listed = (await call('list_packs')).data['packs'] as {
+      id?: string;
+      usedByMap?: boolean;
+    }[];
+    expect(listed.filter((p) => p.usedByMap === true).map((p) => p.id)).toEqual(['second01']);
+    expect((await call('search_assets', { query: 'table' })).data).toMatchObject({
+      total: 1,
+      items: [{ pack: 'second01' }],
+    });
+    expect((await call('search_assets', { query: 'table', pack: 'mini0001' })).data).toMatchObject({
+      total: 0,
+    });
+    const styles = (await call('list_wall_styles')).data['walls'] as { ref: { pack?: string } }[];
+    expect(styles.filter((w) => w.ref.pack !== undefined).map((w) => w.ref.pack)).toEqual([
+      'second01',
+    ]);
+    await call('set_map_packs', { packs: [] });
+    expect((await call('search_assets', { query: 'table' })).data).toMatchObject({ total: 0 });
+    await call('set_map_packs', { packs: null });
+    expect((await call('search_assets', { query: 'table' })).data).toMatchObject({ total: 2 });
+  });
+
   it('search then place: Claude puts a found asset on the map', async () => {
     const found = (await call('search_assets', { query: 'crate' })).data as {
       items: { pack: string; path: string }[];

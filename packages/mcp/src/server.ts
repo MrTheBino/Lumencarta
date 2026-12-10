@@ -20,6 +20,12 @@ export interface ServerOptions {
   readonly extraTools?: readonly ToolSpec[];
 }
 
+/** The packs the open map uses (UI-3); null: all, also when the map cannot be read. */
+async function mapPacksOf(call: SessionCall): Promise<readonly string[] | null> {
+  const state = (await call({ op: 'getState' })) as { map?: { packs?: readonly string[] } };
+  return state.map?.packs ?? null;
+}
+
 /** Builds the MCP server with one tool per public command plus the session tools. */
 export function createServer(options: ServerOptions): McpServer {
   const server = new McpServer(
@@ -35,7 +41,7 @@ export function createServer(options: ServerOptions): McpServer {
     ...sessionTools(options.resolvePath),
     ...commandTools(options.registry),
     ...pluginTools(options.registry, options.resolvePath),
-    ...(options.catalog ? catalogTools(options.catalog) : []),
+    ...(options.catalog ? catalogTools(options.catalog, () => mapPacksOf(options.call)) : []),
     ...(options.extraTools ?? []),
   ];
   for (const tool of tools) {

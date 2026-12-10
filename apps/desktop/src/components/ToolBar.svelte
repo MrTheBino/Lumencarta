@@ -110,6 +110,9 @@
   function chooseFloor(ref: TextureRef | null): void {
     ui.floorStyle = ref;
   }
+  function chooseFill(ref: TextureRef | null): void {
+    ui.roomFill = ref;
+  }
 </script>
 
 <div class="toolbar" data-testid="toolbar">
@@ -229,6 +232,22 @@
         compact
         testid="floor-style"
         onchoose={chooseFloor}
+      />
+    </label>
+    <label
+      title="Pattern laid over each new room in its shape (e.g. a Forgotten Adventures floor); one undo step with the room"
+    >
+      Fill
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="pattern"
+        label="Fill"
+        value={ui.roomFill}
+        allowNone
+        compact
+        testid="room-fill"
+        onchoose={chooseFill}
       />
     </label>
   {/if}
