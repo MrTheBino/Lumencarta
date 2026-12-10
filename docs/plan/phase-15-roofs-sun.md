@@ -226,6 +226,23 @@ Additional exit checks derived from CLAUDE.md:
   - Foundry's ceilings (P15-02).
 - The shapes are decided anew in Q-118.
 
+### Notes from the implementation (P15-04, roof geometry)
+
+- **`straightSkeleton`** (`packages/geometry`) is event driven: edge and split events, all next
+  events computed again after each one. Opposite parallel wavefronts close along their overlap
+  at once. That is the ridge of a rectangle, or of an L with arms of equal width.
+- **Property tests:**
+  - every node's height equals its distance to each of its faces' eave lines;
+  - the faces add up to the outline and cover it;
+  - the inputs are 500 grid outlines grown cell by cell (the test asserts over 400 real shapes
+    with on average more than 6 corners) and 300 star-shaped outlines.
+  - A first generator of random cells gave only rectangles; the counter in the test now guards
+    against that.
+- **`roofGeometry`:**
+  - hip roofs for any simple outline, gable roofs for rectangles (ridge along the longer side);
+  - lines between faces are sorted into ridges, hips and valleys: in a face's region next to the
+    line, its own plane is the lower one when the line is convex.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

@@ -70,7 +70,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P15-01 | Measure DungeonDraft roofs (test map) | approval | dropped: own roof layout (Q-110 changed) | maintainer | – | 2026-12-10 |
 | P15-02 | Measure Foundry V14 roofs (test scene) | approval | review: test scenes ready, waiting for the maintainer's report | agent:claude | main | 2026-12-10 |
 | P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | done: ADR-0023 (light), ADR-0024 (roofs; the export part follows P15-02) | agent:claude | main | 2026-12-10 |
-| P15-04 | Geometry: roof faces, shadow sweep | P15-01 | in-progress: longShadows done; roof faces wait for P15-01 | agent:claude | main | 2026-12-10 |
+| P15-04 | Geometry: roof faces, shadow sweep | P15-01 | done: longShadows, straight skeleton, roofGeometry (hip, gable) | agent:claude | main | 2026-12-10 |
 | P15-05 | Core: roof, lighting.sun, object height, format | P15-03 | in-progress: sun, height, format 17 done (Q-116 approved); roof waits | agent:claude | main | 2026-12-10 |
 | P15-06 | ddpack: roof styles, built-in styles | P15-01 | in-progress: roof styles recognised, list_roof_styles; built-in styles wait for P15-01 | agent:claude | main | 2026-12-10 |
 | P15-07 | Render: roofs with slope shading | P15-04–06 | todo | – | – | 2026-12-10 |

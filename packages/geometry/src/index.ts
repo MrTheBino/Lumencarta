@@ -59,6 +59,21 @@ export {
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
 export { longShadows, ringSegments, type ShadowCaster } from './long-shadows';
+export {
+  isRectangle,
+  roofGeometry,
+  type RoofFace,
+  type RoofForm,
+  type RoofGeometry,
+  type RoofLine,
+} from './roof';
+export {
+  SkeletonError,
+  straightSkeleton,
+  type SkeletonArc,
+  type SkeletonNode,
+  type StraightSkeleton,
+} from './straight-skeleton';
 export { maskOutline, simplifyRing } from './mask-outline';
 export {
   extendEnds,
