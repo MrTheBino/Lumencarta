@@ -1,3 +1,4 @@
+import { packTools } from '../src/pack-tools';
 import { createBuiltinRegistry } from '@lumencarta/core';
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +46,7 @@ const tools = [
   ...sessionTools((p) => p),
   ...commandTools(registry),
   ...pluginTools(registry, (p) => p),
+  ...packTools((p) => p),
   listPluginsTool(() => Promise.resolve({ dir: installed, plugins: loaded })),
   ...catalogTools(
     new CatalogService({
@@ -92,7 +94,7 @@ describe('skills and the setup guide', () => {
       .map((d) => join(root, 'skills', d.name, 'SKILL.md')),
   ];
   // Tool names, plus error codes the texts may mention.
-  const names = new Set([...tools.map((t) => t.name), 'needs_app']);
+  const names = new Set([...tools.map((t) => t.name), 'needs_app', 'needs_confirmation']);
 
   it.each(files.map((f) => [f.slice(root.length + 1), f] as const))(
     '%s names only tools that exist',

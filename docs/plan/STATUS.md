@@ -59,7 +59,7 @@ plan state: **approved** (2026-12-10).
 | P14-04 | Rust: pack write command, file dialogs | P14-03 | done | agent:claude | main | 2026-12-10 |
 | P14-05 | Desktop: the pack editor area | P14-02 | done | agent:claude | main | 2026-12-10 |
 | P14-06 | Desktop: check, diff, save, version, use on the map, add pack | P14-04, P14-05 | done | agent:claude | main | 2026-12-10 |
-| P14-07 | MCP tools and skill make-a-pack | P14-02, P14-06 | todo | – | – | 2026-12-10 |
+| P14-07 | MCP tools and skill make-a-pack | P14-02, P14-06 | done | agent:claude | main | 2026-12-10 |
 | P14-08 | Acceptance: an artist's pack made, shared, loaded elsewhere | all | todo | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |

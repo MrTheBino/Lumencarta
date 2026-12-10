@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ExtensionRegistry } from '@lumencarta/core';
 import type { CatalogService } from './catalog-service';
 import { catalogTools } from './catalog-tools';
+import { packTools } from './pack-tools';
 import { commandTools, pluginTools, sessionTools, type SessionCall, type ToolSpec } from './tools';
 
 export const SERVER_NAME = 'lumencarta';
@@ -42,6 +43,7 @@ export function createServer(options: ServerOptions): McpServer {
     ...commandTools(options.registry),
     ...pluginTools(options.registry, options.resolvePath),
     ...(options.catalog ? catalogTools(options.catalog, () => mapPacksOf(options.call)) : []),
+    ...packTools(options.resolvePath),
     ...(options.extraTools ?? []),
   ];
   for (const tool of tools) {

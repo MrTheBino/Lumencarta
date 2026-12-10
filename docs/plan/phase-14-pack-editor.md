@@ -150,6 +150,13 @@ Additional exit checks derived from CLAUDE.md:
 - Found by the tests: "Raise to the next version and save" raised the version but asked again
   (the save was not marked as confirmed).
 
+- P14-07: `PackSession` and `packTools` in the MCP server: `create_pack`, `open_pack`, `get_pack`,
+  `set_pack_info`, `add_pack_assets`, `remove_pack_assets`, `tag_pack_assets`, `set_pack_set`,
+  `define_pack_wall`, `define_pack_floor`, `check_pack`, `save_pack` – the same rules as the app
+  (errors block saving; removed or renamed assets and an unchanged version answer
+  `needs_confirmation`; the ID of an opened pack stays; DungeonDraft packs refused). Skill
+  `make-a-pack`. Tests run the whole flow on real files.
+
 ## Tasks
 
 | ID     | Task                                                                     | Depends on |

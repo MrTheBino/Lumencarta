@@ -27,3 +27,5 @@ export {
 } from './catalog-service';
 export { catalogTools } from './catalog-tools';
 export { cacheDir, configDir, resolvePacksDir } from './settings';
+export { packTools } from './pack-tools';
+export { PackSession } from './pack-session';
