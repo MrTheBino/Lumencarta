@@ -26,34 +26,7 @@ Options: (a) keep as a note and plan them into a later phase when a need shows u
 when brush performance is in question) – **recommended**; (b) plan one of them now (say which).
 Raised by: agent, 2026-12-10.
 
-### Q-098 · Phase 14 · Pack IDs for shared packs
-
-Maps find assets by pack ID and path, so an ID must stay the same for the life of a pack and must
-not clash with another artist's. Options: (a) `author-pack` in lowercase with dashes (e.g.
-`mira-dark-forest`), suggested by the editor from author and name, fixed once saved – **recommended**;
-(b) any ID the artist types; (c) a random ID (unique, but meaningless in map files).
-Raised by: agent, 2026-12-10.
-
-### Q-099 · Phase 14 · What a pack needs before saving
-
-Options: (a) name, ID, version, author and licence are required; description, homepage and cover
-optional – **recommended**; (b) only name and ID required (licence and author could be missing in
-shared packs); (c) everything required.
-Raised by: agent, 2026-12-10.
-
-### Q-100 · Phase 14 · Signing packs
-
-A signature would prove that a pack comes from its artist and was not changed. Options: (a) not
-now; licence and homepage in the pack, a signature later if artists ask for it – **recommended**;
-(b) sign with a key of the artist in this phase (key handling, a place to publish keys).
-Raised by: agent, 2026-12-10.
-
-### Q-101 · Phase 14 · MCP tools for packs
-
-Options: (a) in this phase: `create_pack`, `add_pack_assets`, `tag_pack_assets`, `check_pack`,
-`save_pack` on the open draft, so Claude can sort an artist's folder of images into a pack –
-**recommended**; (b) later.
-Raised by: agent, 2026-12-10.
+## Resolved
 
 ### Q-102 · Phases 12 to 14 · Order
 
@@ -61,8 +34,40 @@ Phase 12 waits for the Foundry measurement (P12-01), phase 13 for the maintainer
 (P13-09). Options: (a) start phase 14 now and finish 12 and 13 when the measurement and the
 acceptance arrive – **recommended**; (b) first finish 12 and 13.
 Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
 
-## Resolved
+### Q-101 · Phase 14 · MCP tools for packs
+
+Options: (a) in this phase: `create_pack`, `add_pack_assets`, `tag_pack_assets`, `check_pack`,
+`save_pack` on the open draft, so Claude can sort an artist's folder of images into a pack –
+**recommended**; (b) later.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-100 · Phase 14 · Signing packs
+
+A signature would prove that a pack comes from its artist and was not changed. Options: (a) not
+now; licence and homepage in the pack, a signature later if artists ask for it – **recommended**;
+(b) sign with a key of the artist in this phase (key handling, a place to publish keys).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-099 · Phase 14 · What a pack needs before saving
+
+Options: (a) name, ID, version, author and licence are required; description, homepage and cover
+optional – **recommended**; (b) only name and ID required (licence and author could be missing in
+shared packs); (c) everything required.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-098 · Phase 14 · Pack IDs for shared packs
+
+Maps find assets by pack ID and path, so an ID must stay the same for the life of a pack and must
+not clash with another artist's. Options: (a) `author-pack` in lowercase with dashes (e.g.
+`mira-dark-forest`), suggested by the editor from author and name, fixed once saved – **recommended**;
+(b) any ID the artist types; (c) a random ID (unique, but meaningless in map files).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
 
 ### Q-097 · Phase 13 · Images of the mood brush and the Look panel
 

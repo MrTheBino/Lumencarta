@@ -24,7 +24,7 @@ plan state: **approved** (2026-12-10).
 **approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092).
 
 **Phase 14 – Pack editor** · implementation plan: [phase-14-pack-editor.md](phase-14-pack-editor.md)
-· plan state: **draft** (2026-12-10), waiting for approval and Q-098 to Q-102.
+· plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Phase 14 – Pack editor: implementation plan
 
-**Plan state:** draft (2026-12-10), waiting for the maintainer's approval and Q-098 to Q-102.
+**Plan state:** approved (maintainer, 2026-12-10; Q-098 to Q-102: recommendations accepted).
 
 ## Goal
 
