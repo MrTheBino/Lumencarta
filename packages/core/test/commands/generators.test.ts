@@ -2,7 +2,7 @@ import { areaOf, ringSelfIntersects, ringsOf } from '@lumencarta/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyInvocation } from '../../src/commands/dispatch';
-import { caveGrid, roomsLayout } from '../../src/commands/builtin/generators';
+import { caveArea, caveGrid, roomsLayout } from '../../src/commands/builtin/generators';
 import { isRoomElement } from '../../src/elements/structure';
 import type { MapState } from '../../src/model/types';
 import { executeAndUndo, freshMap, registry, run, runFailing } from '../helpers';
@@ -95,6 +95,23 @@ describe('generate.cave', () => {
       }
     }
     expect(seen.size).toBe(open.reduce((n, v) => n + v, 0));
+  });
+
+  it('stays one piece when smoothing a pinched rock pillar leaves a speck inside it', () => {
+    // Found by the property below (seed -1409523261): rock squares touching diagonally form a
+    // pinched hole; corner cutting turned the pinch into a tiny separate island.
+    const area = caveArea(
+      {
+        region: { x: 0, y: 0, width: 5, height: 3 },
+        fill: 0.3,
+        steps: 0,
+        resolution: 3,
+        seed: -1409523261,
+      },
+      256,
+    );
+    expect(area).toHaveLength(1);
+    expect(area[0]?.holes.length).toBeGreaterThan(0);
   });
 
   it('property: every cave is one valid piece inside its region, or a clear error', () => {

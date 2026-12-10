@@ -1,5 +1,6 @@
 import {
   normalizeArea,
+  polygonArea,
   simplifyRing,
   type Area,
   type Point,
@@ -132,6 +133,8 @@ function chaikin(ring: Ring): Point[] {
 /**
  * The cave as an area in map pixels: the open grid squares merged, their staircase outline
  * rounded (two rounds of corner cutting) and simplified, then normalised so it is a valid area.
+ * The open squares are one 4-connected piece, so only the largest polygon is kept: rounding a
+ * hole whose rock squares touch diagonally can leave a speck inside the hole.
  */
 export function caveArea(o: CaveOptions, cellSizePx: number): Area {
   const { open, width, height } = caveGrid(o);
@@ -162,12 +165,17 @@ export function caveArea(o: CaveOptions, cellSizePx: number): Area {
       x: o.region.x * cellSizePx + p.x * scale,
       y: o.region.y * cellSizePx + p.y * scale,
     }));
-  return normalizeArea(
+  const smooth = normalizeArea(
     normalizeArea(squares).map((poly) => ({
       outer: place(poly.outer),
       holes: poly.holes.map(place),
     })),
   );
+  const largest = smooth.reduce<Area[number] | undefined>(
+    (best, poly) => (best === undefined || polygonArea(poly) > polygonArea(best) ? poly : best),
+    undefined,
+  );
+  return largest ? [largest] : [];
 }
 
 export const generateCave = defineCommand({
