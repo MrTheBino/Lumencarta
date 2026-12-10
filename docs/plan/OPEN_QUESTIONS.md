@@ -8,7 +8,15 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-108 · Tests · The pack editor's "new version" test is close to its time limit
+
+`e2e/pack-editor.spec.ts` › "a new version: …" took 9–21 s alone (3 runs, 2026-12-10) and once
+ran past its 30 s limit in the full `pnpm check` (at the `pack-confirm.png` screenshot); the
+retry without changes passed. The other pack editor tests take 5–12 s. Nobody has measured yet
+where the time goes. Options: (a) measure which step is slow (opening the pack, the screenshot's
+wait for a stable image) and make that step faster, without changing what the test checks –
+**recommended**; (b) leave it and watch whether it fails again.
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 
