@@ -1,0 +1,70 @@
+import { Catalog, type PackStatus } from '@lumencarta/ddpack';
+import { describe, expect, it } from 'vitest';
+import {
+  filterOptions,
+  groupOptions,
+  rememberRecent,
+  RECENT_LIMIT,
+  textureKey,
+  textureOptions,
+  textureTitle,
+} from '../src/editor/texture-options';
+
+const pack = {
+  status: 'loaded',
+  fileName: 'stone.dungeondraft_pack',
+  pack: {
+    info: { id: 'stone01', name: 'Stone Pack' },
+    walls: [{ texture: 'textures/walls/rough_stone.png' }],
+    tilesets: [
+      { texture: 'textures/tilesets/slate.png', name: 'Slate' },
+      { texture: 'textures/tilesets/dirt_floor.png', name: '' },
+    ],
+  },
+} as unknown as PackStatus;
+const sources = { packStatuses: [pack], catalog: new Catalog([]) };
+
+describe('texture options', () => {
+  it('offer built-ins of the kind first, then the packs, grouped by pack name', () => {
+    const walls = textureOptions('wall', sources);
+    expect(walls.map((o) => [o.group, o.title])).toEqual([
+      ['Built-in', 'Stone wall'],
+      ['Built-in', 'Wooden wall'],
+      ['Stone Pack', 'rough stone'],
+    ]);
+    const floors = textureOptions('floor', sources);
+    expect(floors.filter((o) => o.group === 'Stone Pack').map((o) => o.title)).toEqual([
+      'Slate',
+      'dirt floor',
+    ]);
+    expect(groupOptions(floors).map((g) => g.group)).toEqual(['Built-in', 'Stone Pack']);
+    expect(textureOptions('portal', sources).every((o) => o.group === 'Built-in')).toBe(true);
+    expect(textureOptions('terrain', sources).map((o) => o.title)).toContain('Grass');
+  });
+
+  it('search all words in name, pack and path; filter by pack', () => {
+    const floors = textureOptions('floor', sources);
+    expect(filterOptions(floors, 'stone slate', null).map((o) => o.title)).toEqual(['Slate']);
+    expect(filterOptions(floors, 'DIRT', null).map((o) => o.title)).toEqual(['dirt floor']);
+    expect(filterOptions(floors, '', 'Built-in').every((o) => o.group === 'Built-in')).toBe(true);
+    expect(filterOptions(floors, 'nothing like this', null)).toEqual([]);
+  });
+
+  it('keep recently used textures newest first, without doubles, at most a few', () => {
+    let recent = rememberRecent([], { builtin: 'wall-stone' });
+    recent = rememberRecent(recent, { builtin: 'wall-wood' });
+    recent = rememberRecent(recent, { builtin: 'wall-stone' });
+    expect(recent).toEqual([{ builtin: 'wall-stone' }, { builtin: 'wall-wood' }]);
+    for (let i = 0; i < 20; i++)
+      recent = rememberRecent(recent, { pack: 'p', path: `t/${String(i)}` });
+    expect(recent).toHaveLength(RECENT_LIMIT);
+  });
+
+  it('name any texture and key it', () => {
+    expect(textureTitle({ builtin: 'floor-wood' })).toBe('Wooden planks');
+    expect(textureTitle({ builtin: 'unknown' })).toBe('unknown');
+    expect(textureTitle({ pack: 'p', path: 'textures/walls/Old_Brick.webp' })).toBe('Old Brick');
+    expect(textureKey(null)).toBe('none');
+    expect(textureKey({ pack: 'p', path: 'a' })).toBe('p:p:a');
+  });
+});

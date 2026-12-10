@@ -161,6 +161,27 @@ export const moveLayer = defineCommand({
   },
 });
 
+export const setLayerLocked = defineCommand({
+  type: 'layer.setLocked',
+  mcpName: 'set_layer_lock',
+  title: 'Lock or unlock layer',
+  description:
+    'Locks or unlocks a layer. A locked layer cannot be changed by hand in the editor (its elements cannot be selected and tools do not draw on it); ' +
+    'commands like these MCP tools still change it, so respect the lock unless the user asks otherwise. get_map_state shows "locked": true on locked layers.',
+  params: z.object({ id: idSchema, locked: z.boolean() }).strict(),
+  example: { id: 'id-3', locked: true },
+  apply(state, p) {
+    const found = findLayer(state, p.id);
+    if (!found) return notFound(p.id);
+    const { locked, ...rest } = found.layer;
+    const layer: Layer = p.locked ? { ...rest, locked: true } : rest;
+    return succeed(withLayer(state, found.floorIndex, found.floor, found.layerIndex, layer), {
+      type: 'layer.setLocked',
+      params: { id: p.id, locked: locked === true },
+    });
+  },
+});
+
 export const setLayerVisible = defineCommand({
   type: 'layer.setVisible',
   mcpName: 'set_layer_visibility',

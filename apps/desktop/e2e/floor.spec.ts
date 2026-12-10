@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { chooseTexture, dispatch, openEditor, settled } from './scenes';
 
 test('floor tool: paint a floor inside hand-drawn walls, erase part of it, retexture it', async ({
   page,
@@ -65,7 +65,7 @@ test('floor tool: paint a floor inside hand-drawn walls, erase part of it, retex
   const inside = await at(7.5, 2.5);
   await page.mouse.click(box.x + inside.x, box.y + inside.y);
   await expect(page.getByTestId('selection-panel')).toContainText('Floor');
-  await page.getByTestId('pattern-texture').selectOption('b:floor-flagstone');
+  await chooseTexture(page, 'pattern-texture', 'b:floor-flagstone');
   const result = await page.evaluate(() => {
     const c = window.__lumencarta?.controller;
     return {

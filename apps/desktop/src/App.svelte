@@ -10,6 +10,7 @@
   import ShadowPanel from './components/ShadowPanel.svelte';
   import LightPanel from './components/LightPanel.svelte';
   import LightingPanel from './components/LightingPanel.svelte';
+  import LayerBar from './components/LayerBar.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import PluginsPanel from './components/PluginsPanel.svelte';
@@ -106,8 +107,9 @@
         {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
         {#if ui.tool === 'select'}<SelectionPanel {controller} {ui} />{/if}
         {#if ui.tool === 'scatter'}<ScatterPanel {ui} />{/if}
-        {#if ui.tool === 'light'}<LightPanel {ui} />{/if}
+        {#if ui.tool === 'light'}<LightPanel {ui} packs={controller.packs} />{/if}
         <PortalMenu {controller} {ui} />
+        <LayerBar {controller} {ui} />
       {/if}
       <div
         class="canvas"

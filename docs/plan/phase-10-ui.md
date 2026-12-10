@@ -1,7 +1,8 @@
 # Phase 10 – User interface: implementation plan
 
-**Plan state:** draft – collecting the maintainer's list of UI improvements (Q-070). No code
-before the plan is approved.
+**Plan state:** UI-1 and UI-2 approved for implementation (maintainer, 2026-12-10: "setze die
+beiden UI-Sachen um"); more items follow while the maintainer builds maps by hand. Further items
+need approval before code.
 
 ## Goal
 
@@ -58,3 +59,46 @@ layers, which name their layer explicitly; `get_map_state` shows the lock so Cla
 it.
 
 _(More items follow.)_
+
+## Implementation (UI-1, UI-2)
+
+**UI-1 texture picker**
+
+- `apps/desktop/src/editor/texture-options.ts` (pure, unit tested): options per kind of choice
+  (`wall`, `floor`, `pattern`, `portal`, `path`, `terrain`, `light`) from the built-ins, the packs'
+  wall and tileset definitions and the catalog; search over name, pack and path; groups;
+  "recently used" (8 per kind, kept in the webview's local storage).
+- `PackService.textureThumbUrl`: built-in files directly, pack images through the existing
+  thumbnail cache; "no image" when a pack names a file it does not contain.
+- `TexturePicker.svelte` (button with preview; window next to the button, i.e. next to the tool
+  bar or the panel; search, pack filter, recently used, "No floor" for rooms) and
+  `TextureThumb.svelte` (walls as strips, other textures as squares).
+- Used in the tool bar (wall, room floor, door/window, floor tool, path), the selection panel
+  (room wall and floor, wall, door/window, path, floor) – a selected room or element changes at
+  once, one undo step – the terrain panel and the light fields. The door tool now also offers the
+  packs' portal textures.
+- Tests: `texture-options.test.ts`; e2e `texture-picker.spec.ts` (previews load, the window opens
+  beside the tool bar, search, Escape, recently used, a selected room changes in one step each);
+  the three e2e tests that used the old drop-downs choose through the picker
+  (`chooseTexture` in `e2e/scenes.ts`). Screenshots: `texture-picker.png` (new), `terrain-tool.png`
+  (changed: the terrain panel shows the picker), approved (Q-071). Found while making the
+  reference: thumbnails reloaded whenever the options were rebuilt (flicker); they now reload only
+  when the texture changes. The picker sets its own visibility, because it lives in the tool bar,
+  which map screenshots hide.
+
+**UI-2 layer bar**
+
+- Core: `Layer.locked?: true` (present only when locked, so undo is exact), command
+  `layer.setLocked` (MCP `set_layer_lock`) with execute, undo and random-script tests; file format
+  12 (identity migration from 11; reference `v12-example.lumencarta`, approved in Q-071).
+- Desktop: `LayerBar.svelte` in the lower right of the map (layers top first, active highlighted,
+  eye, lock, double click to rename, drag to reorder, add above the active layer, remove the
+  active one; floor choice when there are several floors); the "Layer" drop-down in the top bar
+  is gone. `editor/layer-lock.ts` (unit tested): every change by hand goes through
+  `EditorController.#run`, which refuses changes to elements or layers that are locked; selection
+  and path editing skip locked layers. MCP and plugins are not bound (decided).
+- The layer bar is hidden in map screenshots like the tool bar (`e2e/screenshot.css`); raw canvas
+  comparisons use `canvasImage` with the same style. Tests: `layer-lock.test.ts`, e2e
+  `layer-bar.spec.ts` (add, rename, drag, hide, remove with the undo labels; a locked layer refuses
+  selection and drawing by hand with a message, a command still changes it); screenshot
+  `layer-bar.png` (new), approved (Q-071).

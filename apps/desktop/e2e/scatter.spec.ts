@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openEditor, settled } from './scenes';
+import { canvasImage, openEditor, settled } from './scenes';
 
 test('scatter brush: assets chosen in the browser, live preview equals the result, one undo step', async ({
   page,
@@ -23,10 +23,10 @@ test('scatter brush: assets chosen in the browser, live preview equals the resul
   const during = await page.evaluate(
     () => window.__lumencarta?.controller?.session.document.history.undoSteps.length,
   );
-  const preview = await page.locator('canvas').screenshot();
+  const preview = await canvasImage(page);
   await page.mouse.up();
   await settled(page);
-  const after = await page.locator('canvas').screenshot();
+  const after = await canvasImage(page);
   const state = await page.evaluate(() => {
     const c = window.__lumencarta?.controller;
     return {

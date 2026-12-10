@@ -163,3 +163,30 @@ describe('layer.setVisible', () => {
     );
   });
 });
+
+describe('layer.setLocked', () => {
+  it('execute: locks a layer (locked: true) and unlocks it (field removed)', () => {
+    const locked = executeAndUndo(freshMap(), 'layer.setLocked', { id: 'id-3', locked: true });
+    expect(locked.after.floors[0]?.layers[0]).toMatchObject({ locked: true });
+    const unlocked = executeAndUndo(locked.after, 'layer.setLocked', { id: 'id-3', locked: false });
+    expect(unlocked.after.floors[0]?.layers[0]).not.toHaveProperty('locked');
+  });
+
+  it('undo: restores the exact layer, locked or not', () => {
+    const before = freshMap();
+    const lock = executeAndUndo(before, 'layer.setLocked', { id: 'id-3', locked: true });
+    expect(lock.undone).toEqual(before);
+    expect(
+      executeAndUndo(lock.after, 'layer.setLocked', { id: 'id-3', locked: false }).undone,
+    ).toEqual(lock.after);
+    expect(
+      executeAndUndo(lock.after, 'layer.setLocked', { id: 'id-3', locked: true }).undone,
+    ).toEqual(lock.after);
+  });
+
+  it('rejects unknown layers', () => {
+    expect(runFailing(freshMap(), 'layer.setLocked', { id: 'nope', locked: true }).code).toBe(
+      'not_found',
+    );
+  });
+});

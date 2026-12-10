@@ -6,7 +6,7 @@ test('dropdown lists are readable: light text on a dark background (maintainer f
 }) => {
   await openEditor(page);
   const colors = await page.evaluate(() => {
-    const select = document.querySelector('[data-testid="layer-select"]');
+    const select = document.querySelector('[data-testid="asset-kind"]');
     const option = select?.querySelector('option');
     if (!select || !option) throw new Error('no select');
     const s = getComputedStyle(select);

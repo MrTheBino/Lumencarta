@@ -17,7 +17,7 @@ export type Intent =
     }
   | { readonly op: 'addLayer'; readonly pick: number; readonly at: number; readonly name: string }
   | {
-      readonly op: 'removeLayer' | 'renameLayer' | 'moveLayer' | 'toggleLayer';
+      readonly op: 'removeLayer' | 'renameLayer' | 'moveLayer' | 'toggleLayer' | 'lockLayer';
       readonly pick: number;
       readonly to: number;
       readonly name: string;
@@ -93,6 +93,7 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
       'renameLayer' as const,
       'moveLayer' as const,
       'toggleLayer' as const,
+      'lockLayer' as const,
     ),
     pick: small,
     to: small,
@@ -148,6 +149,11 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
       return {
         type: 'layer.setVisible',
         params: { id: layerAt(intent.pick)?.id, visible: intent.to % 2 === 0 },
+      };
+    case 'lockLayer':
+      return {
+        type: 'layer.setLocked',
+        params: { id: layerAt(intent.pick)?.id, locked: intent.to % 2 === 0 },
       };
     case 'placeAsset':
       return {

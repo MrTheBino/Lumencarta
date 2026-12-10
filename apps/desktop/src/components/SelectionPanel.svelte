@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    BUILTIN_TEXTURES,
     isAssetElement,
     isPathElement,
     isPatternElement,
@@ -10,11 +9,11 @@
     isWaterElement,
     isLightElement,
     type Element,
-    type TextureRef,
   } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
   import LightFields from './LightFields.svelte';
+  import TexturePicker from './TexturePicker.svelte';
   import type { LightChange } from '../editor/light-options';
 
   interface Props {
@@ -43,54 +42,6 @@
       f.layers.map((l) => ({ id: l.id, name: `${f.name} / ${l.name}` })),
     ),
   );
-
-  const keyOf = (ref: TextureRef | null) =>
-    ref === null ? 'none' : 'builtin' in ref ? `b:${ref.builtin}` : `p:${ref.pack}:${ref.path}`;
-  const label = (ref: TextureRef) =>
-    'builtin' in ref
-      ? (BUILTIN_TEXTURES.find((t) => t.id === ref.builtin)?.title ?? ref.builtin)
-      : (ref.path.split('/').pop() ?? ref.path);
-
-  /** Built-ins of a kind plus pack textures of the loaded packs (walls, tilesets) or the catalog. */
-  function options(kind: 'wall' | 'floor' | 'portal' | 'path', current: TextureRef | null) {
-    const list: { key: string; ref: TextureRef; title: string }[] = BUILTIN_TEXTURES.filter(
-      (t) => t.kind === kind,
-    ).map((t) => ({
-      key: keyOf({ builtin: t.id }),
-      ref: { builtin: t.id },
-      title: t.title,
-    }));
-    for (const s of ui.packStatuses) {
-      if (s.status !== 'loaded') continue;
-      const { id, name } = s.pack.info;
-      if (kind === 'wall')
-        for (const w of s.pack.walls)
-          list.push({
-            key: keyOf({ pack: id, path: w.texture }),
-            ref: { pack: id, path: w.texture },
-            title: `${w.texture.split('/').pop() ?? ''} (${name})`,
-          });
-      if (kind === 'floor')
-        for (const t of s.pack.tilesets)
-          list.push({
-            key: keyOf({ pack: id, path: t.texture }),
-            ref: { pack: id, path: t.texture },
-            title: `${t.name || (t.texture.split('/').pop() ?? '')} (${name})`,
-          });
-    }
-    if (kind === 'portal' || kind === 'path')
-      for (const e of ui.catalog
-        .searchAll({ kinds: [kind === 'portal' ? 'portals' : 'paths'] })
-        .slice(0, 400))
-        list.push({
-          key: keyOf({ pack: e.packId, path: e.path }),
-          ref: { pack: e.packId, path: e.path },
-          title: `${e.name} (${e.packId})`,
-        });
-    if (current && !list.some((o) => o.key === keyOf(current)))
-      list.unshift({ key: keyOf(current), ref: current, title: label(current) });
-    return list;
-  }
 
   const num = (v: string): number | undefined =>
     v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v);
@@ -295,44 +246,37 @@
       </div>
     {:else if lights.length > 0 && lights[0]}
       <h2>{lights.length > 1 ? `${String(lights.length)} lights` : 'Light'}</h2>
-      <LightFields {ui} values={lights[0]} onchange={changeLights} />
+      <LightFields {ui} packs={controller.packs} values={lights[0]} onchange={changeLights} />
     {:else if isRoomElement(first)}
       <h2>Room</h2>
       <label>
         Wall
-        <select
-          value={keyOf(first.wall)}
-          onchange={(e) => {
-            const o = options('wall', first.wall).find((x) => x.key === e.currentTarget.value);
-            if (o) controller.changeSelected('room.setStyle', { wall: o.ref });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="wall"
+          label="Wall"
+          value={first.wall}
+          testid="room-wall"
+          onchoose={(ref) => {
+            if (ref) controller.changeSelected('room.setStyle', { wall: ref });
           }}
-          data-testid="room-wall"
-        >
-          {#each options('wall', first.wall) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
       <label>
         Floor
-        <select
-          value={keyOf(first.floor)}
-          onchange={(e) => {
-            const v = e.currentTarget.value;
-            controller.changeSelected('room.setStyle', {
-              floor:
-                v === 'none'
-                  ? null
-                  : (options('floor', first.floor).find((x) => x.key === v)?.ref ?? first.floor),
-            });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="floor"
+          label="Floor"
+          value={first.floor}
+          allowNone
+          testid="room-floor"
+          onchoose={(ref) => {
+            controller.changeSelected('room.setStyle', { floor: ref });
           }}
-          data-testid="room-floor"
-        >
-          <option value="none">No floor</option>
-          {#each options('floor', first.floor) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
       <label>
         Corners
@@ -361,17 +305,17 @@
       <h2>Wall</h2>
       <label>
         Texture
-        <select
-          value={keyOf(first.wall)}
-          onchange={(e) => {
-            const o = options('wall', first.wall).find((x) => x.key === e.currentTarget.value);
-            if (o) controller.changeSelected('wall.setStyle', { wall: o.ref });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="wall"
+          label="Wall"
+          value={first.wall}
+          testid="wall-texture"
+          onchoose={(ref) => {
+            if (ref) controller.changeSelected('wall.setStyle', { wall: ref });
           }}
-        >
-          {#each options('wall', first.wall) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
       <label>
         Corners
@@ -424,17 +368,17 @@
       </label>
       <label>
         Texture
-        <select
-          value={keyOf(first.texture)}
-          onchange={(e) => {
-            const o = options('portal', first.texture).find((x) => x.key === e.currentTarget.value);
-            if (o) controller.changeSelected('portal.setStyle', { texture: o.ref });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="portal"
+          label="Door or window"
+          value={first.texture}
+          testid="portal-texture"
+          onchoose={(ref) => {
+            if (ref) controller.changeSelected('portal.setStyle', { texture: ref });
           }}
-        >
-          {#each options('portal', first.texture) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
       <label>
         Width (cells)
@@ -477,17 +421,17 @@
       <h2>Path</h2>
       <label>
         Texture
-        <select
-          value={keyOf(first.texture)}
-          onchange={(e) => {
-            const o = options('path', first.texture).find((x) => x.key === e.currentTarget.value);
-            if (o) controller.changeSelected('path.update', { texture: o.ref });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="path"
+          label="Path"
+          value={first.texture}
+          testid="path-texture"
+          onchoose={(ref) => {
+            if (ref) controller.changeSelected('path.update', { texture: ref });
           }}
-        >
-          {#each options('path', first.texture) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
       <label>
         Width (cells, empty = texture height)
@@ -517,18 +461,17 @@
       <h2>Floor</h2>
       <label>
         Texture
-        <select
-          value={keyOf(first.texture)}
-          onchange={(e) => {
-            const o = options('floor', first.texture).find((x) => x.key === e.currentTarget.value);
-            if (o) controller.changeSelected('pattern.setStyle', { texture: o.ref });
+        <TexturePicker
+          {ui}
+          packs={controller.packs}
+          kind="pattern"
+          label="Floor"
+          value={first.texture}
+          testid="pattern-texture"
+          onchoose={(ref) => {
+            if (ref) controller.changeSelected('pattern.setStyle', { texture: ref });
           }}
-          data-testid="pattern-texture"
-        >
-          {#each options('floor', first.texture) as o (o.key)}<option value={o.key}>
-              {o.title}
-            </option>{/each}
-        </select>
+        />
       </label>
     {:else if isWaterElement(first)}
       <h2>Water</h2>

@@ -75,6 +75,7 @@ import {
   confirmDiscard,
 } from './files';
 import { importDungeondraftMap } from '@lumencarta/export';
+import { lockedLayerHit } from './layer-lock';
 import type { PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
@@ -217,16 +218,33 @@ export class EditorController {
     this.#guard(() => this.session.redo());
   }
 
+  /**
+   * Runs a command made by hand in the editor. Refused when it would change a locked layer (UI-2);
+   * MCP and plugins go through the session directly and are not bound by the lock.
+   */
+  #run(invocation: Invocation): ReturnType<EditorSession['dispatch']> {
+    const locked = lockedLayerHit(this.session.document.state, invocation);
+    if (locked !== null)
+      return {
+        ok: false,
+        error: {
+          code: 'conflict',
+          message: `Layer "${locked}" is locked. Unlock it in the layer bar to change it.`,
+        },
+      };
+    return this.session.dispatch(invocation);
+  }
+
   /** Runs a command; failures are shown, but "nothing changed" is not a failure. */
   dispatchQuiet(invocation: Invocation): boolean {
-    const result = this.session.dispatch(invocation);
+    const result = this.#run(invocation);
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
     return result.ok;
   }
 
   /** Runs a command and reports failures to the user. */
   dispatch(invocation: Invocation): boolean {
-    const result = this.session.dispatch(invocation);
+    const result = this.#run(invocation);
     if (!result.ok) this.#error(result.error.message);
     return result.ok;
   }
@@ -252,6 +270,67 @@ export class EditorController {
   setActiveLayer(layerId: string): void {
     this.ui.activeLayerId = layerId;
     this.#sync();
+  }
+
+  // --- layer bar (UI-2) -------------------------------------------------------------------
+
+  /** Shows another floor: its top layer becomes the active one. */
+  setActiveFloor(floorId: string): void {
+    const floor = this.session.document.state.floors.find((f) => f.id === floorId);
+    const top = floor?.layers.at(-1);
+    if (top) this.setActiveLayer(top.id);
+  }
+
+  /** Adds a layer above the active one and makes it active. */
+  addLayer(): void {
+    const active = this.activeLayer();
+    const floor = this.session.document.state.floors.find((f) => f.id === active?.floorId);
+    if (!active || !floor) return;
+    const names = new Set(floor.layers.map((l) => l.name));
+    let n = floor.layers.length + 1;
+    while (names.has(`Layer ${String(n)}`)) n++;
+    const id = randomIdGenerator();
+    const index = floor.layers.findIndex((l) => l.id === active.layerId) + 1;
+    if (
+      this.dispatch({
+        type: 'layer.add',
+        params: { floorId: floor.id, id, name: `Layer ${String(n)}`, index },
+      })
+    )
+      this.setActiveLayer(id);
+  }
+
+  /** Removes a layer with its elements (undo brings it back). Locked layers stay. */
+  removeLayer(layerId: string): void {
+    if (this.dispatch({ type: 'layer.remove', params: { id: layerId } }))
+      this.#info('Layer removed. Undo brings it back with its elements.');
+  }
+
+  renameLayer(layerId: string, name: string): void {
+    const trimmed = name.trim();
+    if (trimmed === '') return;
+    this.dispatchQuiet({ type: 'layer.rename', params: { id: layerId, name: trimmed } });
+  }
+
+  /** Moves a layer to a position in its floor (0 = bottom). */
+  moveLayer(layerId: string, index: number): void {
+    this.dispatchQuiet({ type: 'layer.move', params: { id: layerId, index } });
+  }
+
+  setLayerVisible(layerId: string, visible: boolean): void {
+    this.dispatchQuiet({ type: 'layer.setVisible', params: { id: layerId, visible } });
+  }
+
+  setLayerLocked(layerId: string, locked: boolean): void {
+    this.dispatchQuiet({ type: 'layer.setLocked', params: { id: layerId, locked } });
+    // A locked layer's elements cannot stay selected.
+    if (locked) {
+      const layer = this.session.document.state.floors
+        .flatMap((f) => f.layers)
+        .find((l) => l.id === layerId);
+      const ids = new Set(layer?.elements.map((e) => e.id));
+      if (this.ui.selection.some((id) => ids.has(id))) this.setTool(this.ui.tool);
+    }
   }
 
   /** Places an asset at a screen point (e.g. a drop), snapped when snapping is on. One undo step. */
@@ -675,7 +754,7 @@ export class EditorController {
       this.#sync();
       return;
     }
-    const result = this.session.dispatch({
+    const result = this.#run({
       type: 'terrain.paint',
       params: {
         layerId: stroke.layerId,
@@ -698,7 +777,7 @@ export class EditorController {
   setTerrainSlot(slot: number, texture: TextureRef): void {
     const target = this.activeLayer();
     if (!target) return;
-    const result = this.session.dispatch({
+    const result = this.#run({
       type: 'terrain.setSlot',
       params: { layerId: target.layerId, slot, texture },
     });
@@ -831,7 +910,7 @@ export class EditorController {
   updateSelectedLights(change: Record<string, unknown>): void {
     const lights = this.selected().filter(isLightElement);
     if (lights.length === 0) return;
-    const result = this.session.dispatch({
+    const result = this.#run({
       type: 'light.update',
       params: { lights: lights.map((l) => ({ id: l.id, ...change })) },
     });
@@ -855,7 +934,7 @@ export class EditorController {
     this.#scatter = null;
     this.#shown = null;
     if (stroke) {
-      const result = this.session.dispatch({
+      const result = this.#run({
         type: 'assets.scatter',
         params: this.#scatterParams(stroke, randomIdGenerator()),
       });
@@ -875,12 +954,12 @@ export class EditorController {
 
   // --- selecting and changing any element -------------------------------------------------
 
-  /** Elements of the shown floor's visible layers, top first, with their layer. */
+  /** Elements of the shown floor's visible, unlocked layers, top first, with their layer. */
   #floorElements(): { element: Element; layerId: string }[] {
     const floorId = this.activeLayer()?.floorId;
     const floor = this.session.document.state.floors.find((f) => f.id === floorId);
     return (floor?.layers ?? [])
-      .filter((l) => l.visible)
+      .filter((l) => l.visible && l.locked !== true)
       .flatMap((l) => l.elements.map((element) => ({ element, layerId: l.id })))
       .reverse();
   }
@@ -1169,7 +1248,7 @@ export class EditorController {
     this.#guard(() => {
       this.session.document.transaction('Delete', () => {
         for (const id of ids) {
-          const result = this.session.dispatch({ type: 'element.remove', params: { id } });
+          const result = this.#run({ type: 'element.remove', params: { id } });
           if (!result.ok) throw new Error(result.error.message);
         }
       });
@@ -1181,7 +1260,7 @@ export class EditorController {
   updateSelectedAssets(change: Record<string, unknown>, extra: Record<string, unknown> = {}): void {
     const assets = this.selected().filter(isAssetElement);
     if (assets.length === 0) return;
-    const result = this.session.dispatch({
+    const result = this.#run({
       type: 'asset.update',
       params: { assets: assets.map((a) => ({ id: a.id, ...change })), ...extra },
     });
@@ -1192,7 +1271,7 @@ export class EditorController {
   changeSelected(type: string, params: Record<string, unknown>): void {
     const [first] = this.selected();
     if (!first) return;
-    const result = this.session.dispatch({ type, params: { id: first.id, ...params } });
+    const result = this.#run({ type, params: { id: first.id, ...params } });
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
   }
 
@@ -1209,7 +1288,7 @@ export class EditorController {
           const id = randomIdGenerator();
           const layerId =
             this.#floorElements().find((x) => x.element.id === a.id)?.layerId ?? target.layerId;
-          const result = this.session.dispatch({
+          const result = this.#run({
             type: 'asset.place',
             params: {
               id,
@@ -1332,12 +1411,12 @@ export class EditorController {
 
   // --- editing paths ----------------------------------------------------------------------
 
-  /** Paths of the shown floor, top layer first. */
+  /** Paths of the shown floor's unlocked layers, top layer first. */
   #floorPaths(): PathElement[] {
     const floorId = this.activeLayer()?.floorId;
     const floor = this.session.document.state.floors.find((f) => f.id === floorId);
     return (floor?.layers ?? [])
-      .filter((l) => l.visible)
+      .filter((l) => l.visible && l.locked !== true)
       .flatMap((l) => l.elements)
       .filter(isPathElement)
       .reverse();
@@ -1384,7 +1463,7 @@ export class EditorController {
   /** Changes the selected path (texture from the toolbar, points from editing): one undo step. */
   updateSelectedPath(change: { points?: Point[]; texture?: TextureRef }): void {
     if (!this.#pathSel) return;
-    const result = this.session.dispatch({
+    const result = this.#run({
       type: 'path.update',
       params: { id: this.#pathSel, unit: 'px', ...change },
     });

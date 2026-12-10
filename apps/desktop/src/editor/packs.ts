@@ -171,6 +171,13 @@ export class PackService {
     return readEntry(await source, entry.entry, file.fileName);
   }
 
+  /** A preview of any texture: the built-in file itself, or the thumbnail of a pack image. */
+  textureThumbUrl(ref: TextureRef): Promise<string | null> {
+    if ('builtin' in ref) return Promise.resolve(`./builtin/${builtinFile(ref.builtin)}`);
+    const entry = this.catalog.get(ref.pack, ref.path);
+    return entry ? this.thumbnailUrl(entry) : Promise.resolve(null);
+  }
+
   /** Object URL of a cached thumbnail; created and cached on first use. */
   thumbnailUrl(entry: CatalogEntry): Promise<string | null> {
     const key = `${entry.packId}\n${entry.path}\n${String(entry.entry.size)}`;

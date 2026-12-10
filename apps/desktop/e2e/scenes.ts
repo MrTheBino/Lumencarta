@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 
 /** Runs a command like MCP would; `layerId` defaults to the active layer for commands that take one. */
@@ -71,3 +73,22 @@ export async function buildPortalScene(page: Page): Promise<void> {
   await dispatch(page, 'door.place', { near: { x: 21, y: 11 } });
   await dispatch(page, 'room.move', { id: 'shed', dx: 3, dy: 2 }); // its door moves with it
 }
+
+/** Chooses a texture in a texture picker (UI-1): `key` like "b:floor-wood", or "none". */
+export async function chooseTexture(page: Page, testid: string, key: string): Promise<void> {
+  await page.getByTestId(testid).click();
+  const picker = page.getByTestId('texture-picker');
+  if (key === 'none') await picker.getByTestId('texture-none').click();
+  else await picker.locator(`[data-testid="texture-option"][data-key="${key}"]`).click();
+  await picker.waitFor({ state: 'detached' });
+}
+
+/**
+ * The map canvas as an image without the DOM controls on top (tool bar, layer bar, …), like the
+ * reference screenshots (`screenshot.css`): for comparing two states of the map itself.
+ */
+export async function canvasImage(page: Page): Promise<Buffer> {
+  return page.locator('canvas').screenshot({ style: SCREENSHOT_CSS });
+}
+
+const SCREENSHOT_CSS = readFileSync(join(import.meta.dirname, 'screenshot.css'), 'utf8');

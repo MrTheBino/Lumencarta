@@ -1,4 +1,6 @@
 import type { Grants, PluginStatus } from './plugins';
+import { z } from 'zod';
+import { rememberRecent, TEXTURE_KINDS, type TextureKind } from './texture-options';
 import {
   DEFAULT_FLOOR,
   DEFAULT_WALL,
@@ -7,6 +9,7 @@ import {
   type LightTexture,
   type MapState,
   type TextureRef,
+  textureRefSchema,
 } from '@lumencarta/core';
 import type { ShapeKind, ToolKind } from './tools';
 import { Catalog, type PackStatus } from '@lumencarta/ddpack';
@@ -39,6 +42,22 @@ export class EditorUiState {
   exportOpen = $state(false);
   /** Whether the pack settings and report panel is open. */
   packsOpen = $state(false);
+  /** Recently chosen textures per kind of choice, newest first (texture picker, UI-1). */
+  recentTextures = $state<Partial<Record<TextureKind, TextureRef[]>>>(loadRecent());
+
+  /** Puts a chosen texture at the front of its recent list and keeps it for the next start. */
+  rememberTexture(kind: TextureKind, ref: TextureRef): void {
+    this.recentTextures = {
+      ...this.recentTextures,
+      [kind]: rememberRecent(this.recentTextures[kind] ?? [], ref),
+    };
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(this.recentTextures));
+    } catch {
+      // storage full or not available: the list lasts for this session only
+    }
+  }
+
   /** Whether the Plugins panel is open. */
   pluginsOpen = $state(false);
   /** Installed plugins and why some could not be loaded (ADR-0019). */
@@ -110,5 +129,19 @@ export class EditorUiState {
   get title(): string {
     const name = this.map?.name ?? 'Lumencarta';
     return `${this.history.isDirty ? '• ' : ''}${name} – Lumencarta`;
+  }
+}
+
+const RECENT_KEY = 'lumencarta.recentTextures';
+
+const recentSchema = z.partialRecord(z.enum(TEXTURE_KINDS), z.array(textureRefSchema));
+
+/** The stored recent lists; anything unreadable is dropped. */
+function loadRecent(): Partial<Record<TextureKind, TextureRef[]>> {
+  try {
+    const parsed = recentSchema.safeParse(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}'));
+    return parsed.success ? parsed.data : {};
+  } catch {
+    return {};
   }
 }

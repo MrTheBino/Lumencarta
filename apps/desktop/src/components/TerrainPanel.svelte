@@ -2,6 +2,7 @@
   import { BUILTIN_TEXTURES, isTerrainElement, type TextureRef } from '@lumencarta/core';
   import { resolveActiveLayer, type EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
+  import TexturePicker from './TexturePicker.svelte';
 
   interface Props {
     controller: EditorController;
@@ -9,8 +10,6 @@
   }
   let { controller, ui }: Props = $props();
 
-  const keyOf = (ref: TextureRef) =>
-    'builtin' in ref ? `b:${ref.builtin}` : `p:${ref.pack}:${ref.path}`;
   const nameOf = (ref: TextureRef) =>
     'builtin' in ref
       ? (BUILTIN_TEXTURES.find((t) => t.id === ref.builtin)?.title ?? ref.builtin)
@@ -30,28 +29,10 @@
     );
   });
 
-  let filter = $state('');
-  const choices = $derived.by(() => {
-    const builtins = BUILTIN_TEXTURES.filter((t) => t.kind === 'terrain').map((t) => ({
-      key: keyOf({ builtin: t.id }),
-      ref: { builtin: t.id },
-      title: t.title,
-    }));
-    const packs = ui.catalog
-      .searchAll({ kinds: ['terrain'], text: filter })
-      .slice(0, 300)
-      .map((e) => ({
-        key: keyOf({ pack: e.packId, path: e.path }),
-        ref: { pack: e.packId, path: e.path },
-        title: `${e.name} (${e.packId})`,
-      }));
-    return [...builtins, ...packs];
-  });
   const current = $derived(slots[ui.terrainSlot - 1]);
 
-  function choose(key: string): void {
-    const choice = choices.find((c) => c.key === key);
-    if (choice) controller.setTerrainSlot(ui.terrainSlot, choice.ref);
+  function chooseTexture(ref: TextureRef | null): void {
+    if (ref) controller.setTerrainSlot(ui.terrainSlot, ref);
   }
 </script>
 
@@ -75,17 +56,15 @@
   <p class="name">{current ? nameOf(current) : 'No texture yet'}</p>
   <label>
     Texture of slot {ui.terrainSlot}
-    <input placeholder="Filter pack terrain…" bind:value={filter} />
-    <select
-      value={current ? keyOf(current) : ''}
-      onchange={(e) => {
-        choose(e.currentTarget.value);
-      }}
-      data-testid="terrain-texture"
-    >
-      {#if !current}<option value="">Choose…</option>{/if}
-      {#each choices as c (c.key)}<option value={c.key}>{c.title}</option>{/each}
-    </select>
+    <TexturePicker
+      {ui}
+      packs={controller.packs}
+      kind="terrain"
+      label="Terrain texture"
+      value={current ?? null}
+      testid="terrain-texture"
+      onchoose={chooseTexture}
+    />
   </label>
   <label>
     Size {ui.brushSize.toFixed(1)} cells
@@ -163,18 +142,5 @@
     display: grid;
     gap: 2px;
     color: #9aa3b2;
-  }
-  input:not([type='range']),
-  select {
-    background: #222832;
-    color: #d6dae2;
-    border: 1px solid #343b47;
-    border-radius: 4px;
-    padding: 2px 4px;
-    font: inherit;
-  }
-  option {
-    background: #12151b;
-    color: #d6dae2;
   }
 </style>

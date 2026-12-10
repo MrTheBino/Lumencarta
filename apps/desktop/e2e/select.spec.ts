@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { chooseTexture, dispatch, openEditor, settled } from './scenes';
 
 const crate = { pack: 'mini0001', path: 'textures/objects/crate_1x1.png' };
 
@@ -80,7 +80,7 @@ test('select tool: picks objects, doors, rooms and water; their panel changes th
   p = await at(page, 8, 4);
   await page.mouse.click(p.x, p.y);
   await expect(page.getByTestId('selection-panel')).toContainText('Room');
-  await page.getByTestId('room-floor').selectOption('none');
+  await chooseTexture(page, 'room-floor', 'none');
   await page.getByTestId('room-shadow').uncheck();
   expect(await element(page, 'room')).toMatchObject({ floor: null, wallShadow: 'none' });
   // Water.

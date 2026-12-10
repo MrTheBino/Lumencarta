@@ -29,6 +29,7 @@ export const layerSchema = z.object({
   id: idSchema,
   name: nameSchema,
   visible: z.boolean(),
+  locked: z.literal(true).optional(),
   elements: z.array(elementSchema),
 });
 

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { BUILTIN_TEXTURES, type TextureRef } from '@lumencarta/core';
+  import type { TextureRef } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
+  import TexturePicker from './TexturePicker.svelte';
   import type { ShapeKind, ToolKind } from '../editor/tools';
   import type { EditorUiState } from '../editor/ui-state.svelte';
 
@@ -87,78 +88,27 @@
     { id: 'curve', label: '∿', title: 'Curve: click points of a smooth outline, Enter to finish' },
   ];
 
-  interface Style {
-    key: string;
-    ref: TextureRef;
-    title: string;
+  const packs = $derived(controller.packs);
+
+  function chooseWall(ref: TextureRef | null): void {
+    if (ref) ui.wallStyle = ref;
   }
-  const keyOf = (ref: TextureRef | null) =>
-    ref === null ? 'none' : 'builtin' in ref ? `b:${ref.builtin}` : `p:${ref.pack}:${ref.path}`;
-
-  const styles = $derived.by(() => {
-    const walls: Style[] = [];
-    const floors: Style[] = [];
-    for (const t of BUILTIN_TEXTURES) {
-      const style = { key: keyOf({ builtin: t.id }), ref: { builtin: t.id }, title: t.title };
-      if (t.kind === 'wall') walls.push(style);
-      else if (t.kind === 'floor') floors.push(style);
-    }
-    for (const s of ui.packStatuses) {
-      if (s.status !== 'loaded') continue;
-      const { id, name } = s.pack.info;
-      for (const w of s.pack.walls) {
-        const ref = { pack: id, path: w.texture };
-        walls.push({
-          key: keyOf(ref),
-          ref,
-          title: `${w.texture.split('/').pop() ?? w.texture} (${name})`,
-        });
-      }
-      for (const t of s.pack.tilesets) {
-        const ref = { pack: id, path: t.texture };
-        floors.push({
-          key: keyOf(ref),
-          ref,
-          // pack tilesets may have an empty name: fall back to the file name
-          title: `${t.name !== '' ? t.name : (t.texture.split('/').pop() ?? t.texture)} (${name})`,
-        });
-      }
-    }
-    return { walls, floors };
-  });
-
-  const patternStyles = $derived.by((): Style[] => [
-    ...styles.floors,
-    ...ui.catalog
-      .searchAll({ kinds: ['patterns'] })
-      .slice(0, 400)
-      .map((e) => ({
-        key: keyOf({ pack: e.packId, path: e.path }),
-        ref: { pack: e.packId, path: e.path },
-        title: `${e.name} (${e.packId})`,
-      })),
-  ]);
-
-  const pathStyles = $derived.by((): Style[] => [
-    ...BUILTIN_TEXTURES.filter((t) => t.kind === 'path').map((t) => ({
-      key: keyOf({ builtin: t.id }),
-      ref: { builtin: t.id },
-      title: t.title,
-    })),
-    ...ui.catalog.searchAll({ kinds: ['paths'] }).map((e) => ({
-      key: keyOf({ pack: e.packId, path: e.path }),
-      ref: { pack: e.packId, path: e.path },
-      title: `${e.name} (${e.packId})`,
-    })),
-  ]);
-
-  function chooseWall(key: string): void {
-    const style = styles.walls.find((s) => s.key === key);
-    if (style) ui.wallStyle = style.ref;
+  function choosePortal(ref: TextureRef | null): void {
+    if (!ref) return;
+    if (ui.tool === 'door') ui.doorStyle = ref;
+    else ui.windowStyle = ref;
   }
-  function chooseFloor(key: string): void {
-    ui.floorStyle =
-      key === 'none' ? null : (styles.floors.find((s) => s.key === key)?.ref ?? ui.floorStyle);
+  function choosePattern(ref: TextureRef | null): void {
+    if (ref) ui.patternStyle = ref;
+  }
+  function choosePath(ref: TextureRef | null): void {
+    if (!ref) return;
+    ui.pathStyle = ref;
+    // With a path selected, the texture applies to it (one undo step).
+    if (ui.selectedPath) controller.updateSelectedPath({ texture: ref });
+  }
+  function chooseFloor(ref: TextureRef | null): void {
+    ui.floorStyle = ref;
   }
 </script>
 
@@ -194,15 +144,16 @@
     <hr />
     <label title="Wall texture">
       Wall
-      <select
-        value={keyOf(ui.wallStyle)}
-        onchange={(e) => {
-          chooseWall(e.currentTarget.value);
-        }}
-        data-testid="wall-style"
-      >
-        {#each styles.walls as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
-      </select>
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="wall"
+        label="Wall"
+        value={ui.wallStyle}
+        compact
+        testid="wall-style"
+        onchoose={chooseWall}
+      />
     </label>
   {/if}
   {#if ui.tool === 'door' || ui.tool === 'window'}
@@ -211,35 +162,32 @@
       title="Door or window texture (pack doors: drag them from the asset browser onto a wall)"
     >
       {ui.tool === 'door' ? 'Door' : 'Window'}
-      <select
-        data-testid="portal-style"
-        value={ui.tool === 'door' ? keyOf(ui.doorStyle) : keyOf(ui.windowStyle)}
-        onchange={(e) => {
-          const ref = { builtin: e.currentTarget.value.slice(2) };
-          if (ui.tool === 'door') ui.doorStyle = ref;
-          else ui.windowStyle = ref;
-        }}
-      >
-        {#each BUILTIN_TEXTURES.filter((t) => t.kind === 'portal') as t (t.id)}
-          <option value={keyOf({ builtin: t.id })}>{t.title}</option>
-        {/each}
-      </select>
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="portal"
+        label={ui.tool === 'door' ? 'Door' : 'Window'}
+        value={ui.tool === 'door' ? ui.doorStyle : ui.windowStyle}
+        compact
+        testid="portal-style"
+        onchoose={choosePortal}
+      />
     </label>
   {/if}
   {#if ui.tool === 'floor'}
     <hr />
     <label title="Floor texture (built-in, pack tilesets and patterns)">
       Floor
-      <select
-        data-testid="pattern-style"
-        value={keyOf(ui.patternStyle)}
-        onchange={(e) => {
-          const choice = patternStyles.find((s) => s.key === e.currentTarget.value);
-          if (choice) ui.patternStyle = choice.ref;
-        }}
-      >
-        {#each patternStyles as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
-      </select>
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="pattern"
+        label="Floor"
+        value={ui.patternStyle}
+        compact
+        testid="pattern-style"
+        onchoose={choosePattern}
+      />
     </label>
     <label title="Erase painted floor instead of painting">
       <input type="checkbox" bind:checked={ui.floorErase} data-testid="floor-erase" />
@@ -256,34 +204,32 @@
     <hr />
     <label title="Path texture (built-in or from your packs)">
       Path
-      <select
-        data-testid="path-style"
-        value={keyOf(ui.pathStyle)}
-        onchange={(e) => {
-          const choice = pathStyles.find((s) => s.key === e.currentTarget.value);
-          if (!choice) return;
-          ui.pathStyle = choice.ref;
-          // With a path selected, the texture applies to it (one undo step).
-          if (ui.selectedPath) controller.updateSelectedPath({ texture: choice.ref });
-        }}
-      >
-        {#each pathStyles as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
-      </select>
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="path"
+        label="Path"
+        value={ui.pathStyle}
+        compact
+        testid="path-style"
+        onchoose={choosePath}
+      />
     </label>
   {/if}
   {#if ui.tool === 'room'}
     <label title="Floor texture">
       Floor
-      <select
-        value={keyOf(ui.floorStyle)}
-        onchange={(e) => {
-          chooseFloor(e.currentTarget.value);
-        }}
-        data-testid="floor-style"
-      >
-        <option value="none">No floor</option>
-        {#each styles.floors as s (s.key)}<option value={s.key}>{s.title}</option>{/each}
-      </select>
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="floor"
+        label="Floor"
+        value={ui.floorStyle}
+        allowNone
+        compact
+        testid="floor-style"
+        onchoose={chooseFloor}
+      />
     </label>
   {/if}
 </div>
@@ -336,13 +282,5 @@
     width: 34px;
     font-size: 10px;
     color: #9aa3b2;
-  }
-  select {
-    width: 34px;
-    background: #222832;
-    color: #d6dae2;
-    border: 1px solid #343b47;
-    border-radius: 4px;
-    font-size: 11px;
   }
 </style>

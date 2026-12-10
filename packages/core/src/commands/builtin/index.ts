@@ -21,6 +21,7 @@ import {
   removeLayer,
   renameLayer,
   restoreLayer,
+  setLayerLocked,
   setLayerVisible,
 } from './layers';
 import { setMapProperties } from './map';
@@ -39,6 +40,7 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   renameLayer,
   moveLayer,
   setLayerVisible,
+  setLayerLocked,
   placeAsset,
   removeElement,
   restoreElement,

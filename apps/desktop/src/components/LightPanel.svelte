@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { EditorUiState } from '../editor/ui-state.svelte';
   import type { LightChange } from '../editor/light-options';
+  import type { PackService } from '../editor/packs';
   import LightFields from './LightFields.svelte';
 
-  let { ui }: { ui: EditorUiState } = $props();
+  let { ui, packs }: { ui: EditorUiState; packs: PackService } = $props();
 
   function change(c: LightChange): void {
     ui.lightStyle = { ...ui.lightStyle, ...c };
@@ -13,7 +14,7 @@
 <div class="panel" data-testid="light-panel">
   <h2>Light</h2>
   <p class="hint">Click to place a light; drag to set its range. Select it (E) to change it.</p>
-  <LightFields {ui} values={ui.lightStyle} onchange={change} />
+  <LightFields {ui} {packs} values={ui.lightStyle} onchange={change} />
   <button onclick={() => (ui.lightingOpen = true)} data-testid="open-lighting">
     Ambient light…
   </button>

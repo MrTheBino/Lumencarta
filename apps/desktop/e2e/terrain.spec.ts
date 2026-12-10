@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { canvasImage, dispatch, openEditor, settled } from './scenes';
 
 test('terrain: soft and hard strokes across 4 textures, a fill, a room on top', async ({
   page,
@@ -70,10 +70,10 @@ test('terrain tool: a mouse stroke is exactly one undo step and matches its prev
     return c?.session.document.history.undoSteps.length;
   });
   await settled(page);
-  const preview = await page.locator('canvas').screenshot();
+  const preview = await canvasImage(page);
   await page.mouse.up();
   await settled(page);
-  const after = await page.locator('canvas').screenshot();
+  const after = await canvasImage(page);
   const history = await page.evaluate(
     () => window.__lumencarta?.controller?.session.document.history,
   );
@@ -98,7 +98,11 @@ test('the floor style list offers floor textures only (no doors, terrain or path
 }) => {
   await openEditor(page);
   await page.getByTestId('tool-room').click();
-  const options = await page.getByTestId('floor-style').locator('option').allTextContents();
+  await page.getByTestId('floor-style').click();
+  const options = await page
+    .getByTestId('texture-picker')
+    .getByTestId('texture-option')
+    .evaluateAll((tiles) => tiles.map((t) => t.getAttribute('title') ?? ''));
   expect(options.filter((o) => /door|window|terrain|dirt|grass|trail|cobble/i.test(o))).toEqual([]);
-  expect(options).toContain('Flagstones (built-in)');
+  expect(options).toContain('Flagstones (Built-in)');
 });

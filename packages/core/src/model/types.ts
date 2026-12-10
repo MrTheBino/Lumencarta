@@ -70,6 +70,11 @@ export interface Layer {
   readonly id: Id;
   readonly name: string;
   readonly visible: boolean;
+  /**
+   * Locked against changes by hand in the editor (tools and selection skip it); commands from MCP
+   * and plugins still change it (Q-070, UI-2). Present only when locked, so undo is exact.
+   */
+  readonly locked?: true | undefined;
   /** Elements in draw order. */
   readonly elements: readonly Element[];
 }

@@ -66,7 +66,7 @@
       data-testid="asset-search"
     />
     <div class="row">
-      <select bind:value={kind} title="Asset kind">
+      <select bind:value={kind} title="Asset kind" data-testid="asset-kind">
         <option value="">All kinds</option>
         {#each ASSET_KINDS as k (k)}
           <option value={k}>{k}{summary.kinds[k] ? ` (${String(summary.kinds[k])})` : ''}</option>

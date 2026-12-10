@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { resolveActiveLayer, type EditorController } from '../editor/controller';
+  import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
 
   interface Props {
@@ -9,9 +9,6 @@
   let { controller, ui }: Props = $props();
 
   let historyOpen = $state(false);
-  const activeLayerId = $derived(
-    ui.map ? (resolveActiveLayer(ui.map, ui.activeLayerId)?.layerId ?? '') : '',
-  );
   const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+';
 </script>
 
@@ -107,24 +104,6 @@
     >
       Plugins…
     </button>
-    <label class="layer" title="Layer that new assets are placed on">
-      Layer
-      <select
-        data-testid="layer-select"
-        value={activeLayerId}
-        onchange={(e) => {
-          controller.setActiveLayer(e.currentTarget.value);
-        }}
-      >
-        {#each ui.map?.floors ?? [] as floor (floor.id)}
-          <optgroup label={floor.name}>
-            {#each floor.layers.toReversed() as layer (layer.id)}
-              <option value={layer.id}>{layer.name}{layer.visible ? '' : ' (hidden)'}</option>
-            {/each}
-          </optgroup>
-        {/each}
-      </select>
-    </label>
   </div>
 
   <div class="group">
@@ -230,20 +209,6 @@
   }
   .history {
     position: relative;
-  }
-  .layer {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    color: #9aa3b2;
-  }
-  .layer select {
-    background: #222832;
-    color: #d6dae2;
-    border: 1px solid #343b47;
-    border-radius: 4px;
-    padding: 3px 4px;
-    font: inherit;
   }
   .history-list {
     position: absolute;

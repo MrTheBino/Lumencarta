@@ -12,6 +12,25 @@ _None._
 
 ## Resolved
 
+### Q-071 · Phase 10 · Reference files for UI-1 and UI-2
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10/`:
+
+- `v12-example.lumencarta`: the example map in file format 12; differs from
+  `v11-example.lumencarta` only in `"version": 12` (layers gained the optional `locked`).
+- `terrain-tool.png` (changed): the terrain panel with the texture picker button instead of the
+  filter field and drop-down.
+- `texture-picker.png` (new): the picker window of the room floor (recently used, "No floor",
+  built-in and pack groups).
+- `layer-bar.png` (new): three layers, the top one active, "Layer 2" hidden, "Main" locked.
+- `overview-*.png`: the whole editor for context (not references).
+
+Options: (a) approve all four as references – **recommended**; (b) change something first (say
+what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved. (The picker reference shows "no image" on
+the mini pack's tile, whose file the test pack does not contain.)
+
 ### Q-070 · Roadmap · Where the UI improvements go
 
 The maintainer wants many UI improvements; phase 10 (polish and release) had only shortcuts and

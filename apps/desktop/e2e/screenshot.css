@@ -2,6 +2,7 @@
    of it (their fonts differ between systems). */
 [data-testid='toolbar'],
 [data-testid='portal-menu'],
-[data-testid='light-panel'] {
+[data-testid='light-panel'],
+[data-testid='layer-bar'] {
   visibility: hidden !important;
 }

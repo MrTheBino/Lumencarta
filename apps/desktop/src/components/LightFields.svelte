@@ -1,21 +1,22 @@
 <script lang="ts">
-  import {
-    lightTextureKey,
-    lightTextureOptions,
-    type LightChange,
-    type LightValues,
-  } from '../editor/light-options';
+  import type { TextureRef } from '@lumencarta/core';
+  import type { LightChange, LightValues } from '../editor/light-options';
+  import type { PackService } from '../editor/packs';
   import type { EditorUiState } from '../editor/ui-state.svelte';
+  import TexturePicker from './TexturePicker.svelte';
 
   interface Props {
     ui: EditorUiState;
+    packs: PackService;
     values: LightValues;
     /** One change (one undo step for placed lights). */
     onchange: (change: LightChange) => void;
   }
-  let { ui, values, onchange }: Props = $props();
+  let { ui, packs, values, onchange }: Props = $props();
 
-  const options = $derived(lightTextureOptions(ui, values.texture));
+  function chooseTexture(ref: TextureRef | null): void {
+    if (ref) onchange({ texture: ref });
+  }
 </script>
 
 <label class="row">
@@ -59,16 +60,15 @@
 </label>
 <label>
   Texture
-  <select
-    value={lightTextureKey(values.texture)}
-    onchange={(e) => {
-      const o = options.find((x) => x.key === e.currentTarget.value);
-      if (o) onchange({ texture: o.ref });
-    }}
-    data-testid="light-texture"
-  >
-    {#each options as o (o.key)}<option value={o.key}>{o.title}</option>{/each}
-  </select>
+  <TexturePicker
+    {ui}
+    {packs}
+    kind="light"
+    label="Light texture"
+    value={values.texture}
+    testid="light-texture"
+    onchoose={chooseTexture}
+  />
 </label>
 {#if values.rotation !== undefined}
   <label>
@@ -131,8 +131,7 @@
     align-items: center;
     gap: 6px;
   }
-  input[type='number'],
-  select {
+  input[type='number'] {
     background: #222832;
     color: #d6dae2;
     border: 1px solid #343b47;
@@ -140,9 +139,5 @@
     padding: 2px 4px;
     font: inherit;
     min-width: 0;
-  }
-  option {
-    background: #12151b;
-    color: #d6dae2;
   }
 </style>

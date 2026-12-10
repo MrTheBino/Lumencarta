@@ -1,0 +1,6 @@
+/* For screenshots of an overlay itself (layer bar): only the other controls are hidden. */
+[data-testid='toolbar'],
+[data-testid='portal-menu'],
+[data-testid='light-panel'] {
+  visibility: hidden !important;
+}
