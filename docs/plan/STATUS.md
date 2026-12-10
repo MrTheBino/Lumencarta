@@ -29,7 +29,7 @@ plan state: **approved** (2026-12-10).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P12-01 | Measure Foundry V14 levels (test scene export) | sample | waiting for the maintainer's export | maintainer | – | 2026-12-10 |
+| P12-01 | Measure Foundry V14 levels (test scene export) | sample | done: measured from the official demo "Restored Keep" (docs/behavior/foundry-levels.md) | agent:claude | main | 2026-12-10 |
 | P12-02 | ADR-0020 floors, connections, openings, scene package, module | P12-01 | todo | – | – | 2026-12-10 |
 | P12-03 | Core: story height, connections, openings, format 14 | – | done | agent:claude | main | 2026-12-10 |
 | P12-04 | Render: floor below, openings | P12-03 | done | agent:claude | main | 2026-12-10 |
