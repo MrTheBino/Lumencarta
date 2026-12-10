@@ -90,6 +90,13 @@ wall (dark outline pixels) at 30 %, 45 % and 60 % of each segment longer than 30
 - Flatten a one-cell circle into 28 segments by default (precision adjustable, roadmap).
 - Fill floors with tileset images 1:1 in world units, repeating from the map origin.
 
+## Junctions between separate walls
+
+The maintainer reports (2026-12-10) that DungeonDraft does not join separate walls either: where a
+free wall ends on another wall, or two walls meet, each is drawn on its own (end caps, overlap).
+There is no DungeonDraft reference for clean junctions; Lumencarta's own design (UI-7) is judged on
+screenshots, as for other looks of our own (Q-054).
+
 ## Open points
 
 - M4 overlapping rooms and M7 subtracting a room: not part of the test map. Lumencarta follows the

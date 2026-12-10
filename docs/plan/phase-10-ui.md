@@ -101,6 +101,25 @@ walls, which have no definitions).
 **Decided (maintainer, 2026-12-10, after checking DungeonDraft):** offer them like DungeonDraft,
 without the `_end` caps.
 
+### UI-7 · Clean wall junctions (Lumencarta extension)
+
+**Problem (maintainer's screenshot, 2026-12-10):** where a free wall ends on a room wall or on
+another free wall, both are drawn on their own: the free wall gets its end cap there, and its band
+lies over or under the other wall with a visible edge. Each free wall is built alone
+(`wall-band.ts`); only corners inside one wall or room outline are joined. DungeonDraft does not
+join separate walls either (maintainer), so there is no reference: our own look, judged on
+screenshots.
+
+**Proposal:**
+
+1. Snapping while drawing: a wall end near another wall snaps onto its centre line.
+2. Junction-aware drawing: an end that lies on another wall's centre line gets no end cap and is
+   drawn under that wall, ending at its centre line (T); two wall ends at one point are joined like
+   a corner (L); crossing walls show no edges. Only the map image changes: wall lines for vision and
+   dd2vtt stay the centre lines they are.
+3. Continuing a wall: a new wall started at the end of an existing free wall extends it (one wall
+   element, real corners).
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
