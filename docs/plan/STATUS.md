@@ -61,7 +61,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P7-01 | Measure tint on RGB images and mirror | sample | deferred to phase 11 | maintainer | – | 2026-12-09 |
+| P7-01 | Measure tint on RGB images and mirror | sample | dropped (maintainer, 2026-12-10): no import any more; tint and mirror are our own look, judged on screenshots | maintainer | – | 2026-12-10 |
 | P7-02 | ADR-0015 objects and shadows | approval | done | agent:claude | main | 2026-12-09 |
 | P7-03 | Core: asset mirror, tint, shadow; `asset.update`; shadow style; format v8 | P7-02 | done | agent:claude | main | 2026-12-09 |
 | P7-04 | Core: `assets.scatter` with property tests | P7-02 | done | agent:claude | main | 2026-12-09 |

@@ -60,3 +60,10 @@ Lumencarta multiplied per channel; with red × tint in every channel it matches.
 - Tint of ordinary RGB images (multiply per channel, or red × tint as above?): needs an export
   with a tinted coloured object.
 - `mirror`: no mirrored object in the sample (axis, and order with rotation).
+
+## Decision on tint and mirror (2026-12-10)
+
+Measuring DungeonDraft's tint of RGB images and its mirror axis (P7-01) is dropped: Lumencarta no
+longer imports DungeonDraft maps (Q-074), so maps need not look the same after an import. Tint
+(image × colour) and mirror (horizontal) are Lumencarta's own look. If tinted pack assets (e.g.
+"Colorable" objects) look wrong to the maintainer, that becomes a UI item judged on screenshots.

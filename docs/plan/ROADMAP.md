@@ -331,8 +331,6 @@ How it is built:
 
 **Goal:** Installable versions for all three systems.
 
-- Measure and apply DungeonDraft's mirror axis and tint of coloured objects (deferred from
-  phase 7, P7-01)
 - **Paused until the maintainer starts them (2026-12-10):** installers – MSI or NSIS (Windows),
   DMG signed and notarized (macOS), AppImage and .deb (Linux) – and automatic updates through the
   Tauri updater. The "fresh install" check below waits with them.
