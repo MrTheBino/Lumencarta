@@ -2526,7 +2526,8 @@ export class EditorController {
     stage.on('pointerupoutside', stopPan);
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (isTyping(e)) return;
+      // The pack editor has its own controls; map shortcuts would act on the hidden map.
+      if (isTyping(e) || this.ui.area === 'packs') return;
       const selecting = this.ui.tool === 'select' && this.#selection.length > 0;
       const shortcut = shortcutFor(e, { selecting, drawing: this.#tools.busy });
       const action = shortcut ? this.#shortcutActions()[shortcut.id] : undefined;

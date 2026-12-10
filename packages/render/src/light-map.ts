@@ -388,10 +388,11 @@ export class LightMap {
     this.#built.clear();
     this.#lights.destroy({ children: true });
     this.#glows.destroy({ children: true });
-    this.#glowTarget.destroy(true);
+    // The filter binds both targets: destroy it first.
     this.filter.destroy();
     this.sprite.destroy();
     this.#target.destroy(true);
+    this.#glowTarget.destroy(true);
   }
 
   #mesh(light: LightElement, cellSizePx: number): Mesh<MeshGeometry, Shader> {

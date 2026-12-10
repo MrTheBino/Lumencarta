@@ -130,6 +130,15 @@ Additional exit checks derived from CLAUDE.md:
   file. Commands `pack_write` and `list_image_files`. Node and Rust write the same bytes for the same
   plan: both tests assert the same SHA-256 (`plan-cross-check.test.ts`, `same_bytes_as_typescript`).
 
+- P14-05: the pack editor area (`PackEditorArea.svelte`, state `pack-editor.svelte.ts`, file
+  access through `PackHost`: Tauri dialogs and commands in the app – `file_size`, `read_file_range`,
+  `list_image_files`, `pack_write` –, files in memory in the browser build for tests). Map | Pack
+  editor switch in the top bar; map shortcuts are off in the pack editor. Drafts are raw state
+  (immutable; identity tells unsaved changes and undo steps). The grid shows 200 images at a time.
+  Files dropped from the system go into the kind shown.
+- Found on the way: the light map destroyed its glow texture before the filter that still bound
+  it (PixiJS warning); fixed by destroying the filter first.
+
 ## Tasks
 
 | ID     | Task                                                                     | Depends on |

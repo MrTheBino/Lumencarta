@@ -78,6 +78,8 @@ export class EditorUiState {
   pluginBusy = $state(false);
   /** Whether the asset browser is shown. */
   browserOpen = $state(true);
+  /** The map editor or the pack editor (phase 14). */
+  area = $state<'map' | 'packs'>('map');
   tool = $state<ToolKind>('navigate');
   /** Texture for new doors and windows. */
   doorStyle = $state<TextureRef>({ builtin: 'door-wood' });

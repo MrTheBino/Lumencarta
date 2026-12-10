@@ -190,6 +190,23 @@ async fn pack_write(plan: Vec<pack_write::PlannedFile>, out: String, opened: Opt
     .map_err(|e| format!("{e}"))?
 }
 
+/// Size of a file (the pack editor opens an `.lcpack` anywhere on disk).
+#[tauri::command]
+fn file_size(path: String) -> Result<u64, String> {
+    std::fs::metadata(&path).map(|m| m.len()).map_err(|e| format!("Cannot read {path}: {e}"))
+}
+
+/// Reads a byte range of any file (the pack editor reads an opened `.lcpack` in place).
+#[tauri::command]
+fn read_file_range(path: String, offset: u64, length: u64) -> Result<tauri::ipc::Response, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(&path).map_err(|e| format!("Cannot read {path}: {e}"))?;
+    file.seek(SeekFrom::Start(offset)).map_err(|e| format!("Cannot read {path}: {e}"))?;
+    let mut buf = vec![0u8; length as usize];
+    file.read_exact(&mut buf).map_err(|e| format!("Cannot read {path}: {e}"))?;
+    Ok(tauri::ipc::Response::new(buf))
+}
+
 /// The image files below a folder (adding a whole folder to a pack).
 #[tauri::command]
 fn list_image_files(dir: String) -> Result<Vec<String>, String> {
@@ -474,7 +491,9 @@ pub fn run() {
             read_text_file,
             write_text_file,
             pack_write,
-            list_image_files
+            list_image_files,
+            file_size,
+            read_file_range
         ])
         .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");

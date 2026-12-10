@@ -20,6 +20,11 @@
   import SettingsDialog from './components/SettingsDialog.svelte';
   import ShortcutsDialog from './components/ShortcutsDialog.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
+  import PackEditorArea from './components/PackEditorArea.svelte';
+  import { PackEditor } from './editor/pack-editor.svelte';
+  import { MemoryPackHost } from './editor/pack-host';
+  import { tauriPackHost } from './editor/pack-host-tauri';
+  import { getCurrentWebview } from '@tauri-apps/api/webview';
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
@@ -30,6 +35,9 @@
   import { startScene } from './start';
 
   const ui = new EditorUiState();
+  // The pack editor (phase 14): Tauri in the app, files in memory in the browser build (tests).
+  const memoryPackHost = new MemoryPackHost();
+  const packEditor = new PackEditor(isTauri() ? tauriPackHost : memoryPackHost);
   let canvasHost: HTMLDivElement;
   let controller = $state<EditorController | null>(null);
   let scene = $state<Scene | null>(null);
@@ -48,7 +56,12 @@
       );
       controller = started.controller;
       stop = started.stop;
-      if (import.meta.env.DEV) window.__lumencarta = { controller: started.controller };
+      if (import.meta.env.DEV)
+        window.__lumencarta = {
+          controller: started.controller,
+          packEditor,
+          packHost: memoryPackHost,
+        };
     })();
     return () => stop?.();
   });
@@ -78,6 +91,24 @@
 
   const isEditor = $derived(scene === 'editor' || scene === 'editor-fixture');
 
+  // Files dropped from the system onto the pack editor become images of the kind shown.
+  onMount(() => {
+    if (!isTauri()) return;
+    const unlisten = getCurrentWebview().onDragDropEvent((event) => {
+      if (event.payload.type !== 'drop' || ui.area !== 'packs') return;
+      const kind = packEditor.kind === 'all' ? 'objects' : packEditor.kind;
+      const images = event.payload.paths.filter((p) => /\.(png|webp|jpe?g)$/i.test(p));
+      const folders = event.payload.paths.filter((p) => !/\.[a-z0-9]+$/i.test(p));
+      if (images.length > 0) void packEditor.addImages(kind, images);
+      for (const dir of folders) void packEditor.addFolder(kind, dir);
+    });
+    return () => {
+      void unlisten.then((fn) => {
+        fn();
+      });
+    };
+  });
+
   const ASSET_MIME = 'application/x-lumencarta-asset';
 
   function dragOver(event: DragEvent): void {
@@ -106,6 +137,9 @@
     <TopBar {controller} {ui} />
   {/if}
   <div class="main">
+    {#if isEditor && ui.area === 'packs'}
+      <PackEditorArea editor={packEditor} />
+    {/if}
     {#if controller && isEditor && ui.browserOpen}
       <AssetBrowser {controller} {ui} />
     {/if}
@@ -174,6 +208,7 @@
     flex-direction: column;
   }
   .main {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

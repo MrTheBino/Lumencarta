@@ -15,6 +15,27 @@
 </script>
 
 <header class="bar" data-testid="top-bar">
+  <div class="group areas" role="tablist" aria-label="Area">
+    <button
+      class:active={ui.area === 'map'}
+      role="tab"
+      aria-selected={ui.area === 'map'}
+      onclick={() => (ui.area = 'map')}
+      data-testid="area-map"
+    >
+      Map
+    </button>
+    <button
+      class:active={ui.area === 'packs'}
+      role="tab"
+      aria-selected={ui.area === 'packs'}
+      onclick={() => (ui.area = 'packs')}
+      title="Make and edit your own Lumencarta packs"
+      data-testid="area-packs"
+    >
+      Pack editor
+    </button>
+  </div>
   <div class="group">
     <button onclick={() => void controller.newMap()} title="New map ({keys('file.new')})">
       New

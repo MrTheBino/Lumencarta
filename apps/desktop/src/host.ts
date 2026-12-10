@@ -1,3 +1,5 @@
+import type { PackEditor } from './editor/pack-editor.svelte';
+import type { MemoryPackHost } from './editor/pack-host';
 // Bridge to the Tauri shell. In a plain browser (Playwright, vite dev) the calls are no-ops.
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { EditorController } from './editor/controller';
@@ -103,6 +105,10 @@ declare global {
     /** Set after the first frame is on screen; used by screenshot tests. */
     __lumencartaReady?: boolean;
     /** Dev builds only: access for end-to-end tests. */
-    __lumencarta?: { controller: EditorController | null };
+    __lumencarta?: {
+      controller: EditorController | null;
+      packEditor?: PackEditor;
+      packHost?: MemoryPackHost;
+    };
   }
 }

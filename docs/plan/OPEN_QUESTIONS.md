@@ -28,6 +28,17 @@ Raised by: agent, 2026-12-10.
 
 ## Resolved
 
+### Q-105 · Phase 14 · Reference image of the pack editor
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase14/`:
+`pack-editor.png` (new): the pack editor with a new pack "Dark Forest" – name, author, ID, version,
+licence filled in; kinds on the left with counts; two objects selected in the grid; the details on
+the right; the problem list at the bottom.
+
+Options: (a) approve – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-104 · Tests · The scatter property test exceeds its time limit again
 
 Seen once before (phase 11, 5.4 s against the 5 s limit) and again on 2026-12-10 under the full
