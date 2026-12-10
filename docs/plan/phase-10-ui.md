@@ -58,6 +58,39 @@ tool, and the editor's tools and selection skipping locked layers.
 layers, which name their layer explicitly; `get_map_state` shows the lock so Claude can respect
 it.
 
+### UI-3 · Choose the packs of a map
+
+**Problem:** every pack in the pack folder is loaded and offered; choosing packs means moving
+files out of the folder.
+
+**Decided with the maintainer:** the choice is made **per map** (stored in the map file), like
+DungeonDraft's packs per map. No restart: switching on a pack loads it at once (the index is
+cached), switching off removes it from the asset browser and the texture picker.
+
+**Sketch:** the map gets a list of enabled pack IDs (new file format with a migration: old maps
+use all packs, so nothing changes for them); a command `map.setPacks` with undo and an MCP tool;
+in the Packs panel a switch per pack, "all on", "all off" and a search; elements whose pack is
+switched off or missing are shown with a clear hint ("pack X is off – switch it on?") instead of
+an empty placeholder; `search_assets` and `list_packs` follow the map's choice.
+
+**Open questions for the plan:** which packs a new map starts with (all, none, or those of the
+last map); whether switched-off packs stay loaded in memory for a quick switch back.
+
+### UI-4 · Patterns as room floors (Lumencarta extension)
+
+DungeonDraft offers neither tileset images nor patterns as room floors; floors like the
+Forgotten Adventures ones are patterns laid over the room (see
+`docs/behavior/dungeondraft-pack-format.md`). **Decided:** Lumencarta also offers the packs'
+patterns in the room floor choice, drawn like pack tileset floors (1:1 in map pixels, repeating
+from the map origin). The DungeonDraft import and export stay as they are: a room floor that is a
+pattern is exported as part of the map image only.
+
+### UI-5 · Room tool with a pattern fill (Lumencarta extension)
+
+**Decided:** an option of the room tool lays a floor area (pattern element) of the chosen
+pattern in the shape of the new room, in the same undo step: what one does by hand in
+DungeonDraft, in one stroke.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
