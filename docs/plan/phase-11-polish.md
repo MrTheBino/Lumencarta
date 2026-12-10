@@ -1,0 +1,114 @@
+# Phase 11 – Polish: implementation plan
+
+**Plan state:** draft – waiting for the maintainer's approval (questions Q-075 to Q-079). No code
+before approval. Phase 10 stays open for more UI items; they come first when they arrive.
+
+## Goal
+
+Lumencarta is pleasant and safe to work with every day: shortcuts, settings, no lost work,
+plugins managed in the app.
+
+## Scope (roadmap phase 11, as changed on 2026-12-10)
+
+- In: keyboard shortcuts, settings, crash reports, autosave, plugin manager.
+- Paused until the maintainer starts them: installers and automatic updates (and the "fresh
+  install" check).
+- Dropped: complete import of DungeonDraft maps (Q-074), measuring DungeonDraft's tint and mirror
+  (P7-01).
+- Optional, proposed for phase 12: an own Foundry module (Q-079).
+
+## Done when
+
+- [ ] Every action of the tool bar, top bar and panels can be reached by a documented shortcut or
+      menu entry, and an overview of all shortcuts is shown in the app.
+- [ ] Settings are changed in one Settings dialog and survive a restart.
+- [ ] After the app is killed during editing, the next start offers the unsaved work back, at most
+      one autosave interval old; nothing overwrites the user's own file without saving.
+- [ ] A crash leaves a readable report on the disk, and the next start says where it is; nothing is
+      sent anywhere.
+- [ ] A plugin is installed from a file, its permissions are confirmed on install, it can be
+      switched off and on, updated to a newer version and removed – all in the app.
+
+## Design
+
+### A. Keyboard shortcuts
+
+- One table of shortcuts (`apps/desktop/src/editor/shortcuts.ts`): action, keys, title, where it
+  applies (always, a tool, a selection). The key handler in the controller and the tooltips read
+  from it, so they cannot disagree (today the keys live in a long `if` chain and in titles).
+- Existing keys stay (Ctrl+N/O/S/Shift+S, Ctrl+Z/Y, tool letters, Delete, X, [ ], Ctrl+D, G, S, F,
+  Space, Enter, Escape). New: `?` or F1 opens the shortcuts overview; Ctrl+E export, Ctrl+, settings,
+  Ctrl+L layer bar, Ctrl+P plugins, + and − zoom, 0 fit.
+- Overview dialog (`ShortcutsDialog.svelte`) grouped by area, searchable.
+- Not editable in this phase (Q-075).
+
+### B. Settings
+
+- One Settings dialog (`SettingsDialog.svelte`): pack folder (moves here from the Packs panel,
+  which keeps a link), plugin folder (shown, set by `LUMENCARTA_PLUGINS_DIR` or default), autosave
+  on/off and interval, defaults for new maps (size, cell size), show grid and snap at start.
+- Stored in `<config>/lumencarta/settings.json`; the Rust `Settings` struct gets the new fields with
+  defaults (old files keep working); the MCP server reads the ones it needs (pack folder) as today.
+- Tests: Rust round trip with old and new files; e2e: change, restart (reload), still set.
+
+### C. Autosave and recovery
+
+- While the map has unsaved changes, every N minutes (default 2) the app writes the map to a
+  recovery file `<cache>/lumencarta/recovery/<map id>.lumencarta` – never to the user's file (Q-076).
+  Saving or closing without changes removes it.
+- On start: a recovery file newer than the map's last save is offered ("Restore unsaved work of
+  'Crypt' from 14:32?" Restore / Discard). Restored maps keep their file path, and are marked as
+  unsaved.
+- Tests: unit tests of the timing and the file choice; e2e in the browser build with a short
+  interval and a reload.
+
+### D. Crash reports (local only)
+
+- Frontend errors (already sent to `log_frontend_error`) and Rust panics (panic hook) go to
+  `<cache>/lumencarta/logs/lumencarta-<date>.log`, with the app version and the last 50 log lines.
+  Kept for 14 days.
+- A marker file notes a session that did not end normally; the next start shows: "Lumencarta was
+  closed unexpectedly. The report is in … – Open folder". Together with C, the work is offered back.
+- Nothing is sent over the network (Q-077).
+
+### E. Plugin manager
+
+- Install from a plugin file: a zip (`.lcplugin`) holding `plugin.json` and the script, or a built
+  plugin folder. The app checks `plugin.json` (as `parseManifest`), shows name, version, author,
+  description and **the permissions it asks for** (confirmed here instead of later; denied ones stay
+  denied), then copies it into the plugin folder under its id.
+- Switch off / on: `plugins.json` gets `disabled: [ids]`; disabled plugins are not loaded (app and
+  MCP server).
+- Update: installing a plugin whose id exists replaces it after showing "1.0.0 → 1.1.0" and any new
+  permissions (which must be confirmed again).
+- Remove: deletes its folder after a question; its decisions in `plugins.json` are removed too.
+- Rust commands for the copy, delete and the zip reading (the zip reader of the pack format,
+  ADR-0018, is reused: plugins are stored zips too); `pnpm build:plugins --pack` writes `.lcplugin`
+  files.
+- MCP: `list_plugins` shows enabled/disabled; installing stays in the app only (Q-078).
+- Tests: Rust (install, update, remove, refusals: path traversal in zips, bad manifest); unit
+  tests of the manager; e2e in the browser build.
+
+### F. Small items left from phase 10 (Q-079)
+
+- Cut tool and pattern fills: cutting a room also cuts the floor patterns of the same layer in the
+  cut shape (one undo step), so a fill never stays where the room is gone.
+- A git hook that refuses a commit when `pnpm check` fails (proposed in phase 9).
+
+## Tasks
+
+| ID     | Task                                                     | Depends on |
+| ------ | -------------------------------------------------------- | ---------- |
+| P11-01 | Shortcut table, handler from it, overview dialog         | Q-075      |
+| P11-02 | Settings dialog and settings file                        | –          |
+| P11-03 | Autosave and recovery                                    | Q-076      |
+| P11-04 | Crash reports (local)                                    | Q-077      |
+| P11-05 | Plugin manager: install, confirm, switch, update, remove | Q-078      |
+| P11-06 | Small items: cut removes fills; git hook                 | Q-079      |
+
+Order: P11-03 and P11-04 first (they protect work), then P11-02, P11-01, P11-05, P11-06.
+
+## Out of scope
+
+Installers and automatic updates (paused), editable shortcuts, sending crash reports, a plugin
+store or download from the internet, the Foundry module (proposed for phase 12).
