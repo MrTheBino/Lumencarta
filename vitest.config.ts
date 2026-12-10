@@ -28,6 +28,14 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'foundry',
+          root: 'foundry',
+          include: ['*/test/**/*.test.ts'],
+          environment: 'node' as const,
+        },
+      },
+      {
+        test: {
           name: 'plugins',
           root: 'plugins',
           include: ['*/test/**/*.test.ts'],

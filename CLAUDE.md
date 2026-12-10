@@ -45,6 +45,7 @@ checked.
 | `packages/render`     | PixiJS rendering, shaders for terrain, shadows, light          | yes                                      |
 | `apps/desktop`        | Tauri app with Svelte UI                                       | yes                                      |
 | `plugins/`            | Example plugins and plugin template                            | no                                       |
+| `foundry/`            | Foundry VTT module that imports `.lcscene` (plain JavaScript)  | no (runs inside Foundry)                 |
 | `skills/`             | SKILL.md files for Claude                                      | –                                        |
 | `docs/adr/`           | Architecture decision records                                  | –                                        |
 | `docs/behavior/`      | Measured behavior of DungeonDraft and Foundry                  | –                                        |

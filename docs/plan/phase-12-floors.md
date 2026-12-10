@@ -180,6 +180,26 @@ test fails on tools that do not exist).
   headless; `pnpm live-check` exports a two-floor building through the real app and checks the
   package.
 
+**Notes from the implementation (P12-07):**
+
+- The module (`foundry/lumencarta-importer/`, a workspace member only for its tests) follows the
+  V14 client source (14.371), not guesses: the button goes into `.header-actions` of the
+  `renderSceneDirectory` hook (ApplicationV2: `(app, element)`); files go through
+  `FilePicker.implementation` on the `data` source. `createDirectory` fails when the folder exists
+  (local storage: Node's `EEXIST`), so the module asks `browse` whether `lumencarta/` exists
+  instead of reading error texts; the scene folder is new for every import. `upload` returns
+  `false`, nothing or `{}` on errors instead of throwing, so the module checks the returned
+  `path`. The scene gets `foundry.utils.randomID()` as its ID (also the folder name) and is
+  created with `keepId`; the IDs of levels, walls, lights and regions stay, as `keepEmbeddedIds`
+  is true by default – the walls and regions refer to the level IDs.
+- Order: folders, then all images, then the scene, so a failed upload leaves no scene behind.
+- `scripts/import.mjs` and `scripts/zip.mjs` have no Foundry globals and are type-checked
+  (`checkJs`); the tests build real packages with `toFoundryScene` and the pack writer and run
+  them against a fake of the Foundry calls. The zip reader is fuzzed (corrupt input gives a
+  `SceneFileError`, never a crash).
+- `pnpm build:foundry` writes `dist/lumencarta-importer.zip` (only `module.json`, the scripts and
+  the README) for installing by hand.
+
 ## Tasks
 
 | ID     | Task                                                                         | Depends on  |

@@ -61,7 +61,8 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    "Import Lumencarta scene" in the Scenes directory; it reads the package with a small stored-zip
    reader, uploads the images to `lumencarta/<scene-id>/` in the user's data (FilePicker), replaces
    the image paths and creates the scene with its embedded documents in one `Scene.create` call
-   (`keepId`). Tested with a fake Foundry API in vitest (which documents and files it creates);
+   (`keepId` for the scene's new ID, which is also its image folder; the embedded documents keep
+   their IDs by Foundry's default). Tested with a fake Foundry API in vitest (which documents and files it creates);
    for real in P12-09.
 
 ## Consequences
