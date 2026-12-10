@@ -41,6 +41,18 @@ export async function readGrants(file: string, pluginId: string): Promise<string
     .map(([permission]) => permission);
 }
 
+/** Plugins the user switched off in the app (plugins.json `disabled`, P11-05). */
+export async function readDisabled(file: string): Promise<string[]> {
+  try {
+    const raw = JSON.parse(await readFile(file, 'utf8')) as { disabled?: unknown };
+    return Array.isArray(raw.disabled)
+      ? raw.disabled.filter((d): d is string => typeof d === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Runs plugin code in a worker_thread under Node's permission model with no permission granted:
  * no files, network, child processes, workers or addons (ADR-0019). It gets an empty environment
@@ -99,6 +111,8 @@ export interface PluginStatus {
   readonly name: string | null;
   readonly version: string | null;
   readonly description: string;
+  /** False when the user switched it off in the app: it is not loaded. */
+  readonly enabled: boolean;
   /** Permissions the plugin asks for in plugin.json. */
   readonly permissions: readonly string[];
   /** MCP tools of its commands and exporters. */
@@ -113,6 +127,8 @@ export interface LoadPluginsOptions {
   readonly readFile: (path: string) => Promise<string>;
   readonly writeFile: (path: string, text: string) => Promise<void>;
   readonly granted: (pluginId: string) => Promise<readonly string[]>;
+  /** Plugins switched off by the user (not loaded); default none. */
+  readonly disabled?: () => Promise<readonly string[]>;
   readonly log: (message: string) => void;
   readonly timeoutMs?: number;
 }
@@ -141,6 +157,7 @@ export async function loadPlugins(options: LoadPluginsOptions): Promise<PluginSt
   };
   const statuses: PluginStatus[] = [];
   const seen = new Map<string, string>();
+  const off = (await options.disabled?.()) ?? [];
   for (const folder of folders) {
     const base = {
       folder,
@@ -148,6 +165,7 @@ export async function loadPlugins(options: LoadPluginsOptions): Promise<PluginSt
       name: null,
       version: null,
       description: '',
+      enabled: true,
       permissions: [],
       tools: [],
     };
@@ -172,6 +190,10 @@ export async function loadPlugins(options: LoadPluginsOptions): Promise<PluginSt
       description: manifest.description,
       permissions: manifest.permissions,
     };
+    if (off.includes(manifest.id)) {
+      statuses.push({ ...known, enabled: false, error: null });
+      continue;
+    }
     const other = seen.get(manifest.id);
     if (other !== undefined) {
       statuses.push({

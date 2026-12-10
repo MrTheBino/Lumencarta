@@ -138,3 +138,50 @@ test('walls without a wall definition can be chosen, their end caps not (UI-6)',
     wall: { pack: 'lcwal001', path: 'textures/walls/Hedge_A.png' },
   });
 });
+
+test('cutting a room with a pattern fill cuts the fill too, in one undo step (P11-06)', async ({
+  page,
+}) => {
+  await openEditor(page, '&patternpack');
+  const moss = { pack: 'lcpat001', path: 'textures/patterns/normal/moss_green.png' };
+  await dispatch(page, 'room.add', {
+    shape: { type: 'rectangle', x: 2, y: 2, width: 6, height: 4 },
+  });
+  await dispatch(page, 'pattern.add', {
+    shape: { type: 'rectangle', x: 2, y: 2, width: 6, height: 4 },
+    texture: moss,
+  });
+  await page.getByTestId('tool-subtract').click();
+  const box = await page.locator('canvas').boundingBox();
+  const corner = async (x: number, y: number) => {
+    const p = await page.evaluate(
+      ([wx, wy]) => window.__lumencarta?.controller?.toScreen({ x: wx, y: wy }),
+      [x * 256, y * 256] as const,
+    );
+    if (!p || !box) throw new Error('no canvas');
+    return { x: box.x + p.x, y: box.y + p.y };
+  };
+  const a = await corner(5, 1);
+  const b = await corner(9, 7);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+  const area = (kind: string) =>
+    page.evaluate((k) => {
+      const e =
+        window.__lumencarta?.controller?.session.document.state.floors[0]?.layers[0]?.elements.find(
+          (x) => x.kind === k,
+        ) as { polygons: { outer: { x: number }[] }[] } | undefined;
+      return Math.max(...(e?.polygons[0]?.outer.map((p) => p.x) ?? [0])) / 256;
+    }, kind);
+  // Room and fill now both end where the cut starts (x = 5).
+  expect(await area('room')).toBeCloseTo(5, 3);
+  expect(await area('pattern')).toBeCloseTo(5, 3);
+  const steps = await page.evaluate(
+    () => window.__lumencarta?.controller?.session.document.history.undoSteps,
+  );
+  expect(steps?.at(-1)).toBe('Cut out of rooms');
+  await page.evaluate(() => window.__lumencarta?.controller?.undo());
+  expect(await area('pattern')).toBeCloseTo(8, 3);
+});

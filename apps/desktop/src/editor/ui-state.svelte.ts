@@ -72,7 +72,7 @@ export class EditorUiState {
   /** Installed plugins and why some could not be loaded (ADR-0019). */
   pluginStatuses = $state<PluginStatus[]>([]);
   /** The user's permission decisions for plugins. */
-  pluginGrants = $state<Grants>({ permissions: {} });
+  pluginGrants = $state<Grants>({ permissions: {}, disabled: [] });
   pluginsDir = $state('');
   /** Whether a plugin command is running. */
   pluginBusy = $state(false);

@@ -62,3 +62,10 @@ test('switching autosave off and Cancel keeping the old values', async ({ page }
   );
   expect(minutes).toBe(0);
 });
+
+test('the Settings dialog', async ({ page }) => {
+  await openEditor(page);
+  await page.getByTestId('settings-button').click();
+  // Approved as reference in Q-080.
+  await expect(page.getByTestId('settings-dialog')).toHaveScreenshot('settings-dialog.png');
+});

@@ -5,14 +5,26 @@
 //   pnpm build:plugins                      all plugins
 //   pnpm build:plugins random-traps         only these folders
 //   pnpm build:plugins random-traps --install
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
+//   pnpm build:plugins --pack                  also plugins/<folder>/dist/<id>-<version>.lcplugin
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const install = args.includes('--install');
+const pack = args.includes('--pack');
 const wanted = args.filter((a) => !a.startsWith('--'));
 const pluginsSource = join(root, 'plugins');
 
@@ -21,6 +33,23 @@ function pluginsDir() {
   const config = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
   return join(config, 'lumencarta', 'plugins');
 }
+
+/** The stored-zip writer of the pack format (ADR-0018), bundled for this script. */
+async function zipWriter() {
+  const result = await build({
+    entryPoints: [join(root, 'packages/ddpack/src/lcpack/zip.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+    logLevel: 'silent',
+  });
+  const dir = mkdtempSync(join(tmpdir(), 'lumencarta-build-plugins-'));
+  const file = join(dir, 'zip.mjs');
+  writeFileSync(file, result.outputFiles[0].text);
+  return import(pathToFileURL(file).href);
+}
+const zip = pack ? await zipWriter() : null;
 
 const folders = readdirSync(pluginsSource, { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(join(pluginsSource, d.name, 'plugin.json')))
@@ -53,6 +82,16 @@ for (const folder of folders) {
   });
   cpSync(join(dir, 'plugin.json'), join(out, 'plugin.json'));
   let line = `${manifest.id} ${manifest.version} → plugins/${folder}/dist`;
+  if (zip) {
+    // A .lcplugin: plugin.json and the script at the top of a stored zip (install in the app).
+    const name = `${manifest.id}-${manifest.version}.lcplugin`;
+    const files = ['plugin.json', manifest.main].map((path) => ({
+      path,
+      bytes: new Uint8Array(readFileSync(join(out, path))),
+    }));
+    writeFileSync(join(out, name), zip.buildZip(files));
+    line += `, ${name}`;
+  }
   if (install) {
     const target = join(pluginsDir(), manifest.id);
     rmSync(target, { recursive: true, force: true });

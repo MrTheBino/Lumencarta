@@ -59,3 +59,11 @@ test('keys switch tools, open panels, zoom and undo', async ({ page }) => {
   );
   expect(floors).toBe(1);
 });
+
+test('the shortcuts overview', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await openEditor(page);
+  await page.keyboard.press('F1');
+  // Approved as reference in Q-080.
+  await expect(page.getByTestId('shortcuts-dialog')).toHaveScreenshot('shortcuts-dialog.png');
+});

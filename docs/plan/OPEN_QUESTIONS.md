@@ -12,6 +12,20 @@ _None._
 
 ## Resolved
 
+### Q-080 · Phase 11 · Reference images of the settings, the shortcuts overview and the Plugins panel
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase11/`:
+
+- `settings-dialog.png` (new): folders, autosave, size of new maps, grid and snap at start.
+- `shortcuts-dialog.png` (new): the overview of keyboard shortcuts, grouped (the reference will be
+  the dialog at the test's window size).
+- `plugins-panel.png` (changed): Install…, Install folder…, a box to switch each plugin off and on,
+  Remove.
+
+Options: (a) approve all three – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-079 · Phase 11 · Small items and the Foundry module
 
 (1) Cutting a room also cuts the pattern fills on the same layer in that shape – **recommended**.

@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
 import type { FileAccess } from '@lumencarta/core';
+import { readLcplugin, type PluginFile } from './plugin-install';
 
 /** File access through the Tauri shell (only `.lumencarta` files, written atomically). */
 export const tauriFiles: FileAccess = {
@@ -104,4 +105,32 @@ export async function choosePluginExportPath(
   });
   if (path === null) return null;
   return path.toLowerCase().endsWith(`.${extension}`) ? path : `${path}.${extension}`;
+}
+
+/** Asks for a `.lcplugin` file and reads its files (P11-05). `null` when cancelled. */
+export async function chooseLcplugin(): Promise<PluginFile[] | null> {
+  if (!isTauri()) return null;
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Lumencarta plugin', extensions: ['lcplugin'] }],
+  });
+  if (typeof path !== 'string') return null;
+  const bytes = new Uint8Array(await invoke<ArrayBuffer>('read_file_bytes', { path }));
+  return readLcplugin(bytes, path.split(/[\\/]/).at(-1) ?? path);
+}
+
+/** Asks for a built plugin folder and reads its files. `null` when cancelled. */
+export async function choosePluginFolder(): Promise<PluginFile[] | null> {
+  if (!isTauri()) return null;
+  const path = await open({ multiple: false, directory: true });
+  if (typeof path !== 'string') return null;
+  const files = await invoke<[string, string][]>('read_plugin_folder', { path });
+  return files.map(([name, text]) => ({ name, text }));
+}
+
+/** Asks before installing, updating or removing a plugin. */
+export async function confirmPluginInstall(question: string): Promise<boolean> {
+  if (!isTauri()) return window.confirm(question);
+  return ask(question, { title: 'Plugins', kind: 'info', okLabel: 'OK', cancelLabel: 'Cancel' });
 }

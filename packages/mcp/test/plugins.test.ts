@@ -12,7 +12,14 @@ import { build } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHeadlessCall } from '../src/headless';
 import { nodeFiles } from '../src/node-files';
-import { grantsFile, loadPlugins, pluginsDir, readGrants, type PluginStatus } from '../src/plugins';
+import {
+  grantsFile,
+  loadPlugins,
+  pluginsDir,
+  readDisabled,
+  readGrants,
+  type PluginStatus,
+} from '../src/plugins';
 import { createServer } from '../src/server';
 import { listPluginsTool } from '../src/tools';
 
@@ -218,6 +225,30 @@ describe('plugins in the MCP server', () => {
       net: 'ERR_ACCESS_DENIED',
     });
     await expect(readFile(`${secret}.stolen`)).rejects.toThrow();
+  });
+
+  it('skips plugins the user switched off in the app (P11-05)', async () => {
+    const root = await mkdtemp(join(dir, 'off-'));
+    const plugins = join(root, 'plugins');
+    await addPlugin(plugins, 'lanterns', { id: 'lanterns' }, lanternCode);
+    const registry = createBuiltinRegistry();
+    const statuses = await loadPlugins({
+      dir: plugins,
+      registry,
+      readFile: (path) => nodeFiles.read(path),
+      writeFile: (path, text) => nodeFiles.write(path, text),
+      granted: () => Promise.resolve([]),
+      disabled: () => Promise.resolve(['lanterns']),
+      log: () => undefined,
+    });
+    expect(statuses).toEqual([
+      expect.objectContaining({ folder: 'lanterns', enabled: false, error: null, tools: [] }),
+    ]);
+    expect(registry.pluginCommands.list()).toEqual([]);
+    const file = join(root, 'plugins.json');
+    expect(await readDisabled(file)).toEqual([]);
+    await writeFile(file, JSON.stringify({ permissions: {}, disabled: ['lanterns', 3] }));
+    expect(await readDisabled(file)).toEqual(['lanterns']);
   });
 
   it('reports broken plugins and still loads the others', async () => {

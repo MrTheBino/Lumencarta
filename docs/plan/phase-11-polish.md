@@ -1,6 +1,7 @@
 # Phase 11 – Polish: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-10; Q-075 to Q-079: recommendations accepted).
+**Plan state:** approved (maintainer, 2026-12-10; Q-075 to Q-079: recommendations accepted) ·
+**Done:** 2026-12-10, every item below checked; installers and automatic updates stay paused.
 Phase 10 stays open for more UI items; they come first when they arrive.
 
 ## Goal
@@ -19,14 +20,14 @@ plugins managed in the app.
 
 ## Done when
 
-- [ ] Every action of the tool bar, top bar and panels can be reached by a documented shortcut or
+- [x] Every action of the tool bar, top bar and panels can be reached by a documented shortcut or
       menu entry, and an overview of all shortcuts is shown in the app.
-- [ ] Settings are changed in one Settings dialog and survive a restart.
-- [ ] After the app is killed during editing, the next start offers the unsaved work back, at most
+- [x] Settings are changed in one Settings dialog and survive a restart.
+- [x] After the app is killed during editing, the next start offers the unsaved work back, at most
       one autosave interval old; nothing overwrites the user's own file without saving.
-- [ ] A crash leaves a readable report on the disk, and the next start says where it is; nothing is
+- [x] A crash leaves a readable report on the disk, and the next start says where it is; nothing is
       sent anywhere.
-- [ ] A plugin is installed from a file, its permissions are confirmed on install, it can be
+- [x] A plugin is installed from a file, its permissions are confirmed on install, it can be
       switched off and on, updated to a newer version and removed – all in the app.
 
 ## Design
@@ -141,8 +142,7 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   folder (shown), autosave on/off and minutes (applies at once), size and cell size of new maps,
   grid and snap at start. Deviation: the pack folder stays choosable in the Packs panel too, so its
   approved reference image stays as it is. Tests: Rust, `settings.test.ts`, e2e `settings.spec.ts`
-  (save, reload, applied; Cancel; autosave off). The screenshot test of the dialog follows after
-  its reference is approved (candidate in the maintainer's `tmp/lumencarta_abnahme_phase11/`).
+  (save, reload, applied; Cancel; autosave off). Screenshot `settings-dialog.png`, approved in Q-080.
 - **P11-01 (2026-12-10):** `editor/shortcuts.ts` holds every shortcut (action, keys, title, area,
   only with a selection / while drawing); the controller's key handler looks the press up there and
   runs the action (`#shortcutActions`), tool tips of the tool bar and top bar read their keys from
@@ -150,5 +150,24 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   plugins, Ctrl+Shift+P packs, + / − zoom, 0 fit, ? / F1 the overview (top bar "?"), which is
   grouped and searchable. Tests: `shortcuts.test.ts` (no key press with two meanings in one
   situation, matching incl. ⌘), e2e `shortcuts.spec.ts` (every shortcut has an action, the
-  overview lists all, keys switch tools, open panels, zoom, undo). Screenshot reference of the
-  overview waits for approval (candidate in `tmp/lumencarta_abnahme_phase11/`).
+  overview lists all, keys switch tools, open panels, zoom, undo). Screenshot
+  `shortcuts-dialog.png`, approved in Q-080.
+- **P11-05 (2026-12-10):** Rust `plugins.rs`: `install_plugin` (checked ID and plain file names,
+  written next to the old version and swapped, so an update never leaves a half plugin),
+  `remove_plugin` (also forgets its decisions), `set_plugin_enabled` (`disabled` in plugins.json),
+  `read_plugin_folder`, `read_file_bytes`; hidden folders are skipped when listing. App
+  `editor/plugin-install.ts`: `.lcplugin` = a stored zip like the pack format, read with the ddpack
+  zip reader (files at the top, text only); `previewInstall` checks plugin.json and the script,
+  knows updates and new permissions; the question names the version(s) and what it asks for, and
+  installing grants exactly those (Q-078). Plugins panel: Install… (file), Install folder…, a box
+  to switch each plugin off and on, Remove. Switched-off plugins are not loaded in the app nor in
+  the MCP server (`readDisabled`). `pnpm build:plugins --pack` writes `<id>-<version>.lcplugin`.
+  Tests: Rust (install, update replaces the folder, refusals, folder reading, on/off, forget),
+  `plugin-install.test.ts`, MCP `plugins.test.ts` (switched off), e2e `plugin-manager.spec.ts`
+  (install with confirmed permissions, off/on, update with a new permission, remove; declining and
+  broken plugins). The Plugins panel's reference changed (new buttons), approved in Q-080.
+- **P11-06 (2026-12-10):** the cut tool cuts the shape out of the rooms and the floor patterns of
+  the layer in one undo step ("Cut out of rooms"); nothing to cut in one part is fine (e2e in
+  `packs-per-map.spec.ts`). `.githooks/pre-commit` runs `pnpm check` and refuses the commit when it
+  fails; `pnpm install` sets `core.hooksPath` through the root `prepare` script. L corners stay as
+  they are; the Foundry module moves to phase 12 (Q-079).

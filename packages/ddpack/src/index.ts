@@ -44,4 +44,9 @@ export {
   type IndexCache,
 } from './catalog/index-cache';
 export { IMAGE_HEADER_BYTES, readImageSize, type ImageSize } from './image/size';
-export { buildZip as buildLumencartaPack, crc32, readZipIndex } from './lcpack/zip';
+export {
+  buildZip as buildLumencartaPack,
+  checkLocalHeader,
+  crc32,
+  readZipIndex,
+} from './lcpack/zip';

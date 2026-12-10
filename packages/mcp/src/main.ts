@@ -5,7 +5,7 @@ import { createHeadlessCall } from './headless';
 import { createRouter, discoveryDir } from './live';
 import { findApp, launchApp, RenderService } from './render-service';
 import { nodeFiles } from './node-files';
-import { grantsFile, loadPlugins, pluginsDir, readGrants } from './plugins';
+import { grantsFile, loadPlugins, pluginsDir, readDisabled, readGrants } from './plugins';
 import { listPluginsTool } from './tools';
 import { CatalogService } from './catalog-service';
 import { createServer } from './server';
@@ -36,6 +36,7 @@ async function main(): Promise<void> {
     readFile: (path) => nodeFiles.read(path),
     writeFile: (path, text) => nodeFiles.write(path, text),
     granted: (id) => readGrants(grantsFile(), id),
+    disabled: () => readDisabled(grantsFile()),
     log,
   });
   for (const p of plugins) {

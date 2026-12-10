@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isTauri } from '@tauri-apps/api/core';
   import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
   import PluginEntry from './PluginEntry.svelte';
@@ -31,6 +32,21 @@
   </header>
   <div class="path" title={ui.pluginsDir}>{ui.pluginsDir}</div>
   <div class="actions">
+    <button
+      disabled={!isTauri()}
+      onclick={() => void controller.chooseAndInstallPlugin('file')}
+      title="Install or update a plugin from a .lcplugin file"
+      data-testid="plugin-install"
+    >
+      Install…
+    </button>
+    <button
+      disabled={!isTauri()}
+      onclick={() => void controller.chooseAndInstallPlugin('folder')}
+      title="Install or update a built plugin from its folder"
+    >
+      Install folder…
+    </button>
     <button onclick={() => void reload()}>Reload</button>
   </div>
   <div class="hint">
@@ -43,10 +59,33 @@
     {#each ui.pluginStatuses as plugin (plugin.folder)}
       <li class:error={plugin.error !== null} data-testid={`plugin-${plugin.folder}`}>
         <div class="title">
+          {#if plugin.id !== null}
+            {@const id = plugin.id}
+            <input
+              type="checkbox"
+              checked={plugin.enabled}
+              title={plugin.enabled ? 'On: switch off' : 'Off: switch on'}
+              onchange={(e) => void controller.setPluginEnabled(id, e.currentTarget.checked)}
+              data-testid="plugin-enabled"
+            />
+          {/if}
           <strong>{plugin.name}</strong>
           {#if plugin.version}<small>{plugin.version}</small>{/if}
+          {#if plugin.id !== null}
+            {@const id = plugin.id}
+            <button
+              class="remove"
+              title="Remove this plugin"
+              onclick={() => void controller.removePlugin(id, plugin.name)}
+              data-testid="plugin-remove"
+            >
+              Remove
+            </button>
+          {/if}
         </div>
-        {#if plugin.error !== null}
+        {#if !plugin.enabled}
+          <small>Switched off: its commands are not offered (also not to Claude).</small>
+        {:else if plugin.error !== null}
           <small class="problem">{plugin.error}</small>
         {:else}
           {#if plugin.description}<small>{plugin.description}</small>{/if}
@@ -148,6 +187,11 @@
     gap: 8px;
     align-items: baseline;
   }
+  .title .remove {
+    margin-left: auto;
+    padding: 1px 6px;
+    font-size: 11px;
+  }
   .permission {
     display: flex;
     align-items: center;
@@ -165,6 +209,10 @@
     padding: 4px 9px;
     font: inherit;
     cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   button.chosen {
     background: #34507a;

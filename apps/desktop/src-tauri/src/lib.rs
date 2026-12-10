@@ -154,6 +154,37 @@ fn set_plugin_grant(plugin_id: String, permission: String, decision: String) -> 
     plugins::set_grant(&plugins::grants_file(), &plugin_id, &permission, &decision)
 }
 
+/// Installs or updates a plugin from its files (P11-05; the frontend checked it and asked).
+#[tauri::command]
+fn install_plugin(plugin_id: String, files: Vec<plugins::PluginFile>) -> Result<(), String> {
+    plugins::install(&plugins::plugins_dir(), &plugin_id, &files)
+}
+
+/// Removes an installed plugin and its permission decisions.
+#[tauri::command]
+fn remove_plugin(plugin_id: String) -> Result<serde_json::Value, String> {
+    plugins::remove(&plugins::plugins_dir(), &plugin_id)?;
+    plugins::forget(&plugins::grants_file(), &plugin_id)
+}
+
+/// Switches a plugin off or on (P11-05).
+#[tauri::command]
+fn set_plugin_enabled(plugin_id: String, enabled: bool) -> Result<serde_json::Value, String> {
+    plugins::set_enabled(&plugins::grants_file(), &plugin_id, enabled)
+}
+
+/// The plain files of a plugin folder chosen to install.
+#[tauri::command]
+fn read_plugin_folder(path: String) -> Result<Vec<(String, String)>, String> {
+    plugins::read_folder(std::path::Path::new(&path))
+}
+
+/// Reads any file as bytes (a `.lcplugin` chosen to install; the frontend reads the zip).
+#[tauri::command]
+fn read_file_bytes(path: String) -> Result<tauri::ipc::Response, String> {
+    std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| format!("Cannot read {path}: {e}"))
+}
+
 /// Reads a text file for a plugin. The frontend calls it only after the permission check.
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
@@ -418,6 +449,11 @@ pub fn run() {
             recovery_list,
             get_plugin_grants,
             set_plugin_grant,
+            install_plugin,
+            remove_plugin,
+            set_plugin_enabled,
+            read_plugin_folder,
+            read_file_bytes,
             read_text_file,
             write_text_file
         ])

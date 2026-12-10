@@ -71,7 +71,10 @@ import {
   chooseFileToOpen,
   chooseFileToSave,
   chooseFolder,
+  chooseLcplugin,
+  choosePluginFolder,
   confirmDiscard,
+  confirmPluginInstall,
   confirmRestore,
 } from './files';
 import { lockedLayerHit } from './layer-lock';
@@ -81,6 +84,7 @@ import { parseSettings, type AppSettings, type SettingsHost } from './settings';
 import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
+import { installQuestion, previewInstall, type PluginFile } from './plugin-install';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import type { EditorUiState } from './ui-state.svelte';
 
@@ -484,6 +488,93 @@ export class EditorController {
     } finally {
       this.ui.pluginBusy = false;
     }
+  }
+
+  // --- plugin manager (P11-05) ---------------------------------------------------------------
+
+  /**
+   * Installs or updates a plugin from its files after asking (its permissions are confirmed here
+   * and granted, Q-078), then reloads the plugins.
+   */
+  async installPluginFiles(
+    files: readonly PluginFile[],
+    ask: (question: string) => Promise<boolean> = confirmPluginInstall,
+  ): Promise<boolean> {
+    const manager = this.plugins;
+    if (!manager) return false;
+    const installed = new Map(
+      this.ui.pluginStatuses.flatMap((s) => (s.id ? [[s.id, s.version] as const] : [])),
+    );
+    const check = previewInstall(files, installed, (id) =>
+      Object.entries(manager.grants.permissions[id] ?? {})
+        .filter(([, d]) => d === 'granted')
+        .map(([p]) => p),
+    );
+    if (!check.ok) {
+      this.#error(`Cannot install the plugin: ${check.message}`);
+      return false;
+    }
+    const { manifest } = check.preview;
+    if (!(await ask(installQuestion(check.preview)))) return false;
+    try {
+      await manager.host.install(manifest.id, files);
+      for (const permission of check.preview.newPermissions)
+        await manager.decide(manifest.id, permission, 'granted');
+    } catch (error) {
+      this.#error(`Installing failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+    await this.loadPlugins(manager.host);
+    this.#info(`Installed "${manifest.name}" ${manifest.version}.`);
+    return true;
+  }
+
+  /** Lets the user choose a .lcplugin file or a plugin folder and installs it. */
+  async chooseAndInstallPlugin(kind: 'file' | 'folder'): Promise<void> {
+    try {
+      const files = kind === 'file' ? await chooseLcplugin() : await choosePluginFolder();
+      if (files) await this.installPluginFiles(files);
+    } catch (error) {
+      this.#error(
+        `Cannot read the plugin: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** Switches a plugin off (it is not loaded, in the app and the MCP server) or on again. */
+  async setPluginEnabled(pluginId: string, enabled: boolean): Promise<void> {
+    const manager = this.plugins;
+    if (!manager) return;
+    try {
+      await manager.host.setEnabled(pluginId, enabled);
+    } catch (error) {
+      this.#error(
+        `Cannot switch the plugin: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return;
+    }
+    await this.loadPlugins(manager.host);
+  }
+
+  /** Removes an installed plugin after asking. */
+  async removePlugin(
+    pluginId: string,
+    name: string,
+    ask: (question: string) => Promise<boolean> = confirmPluginInstall,
+  ): Promise<void> {
+    const manager = this.plugins;
+    if (!manager) return;
+    if (!(await ask(`Remove the plugin "${name}"? Its commands are gone after that.`))) return;
+    try {
+      await manager.host.remove(pluginId);
+    } catch (error) {
+      this.#error(
+        `Cannot remove the plugin: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return;
+    }
+    await this.loadPlugins(manager.host);
+    this.#info(`Removed "${name}".`);
   }
 
   /** Stores the user's decision on a plugin permission (asked once, kept in plugins.json). */
@@ -1656,9 +1747,41 @@ export class EditorController {
   #runTool(command: Invocation | null): void {
     const fill = this.ui.roomFill;
     if (command?.type === 'room.add' && fill) this.#addRoomWithFill(command, fill);
+    // Cutting a room also cuts the floor patterns there, e.g. a fill (P11-06, Q-079).
+    else if (command?.type === 'room.subtract') this.#cutWithPatterns(command);
     // A wall started or ended at a free wall's end continues that wall (UI-7).
     else if (command) this.dispatch(continueWall(this.session.document.state, command));
     this.#drawPreview();
+  }
+
+  /**
+   * The cut tool: cuts the shape out of the rooms and out of the floor patterns of the layer, in
+   * one undo step (P11-06). Nothing to cut in one of them is fine; nothing in both says why.
+   */
+  #cutWithPatterns(cut: Invocation): void {
+    const p = cut.params as { layerId: string; unit: string; shape: unknown };
+    const steps: Invocation[] = [
+      cut,
+      { type: 'pattern.subtract', params: { layerId: p.layerId, unit: p.unit, shape: p.shape } },
+    ];
+    // Filled in by the transaction below (a closure, so kept in an object).
+    const outcome = { changed: false, nothing: '' };
+    try {
+      this.session.document.transaction('Cut out of rooms', () => {
+        for (const step of steps) {
+          const result = this.#run(step);
+          if (result.ok) outcome.changed = true;
+          // "Nothing there to cut" from one of the two is fine as long as the other cut something.
+          else if (result.error.code === 'not_found' || result.error.code === 'no_change')
+            outcome.nothing ||= result.error.message;
+          else throw new Error(result.error.message);
+        }
+      });
+    } catch (error) {
+      this.#error(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    if (!outcome.changed) this.#error(outcome.nothing);
   }
 
   /**
