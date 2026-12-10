@@ -7,8 +7,8 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-None. Next: phase 10 – User interface (Q-070); its implementation plan is not written yet. It
-needs the maintainer's list of UI improvements.
+None. Next: phase 10 – User interface (Q-070); plan draft [phase-10-ui.md](phase-10-ui.md) is
+collecting the maintainer's list of UI improvements.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
