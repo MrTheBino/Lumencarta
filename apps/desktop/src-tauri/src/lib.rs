@@ -15,11 +15,13 @@
 
 mod bridge;
 mod export;
+mod crashlog;
 mod packs;
 mod plugins;
 mod recovery;
 
 use std::env;
+use std::sync::Arc;
 
 fn env_flag(name: &str) -> bool {
     env::var_os(name).is_some_and(|v| !v.is_empty() && v != "0")
@@ -49,22 +51,38 @@ fn is_render_service() -> bool {
     env::var("LUMENCARTA_SCENE").is_ok_and(|s| s == "render-service")
 }
 
-/// Prints a diagnostic line from the frontend to stdout (smoke self-test).
+/// Prints a diagnostic line from the frontend to stdout (smoke self-test) and logs it.
 #[tauri::command]
-fn log_info(message: String) {
+fn log_info(log: tauri::State<'_, Arc<crashlog::CrashLog>>, message: String) {
     println!("{message}");
+    log.line("info", &message);
 }
 
-/// Prints the renderer description (WebGL version, GPU) to stdout.
+/// Prints the renderer description (WebGL version, GPU) to stdout and logs it.
 #[tauri::command]
-fn log_renderer(info: String) {
+fn log_renderer(log: tauri::State<'_, Arc<crashlog::CrashLog>>, info: String) {
     println!("[renderer] {info}");
+    log.line("renderer", &info);
 }
 
-/// Prints an error reported by the frontend to stderr, so failures are never silent.
+/// Prints an error reported by the frontend to stderr and logs it, so failures are never silent.
 #[tauri::command]
-fn log_frontend_error(message: String) {
+fn log_frontend_error(log: tauri::State<'_, Arc<crashlog::CrashLog>>, message: String) {
     eprintln!("[frontend error] {message}");
+    log.line("frontend error", &message);
+}
+
+/// How the previous session ended (P11-04): the next start tells the user where the report is.
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct PreviousSession {
+    crashed: bool,
+    log_dir: String,
+}
+
+#[tauri::command]
+fn previous_session(state: tauri::State<'_, PreviousSession>) -> PreviousSession {
+    state.inner().clone()
 }
 
 /// Reads a map file chosen by the user. Only `.lumencarta` files are accepted.
@@ -302,10 +320,20 @@ fn report_perf(app: tauri::AppHandle, report: String) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Local crash reports (P11-04): a log, a panic report, and a marker of the running session.
+    let log = crashlog::CrashLog::new(crashlog::log_dir());
+    log.install_panic_hook();
+    crashlog::prune(log.dir(), std::time::SystemTime::now());
+    let editor_session = !is_render_service();
+    let crashed = editor_session && crashlog::begin_session(log.dir());
+    let previous = PreviousSession { crashed, log_dir: log.dir().to_string_lossy().into_owned() };
+    let log_dir = log.dir().to_path_buf();
     let pending = bridge::Pending::default();
     let discovery_dir = bridge::discovery_dir();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(Arc::clone(&log))
+        .manage(previous)
         .manage(pending.clone())
         .manage(RenderServiceStarted::default())
         .manage(export::Exports::default())
@@ -320,6 +348,18 @@ pub fn run() {
                     if let Some(window) = app.get_webview_window("main") {
                         window.show()?;
                     }
+                }
+                // SIGTERM (shutdown, a parent process stopping us) ends the app normally.
+                #[cfg(unix)]
+                {
+                    let handle = app.handle().clone();
+                    tauri::async_runtime::spawn(async move {
+                        use tokio::signal::unix::{signal, SignalKind};
+                        if let Ok(mut term) = signal(SignalKind::terminate()) {
+                            term.recv().await;
+                            handle.exit(0);
+                        }
+                    });
                 }
                 // The render mode starts its bridge when the frontend is ready (render_service_ready),
                 // so no request arrives before anything listens.
@@ -357,6 +397,7 @@ pub fn run() {
             export_rows,
             export_finish,
             export_cancel,
+            previous_session,
             list_plugins,
             plugins_dir,
             recovery_write,
@@ -372,6 +413,9 @@ pub fn run() {
     app.run(move |_app, event| {
         if let tauri::RunEvent::Exit = event {
             bridge::remove_discovery(&discovery_dir);
+            if editor_session {
+                crashlog::end_session(&log_dir);
+            }
         }
     });
 }

@@ -1885,6 +1885,11 @@ export class EditorController {
     }
   }
 
+  /** Shows an information line to the user (start-up notices). */
+  notice(text: string): void {
+    this.#info(text);
+  }
+
   /** The user discarded the open map's unsaved changes (closing the app): its copy goes. */
   async discardRecovery(): Promise<void> {
     await this.#autosaver?.forget(this.session.document.state.id);

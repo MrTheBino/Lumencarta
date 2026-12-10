@@ -126,3 +126,12 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   "Discard", and on start offers every copy found, newest first ("Restore" / "Discard"). Tests:
   core session tests, Rust, `recovery.test.ts`, e2e `autosave.spec.ts` (a reload stands for the
   crash). The interval moves into Settings with P11-02.
+- **P11-04 (2026-12-10):** Rust `crashlog.rs`: a daily log `<cache>/lumencarta/logs/lumencarta-
+<date>.log` (info, renderer and frontend error lines), a panic hook that writes a report with the
+  last 50 lines, a `session-running` marker (editor sessions only, not the hidden render mode) and
+  pruning after 14 days. SIGTERM now ends the app normally (tokio signal), so a shutdown is no
+  "crash". The next start after an unexpected end shows "Lumencarta was closed unexpectedly last
+  time. A report is in …" and then offers the unsaved work (P11-03). Nothing is sent (Q-077).
+  Verified with the built app and a separate cache folder: after `kill -9` the next start reports
+  it, the one after not; after SIGTERM exit code 0 and no report. Rust tests for dates, lines,
+  report, marker and pruning.

@@ -76,6 +76,12 @@ export function installErrorForwarding(): void {
   });
 }
 
+/** Whether the previous session ended unexpectedly, and where the reports are (P11-04). */
+export async function previousSession(): Promise<{ crashed: boolean; logDir: string } | null> {
+  if (!isTauri()) return null;
+  return invoke<{ crashed: boolean; logDir: string }>('previous_session');
+}
+
 /** Prints a line to the app's stdout (Tauri) or the console. */
 export async function logInfo(message: string): Promise<void> {
   console.info(message);
