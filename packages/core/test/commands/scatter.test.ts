@@ -101,6 +101,10 @@ describe('assets.scatter', () => {
             return; // nothing fits, or too many
           }
           const placed = assets(done.state);
+          // Plain loops with one expect each (Q-104): an expect per object pair made one case
+          // with a few hundred objects cost over a second; the checks are just as strict.
+          let farthest = 0;
+          let farthestId = '';
           for (const a of placed) {
             const d = Math.min(
               ...points.map((q, i) => {
@@ -115,17 +119,31 @@ describe('assets.scatter', () => {
                 return Math.hypot(a.x - ax - t * dx, a.y - ay - t * dy);
               }),
             );
-            expect(d).toBeLessThanOrEqual((size * 256) / 2 + 1e-6);
+            if (d > farthest) {
+              farthest = d;
+              farthestId = a.id;
+            }
           }
+          expect(farthest, `object ${farthestId} outside the brush`).toBeLessThanOrEqual(
+            (size * 256) / 2 + 1e-6,
+          );
+          let closest = Infinity;
+          let closestPair = '';
           for (let i = 0; i < placed.length; i++)
             for (let j = i + 1; j < placed.length; j++) {
               const p1 = placed[i];
               const p2 = placed[j];
-              if (p1 && p2)
-                expect(Math.hypot(p1.x - p2.x, p1.y - p2.y)).toBeGreaterThanOrEqual(
-                  spacing * 256 - 1e-6,
-                );
+              if (!p1 || !p2) continue;
+              const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+              if (d < closest) {
+                closest = d;
+                closestPair = `${p1.id} and ${p2.id}`;
+              }
             }
+          if (placed.length > 1)
+            expect(closest, `objects ${closestPair} too close`).toBeGreaterThanOrEqual(
+              spacing * 256 - 1e-6,
+            );
           expect(run(done.state, done.inverse.type, done.inverse.params).state).toEqual(freshMap());
         },
       ),

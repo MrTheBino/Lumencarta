@@ -38,6 +38,11 @@ too – then decide – **recommended**; (b) give this property test an explicit
 generate smaller inputs.
 Raised by: agent, 2026-12-10.
 **Decision (maintainer, 2026-12-10):** recommendation accepted: find the slow inputs first, then decide.
+**Result (agent, 2026-12-10):** `scatter_assets` itself is fast (at most 10 ms, even for 359
+objects). The time was the test's own checks: one `expect` per pair of objects, about 64,000 calls
+in one case. The checks now compute the farthest object and the closest pair in plain loops and
+assert once each (equally strict, with the object or pair in the message): 16–25 ms instead of up
+to 1.6 s. No limit or input range changed.
 
 ### Q-103 · Phase 10 · Reference file of format 16 and the image of soft paths (UI-11)
 

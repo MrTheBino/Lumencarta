@@ -87,6 +87,9 @@ the commit message.
   `docs/behavior/` (see the template there), or add an entry to OPEN_QUESTIONS.md.
 - If a test or reference seems wrong, stop and explain why in the PR or in OPEN_QUESTIONS.md.
   Never weaken a test to get green.
+- In property tests, do not call `expect` inside loops over many items (pairs of objects, pixels):
+  compute the worst case in plain code and assert it once, naming the culprit in the message. One
+  `expect` per pair made a test take over a second per case (Q-104).
 - Screenshot tests never write a missing reference by themselves (`updateSnapshots: 'none'` in
   `apps/desktop/playwright.config.ts`). For a new or changed picture, make the candidate on
   purpose with `npx playwright test <spec> --update-snapshots=missing` (or `=all`) in
