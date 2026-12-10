@@ -67,6 +67,29 @@ sight, sound, occlusion, exposure, culling}}`; with all of `light`, `move`, `sig
   `{type: "polygon", points: [x1, y1, …], hole}`), `visibility` (4 in the demo), `highlightMode`,
   `restriction`, `color`, `locked`, `attachment`.
 
+## Ceilings: roofs that hide (measured again 2026-12-10, phase 15)
+
+Counted over all `defineSurface` regions of the demo (same copy, same decoder):
+
+| `placement` | flags that are true                            | regions |
+| ----------- | ---------------------------------------------- | ------- |
+| `top`       | `occlusion` only                               | 22      |
+| `top`       | light, move, sight, sound, occlusion, exposure | 1       |
+| `bottom`    | light, move, sight, sound, exposure            | 2       |
+| `bottom`    | light, move, sight, sound, occlusion, exposure | 1       |
+| `bottom`    | light, move, sight, sound, culling             | 1       |
+| `both`      | light, move, sight, sound                      | 1       |
+
+- The 22 occlusion-only ceilings are one per room ("First Floor Dining Hall", "Second Floor
+  Bedroom (Red)", "Courtyard Stable", …): one polygon, the room's outline, `elevation` from the
+  storey's bottom to its top (`topInclusive: false`; the chapel spans two storeys, 0–40), `levels`
+  every level but the default one, `visibility: 4`, `restriction` off.
+- Their behavior: `{type: "defineSurface", system: {placement: "top", light: false, move: false,
+sight: false, sound: false, occlusion: true, exposure: false, culling: false}}`.
+- So a ceiling blocks nothing (light, movement, sight and sound pass); it only matters for
+  occlusion. Presumably Foundry hides the foreground image (roof) over the region while a token is
+  inside. **Not yet observed in Foundry**: measured in P15-02 with a test scene.
+
 ## Not covered by this measurement
 
 - Tokens (the demo has none): whether a token stores one level or several is still unknown.

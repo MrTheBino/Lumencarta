@@ -143,6 +143,24 @@ Additional exit checks derived from CLAUDE.md:
 - MCP tools come from the commands: `add_roof`, `update_roof`, `move_roof`, `set_sun`, and
   `list_roof_styles`. The skill `dungeon-design` gets a section "Roofs and moonlight".
 
+### Notes from the implementation (P15-02, first part)
+
+- Before the test scenes, the demo copy was read again for its ceilings
+  (`docs/behavior/foundry-levels.md`, "Ceilings"): 22 of 23 ceiling regions are one per room,
+  `placement: "top"` with **only `occlusion` true**, from the storey's bottom to its top. They
+  block nothing; they only decide occlusion.
+- The test scenes (`roof-test-A-foreground-only`, `-B-ceiling-only`, `-C-both`, in the maintainer's
+  `tmp/lumencarta_abnahme_phase15/`, not in the repository) are one house of 6 × 4 cells on a 12
+  × 9 map, at 100 px per cell:
+  - **Content:** one door at the bottom and one light inside. The background is plain grass
+    outside and planks inside, with a table and a rug. The foreground is a red tile roof 0.25
+    cells larger than the house, with a ridge across the middle. All of it is drawn as plain
+    areas by a throw-away script; nothing comes from a pack.
+  - **The three variants:** A has the foreground only. B has the ceiling only: the house outline
+    as described above, levels = the scene's one level. C has both, as in the demo.
+  - **Format:** the images are PNG, so the importer now uploads PNG and WebP with their own MIME
+    type.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

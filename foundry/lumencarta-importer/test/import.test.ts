@@ -9,7 +9,7 @@ import {
 import { buildLumencartaPack } from '@lumencarta/ddpack';
 import { toFoundryScene } from '@lumencarta/export';
 import { describe, expect, it } from 'vitest';
-import { importLumencartaScene, type FoundryCalls } from '../scripts/import.mjs';
+import { imageType, importLumencartaScene, type FoundryCalls } from '../scripts/import.mjs';
 
 const registry = createBuiltinRegistry();
 function run(state: MapState, type: string, params: unknown): MapState {
@@ -234,5 +234,11 @@ describe('importLumencartaScene (ADR-0020) against a fake Foundry API', () => {
     const levels = levelsOf(foundry.scenes[0]);
     expect(at(levels, 1).foreground.src).toBe('lumencarta/NewSceneId000001/levels-0.webp');
     expect(at(levels, 0).foreground.src).toBeNull();
+  });
+
+  it('uploads PNG and WebP level images with their own type', () => {
+    expect(imageType('levels-0.webp')).toBe('image/webp');
+    expect(imageType('levels-0.png')).toBe('image/png');
+    expect(imageType('LEVELS-0.PNG')).toBe('image/png');
   });
 });

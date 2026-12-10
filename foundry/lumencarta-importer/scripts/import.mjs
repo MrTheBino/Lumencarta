@@ -12,6 +12,14 @@ export const FORMAT_VERSION = 1;
 export const UPLOAD_ROOT = 'lumencarta';
 
 /**
+ * The MIME type of a level image by its name: PNG or WebP (the app writes WebP).
+ * @param {string} name
+ * @returns {string}
+ */
+export const imageType = (name) =>
+  name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/webp';
+
+/**
  * The Foundry calls the import needs.
  * @typedef {object} FoundryCalls
  * @property {() => string} randomId A new document ID (`foundry.utils.randomID`).

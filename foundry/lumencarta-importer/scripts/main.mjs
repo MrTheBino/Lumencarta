@@ -1,4 +1,4 @@
-import { importLumencartaScene, UPLOAD_ROOT } from './import.mjs';
+import { imageType, importLumencartaScene, UPLOAD_ROOT } from './import.mjs';
 import { SceneFileError } from './zip.mjs';
 
 /**
@@ -26,7 +26,7 @@ const calls = {
     await filePicker().createDirectory(SOURCE, path);
   },
   async upload(folder, name, bytes) {
-    const file = new File([bytes], name, { type: 'image/webp' });
+    const file = new File([bytes], name, { type: imageType(name) });
     const result = await filePicker().upload(SOURCE, folder, file, {}, { notify: false });
     if (!result?.path) throw new Error(`Uploading ${name} to ${folder} failed.`);
     return result.path;
