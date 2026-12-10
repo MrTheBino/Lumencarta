@@ -70,6 +70,18 @@ chosen such objects in `FA_Objects_B_v3.81`, 399 have exactly **256 px per cell*
 directions (e.g. `1x1` → 256×256, `2x3` → 512×768); one image deviates. Other creators do not put
 footprints in file names; their object images have arbitrary sizes (e.g. 295×295).
 
+## Room floors, tileset images and patterns
+
+Counted in the maintainer's packs (2026-12-10, read only): `FA_Textures_A` has 321 images under
+`textures/tilesets/simple/…` (e.g. `Marble_Tiles_A_Black`) and 2,121 under `textures/patterns/…`,
+but no `data/tilesets/*.dungeondraft_tileset`; `FA_Textures_B` has 88 patterns and nothing else.
+
+Checked by the maintainer in DungeonDraft: neither these tileset images nor the patterns appear in
+the floor choice of rooms. Such floors are set with patterns, which lie on top of the floor.
+
+Lumencarta does the same: room floors offer built-in floors and tileset definitions only; the
+floor tool (pattern elements) offers the patterns as well.
+
 ## Conclusion for Lumencarta
 
 - Default `cellSizePx = 256` (Q-013) matches how the largest pack creator authors assets.
