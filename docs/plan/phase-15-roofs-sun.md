@@ -161,6 +161,16 @@ Additional exit checks derived from CLAUDE.md:
   - **Format:** the images are PNG, so the importer now uploads PNG and WebP with their own MIME
     type.
 
+### Notes from the implementation (P15-03, directional light)
+
+- ADR-0023 covers the directional light only, so it can start before the roof measurements:
+  format 17 holds `lighting.sun` and the object `height`. Roofs get their own ADR and format 18
+  after P15-01 and P15-02 (one more format step than the plan's single format 17).
+- Long shadows of walls are parallelograms of the light-blocking wall segments, computed
+  directly; this is what the Minkowski sum of a segment would give.
+- Windows and open doors cast no shadow, so sun or moon light falls through them. This was out of
+  scope as "light through windows as a cast beam" and now comes without extra work.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

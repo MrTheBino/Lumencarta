@@ -31,3 +31,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0020](0020-floors-and-foundry-scene.md)                | Floors, the scene package and the Foundry module     | Accepted |
 | [0021](0021-mood.md)                                    | Mood: colour grading, glow of lights, mood brush     | Accepted |
 | [0022](0022-pack-editor.md)                             | Pack editor: draft model, writer, format additions   | Accepted |
+| [0023](0023-directional-light.md)                       | Directional light: moon and sun with long shadows    | Accepted |

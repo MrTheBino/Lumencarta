@@ -69,7 +69,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | --- | --- | --- | --- | --- | --- | --- |
 | P15-01 | Measure DungeonDraft roofs (test map) | approval | todo | maintainer | – | 2026-12-10 |
 | P15-02 | Measure Foundry V14 roofs (test scene) | approval | review: test scenes ready, waiting for the maintainer's report | agent:claude | main | 2026-12-10 |
-| P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | todo | – | – | 2026-12-10 |
+| P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | in-progress: ADR-0023 (light) done; roofs ADR waits | agent:claude | main | 2026-12-10 |
 | P15-04 | Geometry: roof faces, shadow sweep | P15-01 | todo | – | – | 2026-12-10 |
 | P15-05 | Core: roof, lighting.sun, object height, format | P15-03 | todo | – | – | 2026-12-10 |
 | P15-06 | ddpack: roof styles, built-in styles | P15-01 | todo | – | – | 2026-12-10 |
