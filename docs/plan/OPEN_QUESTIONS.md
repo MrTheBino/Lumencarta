@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-108 · Tests · The pack editor's "new version" test is close to its time limit
 
 `e2e/pack-editor.spec.ts` › "a new version: …" took 9–21 s alone (3 runs, 2026-12-10) and once
@@ -17,8 +21,7 @@ where the time goes. Options: (a) measure which step is slow (opening the pack, 
 wait for a stable image) and make that step faster, without changing what the test checks –
 **recommended**; (b) leave it and watch whether it fails again.
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
 
 ### Q-094 · Later phase · Ideas for the live bridge from storytold's `craft-automation`
 
