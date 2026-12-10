@@ -333,8 +333,9 @@ How it is built:
 
 - Measure and apply DungeonDraft's mirror axis and tint of coloured objects (deferred from
   phase 7, P7-01)
-- Installers: MSI or NSIS (Windows), DMG signed and notarized (macOS), AppImage and .deb (Linux)
-- Automatic updates through the Tauri updater
+- **Paused until the maintainer starts them (2026-12-10):** installers – MSI or NSIS (Windows),
+  DMG signed and notarized (macOS), AppImage and .deb (Linux) – and automatic updates through the
+  Tauri updater. The "fresh install" check below waits with them.
 - Keyboard shortcuts, settings, crash reports, autosave
 - Optional: own Foundry module or scene JSON as additional export paths
 - Plugin manager: install, enable, disable, update plugins; confirm permissions on install
