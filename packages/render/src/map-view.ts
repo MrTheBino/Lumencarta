@@ -1,6 +1,7 @@
 import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
 import { FloorContent, openingsGraphics } from './floor-content';
+import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
 import type { TextureCache } from './textures';
@@ -38,6 +39,8 @@ export class MapView {
   /** Map, content and grid: what the light map multiplies (the light acts on the finished image). */
   readonly #lit = new Container({ label: 'lit' });
   readonly #light: LightMap | undefined;
+  /** Colour grading and vignette of the map's look (ADR-0021), after the light. */
+  readonly #grading = new GradingFilter();
   readonly #markers = new LightMarkers();
   #lightDirty = false;
   /** Drawn above the map in map pixels (tool previews). */
@@ -62,7 +65,7 @@ export class MapView {
     textures?: TextureCache,
     private readonly renderer?: Renderer,
   ) {
-    this.#lit.addChild(this.#background);
+    this.#lit.addChild(this.#background, this.#grading.frame);
     this.#textures = textures;
     if (textures) {
       this.#below = new FloorContent(textures);
@@ -106,6 +109,7 @@ export class MapView {
     this.#content?.setZoom(view.camera.zoom);
     this.#below?.setZoom(view.camera.zoom);
     if (this.#light?.update(map, view.floorId)) this.#lightDirty = true;
+    this.#grading.update(map.look, width, height);
     this.#mapSize = { width, height };
     this.#drawLight();
 
@@ -155,8 +159,12 @@ export class MapView {
    */
   #drawLight(): void {
     const light = this.#light;
-    if (!light || !this.renderer) return;
-    this.#lit.filters = light.active ? [light.filter] : [];
+    const grading = this.#grading.active ? [this.#grading] : [];
+    if (!light || !this.renderer) {
+      this.#lit.filters = grading;
+      return;
+    }
+    this.#lit.filters = [...(light.active ? [light.filter] : []), ...grading];
     if (!this.#lightDirty || !light.active) return;
     this.#lightDirty = false;
     const { width, height } = this.#mapSize;

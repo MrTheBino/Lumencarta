@@ -197,6 +197,28 @@ export {
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
 export {
+  gradeColor,
+  hexRgb,
+  LOOK_PRESET_NAMES,
+  LOOK_PRESETS,
+  lookSchema,
+  lookValues,
+  NEUTRAL_LOOK,
+  presetOf,
+  type Look,
+  type LookPreset,
+  type Rgb,
+} from './model/look';
+export {
+  DEFAULT_PAINT_COLOR,
+  isPaintElement,
+  PAINT_MODES,
+  PAINT_PER_CELL,
+  paintElementSchema,
+  type PaintElement,
+  type PaintMode,
+} from './elements/paint';
+export {
   CONNECTION_TYPES,
   connectionElementSchema,
   DEFAULT_STORY_HEIGHT_CELLS,

@@ -91,17 +91,36 @@ void main() {
   vLightUv = (uLightMatrix * vec3(vTextureCoord, 1.0)).xy;
 }`;
 
-/** The finished image × the light map, clamped (premultiplied colours stay ≤ alpha). */
+/**
+ * The finished image × the light map, plus the glow of the lights (ADR-0021), clamped
+ * (premultiplied colours stay ≤ alpha, so transparent openings stay transparent).
+ */
 const filterFragment = `
 in vec2 vTextureCoord;
 in vec2 vLightUv;
 out vec4 finalColor;
 uniform sampler2D uTexture;
 uniform sampler2D uLightMap;
+uniform sampler2D uGlowMap;
 void main() {
   vec4 c = texture(uTexture, vTextureCoord);
-  vec3 l = texture(uLightMap, clamp(vLightUv, 0.0, 1.0)).rgb;
-  finalColor = vec4(min(c.rgb * l, vec3(c.a)), c.a);
+  vec2 uv = clamp(vLightUv, 0.0, 1.0);
+  vec3 l = texture(uLightMap, uv).rgb;
+  vec3 g = texture(uGlowMap, uv).rgb;
+  finalColor = vec4(min(c.rgb * l + g * c.a, vec3(c.a)), c.a);
+}`;
+
+/**
+ * One light's glow (ADR-0021): its colour × strength, falling off as exp(−2 (d / R)²) with the
+ * distance d from the light (aUV holds the offset in units of R). Added onto the glow map.
+ */
+const glowFragment = `
+in vec2 vUV;
+out vec4 finalColor;
+uniform vec3 uColor;
+void main() {
+  float d2 = dot(vUV, vUV);
+  finalColor = vec4(uColor * exp(-2.0 * d2), 0.0);
 }`;
 
 /** Multiplies what it filters with the light map shown by `sprite` (placed in map pixels). */
@@ -117,13 +136,18 @@ class LightFilter extends Filter {
         fragment: filterFragment,
         name: 'lumencarta-light',
       }),
-      resources: { lightUniforms: uniforms, uLightMap: sprite.texture.source },
+      resources: {
+        lightUniforms: uniforms,
+        uLightMap: sprite.texture.source,
+        uGlowMap: sprite.texture.source,
+      },
     });
     this.#uniforms = uniforms;
   }
 
-  setSource(source: TextureSource): void {
+  setSource(source: TextureSource, glow: TextureSource): void {
     this.resources['uLightMap'] = source;
+    this.resources['uGlowMap'] = glow;
   }
 
   override apply(
@@ -144,6 +168,9 @@ interface BuiltLight {
   readonly element: LightElement;
   readonly blockers: readonly Segment[];
   readonly mesh: Mesh<MeshGeometry, Shader>;
+  /** The map's glow it was built with, and its halo (none when it does not glow). */
+  readonly glowKey: string;
+  readonly glow: Mesh<MeshGeometry, Shader> | null;
 }
 
 const rgb = (hex: string, scale = 1): [number, number, number] => {
@@ -186,6 +213,9 @@ export class LightMap {
   readonly sprite: Sprite;
   readonly filter: LightFilter;
   readonly #lights = new Container({ label: 'lights' });
+  readonly #glows = new Container({ label: 'glows' });
+  #glowTarget: RenderTexture;
+  #glowKey = '';
   readonly #built = new Map<string, BuiltLight>();
   #target: RenderTexture;
   #floor: Floor | undefined;
@@ -205,9 +235,11 @@ export class LightMap {
 
   constructor(private readonly textures: TextureCache) {
     this.#target = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
+    this.#glowTarget = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
     this.sprite = new Sprite({ texture: this.#target, label: 'light-map' });
     this.sprite.renderable = false;
     this.filter = new LightFilter(this.sprite);
+    this.filter.setSource(this.#target.source, this.#glowTarget.source);
   }
 
   /** Whether the light map changes the image: baked, and lights or a non-white ambient. */
@@ -223,13 +255,20 @@ export class LightMap {
   update(map: MapState, floorId: string | null): boolean {
     this.#last = { map, floorId };
     const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
+    const glow = map.look?.glow;
+    const glowKey = glow && glow.strength > 0 && glow.size > 0 ? JSON.stringify(glow) : '';
     if (
       floor === this.#floor &&
       map.lighting === this.#lighting &&
-      map.cellSizePx === this.#cellSizePx
+      map.cellSizePx === this.#cellSizePx &&
+      glowKey === this.#glowKey
     )
       return false;
-    let changed = map.lighting !== this.#lighting || map.cellSizePx !== this.#cellSizePx;
+    let changed =
+      map.lighting !== this.#lighting ||
+      map.cellSizePx !== this.#cellSizePx ||
+      glowKey !== this.#glowKey;
+    this.#glowKey = glowKey;
     this.#lighting = map.lighting;
     this.#cellSizePx = map.cellSizePx;
     this.#floor = floor;
@@ -256,23 +295,37 @@ export class LightMap {
     }
     const seen = new Set<string>();
     const order: Mesh<MeshGeometry, Shader>[] = [];
+    const glows: Mesh<MeshGeometry, Shader>[] = [];
     for (const layer of floor?.layers ?? []) {
       if (!layer.visible) continue;
       for (const e of layer.elements) {
         if (!isLightElement(e) || !e.bake) continue;
         seen.add(e.id);
         let built = this.#built.get(e.id);
-        if (built?.element !== e || built.blockers !== this.#blockers) {
+        if (
+          built?.element !== e ||
+          built.blockers !== this.#blockers ||
+          built.glowKey !== glowKey
+        ) {
           built?.mesh.destroy();
-          built = { element: e, blockers: this.#blockers, mesh: this.#mesh(e, map.cellSizePx) };
+          built?.glow?.destroy();
+          built = {
+            element: e,
+            blockers: this.#blockers,
+            mesh: this.#mesh(e, map.cellSizePx),
+            glowKey,
+            glow: glow && glowKey !== '' ? this.#glowMesh(e, map.cellSizePx, glow) : null,
+          };
           this.#built.set(e.id, built);
         }
         order.push(built.mesh);
+        if (built.glow) glows.push(built.glow);
       }
     }
     for (const [id, built] of this.#built)
       if (!seen.has(id)) {
         built.mesh.destroy();
+        built.glow?.destroy();
         this.#built.delete(id);
       }
     const lights = [...this.#built.values()].map((b) => b.element);
@@ -281,6 +334,8 @@ export class LightMap {
     this.#lightKey = lights;
     this.#lights.removeChildren();
     if (order.length > 0) this.#lights.addChild(...order);
+    this.#glows.removeChildren();
+    if (glows.length > 0) this.#glows.addChild(...glows);
     return changed;
   }
 
@@ -293,10 +348,13 @@ export class LightMap {
     const height = Math.max(1, Math.round(region.height * scale));
     if (this.#target.width !== width || this.#target.height !== height) {
       const old = this.#target;
+      const oldGlow = this.#glowTarget;
       this.#target = RenderTexture.create({ width, height, format: 'rgba16float' });
+      this.#glowTarget = RenderTexture.create({ width, height, format: 'rgba16float' });
       this.sprite.texture = this.#target;
-      this.filter.setSource(this.#target.source);
+      this.filter.setSource(this.#target.source, this.#glowTarget.source);
       old.destroy(true);
+      oldGlow.destroy(true);
     }
     this.sprite.position.set(region.x, region.y);
     this.sprite.scale.set(region.width / width, region.height / height);
@@ -312,12 +370,25 @@ export class LightMap {
       clear: true,
       clearColor: [r, g, b, 1],
     });
+    this.#glows.position.copyFrom(this.#lights.position);
+    this.#glows.scale.copyFrom(this.#lights.scale);
+    renderer.render({
+      container: this.#glows,
+      target: this.#glowTarget,
+      clear: true,
+      clearColor: [0, 0, 0, 1],
+    });
   }
 
   destroy(): void {
-    for (const built of this.#built.values()) built.mesh.destroy();
+    for (const built of this.#built.values()) {
+      built.mesh.destroy();
+      built.glow?.destroy();
+    }
     this.#built.clear();
     this.#lights.destroy({ children: true });
+    this.#glows.destroy({ children: true });
+    this.#glowTarget.destroy(true);
     this.filter.destroy();
     this.sprite.destroy();
     this.#target.destroy(true);
@@ -379,6 +450,63 @@ export class LightMap {
       shader.resources['uLight'] = texture.source;
       this.onChange?.();
     });
+    return mesh;
+  }
+
+  /**
+   * The glow of a light (ADR-0021): a halo of radius R = size cells in its colour, strength ×
+   * intensity × its own glow, clipped like the light by its visibility polygon (it does not shine
+   * through walls); it reaches 2 R, where it has faded to e^-8.
+   */
+  #glowMesh(
+    light: LightElement,
+    cellSizePx: number,
+    glow: { readonly strength: number; readonly size: number },
+  ): Mesh<MeshGeometry, Shader> | null {
+    const k = glow.strength * light.intensity * (light.glow ?? 1);
+    if (k <= 0) return null;
+    const r = glow.size * cellSizePx;
+    const center = { x: light.x, y: light.y };
+    const reach = 2 * r;
+    const outline: Point[] = light.shadows
+      ? visibilityPolygon(center, reach * Math.SQRT2, this.#blockers)
+      : [
+          { x: center.x - reach, y: center.y - reach },
+          { x: center.x + reach, y: center.y - reach },
+          { x: center.x + reach, y: center.y + reach },
+          { x: center.x - reach, y: center.y + reach },
+        ];
+    const n = outline.length;
+    const positions = new Float32Array((n + 1) * 2);
+    const uvs = new Float32Array((n + 1) * 2);
+    const put = (i: number, p: Point) => {
+      positions[i * 2] = p.x;
+      positions[i * 2 + 1] = p.y;
+      uvs[i * 2] = (p.x - center.x) / r;
+      uvs[i * 2 + 1] = (p.y - center.y) / r;
+    };
+    put(0, center);
+    outline.forEach((p, i) => {
+      put(i + 1, p);
+    });
+    const indices = new Uint32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      indices[i * 3] = 0;
+      indices[i * 3 + 1] = i + 1;
+      indices[i * 3 + 2] = ((i + 1) % n) + 1;
+    }
+    const uniforms = new UniformGroup({
+      uColor: { value: new Float32Array(rgb(light.color, k)), type: 'vec3<f32>' },
+    });
+    const mesh = new Mesh<MeshGeometry, Shader>({
+      geometry: new MeshGeometry({ positions, uvs, indices }),
+      shader: Shader.from({
+        gl: { vertex: lightVertex, fragment: glowFragment, name: 'lumencarta-glow' },
+        resources: { glowUniforms: uniforms },
+      }),
+      label: `glow:${light.id}`,
+    });
+    mesh.blendMode = 'add';
     return mesh;
   }
 

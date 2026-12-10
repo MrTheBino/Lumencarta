@@ -39,8 +39,8 @@ plan state: **approved** (2026-12-10).
 | --- | --- | --- | --- | --- | --- | --- |
 | P13-01 | ADR-0021 look pipeline, format 15 | approval | done | agent:claude | main | 2026-12-10 |
 | P13-02 | Core: map.look, presets, setLook, light.glow, format 15 | P13-01 | done | agent:claude | main | 2026-12-10 |
-| P13-03 | Render: grading and vignette | P13-02 | todo | – | – | 2026-12-10 |
-| P13-04 | Render: glow of lights, tile margin | P13-02 | todo | – | – | 2026-12-10 |
+| P13-03 | Render: grading and vignette | P13-02 | done | agent:claude | main | 2026-12-10 |
+| P13-04 | Render: glow of lights, tile margin | P13-02 | done | agent:claude | main | 2026-12-10 |
 | P13-05 | Core: paint element, stroke/fill/update | P13-02 | done | agent:claude | main | 2026-12-10 |
 | P13-06 | Render: paint element with blend modes | P13-05 | todo | – | – | 2026-12-10 |
 | P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | todo | – | – | 2026-12-10 |
@@ -67,6 +67,23 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | UI-5 | Room tool with a pattern fill | – | done (Q-072) | agent:claude | main | 2026-12-10 |
 | UI-6 | Every pack wall, like DungeonDraft | – | done | agent:claude | main | 2026-12-10 |
 | UI-7 | Clean wall junctions, snapping, continuing walls | – | done (references Q-073) | agent:claude | main | 2026-12-10 |
+
+Maintenance (outside a phase):
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| M-1 | Crash-safe file writes: one helper for every write in `apps/desktop/src-tauri` | – | todo | – | – | 2026-12-10 |
+
+Notes on M-1: `write_map_file` (`lib.rs`, map saves) and `packs::write_atomic` (settings,
+autosave recovery, plugin files, caches, `write_text_file`) write a temporary file and rename it,
+but never call `fsync`: after a power cut the renamed file can be empty or cut short. The
+temporary name is fixed (`<path>.tmp` or `<stem>.tmp`), so two writes to the same file at once
+use the same temporary file. Fix: one helper that writes a uniquely named temporary file in the
+same folder, syncs it, renames it, then syncs the folder (Unix); both write paths use it; the
+bridge discovery file (`bridge.rs`) can use it too, keeping its 0600 mode. No new dependency
+(the idea comes from storytold's `craft-atomic`, which is still at v0.1.0). Tests: concurrent
+writes to one file never mix; a failed rename leaves the old file intact and no temporary file
+behind.
 
 ## Completed phases
 

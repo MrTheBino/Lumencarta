@@ -16,7 +16,7 @@ export const lookSchema = z
     exposure: z.number().min(-2).max(2),
     /** 1 = unchanged; more pulls darks and lights apart around mid grey. */
     contrast: z.number().min(0).max(2),
-    /** 1 = unchanged, 0 = grey. */
+    /** Of the darks and mid tones, fading out towards the lights: 1 = unchanged, 0 = grey. */
     saturation: z.number().min(0).max(2),
     /** Colour laid into the darks (split toning). */
     shadows: toneSchema,
@@ -54,15 +54,16 @@ export const NEUTRAL_LOOK: Values = {
  */
 export const LOOK_PRESETS = {
   none: NEUTRAL_LOOK,
+  // Chosen by the maintainer on screenshots (2026-12-10, variant C).
   gloom: {
-    exposure: -0.2,
-    contrast: 1.25,
-    saturation: 0.7,
-    shadows: { color: '5a6a8c', strength: 0.6 },
-    highlights: { color: 'ffb060', strength: 0.5 },
+    exposure: 0,
+    contrast: 1.15,
+    saturation: 0.75,
+    shadows: { color: '5a6a8c', strength: 0.5 },
+    highlights: { color: 'ffb060', strength: 0.4 },
     balance: 0.1,
-    vignette: { strength: 0.55, size: 0.45, softness: 0.55 },
-    glow: { strength: 0.8, size: 1 },
+    vignette: { strength: 0.45, size: 0.5, softness: 0.5 },
+    glow: { strength: 0.7, size: 1 },
   },
   night: {
     exposure: -0.4,
@@ -143,7 +144,8 @@ function smoothstep(a: number, b: number, x: number): number {
 /**
  * Grades one colour (RGB 0…1, straight alpha) of the pixel at `position`, given relative to the
  * map: (0, 0) top left, (1, 1) bottom right; `aspect` is width ÷ height of the map. The steps, in
- * order: exposure, contrast around mid grey, saturation against Rec. 709 luma, split toning
+ * order: exposure, contrast around mid grey, saturation against Rec. 709 luma (full in the darks
+ * and mid tones, fading out from the split towards white, so lights keep their colour), split toning
  * (each tone multiplies the colour by its hue at equal luma, weighted towards the darks or lights,
  * split at `balance`), vignette by the distance from the centre relative to the half diagonal,
  * clamp. The shader in `packages/render` does the same.
@@ -161,13 +163,10 @@ export function gradeColor(
     (c[1] - 0.5) * look.contrast + 0.5,
     (c[2] - 0.5) * look.contrast + 0.5,
   ];
-  const l = luma(c);
-  c = [
-    l + (c[0] - l) * look.saturation,
-    l + (c[1] - l) * look.saturation,
-    l + (c[2] - l) * look.saturation,
-  ];
   const pivot = Math.min(0.95, Math.max(0.05, 0.5 + look.balance * 0.4));
+  const l = luma(c);
+  const s = 1 + (look.saturation - 1) * (1 - smoothstep(pivot, 1, clamp01(l)));
+  c = [l + (c[0] - l) * s, l + (c[1] - l) * s, l + (c[2] - l) * s];
   const lum = clamp01(luma(c));
   const tone = (t: { color: string; strength: number }, weight: number) => {
     if (t.strength <= 0 || weight <= 0) return;

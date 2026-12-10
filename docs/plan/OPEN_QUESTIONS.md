@@ -8,9 +8,51 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-094 · Later phase · Ideas for the live bridge from storytold's `craft-automation`
+
+storytold's `craft-automation` crate (Rust, Apache-2.0, v0.1.0) drives its apps from tests and
+agents. Three of its ideas would help Lumencarta's live bridge and e2e tests:
+
+1. **Frame trace per gesture:** every frame of a brush stroke or drag as a row, with percentiles
+   per gesture. Measures how smooth the terrain and mood brushes are on large maps instead of
+   judging by eye.
+2. **Find controls by name:** look up a control by name and role in the accessibility tree
+   (`ui.find`) instead of by screen coordinates, so e2e tests and agents survive layout changes.
+3. **Recorded actions:** record a sequence of user actions and play it back, for bug reports and
+   repeatable tests.
+
+Only the ideas, no dependency: Lumencarta stays TypeScript/Tauri (no Rust rewrite).
+Options: (a) keep as a note and plan them into a later phase when a need shows up (for example
+when brush performance is in question) – **recommended**; (b) plan one of them now (say which).
+Raised by: agent, 2026-12-10.
 
 ## Resolved
+
+### Q-096 · Phase 13 · Reference file and images of the look
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase13/`:
+
+- `v15-example.lumencarta` (changed): only the "gloom" values (variant C) differ from the approved
+  file.
+- `mood-gloom.png` (new): the night scene on rocky ground with the gloom look: cool grey
+  surroundings, warm saturated lights with a glow, a cold light that stays blue, darker edges.
+- `mood-glow.png` (new, zoomed): the glow of the fire (glow 2), stopped by the wall.
+
+Options: (a) approve all three – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
+### Q-095 · Phase 13 · Tolerance of tiled export with a look
+
+Exported in tiles and in one pass, the plain image differs by at most one rounding step per
+channel (Q-029). With the "gloom" look, 5 of 2.46 million colour values differ by 2 steps (with and
+without glow, at the same places: one edge in the image, not along tile borders); a seam would
+differ by far more along whole tile edges. The grading's contrast (1.15) and saturation amplify the
+one step. Options: (a) for exports with a look allow at most 2 steps, with the same limit of
+< 0.1 % differing values – **recommended**; (b) keep 1 step and find a way to grade before
+rounding (the light map is half-float per tile; the difference starts before the grading).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a): at most 2 steps for exports with a look.
 
 ### Q-093 · Phase 13 · Reference file of format 15
 

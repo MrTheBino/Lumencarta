@@ -49,6 +49,15 @@ describe('gradeColor (ADR-0021)', () => {
     expect(close(c, [0, 0.5, 1])).toBe(true);
   });
 
+  it('saturation acts on darks and mid tones; lights keep their colour', () => {
+    const look = { ...NEUTRAL_LOOK, saturation: 0 };
+    const spread = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
+    const dark = gradeColor([0.4, 0.15, 0.05], look, centre, 1);
+    expect(spread(dark)).toBeCloseTo(0, 12); // grey
+    const light = gradeColor([1, 0.95, 0.9], look, centre, 1);
+    expect(spread(light)).toBeGreaterThan(0.95 * 0.1); // near white: keeps ≥ 95 % of its colour
+  });
+
   it('split toning shifts darks towards the shadow colour and lights towards the highlight colour', () => {
     const look = {
       ...NEUTRAL_LOOK,

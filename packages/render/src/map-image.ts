@@ -1,6 +1,7 @@
 import type { MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
 import { FloorContent, openingsGraphics } from './floor-content';
+import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
@@ -103,17 +104,22 @@ export async function renderMapImage(
       options.floorId,
     );
     await settle(textures);
-    // The light acts on the finished image, grid included (dungeondraft-lights.md).
+    // The light acts on the finished image, grid included (dungeondraft-lights.md); then the
+    // look grades it (ADR-0021).
     const lit = (options.light ?? true) && light.active;
-    if (lit) {
-      world.addChild(light.sprite);
+    const grading = new GradingFilter();
+    grading.update(map.look, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx);
+    world.addChild(grading.frame);
+    if (lit) world.addChild(light.sprite);
+    const filters = [...(lit ? [light.filter] : []), ...(grading.active ? [grading] : [])];
+    if (filters.length > 0) {
       world.filterArea = new Rectangle(
         0,
         0,
         map.widthCells * map.cellSizePx,
         map.heightCells * map.cellSizePx,
       );
-      world.filters = [light.filter];
+      world.filters = filters;
     }
     // Tiles are rendered with a margin, so blurred shadows reach across tile edges without seams.
     const o = map.shadows.objects;

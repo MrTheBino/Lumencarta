@@ -299,26 +299,26 @@
     },
     "look": {
       "balance": 0.1,
-      "contrast": 1.25,
-      "exposure": -0.2,
+      "contrast": 1.15,
+      "exposure": 0,
       "glow": {
         "size": 1,
-        "strength": 0.8
+        "strength": 0.7
       },
       "highlights": {
         "color": "ffb060",
-        "strength": 0.5
+        "strength": 0.4
       },
       "preset": "gloom",
-      "saturation": 0.7,
+      "saturation": 0.75,
       "shadows": {
         "color": "5a6a8c",
-        "strength": 0.6
+        "strength": 0.5
       },
       "vignette": {
-        "size": 0.45,
-        "softness": 0.55,
-        "strength": 0.55
+        "size": 0.5,
+        "softness": 0.5,
+        "strength": 0.45
       }
     },
     "name": "Example map",

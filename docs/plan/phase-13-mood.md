@@ -122,6 +122,23 @@ Additional exit checks derived from CLAUDE.md:
   their 5 s limit under the full parallel run with coverage; they now run in about half the time
   of before this change, without fewer runs or a longer limit.
 
+### Notes from the implementation (P13-03, P13-04)
+
+- `GradingFilter` (`render/src/grading.ts`) follows `gradeColor` step by step; a hidden sprite over
+  the whole map gives each pixel its map position (vignette). It runs after the light filter in
+  the editor and in `renderMapImage`. e2e `grading.spec.ts`: the graded export equals
+  `gradeColor` of the ungraded export on 300+ sample pixels within 3/255 (8-bit rounding).
+- Glow: each baked light gets a halo mesh (its visibility polygon, reach 2 R, exp(−2 (d/R)²)),
+  rendered into a glow map beside the light map and added in the light filter. It needs no tile
+  margin.
+- Gloom values chosen by the maintainer on screenshots (variant C, 2026-12-10). Saturation now acts
+  on the darks and mid tones and fades out towards white, so warm lights stay saturated while the
+  surroundings turn grey (maintainer, 2026-12-10); a cold light no longer gets a yellow core.
+- Tiled export with the look: 5 of 2.46 million colour values differ by 2 steps from the one-pass
+  image (without the look: at most 1, Q-029), at one edge in the image, not along tile borders –
+  the grading's contrast amplifies the known rounding step. The maintainer allowed 2 steps for
+  exports with a look (Q-095).
+
 ## Tasks
 
 | ID     | Task                                                                          | Depends on |
