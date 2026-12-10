@@ -12,6 +12,16 @@ _None._
 
 ## Resolved
 
+### Q-087 · Phase 10 · Reference image of UI-8 (a corridor keeps the doors)
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10_ui8/`:
+`keep-doors.png` (new): two rooms with a door each, a corridor drawn by mouse with the room tool
+from door to door; both doors stay, in wall pieces across the openings.
+
+Options: (a) approve – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-086 · Phase 12 · Reference images of the floor bar
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase12/`:

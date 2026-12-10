@@ -264,3 +264,14 @@ describe('ToolState: openings and connections (phase 12)', () => {
     expect(t.up(noLayer, p(100, 100))).toBeNull();
   });
 });
+
+describe('ToolState: keep doors (UI-8)', () => {
+  it('passes the room tool keepDoors setting on to room.add', () => {
+    const t = new ToolState();
+    for (const keepDoors of [true, false]) {
+      const c = ctx({ keepDoors });
+      t.down(c, p(0, 0), false);
+      expect(t.up(c, p(100, 100))).toMatchObject({ type: 'room.add', params: { keepDoors } });
+    }
+  });
+});

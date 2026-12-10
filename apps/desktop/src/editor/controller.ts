@@ -809,6 +809,7 @@ export class EditorController {
       layerId: this.activeLayer()?.layerId ?? null,
       wall: this.ui.wallStyle,
       floor: this.ui.floorStyle,
+      keepDoors: this.ui.keepDoors,
       pathTexture: this.ui.pathStyle,
       waterCut: this.ui.waterCut,
       floorTexture: this.ui.patternStyle,

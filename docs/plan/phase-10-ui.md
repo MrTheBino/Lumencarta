@@ -1,6 +1,7 @@
 # Phase 10 – User interface: implementation plan
 
-**Plan state:** UI-1 to UI-5 approved for implementation (UI-3 to UI-5: "setze UI-3 bis UI-5
+**Plan state:** UI-8 approved (maintainer, 2026-12-10: "A, standardmäßig an, als UI-8 eintragen
+und umsetzen"); UI-1 to UI-5 approved for implementation (UI-3 to UI-5: "setze UI-3 bis UI-5
 um", 2026-12-10); UI-1 and UI-2 approved (maintainer, 2026-12-10: "setze die
 beiden UI-Sachen um"); more items follow while the maintainer builds maps by hand. Further items
 need approval before code.
@@ -124,6 +125,22 @@ screenshots.
 
 **Decided (maintainer, 2026-12-10):** all three, as proposed.
 
+### UI-8 · A corridor between two doors keeps the doors
+
+**Problem (maintainer's screenshot, 2026-12-10):** two rooms, each with a door; a corridor drawn
+with the room tool from door to door touches both rooms, so all three merge into one room. The
+walls where the doors were are gone, and the doors with them (a door whose wall is gone is
+dropped, ADR-0012): one open room instead of room – door – corridor – door – room. Also, the
+merged room takes the tool's wall and floor textures, so drawing the corridor in another texture
+changes both rooms.
+
+**Decided (maintainer, 2026-12-10):** rooms still merge (option A). A check box "Keep doors" in the
+room tool, **on by default**: a door on the seam, where the new shape meets an existing room, stays
+where it is, in a piece of wall across the opening (like the door walls of `generate_rooms`). A door
+whose wall the new shape covers on both sides (a room drawn over it) still goes. Without the
+option, the seam is open as before. In addition: a merged room keeps the textures of the existing
+room it merges into.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -238,3 +255,21 @@ drawn by the same code as before.
 - Observed once (2026-12-10) under the full parallel `pnpm check`: `water.spec` screenshot with 52 %
   of the pixels different (an incompletely drawn image); it passed alone three times and in the
   next full run. Not changed or loosened; if it repeats, raise a question (like Q-050).
+
+## Implementation (UI-8)
+
+- Core: `room.add` (MCP `add_room`) takes `keepDoors` (default false, so MCP behaviour does not
+  change unasked; the room tool sends true). `seam-doors.ts` finds the doors and windows of the
+  touching rooms on the seam: just outside their wall lies the new shape, but it does not reach
+  half a cell into their room (otherwise the room was drawn over the door, which goes as before).
+  The opening is where a line 2 px beside the wall crosses the new shape's outline, at least as
+  wide as the door. Each such door moves, with its ID and every property, onto a new free wall
+  `<room id>-door-wall-<n>` across the opening, in the wall texture and join of its old room; its
+  centre stays where it was. One undo step (layer diff).
+- A merged room keeps the wall, floor and join of the existing room it merges into (before: the
+  tool's textures, which changed the existing rooms).
+- Desktop: check box "Keep doors" in the room tool, on by default.
+- Tests: `seam-doors.test.ts` (both doors kept, every property, the wall pieces, undo exact; off:
+  open seam; wider and narrower corridors; a room drawn over a door; textures kept; property test
+  over corridor positions and heights), `tools.test.ts`, e2e `keep-doors.spec.ts` with the
+  maintainer's case drawn by mouse, reference `keep-doors.png` (Q-087).

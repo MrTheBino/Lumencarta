@@ -34,6 +34,7 @@ import { fail, type CommandOutcome } from '../types';
 import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
 import { reanchorPortals } from './reanchor';
+import { seamDoors } from './seam-doors';
 
 const positive = z.number().positive();
 
@@ -106,8 +107,9 @@ const roomsOn = (state: MapState, layerId: string): RoomElement[] =>
 
 /**
  * Adds an area (map pixels) as a room: rooms on the layer that it overlaps or touches merge with
- * it into one room (it keeps the first one's ID and place), and their doors move onto the new
- * outline (ADR-0012). Shared by `room.add` and the generators.
+ * it into one room (it keeps the first one's ID, place and textures), and their doors move onto
+ * the new outline (ADR-0012). With `keepDoors`, doors on the seam stay in a piece of wall across
+ * the opening (UI-8). Shared by `room.add` and the generators.
  */
 export function addRoomArea(
   state: MapState,
@@ -118,6 +120,7 @@ export function addRoomArea(
     readonly wall: TextureRef;
     readonly floor: TextureRef | null;
     readonly join: z.infer<typeof wallJoinSchema>;
+    readonly keepDoors?: boolean;
   },
 ): CommandOutcome {
   const found = findLayer(state, p.layerId);
@@ -130,29 +133,51 @@ export function addRoomArea(
   const id = keep?.id ?? p.id;
   if (!keep && isIdInUse(state, p.id))
     return fail('conflict', `ID "${p.id}" is already used in this map.`);
+  // Merged into an existing room: that room keeps its look (UI-8).
   const room: RoomElement = {
     id,
     kind: 'room',
     polygons: toPolygons(merged),
-    wall: p.wall,
-    floor: p.floor,
-    join: p.join,
+    wall: keep?.wall ?? p.wall,
+    floor: keep ? keep.floor : p.floor,
+    join: keep?.join ?? p.join,
   };
+  const seam =
+    p.keepDoors === true ? seamDoors(found.layer.elements, touching, added, state.cellSizePx) : [];
+  const seamIds = new Set(seam.map((d) => d.portal.id));
+  for (const n of seam.keys())
+    if (isIdInUse(state, `${p.id}-door-wall-${String(n + 1)}`))
+      return fail(
+        'conflict',
+        `ID "${p.id}-door-wall-${String(n + 1)}" is already used in this map.`,
+      );
   // The merged room takes the place of the first room it touched (layer order), else goes on top.
   const removed = new Set<Element>(touching);
   const next: Element[] = [];
   for (const e of found.layer.elements) {
     if (e === keep) next.push(room);
-    else if (!removed.has(e)) next.push(e);
+    else if (!removed.has(e) && !seamIds.has(e.id)) next.push(e);
   }
   if (!keep) next.push(room);
   // Doors of the merged rooms move onto the new outline (ADR-0012).
   const oldHosts = new Map<string, Element>(touching.map((t) => [t.id, t]));
-  return setLayerElements(
-    state,
-    p.layerId,
-    reanchorPortals(next, oldHosts, [room], state.cellSizePx),
-  );
+  const elements = reanchorPortals(next, oldHosts, [room], state.cellSizePx);
+  // Doors on the seam: a wall piece across the opening carries each (UI-8).
+  seam.forEach((d, n) => {
+    const wallId = `${p.id}-door-wall-${String(n + 1)}`;
+    elements.push(
+      {
+        id: wallId,
+        kind: 'wall',
+        points: [d.a, d.b],
+        closed: false,
+        wall: d.room.wall,
+        join: d.room.join,
+      },
+      { ...d.portal, host: { element: wallId, ring: 0 }, at: d.at },
+    );
+  });
+  return setLayerElements(state, p.layerId, elements);
 }
 
 export const addRoom = defineCommand({
@@ -163,7 +188,10 @@ export const addRoom = defineCommand({
     'Adds a room (floor area with walls around it) to a layer. Shapes: rectangle (x, y, width, height), ' +
     'polygon (points), ellipse (cx, cy, rx, ry; a circle when rx = ry) or curve (anchors with in/out handles). ' +
     'Coordinates are in cells by default (unit "cells"; top-left corner of the map is 0,0) or in pixels (unit "px"). ' +
-    'A room that overlaps or touches other rooms on the layer is merged with them into one room with one shared outer wall. ' +
+    'A room that overlaps or touches other rooms on the layer is merged with them into one room with one shared outer wall; ' +
+    'the merged room keeps the textures of the room it merges into. ' +
+    'keepDoors: true keeps the doors on the seam (for a corridor drawn from door to door): each stays in a piece of wall across the opening; ' +
+    'without it the seam is open and those doors go. ' +
     'wall and floor choose textures (see list_wall_styles); defaults are built in.',
   params: z
     .object({
@@ -174,6 +202,7 @@ export const addRoom = defineCommand({
       wall: textureRefSchema.default(DEFAULT_WALL),
       floor: textureRefSchema.nullable().default(DEFAULT_FLOOR),
       join: wallJoinSchema.default('bevel'),
+      keepDoors: z.boolean().default(false),
     })
     .strict(),
   generatedIds: ['id'],

@@ -89,6 +89,8 @@ export class EditorUiState {
   floorStyle = $state<TextureRef | null>(DEFAULT_FLOOR);
   /** Room tool: a pattern laid over each new room in its shape (UI-5); null: none. */
   roomFill = $state<TextureRef | null>(null);
+  /** Room tool: doors on the seam with touching rooms stay (UI-8). */
+  keepDoors = $state(true);
   /** Floor tool: texture of painted floor, and erase mode. */
   patternStyle = $state<TextureRef>({ builtin: 'floor-wood' });
   floorErase = $state(false);

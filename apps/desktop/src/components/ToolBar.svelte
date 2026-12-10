@@ -336,6 +336,12 @@
         onchoose={chooseFill}
       />
     </label>
+    <label
+      title="Doors where the new room meets a room stay, in a piece of wall across the opening (a corridor from door to door). Off: the seam is open"
+    >
+      <input type="checkbox" bind:checked={ui.keepDoors} data-testid="keep-doors" />
+      Keep doors
+    </label>
   {/if}
 </div>
 

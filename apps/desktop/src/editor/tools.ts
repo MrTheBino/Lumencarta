@@ -44,6 +44,8 @@ export interface ToolContext {
   readonly layerId: string | null;
   readonly wall: TextureRef;
   readonly floor: TextureRef | null;
+  /** Room tool: keep doors on the seam with touching rooms (UI-8). */
+  readonly keepDoors?: boolean;
   /** Path texture and width (map pixels; null = texture height). */
   readonly pathTexture?: TextureRef;
   /** Water tool: cut islands instead of adding water. */
@@ -268,7 +270,14 @@ export class ToolState {
         : { type: 'water.add', params: { layerId: ctx.layerId, unit: 'px', shape } };
     return {
       type: 'room.add',
-      params: { layerId: ctx.layerId, unit: 'px', shape, wall: ctx.wall, floor: ctx.floor },
+      params: {
+        layerId: ctx.layerId,
+        unit: 'px',
+        shape,
+        wall: ctx.wall,
+        floor: ctx.floor,
+        ...(ctx.keepDoors !== undefined && { keepDoors: ctx.keepDoors }),
+      },
     };
   }
 }
