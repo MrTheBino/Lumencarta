@@ -1,0 +1,131 @@
+# Phase 13 – Mood: implementation plan
+
+**Plan state:** draft (2026-12-10), waiting for the maintainer's approval and Q-089 to Q-092.
+
+## Goal
+
+A map gets the mood of a professionally graded battle map: cool and desaturated where it is dark,
+warm where light falls, glowing candles and fires, darker edges, and gloom or grime painted by
+hand. Everything is baked into the map image, so Foundry shows the same.
+
+Started from the maintainer's reference (2026-12-10, a commercial "Gloom" tavern map, not in the
+repository): what makes its mood, and what Lumencarta lacks. Of the six missing tools the
+maintainer chose three for this phase: **colour grading with vignette (1), glow of lights (2) and
+a mood brush (4)**. Directional moon or sun light with long shadows (3), roofs (5) and posts at wall
+corners (6) stay for later.
+
+## Done when
+
+- [ ] A night tavern built in Lumencarta has the reference's kind of mood: cool, desaturated
+      surroundings, warm lit rooms, glowing candles and fireplace, darker edges, painted gloom
+      (judged by the maintainer on screenshots and in the app).
+- [ ] The same map in Foundry (dd2vtt) shows the same image as the editor's export.
+- [ ] Claude can set the mood through MCP ("make it gloomy") and paint with the mood brush.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Every new command: execute and undo tests, an MCP tool with a description and an example;
+      screenshot tests for what changes the view (zoomed ones for small details such as one glow).
+- [ ] Tiled export gives the same image as a one-pass export (glow reaches across tile edges).
+
+## What is known
+
+- **The light pipeline** (ADR-0016): the content of a floor and the grid are drawn into a
+  container (`#lit` in `MapView`, `world` in `renderMapImage`), and the light map multiplies it in
+  one filter. Export renders tiles with a margin (`pad`) so blurred shadows reach across tile
+  edges; the same margin can carry glow.
+- **The terrain splat** (ADR-0014) is a raster of 4 × 4 pixels per cell in 64 × 64 tiles, packed
+  as strings in the map file; a brush stroke is one undo step and only changed tiles are uploaded
+  again. A mood brush can reuse the raster, codec and brush code.
+- **DungeonDraft has no colour grading, glow or mood brush** that we use as a reference; this is
+  our own look, judged on screenshots (as UI-7). Nothing needs measuring in DungeonDraft or
+  Foundry: everything is baked into the image.
+- The roadmap lists "render effects such as fog or colour grading" as plugin contributions. The
+  plugin API cannot add render effects yet; the built-in effects come first, a plugin interface
+  for effects later (out of scope).
+
+## Design
+
+### A. Colour grading and vignette (P13-02, P13-03)
+
+- **The map's look** (`map.look`, optional; absent = no grading, the image as today):
+  - `exposure` (−2 … +2 stops, 0), `contrast` (0 … 2, 1), `saturation` (0 … 2, 1);
+  - split toning: `shadows` colour and strength, `highlights` colour and strength (the reference's
+    blue-grey darks and golden lights), and `balance` (where shadows end and highlights begin);
+  - `vignette`: strength (0 … 1), size and softness, relative to the map (not to a tile).
+- Applied **after the light** on the finished image, grid included (like the light,
+  dungeondraft-lights.md), in the editor and in every export (PNG, dd2vtt, previews). Per pixel,
+  except the vignette, which uses the pixel's map position, so tiles need no margin for it.
+- **Presets** (`look.preset` is only a name; the values are stored): "Gloom", "Night", "Warm",
+  "Day", "None". Values chosen on screenshots with the maintainer.
+- Command `map.setLook` (MCP `set_look`): a preset and/or single values; one undo step.
+
+### B. Glow of lights (P13-04)
+
+- Lights get a halo beyond their lit circle, brightest at the source: candles, lanterns, fire.
+  Q-089: the glow comes from the **lights** (a soft additive halo per light, strength from its
+  intensity and colour) – **recommended**; the alternative, a bloom of every bright pixel of the
+  image, would also make white floors and paper glow.
+- Map-wide `look.glow` (strength, size in cells; 0 = off) and per light `glow` (0 … 2, default 1,
+  so a single light can glow more or not at all).
+- Drawn after the light, before the grading (graded like everything else). Export pads tiles by
+  the glow's reach, so a halo crosses tile edges without a seam (exit check).
+
+### C. Mood brush (P13-05, P13-06)
+
+- A new element kind `paint` on a layer: one colour, a blend mode and a painted strength raster
+  (the terrain raster and codec, Q-090: 8 × 8 pixels per cell, twice the terrain's, for grime
+  along walls).
+- Blend modes: **darken** (multiply: gloom, soot, grime), **tint** (colour: blood, moss, a cold
+  patch), **lighten** (screen: a lit patch, mist).
+- Q-091: a `paint` element is **part of its layer** (drawn in layer order, lit by the lights and
+  graded like the rest), so gloom lies on the floor and under objects of higher layers –
+  **recommended**; the alternative, one overlay above everything after the light, would also
+  darken lit candles.
+- Commands like the terrain's: `paint.stroke` (points, size, strength, hardness, erase; one stroke
+  one undo step), `paint.fill` (a shape or a room, soft edge), `paint.update` (colour, mode,
+  opacity). MCP `paint_mood`, `fill_mood`, `update_mood`.
+- Desktop: a mood brush tool with colour, mode, size, strength and hardness; Erase.
+
+### D. Desktop (P13-07)
+
+- A **Look** panel next to Lighting…: presets as buttons with a small preview, sliders for the
+  values, glow; changes show live and are one undo step per change (like the lighting panel).
+- The mood brush tool (C).
+- Performance: grading and glow are one more filter pass in the editor; checked on the large test
+  map (phase 11 budget).
+
+### E. File format, MCP, skill (P13-02, P13-08)
+
+- Format 15: `map.look`, `light.glow`, the `paint` element kind; migration from 14 (nothing to
+  change: absent means off).
+- MCP tools `set_look`, `paint_mood`, `fill_mood`, `update_mood`; the skill `dungeon-design` gets a
+  "Mood" section (which preset for which place, gloom along walls and in corners, glow at fires).
+
+## Tasks
+
+| ID     | Task                                                                          | Depends on |
+| ------ | ----------------------------------------------------------------------------- | ---------- |
+| P13-01 | ADR-0021: look pipeline (grading, glow, mood brush) and format 15             | approval   |
+| P13-02 | Core: `map.look`, presets, `map.setLook`, `light.glow`, format 15             | P13-01     |
+| P13-03 | Render: grading and vignette (editor, export, previews)                       | P13-02     |
+| P13-04 | Render: glow of lights, tile margin                                           | P13-02     |
+| P13-05 | Core: `paint` element, stroke, fill, update commands                          | P13-02     |
+| P13-06 | Render: `paint` element with blend modes                                      | P13-05     |
+| P13-07 | Desktop: Look panel, mood brush tool                                          | P13-03–06  |
+| P13-08 | MCP tools and the skill section                                               | P13-02, 05 |
+| P13-09 | Acceptance: a night tavern with the reference's mood, in Foundry (maintainer) | all        |
+
+## Questions
+
+- Q-089: glow from the lights (recommended) or a bloom of bright pixels.
+- Q-090: mood brush resolution 8 × 8 per cell (recommended) or the terrain's 4 × 4.
+- Q-091: mood paint as part of its layer (recommended) or one overlay above everything.
+- Q-092: work on phase 13 while phase 12 waits for the Foundry measurement (P12-01).
+
+## Out of scope
+
+- Directional moon or sun light with long shadows (tool 3), roofs (5), posts at wall corners (6).
+- A plugin interface for render effects.
+- Animated effects (flickering light, moving fog); Foundry does those at play time.
+- Local contrast ("clarity") and sharpening.

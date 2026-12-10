@@ -53,6 +53,7 @@ against a real pack.
 | Look and light                     | 6 – 8   | A lit tavern looks the same in Foundry as in the editor                  |
 | Claude integration and UI          | 9 – 10  | Claude builds a map from a description; the editor is comfortable to use |
 | Release and floors                 | 11 – 12 | Installers ship; multi-floor scenes                                      |
+| Mood                               | 13      | A map with the mood of a graded commercial battle map                    |
 
 ## Project structure and MCP connection
 
@@ -362,6 +363,27 @@ with levels.
 
 - [ ] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
       floors via the stairs.
+
+---
+
+## Phase 13: Mood
+
+### Phase 13 – Mood
+
+**Goal:** the mood of a professionally graded battle map (maintainer's reference, 2026-12-10):
+cool, desaturated darkness, warm light, glowing candles, darker edges, painted gloom – baked into
+the image, so Foundry shows the same.
+
+- Colour grading of the whole map with presets ("Gloom", "Night", …) and a vignette
+- Glow of lights
+- Mood brush: paint darkness, tint or light with a soft brush
+- MCP: `set_look`, `paint_mood`, `fill_mood`, `update_mood`
+- Later: directional moon or sun light with long shadows, roofs, posts at wall corners
+
+**Done when:**
+
+- [ ] A night tavern built in Lumencarta has the reference's kind of mood, in the editor and in
+      Foundry.
 
 ---
 

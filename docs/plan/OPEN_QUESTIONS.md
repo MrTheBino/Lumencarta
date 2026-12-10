@@ -8,7 +8,32 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-089 · Phase 13 · Where the glow comes from
+
+Options: (a) from the lights: a soft additive halo per light, its strength from the light's
+intensity and colour, adjustable per light – **recommended** (only light sources glow); (b) a bloom
+of every bright pixel of the image (white floors, paper and pale objects would glow too).
+Raised by: agent, 2026-12-10.
+
+### Q-090 · Phase 13 · Resolution of the mood brush
+
+Options: (a) 8 × 8 pixels per cell, twice the terrain's, fine enough for grime along walls –
+**recommended**; (b) the terrain's 4 × 4 (smaller files, only soft large patches).
+Raised by: agent, 2026-12-10.
+
+### Q-091 · Phase 13 · Mood paint in its layer or above everything
+
+Options: (a) part of its layer: drawn in layer order, lit and graded like the rest; gloom lies on
+the floor and under objects of higher layers – **recommended**; (b) one overlay above the finished
+image (would also darken lit candles and objects).
+Raised by: agent, 2026-12-10.
+
+### Q-092 · Phases 12 and 13 · Work on phase 13 while phase 12 waits
+
+Phase 12 waits for the Foundry V14 measurement (P12-01); its editor part is done. Options: (a)
+start phase 13 now and finish phase 12 when the measurement arrives (an exception to "one phase at
+a time") – **recommended**; (b) wait.
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 

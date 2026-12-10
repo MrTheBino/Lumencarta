@@ -20,6 +20,9 @@ maintainer starts them). Phase 10 stays open for UI items.
 **Phase 12 – Multiple floors** · implementation plan: [phase-12-floors.md](phase-12-floors.md) ·
 plan state: **approved** (2026-12-10).
 
+**Phase 13 – Mood** · implementation plan: [phase-13-mood.md](phase-13-mood.md) · plan state:
+**draft** (2026-12-10), waiting for approval and Q-089 to Q-092.
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P12-01 | Measure Foundry V14 levels (test scene export) | sample | waiting for the maintainer's export | maintainer | – | 2026-12-10 |
