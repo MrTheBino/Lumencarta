@@ -1,7 +1,6 @@
 # Phase 12 – Multiple floors: implementation plan
 
-**Plan state:** draft – waiting for the maintainer's approval (questions Q-081 to Q-084). No code
-before approval.
+**Plan state:** approved (maintainer, 2026-12-10; Q-081 to Q-084: recommendations accepted).
 
 ## Goal
 
