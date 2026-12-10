@@ -5,6 +5,8 @@ import { createHeadlessCall } from './headless';
 import { createRouter, discoveryDir } from './live';
 import { findApp, launchApp, RenderService } from './render-service';
 import { nodeFiles } from './node-files';
+import { grantsFile, loadPlugins, pluginsDir, readGrants } from './plugins';
+import { listPluginsTool } from './tools';
 import { CatalogService } from './catalog-service';
 import { createServer } from './server';
 import { cacheDir, resolvePacksDir } from './settings';
@@ -27,7 +29,23 @@ async function main(): Promise<void> {
   process.stdin.on('end', () => {
     process.exit(0);
   });
-  const headless = createHeadlessCall(nodeFiles, undefined, render);
+  const registry = createBuiltinRegistry();
+  const plugins = await loadPlugins({
+    dir: pluginsDir(),
+    registry,
+    readFile: (path) => nodeFiles.read(path),
+    writeFile: (path, text) => nodeFiles.write(path, text),
+    granted: (id) => readGrants(grantsFile(), id),
+    log,
+  });
+  for (const p of plugins) {
+    log(
+      p.error === null
+        ? `Plugin "${p.id ?? p.folder}" loaded: ${p.tools.join(', ')}`
+        : `Plugin in "${p.folder}" not loaded: ${p.error}`,
+    );
+  }
+  const headless = createHeadlessCall(nodeFiles, undefined, render, registry);
   const router = createRouter({
     headless: headless.call,
     dir: discoveryDir(),
@@ -36,7 +54,7 @@ async function main(): Promise<void> {
     },
   });
   const server = createServer({
-    registry: createBuiltinRegistry(),
+    registry,
     call: router.call,
     mode: router.mode,
     resolvePath: (path) => resolve(process.cwd(), path),
@@ -44,6 +62,17 @@ async function main(): Promise<void> {
       packsDir: () => resolvePacksDir(),
       indexCacheDir: join(cacheDir(), 'index'),
     }),
+    extraTools: [
+      listPluginsTool(async () => ({
+        dir: pluginsDir(),
+        plugins: await Promise.all(
+          plugins.map(async (p) => ({
+            ...p,
+            granted: p.id === null ? [] : await readGrants(grantsFile(), p.id),
+          })),
+        ),
+      })),
+    ],
   });
   await server.connect(new StdioServerTransport());
   // stdout belongs to the MCP protocol; diagnostics go to stderr.

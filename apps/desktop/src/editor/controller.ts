@@ -76,6 +76,7 @@ import {
 } from './files';
 import { importDungeondraftMap } from '@lumencarta/export';
 import type { PackService } from './packs';
+import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import type { EditorUiState } from './ui-state.svelte';
 
@@ -294,6 +295,85 @@ export class EditorController {
       );
     } finally {
       this.ui.packProgress = null;
+    }
+  }
+
+  // --- plugins (ADR-0019) ------------------------------------------------------------------
+
+  /** Loaded plugins; null until `loadPlugins` ran. */
+  plugins: PluginManager | null = null;
+
+  /** Loads (or reloads) the plugins from the plugin folder into this editor. */
+  async loadPlugins(host: PluginHost): Promise<void> {
+    this.plugins?.close();
+    this.plugins = new PluginManager(host, this.#registry);
+    try {
+      this.ui.pluginsDir = await host.dir();
+      this.ui.pluginStatuses = await this.plugins.load();
+      this.ui.pluginGrants = this.plugins.grants;
+      const problems = this.ui.pluginStatuses.filter((s) => s.error !== null).length;
+      if (problems > 0)
+        this.#info(`${problems} plugin(s) could not be loaded. See Plugins for details.`);
+    } catch (error) {
+      this.#error(
+        `Loading plugins failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** Runs a plugin command as one undo step; shows why if it fails. */
+  async runPluginCommand(type: string, params: unknown): Promise<boolean> {
+    this.ui.pluginBusy = true;
+    try {
+      const result = await this.session.runPluginCommand({ type, params });
+      if (!result.ok) {
+        this.#error(result.error.message);
+        return false;
+      }
+      return true;
+    } finally {
+      this.ui.pluginBusy = false;
+    }
+  }
+
+  /** Runs a plugin exporter and writes its file to `path`. */
+  async exportWithPlugin(type: string, params: unknown, path: string): Promise<boolean> {
+    const host = this.plugins?.host;
+    if (!host) return false;
+    this.ui.pluginBusy = true;
+    try {
+      const result = await this.session.runPluginExport(type, params);
+      if (!result.ok) {
+        this.#error(result.error.message);
+        return false;
+      }
+      await host.writeFile(path, result.text);
+      this.#info(`Exported to ${path}.`);
+      return true;
+    } catch (error) {
+      this.#error(
+        `Cannot write "${path}": ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    } finally {
+      this.ui.pluginBusy = false;
+    }
+  }
+
+  /** Stores the user's decision on a plugin permission (asked once, kept in plugins.json). */
+  async decidePluginPermission(
+    pluginId: string,
+    permission: string,
+    decision: Decision,
+  ): Promise<void> {
+    if (!this.plugins) return;
+    try {
+      await this.plugins.decide(pluginId, permission, decision);
+      this.ui.pluginGrants = this.plugins.grants;
+    } catch (error) {
+      this.#error(
+        `Cannot store the permission: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -1661,6 +1741,7 @@ export class EditorController {
   }
 
   destroy(): void {
+    this.plugins?.close();
     for (const fn of this.#cleanup) fn();
     this.#view.destroy();
   }

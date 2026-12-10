@@ -16,6 +16,7 @@
 mod bridge;
 mod export;
 mod packs;
+mod plugins;
 
 use std::env;
 
@@ -91,6 +92,41 @@ fn read_import_file(path: String) -> Result<String, String> {
         return Err(format!("Only .dungeondraft_map files can be imported: {path}"));
     }
     std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+}
+
+/// The plugin folders with their plugin.json and script (ADR-0019).
+#[tauri::command]
+fn list_plugins() -> Vec<plugins::PluginFolder> {
+    plugins::list_plugins(&plugins::plugins_dir())
+}
+
+/// The plugin folder, for messages.
+#[tauri::command]
+fn plugins_dir() -> String {
+    plugins::plugins_dir().to_string_lossy().into_owned()
+}
+
+/// The user's permission decisions for plugins.
+#[tauri::command]
+fn get_plugin_grants() -> serde_json::Value {
+    plugins::read_grants(&plugins::grants_file())
+}
+
+#[tauri::command]
+fn set_plugin_grant(plugin_id: String, permission: String, decision: String) -> Result<serde_json::Value, String> {
+    plugins::set_grant(&plugins::grants_file(), &plugin_id, &permission, &decision)
+}
+
+/// Reads a text file for a plugin. The frontend calls it only after the permission check.
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
+}
+
+/// Writes a text file atomically: a plugin export, or a file a plugin with permission writes.
+#[tauri::command]
+fn write_text_file(path: String, contents: String) -> Result<(), String> {
+    packs::write_atomic(std::path::Path::new(&path), contents.as_bytes())
 }
 
 fn check_map_path(path: &str) -> Result<(), String> {
@@ -313,7 +349,13 @@ pub fn run() {
             export_begin,
             export_rows,
             export_finish,
-            export_cancel
+            export_cancel,
+            list_plugins,
+            plugins_dir,
+            get_plugin_grants,
+            set_plugin_grant,
+            read_text_file,
+            write_text_file
         ])
         .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");

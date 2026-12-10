@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ExtensionRegistry } from '@lumencarta/core';
 import type { CatalogService } from './catalog-service';
 import { catalogTools } from './catalog-tools';
-import { commandTools, sessionTools, type SessionCall } from './tools';
+import { commandTools, pluginTools, sessionTools, type SessionCall, type ToolSpec } from './tools';
 
 export const SERVER_NAME = 'lumencarta';
 export const SERVER_VERSION = '0.1.0';
@@ -16,6 +16,8 @@ export interface ServerOptions {
   readonly resolvePath: (path: string) => string;
   /** Pack catalog; without it the catalog tools and resource are not offered. */
   readonly catalog?: CatalogService;
+  /** More tools, e.g. `list_plugins`. */
+  readonly extraTools?: readonly ToolSpec[];
 }
 
 /** Builds the MCP server with one tool per public command plus the session tools. */
@@ -32,7 +34,9 @@ export function createServer(options: ServerOptions): McpServer {
   const tools = [
     ...sessionTools(options.resolvePath),
     ...commandTools(options.registry),
+    ...pluginTools(options.registry, options.resolvePath),
     ...(options.catalog ? catalogTools(options.catalog) : []),
+    ...(options.extraTools ?? []),
   ];
   for (const tool of tools) {
     server.registerTool(

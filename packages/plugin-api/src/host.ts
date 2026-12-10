@@ -80,7 +80,7 @@ const messageOf = (error: unknown): string =>
 
 interface Waiting {
   resolve: (result: PluginRunResult<unknown>) => void;
-  timer: unknown;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 /**

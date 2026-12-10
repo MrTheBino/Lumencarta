@@ -21,6 +21,7 @@ interface BridgeRequest {
 /** The operations only the app can run (they need its renderer or its file access). */
 export function appHandlers(controller: EditorController): SessionHostHandlers {
   return {
+    writeExport: (path, text) => invoke<undefined>('write_text_file', { path, contents: text }),
     importDungeondraft: async (r) => {
       if (controller.session.document.history.isDirty && !r.force)
         return {

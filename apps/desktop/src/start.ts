@@ -5,6 +5,7 @@ import { EditorController } from './editor/controller';
 import { MemoryExportSink, tauriExportSink } from './editor/exporting';
 import { memoryFiles, tauriFiles } from './editor/files';
 import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './editor/packs';
+import { memoryPluginHost, tauriPluginHost } from './editor/plugins';
 import type { EditorUiState } from './editor/ui-state.svelte';
 import { frameRendered, logInfo, logRenderer, type Scene } from './host';
 import { startPerfScene } from './perf-scene';
@@ -113,7 +114,11 @@ export async function startScene(
   }
 
   host.appendChild(app.canvas);
-  if (controller && scene !== 'render-service') await controller.loadPacks();
+  if (controller && scene !== 'render-service') {
+    await controller.loadPacks();
+    // Not in the render mode: it never runs commands.
+    await controller.loadPlugins(isTauri() ? tauriPluginHost : memoryPluginHost());
+  }
   if (controller && smoke) await selfTest(controller);
   await logRenderer(describeRenderer(app.renderer));
   app.render();

@@ -3,6 +3,7 @@ import {
   EditorSession,
   handleSessionRequest,
   randomIdGenerator,
+  type ExtensionRegistry,
   type FileAccess,
   type IdGenerator,
 } from '@lumencarta/core';
@@ -18,8 +19,9 @@ export function createHeadlessCall(
   files: FileAccess,
   ids: IdGenerator = randomIdGenerator,
   render?: RenderService,
+  registry: ExtensionRegistry = createBuiltinRegistry(),
 ): { call: SessionCall; session: EditorSession } {
-  const session = new EditorSession({ registry: createBuiltinRegistry(), ids, files });
+  const session = new EditorSession({ registry, ids, files });
   return {
     session,
     call: (request) =>
@@ -28,6 +30,7 @@ export function createHeadlessCall(
           preview: (r) => render.render(session.document.state, r),
           export: (r) => render.render(session.document.state, r),
         }),
+        writeExport: (path, text) => files.write(path, text),
         importDungeondraft: async (r) => {
           const guard = session.document.history.isDirty && !r.force;
           if (guard)

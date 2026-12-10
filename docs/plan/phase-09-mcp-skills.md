@@ -21,7 +21,7 @@ Additional exit checks derived from CLAUDE.md:
 - [ ] Every new command: execute and undo tests (property tests for the generators) and an MCP tool
       with a description and an example; screenshot tests for what changes the view.
 - [ ] `render_preview` without the app gives the same image as the app (compared per pixel).
-- [ ] A plugin command becomes an MCP tool; a plugin without the file permission cannot read files.
+- [x] A plugin command becomes an MCP tool; a plugin without the file permission cannot read files.
 
 ## What is known
 
@@ -187,3 +187,21 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   messages, both formats in one catalog, 10,000 assets (load 32 ms, search 1.5 ms), the folder
   builder, fuzzing (4,000 runs); e2e `large-pack.spec.ts`: the editor with a generated
   10,000-asset pack (ready after about 1 s), search in the browser, drag an asset onto the map.
+- **P9-11 (2026-12-10):** ADR-0019. Core: registry slots `pluginCommands`/`pluginExporters`,
+  `pluginResultPatch` (result → `layers.patchMany`, removals before insertions so elements can
+  move between layers; property test), `EditorSession.runPluginCommand`/`runPluginExport`, session
+  op `pluginExport`. `@lumencarta/plugin-api` 1.0.0: `definePlugin`, map helpers, worker runtime,
+  `/host` (connection with timeout, restart, permission checks; manifest), `/testing`. While
+  running `pnpm check` the cave property test found a real bug in P9-03 (a speck inside a pinched
+  hole); fixed with its own regression test (separate commit).
+- **P9-12 (2026-12-10):** MCP server: `packages/mcp/src/plugins.ts` loads the plugin folder at
+  start into a worker_thread each (`--permission`, empty env, output to stderr); plugin commands and
+  exporters become tools, plus `list_plugins`. Measured in `plugins.test.ts`: code that bypasses the
+  API gets `ERR_ACCESS_DENIED` for files, child processes, workers and sockets, no `fetch`, an empty
+  environment. App: Rust `plugins.rs` (list folders, `plugins.json` decisions, text files), CSP
+  `worker-src 'self' blob:`, `PluginManager` with Web Workers, Plugins panel (forms built from the
+  JSON Schema, a layer select for `layerId`, Allow/Deny per permission). e2e `plugins.spec.ts`:
+  run from the panel as one undo step, permission asked and kept, the worker has no `fetch`, XHR,
+  WebSocket, `importScripts`, DOM or Tauri IPC, broken plugins listed. `pnpm live-check` runs a
+  plugin in the real app (under its CSP) over MCP, writes an export and checks the refusal. The
+  screenshot test of the Plugins panel follows after the reference image is approved (Q-069).

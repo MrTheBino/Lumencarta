@@ -90,3 +90,18 @@ export async function chooseExportPath(
   if (path === null) return null;
   return path.toLowerCase().endsWith(`.${format}`) ? path : `${path}.${format}`;
 }
+
+/** Asks where to write a plugin export. Adds the extension if the user left it out. */
+export async function choosePluginExportPath(
+  extension: string,
+  title: string,
+  suggestedName: string,
+): Promise<string | null> {
+  if (!isTauri()) return `${suggestedName}.${extension}`;
+  const path = await save({
+    filters: [{ name: title, extensions: [extension] }],
+    defaultPath: `${suggestedName}.${extension}`,
+  });
+  if (path === null) return null;
+  return path.toLowerCase().endsWith(`.${extension}`) ? path : `${path}.${extension}`;
+}

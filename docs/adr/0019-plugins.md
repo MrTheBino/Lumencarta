@@ -46,7 +46,9 @@ the MCP tools. Plugin commands must be usable by Claude like built-in ones. Opti
      it cannot write into the MCP protocol stream.
    - **App:** a Web Worker made from a blob. The app's content security policy gets
      `worker-src 'self' blob:` for this. A worker has no DOM and no access to Tauri's IPC (no
-     invoke key).
+     invoke key). Dynamic `import()` cannot be removed from a worker; the policy's
+     `script-src 'self'` refuses code from other origins (measured by `pnpm live-check`: no
+     request reached a local server).
    - **In both:** a prelude removes `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
      `importScripts`, `indexedDB` and similar globals before the plugin's code runs.
    - **Time limit:** a command that does not answer within 30 s is stopped and the worker

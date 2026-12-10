@@ -66,6 +66,58 @@ export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
     });
 }
 
+/**
+ * One MCP tool per plugin command and exporter (ADR-0019). Commands are dispatched like built-in
+ * ones (in live mode the app runs the same plugin); exporters write a file.
+ */
+export function pluginTools(
+  registry: ExtensionRegistry,
+  resolvePath: (path: string) => string,
+): ToolSpec[] {
+  const commands = registry.pluginCommands.list().map((command) =>
+    sessionTool({
+      name: command.mcpName,
+      title: command.title,
+      description: `${command.description}\n\nExample: ${JSON.stringify(command.example)}\n(Plugin "${command.pluginId}"; runs in a sandbox.) The change is one undo step, shared with the editor's history.`,
+      inputSchema: command.params,
+      toRequest: (args) => ({ op: 'dispatch', invocation: { type: command.type, params: args } }),
+    }),
+  );
+  const exporters = registry.pluginExporters.list().map((exporter) => {
+    const example = { path: `exports/map.${exporter.fileExtension}`, ...exporter.example };
+    return sessionTool({
+      name: exporter.mcpName,
+      title: exporter.title,
+      description: `${exporter.description} Writes a .${exporter.fileExtension} file to path.\n\nExample: ${JSON.stringify(example)}\n(Plugin "${exporter.pluginId}"; runs in a sandbox.)`,
+      inputSchema: exporter.params.extend({
+        path: z.string().min(1).describe(`Output file, ending in .${exporter.fileExtension}`),
+      }),
+      toRequest: ({ path, ...params }) => ({
+        op: 'pluginExport',
+        type: exporter.type,
+        params,
+        path: resolvePath(String(path)),
+      }),
+    });
+  });
+  return [...commands, ...exporters];
+}
+
+/** Reports the installed plugins, their tools, permissions and load errors. */
+export function listPluginsTool(
+  report: () => Promise<{ readonly dir: string; readonly plugins: readonly unknown[] }>,
+): ToolSpec {
+  return {
+    name: 'list_plugins',
+    title: 'List plugins',
+    description:
+      'Lists the installed plugins (folder, id, version, the MCP tools they add, the permissions they ask for and which the user granted) and why a plugin could not be loaded. ' +
+      'Plugins are loaded when the server starts; after installing one, restart the MCP server. Permissions are granted by the user in the app under Plugins.\n\nExample: {}',
+    inputSchema: z.object({}),
+    run: async () => ({ ok: true, ...(await report()) }),
+  };
+}
+
 const EXAMPLE_MAP_SUMMARY = (() => {
   const map = createExampleMap();
   return map.floors

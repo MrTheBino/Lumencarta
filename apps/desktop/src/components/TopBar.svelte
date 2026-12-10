@@ -100,6 +100,13 @@
     >
       Packs…
     </button>
+    <button
+      onclick={() => (ui.pluginsOpen = !ui.pluginsOpen)}
+      title="Installed plugins, their commands and permissions"
+      data-testid="plugins-button"
+    >
+      Plugins…
+    </button>
     <label class="layer" title="Layer that new assets are placed on">
       Layer
       <select

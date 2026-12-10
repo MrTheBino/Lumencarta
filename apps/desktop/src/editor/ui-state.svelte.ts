@@ -1,3 +1,4 @@
+import type { Grants, PluginStatus } from './plugins';
 import {
   DEFAULT_FLOOR,
   DEFAULT_WALL,
@@ -38,6 +39,15 @@ export class EditorUiState {
   exportOpen = $state(false);
   /** Whether the pack settings and report panel is open. */
   packsOpen = $state(false);
+  /** Whether the Plugins panel is open. */
+  pluginsOpen = $state(false);
+  /** Installed plugins and why some could not be loaded (ADR-0019). */
+  pluginStatuses = $state<PluginStatus[]>([]);
+  /** The user's permission decisions for plugins. */
+  pluginGrants = $state<Grants>({ permissions: {} });
+  pluginsDir = $state('');
+  /** Whether a plugin command is running. */
+  pluginBusy = $state(false);
   /** Whether the asset browser is shown. */
   browserOpen = $state(true);
   tool = $state<ToolKind>('navigate');
