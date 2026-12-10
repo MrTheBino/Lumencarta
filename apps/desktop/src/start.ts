@@ -138,16 +138,20 @@ export async function startScene(
 
 /** Self-made test packs for the browser build (no purchased content). Loaded on demand only. */
 async function testPackHost(): Promise<PackHost> {
-  const { largeLcpack, miniPack, patternLcpack } = await import('@lumencarta/ddpack/testing');
+  const { largeLcpack, miniPack, patternLcpack, wallLcpack } =
+    await import('@lumencarta/ddpack/testing');
   const query = new URLSearchParams(window.location.search);
   // `?largepack=<n>`: also a generated Lumencarta pack of n assets (phase 9 scale test).
   const large = Number(query.get('largepack') ?? 0);
   // `?patternpack`: also a small pack with floor patterns (phase 10).
   const patterns = query.has('patternpack');
+  // `?wallpack`: also a small pack with a wall that has no wall definition (UI-6).
+  const walls = query.has('wallpack');
   return memoryPackHost([
     { fileName: 'mini.dungeondraft_pack', bytes: miniPack() },
     ...(large > 0 ? [{ fileName: 'large.lcpack', bytes: largeLcpack(large) }] : []),
     ...(patterns ? [{ fileName: 'patterns.lcpack', bytes: patternLcpack() }] : []),
+    ...(walls ? [{ fileName: 'walls.lcpack', bytes: wallLcpack() }] : []),
   ]);
 }
 

@@ -96,14 +96,18 @@
       const target = event.target as Node | null;
       if (target && !windowEl?.contains(target) && !button?.contains(target)) open = false;
     };
+    // Escape closes the window only; the editor must not also react (e.g. change the tool).
     const escape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') open = false;
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      open = false;
     };
     window.addEventListener('pointerdown', outside, true);
-    window.addEventListener('keydown', escape);
+    window.addEventListener('keydown', escape, true);
     return () => {
       window.removeEventListener('pointerdown', outside, true);
-      window.removeEventListener('keydown', escape);
+      window.removeEventListener('keydown', escape, true);
     };
   });
 </script>

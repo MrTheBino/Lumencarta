@@ -112,3 +112,29 @@ test('rooms with a pattern floor and with a pattern fill', async ({ page }) => {
   await settled(page);
   await expect(page.locator('canvas')).toHaveScreenshot('room-pattern-floors.png');
 });
+
+test('walls without a wall definition can be chosen, their end caps not (UI-6)', async ({
+  page,
+}) => {
+  await openEditor(page, '&wallpack');
+  await page.getByTestId('tool-room').click();
+  await page.getByTestId('wall-style').click();
+  const keys = await page
+    .getByTestId('texture-picker')
+    .getByTestId('texture-option')
+    .evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-key')));
+  expect(keys).toContain('p:lcwal001:textures/walls/Hedge_A.png');
+  expect(keys.filter((k) => k?.includes('_end'))).toEqual([]);
+  await page.keyboard.press('Escape');
+  // Escape closes the picker only; the room tool stays (it used to switch the tool too).
+  await expect(page.getByTestId('texture-picker')).toBeHidden();
+  await expect(page.getByTestId('tool-room')).toHaveClass(/active/);
+  await chooseTexture(page, 'wall-style', 'p:lcwal001:textures/walls/Hedge_A.png');
+  await dispatch(page, 'room.add', {
+    shape: { type: 'rectangle', x: 2, y: 2, width: 3, height: 3 },
+    wall: { pack: 'lcwal001', path: 'textures/walls/Hedge_A.png' },
+  });
+  expect((await state(page))?.floors[0]?.layers[0]?.elements[0]).toMatchObject({
+    wall: { pack: 'lcwal001', path: 'textures/walls/Hedge_A.png' },
+  });
+});

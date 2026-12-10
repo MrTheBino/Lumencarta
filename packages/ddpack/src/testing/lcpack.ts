@@ -64,6 +64,29 @@ export function patternLcpack(id = 'lcpat001'): Uint8Array {
   ]);
 }
 
+/**
+ * A tiny self-made Lumencarta pack with a wall image that has no wall definition, and its end
+ * cap: such walls are offered like in DungeonDraft (UI-6).
+ */
+export function wallLcpack(id = 'lcwal001'): Uint8Array {
+  return buildZip([
+    {
+      path: 'pack.json',
+      bytes: json({
+        format: 'lumencarta-pack',
+        formatVersion: 1,
+        id,
+        name: 'Wall Pack',
+        version: '1.0',
+        author: 'Lumencarta tests',
+        license: 'CC0-1.0',
+      }),
+    },
+    { path: 'textures/walls/Hedge_A.png', bytes: testImage(256, 64, [60, 110, 50]) },
+    { path: 'textures/walls/Hedge_A_end.png', bytes: testImage(64, 64, [60, 110, 50]) },
+  ]);
+}
+
 const WORDS = [
   'stone',
   'wooden',

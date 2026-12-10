@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createBuiltinRegistry, sequentialIdGenerator } from '@lumencarta/core';
-import { miniPack } from '@lumencarta/ddpack/testing';
+import { buildLumencartaPack } from '@lumencarta/ddpack';
+import { miniPack, testImage } from '@lumencarta/ddpack/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CatalogService } from '../src/catalog-service';
 import { createHeadlessCall } from '../src/headless';
@@ -226,6 +227,37 @@ describe('settings', () => {
 });
 
 describe('list_wall_styles', () => {
+  it('lists wall images without a wall definition too, but not their end caps (UI-6)', async () => {
+    const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+    await writeFile(
+      join(packsDir ?? '', 'walls.lcpack'),
+      buildLumencartaPack([
+        {
+          path: 'pack.json',
+          bytes: json({
+            format: 'lumencarta-pack',
+            formatVersion: 1,
+            id: 'walls001',
+            name: 'Walls',
+            version: '1',
+            author: 'tests',
+            license: 'CC0-1.0',
+          }),
+        },
+        { path: 'textures/walls/Hedge_A.png', bytes: testImage(256, 64, [60, 110, 50]) },
+        { path: 'textures/walls/Hedge_A_end.png', bytes: testImage(64, 64, [60, 110, 50]) },
+      ]),
+    );
+    await call('list_packs', { reload: true });
+    const walls = (await call('list_wall_styles')).data['walls'] as {
+      ref: { pack?: string; path?: string };
+    }[];
+    const fromPack = walls.filter((w) => w.ref.pack === 'walls001').map((w) => w.ref.path);
+    expect(fromPack).toEqual(['textures/walls/Hedge_A.png']);
+    // The mini pack's defined wall is listed once.
+    expect(walls.filter((w) => w.ref.path === 'textures/walls/stone.png')).toHaveLength(1);
+  });
+
   it('lists built-in styles and the walls and tilesets of loaded packs', async () => {
     const { data } = await call('list_wall_styles');
     expect(data).toMatchObject({

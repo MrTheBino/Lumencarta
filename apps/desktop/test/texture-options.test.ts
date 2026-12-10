@@ -2,6 +2,7 @@ import { Catalog, type PackStatus } from '@lumencarta/ddpack';
 import { describe, expect, it } from 'vitest';
 import {
   filterOptions,
+  isWallEnd,
   groupOptions,
   rememberRecent,
   RECENT_LIMIT,
@@ -30,6 +31,9 @@ const catalog = new Catalog([
     textures: [
       { path: 'textures/patterns/normal/Marble_A.webp', kind: 'patterns', entry },
       { path: 'textures/objects/crate.png', kind: 'objects', entry },
+      { path: 'textures/walls/rough_stone.png', kind: 'walls', entry },
+      { path: 'textures/walls/rough_stone_end.png', kind: 'walls', entry },
+      { path: 'textures/walls/Walls_Brick/Wall_Brick_Earthy_A.png', kind: 'walls', entry },
     ],
     tags: new Map(),
     sets: new Map(),
@@ -43,10 +47,12 @@ const sources = { packStatuses: [pack], catalog };
 describe('texture options', () => {
   it('offer built-ins of the kind first, then the packs, grouped by pack name', () => {
     const walls = textureOptions('wall', sources);
+    // Wall definitions, and wall images without one as DungeonDraft offers them (UI-6); no end caps.
     expect(walls.map((o) => [o.group, o.title])).toEqual([
       ['Built-in', 'Stone wall'],
       ['Built-in', 'Wooden wall'],
       ['Stone Pack', 'rough stone'],
+      ['Stone Pack', 'Wall Brick Earthy A'],
     ]);
     const floors = textureOptions('floor', sources);
     // Room floors: tileset definitions, and patterns as a Lumencarta extension (UI-4).
@@ -76,6 +82,13 @@ describe('texture options', () => {
     for (let i = 0; i < 20; i++)
       recent = rememberRecent(recent, { pack: 'p', path: `t/${String(i)}` });
     expect(recent).toHaveLength(RECENT_LIMIT);
+  });
+
+  it('know wall end caps', () => {
+    expect(isWallEnd('textures/walls/stone_end.png')).toBe(true);
+    expect(isWallEnd('textures/walls/Stone_End.WEBP')).toBe(true);
+    expect(isWallEnd('textures/walls/stone.png')).toBe(false);
+    expect(isWallEnd('textures/walls/endless.png')).toBe(false);
   });
 
   it('name any texture and key it', () => {

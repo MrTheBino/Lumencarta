@@ -11,7 +11,7 @@ import { loadPack } from '../src/pack/load-pack';
 import { memorySource, type ByteSource } from '../src/pck/byte-source';
 import { PackError } from '../src/pck/errors';
 import { readEntry } from '../src/pck/reader';
-import { largeLcpack, miniLcpack } from '../src/testing/lcpack';
+import { largeLcpack, miniLcpack, patternLcpack, wallLcpack } from '../src/testing/lcpack';
 import { packFile } from '../src/testing/mini-pack';
 import { buildLumencartaPack } from '../src/index';
 
@@ -249,6 +249,34 @@ describe('fuzzing (CLAUDE.md: corrupt input never crashes, always a clear error)
         },
       ),
       { numRuns: 2000 },
+    );
+  });
+});
+
+describe('test packs of phase 10', () => {
+  it('the pattern pack has two floor patterns and an object', async () => {
+    const pack = await loadPack(memorySource(patternLcpack()), 'patterns.lcpack');
+    expect(pack.info).toMatchObject({ id: 'lcpat001', name: 'Pattern Pack' });
+    expect(pack.textures.map((t) => [t.kind, t.path])).toEqual([
+      ['patterns', 'textures/patterns/normal/marble_white.png'],
+      ['patterns', 'textures/patterns/normal/moss_green.png'],
+      ['objects', 'textures/objects/urn_1x1.png'],
+    ]);
+    expect((await loadPack(memorySource(patternLcpack('other01')), 'p.lcpack')).info.id).toBe(
+      'other01',
+    );
+  });
+
+  it('the wall pack has a wall without definition and its end cap', async () => {
+    const pack = await loadPack(memorySource(wallLcpack()), 'walls.lcpack');
+    expect(pack.info.id).toBe('lcwal001');
+    expect(pack.walls).toEqual([]);
+    expect(pack.textures.map((t) => t.path)).toEqual([
+      'textures/walls/Hedge_A.png',
+      'textures/walls/Hedge_A_end.png',
+    ]);
+    expect((await loadPack(memorySource(wallLcpack('other02')), 'w.lcpack')).info.id).toBe(
+      'other02',
     );
   });
 });

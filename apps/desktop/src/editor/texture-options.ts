@@ -33,6 +33,9 @@ export const textureKey = (ref: TextureRef | null): string =>
 const fileName = (path: string): string =>
   (path.split('/').pop() ?? path).replace(/\.[a-z0-9]+$/i, '').replaceAll('_', ' ');
 
+/** A wall's end cap image (`<name>_end.png`, measured in DungeonDraft, docs/behavior). */
+export const isWallEnd = (path: string): boolean => /_end\.[a-z0-9]+$/i.test(path);
+
 /** A readable name for any texture reference (also one not offered any more). */
 export function textureTitle(ref: TextureRef): string {
   return 'builtin' in ref
@@ -43,7 +46,8 @@ export function textureTitle(ref: TextureRef): string {
 
 /** Built-in kind and catalog kinds per choice. */
 const SOURCES: Record<TextureKind, { builtin: string[]; catalog: AssetKind[] }> = {
-  wall: { builtin: ['wall'], catalog: [] },
+  // Walls: also images without a wall definition, as DungeonDraft offers them (UI-6).
+  wall: { builtin: ['wall'], catalog: ['walls'] },
   // Room floors also offer patterns: a Lumencarta extension (UI-4), DungeonDraft does not.
   floor: { builtin: ['floor'], catalog: ['patterns'] },
   pattern: { builtin: ['floor'], catalog: ['patterns'] },
@@ -94,6 +98,8 @@ export function textureOptions(kind: TextureKind, sources: TextureSources): Text
   if (SOURCES[kind].catalog.length > 0) {
     const seen = new Set(list.map((o) => o.key));
     for (const e of sources.catalog.searchAll({ kinds: SOURCES[kind].catalog })) {
+      // End caps (`<wall>_end.png`) are drawn at wall ends automatically, not chosen.
+      if (kind === 'wall' && isWallEnd(e.path)) continue;
       const ref = { pack: e.packId, path: e.path };
       const key = textureKey(ref);
       if (seen.has(key)) continue;

@@ -121,7 +121,10 @@ export class CatalogService {
     };
   }
 
-  /** Wall and floor styles from the loaded packs (wall definitions and tilesets) the map uses. */
+  /**
+   * Wall and floor styles from the loaded packs the map uses: walls from wall definitions and the
+   * other images in `textures/walls/`, floors from tileset definitions.
+   */
   async packStyles(
     chosen: readonly string[] | null = null,
   ): Promise<{ walls: PackStyle[]; floors: PackStyle[] }> {
@@ -136,6 +139,15 @@ export class CatalogService {
         walls.push({
           ref: { pack: info.id, path: w.texture },
           title: `${displayName(w.texture.split('/').pop() ?? w.texture)} (${info.name})`,
+        });
+      }
+      // Wall images without a definition, as DungeonDraft offers them (UI-6); not the end caps.
+      const defined = new Set(s.pack.walls.map((w) => w.texture));
+      for (const t of s.pack.textures) {
+        if (t.kind !== 'walls' || defined.has(t.path) || /_end\.[a-z0-9]+$/i.test(t.path)) continue;
+        walls.push({
+          ref: { pack: info.id, path: t.path },
+          title: `${displayName(t.path.split('/').pop() ?? t.path)} (${info.name})`,
         });
       }
       for (const t of s.pack.tilesets) {

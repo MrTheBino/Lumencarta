@@ -92,6 +92,15 @@ pattern is exported as part of the map image only.
 pattern in the shape of the new room, in the same undo step: what one does by hand in
 DungeonDraft, in one stroke.
 
+### UI-6 · Every pack wall
+
+**Problem:** the wall choice listed only walls with a wall definition (26 in the maintainer's
+packs); DungeonDraft offers every image in `textures/walls/` (531, e.g. all Forgotten Adventures
+walls, which have no definitions).
+
+**Decided (maintainer, 2026-12-10, after checking DungeonDraft):** offer them like DungeonDraft,
+without the `_end` caps.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -170,3 +179,13 @@ away (cut the floor with the floor tool's "Erase").
 
 Screenshot `room-pattern-floors.png` (new): a room with a pattern floor and a room with a pattern
 fill over its floor and under its walls, approved (Q-072).
+
+## Implementation (UI-6)
+
+`texture-options.ts` offers the catalog's wall images (not `_end` caps) besides the definitions;
+`CatalogService.packStyles` lists them for `list_wall_styles`. Drawing needed no change. Browser
+build: `?wallpack` adds a self-made pack with a wall without definition and its end cap. Tests:
+`texture-options.test.ts`, `catalog.test.ts`, e2e in `packs-per-map.spec.ts`. That e2e test
+found that Escape in the texture picker also reached the editor and switched the tool; the picker
+now keeps Escape to itself (regression check in the same test). No screenshot change: walls are
+drawn by the same code as before.

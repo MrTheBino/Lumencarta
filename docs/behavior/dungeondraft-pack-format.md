@@ -82,6 +82,19 @@ the floor choice of rooms. Such floors are set with patterns, which lie on top o
 Lumencarta does the same: room floors offer built-in floors and tileset definitions only; the
 floor tool (pattern elements) offers the patterns as well.
 
+## Walls without a wall definition
+
+Counted in the maintainer's packs (2026-12-10, read only): 26 wall definitions
+(`data/walls/*.dungeondraft_wall`) but 531 wall images in `textures/walls/` (without the `_end`
+caps). `FA_Objects_A` has 370 and `FA_Objects_B` 107 wall images and no definition at all;
+HellScape and PeaPu packs likewise.
+
+Checked by the maintainer in DungeonDraft: such walls appear in the wall choice, e.g.
+`Wall_Brick_Earthy_A` (FA_Objects_A) and the `…_Path` half walls (FA_Objects_B). Unlike floors,
+DungeonDraft offers every image in `textures/walls/` as a wall. Lumencarta does the same (UI-6),
+without the `<name>_end` images, which are drawn at wall ends. The definitions' `color` is not
+used by Lumencarta, so walls with and without a definition look alike.
+
 ## Conclusion for Lumencarta
 
 - Default `cellSizePx = 256` (Q-013) matches how the largest pack creator authors assets.
