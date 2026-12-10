@@ -8,7 +8,22 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-118 · Phase 15 · Which roof shapes Lumencarta offers
+
+Q-110 changed to Lumencarta's own roof layout, so the shapes are ours to choose. In every case the
+four pack images are used the same way: `tiles` fills the slopes, running downhill (the
+template's thatch has an up and a down); `ridge` follows the ridges, `hip` the hips, and `edge`
+the eaves. Each slope is shaded by its direction to the moon or sun, or from a fixed direction
+when the sun is off. Options:
+
+- (a) **hip roofs** for any outline drawn like a room: every side slopes up to ridges and hips.
+  This is the straight skeleton of the outline, and L, T and U shapes work. Plus **gable roofs**
+  for rectangles: two slopes and a ridge along the longer side, with gables at the ends.
+  **Recommended:** it covers houses, halls and towers on square plans.
+- (b) hip roofs only, for any outline.
+- (c) as (a), plus flat roofs (one surface, no ridge).
+
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 
@@ -77,6 +92,8 @@ Options: (a) the shapes DungeonDraft's roof tool offers, measured in P15-01 – 
 (b) hip roofs only for a start.
 Raised by: agent, 2026-12-10.
 **Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+**Superseded (2026-12-10):** without the DungeonDraft measurement (Q-110 changed), (a) has no
+basis; the shapes are decided anew in Q-118.
 
 ### Q-110 · Phase 15 · How pack roof styles are laid out
 
@@ -85,6 +102,9 @@ P15-01) – **recommended**: the pack styles are drawn for that layout; (b) a la
 own.
 Raised by: agent, 2026-12-10.
 **Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
+**Changed (maintainer, 2026-12-10):** (b), Lumencarta's own layout: "DungeonDraft is not that
+good" at roofs, and its roof tool is not measured. P15-01 is dropped; the roof look is judged on
+screenshots like the moon and sun light.
 
 ### Q-109 · Roadmap · What comes after phase 14?
 

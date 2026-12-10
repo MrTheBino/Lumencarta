@@ -216,6 +216,16 @@ Additional exit checks derived from CLAUDE.md:
 - **MCP and skill:** `add_pack_roof` takes a folder and/or files and a name; the skill
   `make-a-pack` explains it.
 
+### Change of plan (2026-12-10): Lumencarta's own roofs
+
+- The maintainer chose Lumencarta's own roof layout over DungeonDraft's (Q-110 changed to (b)).
+  P15-01 is dropped. The roof look is our design, judged on screenshots.
+- What stays measured and used:
+  - the pack format of roof styles: a folder with tiles, edge, ridge and hip;
+  - the template's hint that `tiles` has an up and a down;
+  - Foundry's ceilings (P15-02).
+- The shapes are decided anew in Q-118.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |
