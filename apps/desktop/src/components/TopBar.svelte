@@ -143,6 +143,14 @@
       Lighting…
     </button>
     <button
+      class:active={ui.lookOpen}
+      onclick={() => (ui.lookOpen = !ui.lookOpen)}
+      title="Mood of the map: colour grading, darker edges, glow of lights"
+      data-testid="look-button"
+    >
+      Look…
+    </button>
+    <button
       class:active={ui.gridVisible}
       onclick={() => {
         controller.toggleGrid();

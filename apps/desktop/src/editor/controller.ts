@@ -14,7 +14,11 @@ import {
   type MapState,
   type NewMapOptions,
   type Point,
+  DEFAULT_PAINT_COLOR,
   DEFAULT_TERRAIN_SLOTS,
+  isPaintElement,
+  PAINT_PER_CELL,
+  type PaintElement,
   isTerrainElement,
   SplatRaster,
   StrokePainter,
@@ -91,6 +95,16 @@ import type { EditorUiState } from './ui-state.svelte';
 /** Zoom factor per wheel notch. */
 const WHEEL_ZOOM = 1.15;
 
+/** One element a brush stroke paints into (terrain, or mood paint). */
+interface StrokeTarget {
+  readonly element: TerrainElement | PaintElement;
+  /** Index in the layer; a new element is inserted there. */
+  readonly index: number;
+  readonly isNew: boolean;
+  readonly raster: SplatRaster;
+  readonly painter: StrokePainter;
+}
+
 /** How strongly the floor below shows through in the editor (phase 12). */
 const FLOOR_BELOW_ALPHA = 0.3;
 
@@ -113,13 +127,14 @@ export class EditorController {
   /** Move tool: the room or wall being dragged. */
   #moveDrag: { id: string; kind: 'room' | 'wall'; from: Point; to: Point } | null = null;
   #preview = new Graphics({ label: 'tool-preview' });
-  /** Terrain stroke in progress: painted live into a copy, dispatched as one command on release. */
+  /**
+   * Terrain or mood stroke in progress: painted live into copies of the elements it changes,
+   * dispatched as one command on release.
+   */
   #stroke: {
+    kind: 'terrain' | 'mood';
     layerId: string;
-    terrain: TerrainElement;
-    index: number;
-    raster: SplatRaster;
-    painter: StrokePainter;
+    targets: StrokeTarget[];
     points: Point[];
     seed: number;
     radius: number;
@@ -841,7 +856,7 @@ export class EditorController {
 
   // --- terrain brush (ADR-0014) -------------------------------------------------------------
 
-  /** Starts a brush stroke at map point `p` on the active layer. */
+  /** Starts a terrain or mood brush stroke at map point `p` on the active layer. */
   #startStroke(p: Point): void {
     const target = this.activeLayer();
     const map = this.session.document.state;
@@ -852,40 +867,102 @@ export class EditorController {
       this.#error('There is no layer to paint on.');
       return;
     }
-    const index = layer.elements.findIndex(isTerrainElement);
-    const existing = layer.elements[index];
-    const terrain: TerrainElement =
-      existing && isTerrainElement(existing)
-        ? existing
-        : { id: 'terrain-preview', kind: 'terrain', slots: [...DEFAULT_TERRAIN_SLOTS], tiles: {} };
-    if (this.ui.terrainSlot > terrain.slots.length) {
-      this.#error(
-        `Slot ${String(this.ui.terrainSlot)} has no texture yet: choose a texture for it first.`,
-      );
-      return;
-    }
-    const raster = new SplatRaster(
-      map.widthCells,
-      map.heightCells,
-      terrain.slots.length,
-      terrain.tiles,
-    );
-    const radius = (this.ui.brushSize * map.cellSizePx) / 2;
+    const mood = this.ui.tool === 'mood';
+    const size = mood ? this.ui.moodSize : this.ui.brushSize;
+    const radius = (size * map.cellSizePx) / 2;
     const seed = Math.floor(Math.random() * 2 ** 31);
-    const painter = new StrokePainter(raster, map.cellSizePx, {
+    const brush = {
       radius,
-      softness: this.ui.brushSoftness,
-      opacity: this.ui.brushOpacity,
-      fray: this.ui.brushFray,
+      softness: mood ? this.ui.moodSoftness : this.ui.brushSoftness,
+      opacity: mood ? this.ui.moodStrength : this.ui.brushOpacity,
+      fray: mood ? this.ui.moodFray : this.ui.brushFray,
       seed,
-      slot: this.ui.terrainSlot - 1,
-    });
+    };
+    const targets: StrokeTarget[] = [];
+    if (mood) {
+      // Mood paint (ADR-0021): into the paint of this mode and colour, or erase all paint.
+      const paints = layer.elements
+        .map((e, index) => ({ e, index }))
+        .filter((x): x is { e: PaintElement; index: number } => isPaintElement(x.e));
+      const color = this.ui.moodColor ?? DEFAULT_PAINT_COLOR[this.ui.moodMode];
+      const chosen = this.ui.moodErase
+        ? paints
+        : paints.filter((x) => x.e.mode === this.ui.moodMode && x.e.color === color);
+      if (this.ui.moodErase && chosen.length === 0) {
+        this.#error('There is no mood paint on this layer to erase.');
+        return;
+      }
+      const list =
+        chosen.length > 0 || this.ui.moodErase
+          ? chosen.map((x) => ({ element: x.e, index: x.index, isNew: false }))
+          : [
+              {
+                element: {
+                  id: 'paint-preview',
+                  kind: 'paint',
+                  mode: this.ui.moodMode,
+                  color,
+                  opacity: 1,
+                  tiles: {},
+                } satisfies PaintElement,
+                index: layer.elements.length,
+                isNew: true,
+              },
+            ];
+      for (const t of list) {
+        const raster = new SplatRaster(
+          map.widthCells,
+          map.heightCells,
+          2,
+          t.element.tiles,
+          PAINT_PER_CELL,
+        );
+        const painter = new StrokePainter(raster, map.cellSizePx, {
+          ...brush,
+          slot: this.ui.moodErase ? 0 : 1,
+        });
+        targets.push({ ...t, raster, painter });
+      }
+    } else {
+      const index = layer.elements.findIndex(isTerrainElement);
+      const existing = layer.elements[index];
+      const terrain: TerrainElement =
+        existing && isTerrainElement(existing)
+          ? existing
+          : {
+              id: 'terrain-preview',
+              kind: 'terrain',
+              slots: [...DEFAULT_TERRAIN_SLOTS],
+              tiles: {},
+            };
+      if (this.ui.terrainSlot > terrain.slots.length) {
+        this.#error(
+          `Slot ${String(this.ui.terrainSlot)} has no texture yet: choose a texture for it first.`,
+        );
+        return;
+      }
+      const raster = new SplatRaster(
+        map.widthCells,
+        map.heightCells,
+        terrain.slots.length,
+        terrain.tiles,
+      );
+      const painter = new StrokePainter(raster, map.cellSizePx, {
+        ...brush,
+        slot: this.ui.terrainSlot - 1,
+      });
+      targets.push({
+        element: terrain,
+        index: index < 0 ? 0 : index,
+        isNew: index < 0,
+        raster,
+        painter,
+      });
+    }
     this.#stroke = {
+      kind: mood ? 'mood' : 'terrain',
       layerId: target.layerId,
-      terrain,
-      index: index < 0 ? 0 : index,
-      raster,
-      painter,
+      targets,
       points: [],
       seed,
       radius,
@@ -902,17 +979,20 @@ export class EditorController {
     // on the spacing (StrokePainter), so they are skipped to keep the command small.
     if (last && Math.hypot(p.x - last.x, p.y - last.y) < Math.max(1, stroke.radius / 10)) return;
     stroke.points.push(p);
-    stroke.painter.add(p);
+    for (const t of stroke.targets) t.painter.add(p);
     const map = this.session.document.state;
-    const terrain = { ...stroke.terrain, tiles: stroke.raster.toTiles() };
+    const painted = new Map(
+      stroke.targets.map((t) => [t.element.id, { ...t.element, tiles: t.raster.toTiles() }]),
+    );
     this.#shown = {
       ...map,
       floors: map.floors.map((f) => ({
         ...f,
         layers: f.layers.map((l) => {
           if (l.id !== stroke.layerId) return l;
-          const elements = l.elements.filter((e) => e.id !== stroke.terrain.id);
-          elements.splice(stroke.index, 0, terrain);
+          const elements: Element[] = l.elements.map((e) => painted.get(e.id) ?? e);
+          for (const t of stroke.targets)
+            if (t.isNew) elements.splice(t.index, 0, painted.get(t.element.id) ?? t.element);
           return { ...l, elements };
         }),
       })),
@@ -920,7 +1000,7 @@ export class EditorController {
     this.#sync();
   }
 
-  /** Ends the stroke: one `terrain.paint` command, the same result as the preview. */
+  /** Ends the stroke: one command, the same result as the preview. */
   #finishStroke(): void {
     const stroke = this.#stroke;
     this.#stroke = null;
@@ -929,21 +1009,39 @@ export class EditorController {
       this.#sync();
       return;
     }
-    const result = this.#run({
-      type: 'terrain.paint',
-      params: {
-        layerId: stroke.layerId,
-        slot: this.ui.terrainSlot,
-        points: stroke.points,
-        unit: 'px',
-        size: stroke.radius * 2,
-        softness: this.ui.brushSoftness,
-        opacity: this.ui.brushOpacity,
-        fray: this.ui.brushFray,
-        seed: stroke.seed,
-      },
-    });
-    // Painting over terrain that already looks like this is not an error.
+    const common = {
+      layerId: stroke.layerId,
+      points: stroke.points,
+      unit: 'px',
+      size: stroke.radius * 2,
+      seed: stroke.seed,
+    };
+    const result = this.#run(
+      stroke.kind === 'mood'
+        ? {
+            type: 'paint.stroke',
+            params: {
+              ...common,
+              mode: this.ui.moodMode,
+              ...(this.ui.moodColor !== null && { color: this.ui.moodColor }),
+              erase: this.ui.moodErase,
+              softness: this.ui.moodSoftness,
+              strength: this.ui.moodStrength,
+              fray: this.ui.moodFray,
+            },
+          }
+        : {
+            type: 'terrain.paint',
+            params: {
+              ...common,
+              slot: this.ui.terrainSlot,
+              softness: this.ui.brushSoftness,
+              opacity: this.ui.brushOpacity,
+              fray: this.ui.brushFray,
+            },
+          },
+    );
+    // Painting over what already looks like this is not an error.
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
     this.#sync();
   }
@@ -1932,11 +2030,14 @@ export class EditorController {
       }
       return;
     }
-    if (this.ui.tool === 'terrain' && this.#pointer) {
-      const r = (this.ui.brushSize * this.session.document.state.cellSizePx) / 2;
+    if ((this.ui.tool === 'terrain' || this.ui.tool === 'mood') && this.#pointer) {
+      const mood = this.ui.tool === 'mood';
+      const size = mood ? this.ui.moodSize : this.ui.brushSize;
+      const softness = mood ? this.ui.moodSoftness : this.ui.brushSoftness;
+      const r = (size * this.session.document.state.cellSizePx) / 2;
       g.circle(this.#pointer.x, this.#pointer.y, r)
         .stroke({ color: 0xf0c46a, width: 1.5 / this.#camera.zoom, alpha: 0.9 })
-        .circle(this.#pointer.x, this.#pointer.y, r * (1 - this.ui.brushSoftness))
+        .circle(this.#pointer.x, this.#pointer.y, r * (1 - softness))
         .stroke({ color: 0xf0c46a, width: 1 / this.#camera.zoom, alpha: 0.4 });
       return;
     }
@@ -2298,7 +2399,7 @@ export class EditorController {
         void this.#placePortalAt(screen);
         return;
       }
-      if (this.ui.tool === 'terrain') {
+      if (this.ui.tool === 'terrain' || this.ui.tool === 'mood') {
         this.#startStroke(this.#brushPoint(screen));
         return;
       }
@@ -2342,7 +2443,7 @@ export class EditorController {
         this.#drawPreview();
         return;
       }
-      if (this.ui.tool === 'terrain') {
+      if (this.ui.tool === 'terrain' || this.ui.tool === 'mood') {
         this.#pointer = this.#brushPoint(screen);
         if (this.#stroke) this.#extendStroke(this.#pointer);
         this.#drawPreview();

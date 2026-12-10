@@ -66,6 +66,21 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   the story needs them, not evenly everywhere. Darkness between lights is good.
 - Light is stopped by walls and closed doors and passes through windows.
 
+## Mood
+
+- The look of the whole map, baked into its image: `set_look` with a preset – "gloom" (cool grey
+  surroundings, warm saturated lights, darker edges: ruins, crypts, haunted places), "night",
+  "warm" (taverns, homes), "day" – or single values (exposure, contrast, saturation, shadow and
+  light colours, vignette, glow). "none" removes it. Set the look after the light: it grades the
+  lit image.
+- Lights glow with the look's glow; a fire or a magic source can glow more with `update_lights`
+  `glow` (up to 2), a dim lamp less.
+- Paint gloom and grime with `paint_mood` (soft strokes, mode "darken"): along walls and into
+  corners, under furniture, around a dead campfire. `fill_mood` with `roomId` and a wide `softEdge`
+  darkens a whole room towards its walls. Mode "tint" for blood or moss (`color`), "lighten" for a
+  lit patch or mist. Keep it subtle: strength 0.3–0.6, and check with `render_preview`.
+- Mood paint lies on its layer's floors and walls, under the objects of that layer.
+
 ## 5. Buildings with several floors
 
 - Towers, inns with an upper storey, cellars: one map, several floors. Floors are ordered bottom to

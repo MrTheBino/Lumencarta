@@ -28,6 +28,18 @@ Raised by: agent, 2026-12-10.
 
 ## Resolved
 
+### Q-097 · Phase 13 · Images of the mood brush and the Look panel
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase13/`:
+
+- `mood-paint.png` (new, zoomed): gloom painted along the walls of a room and a blood stain.
+- `mood-tool.png` (new): the mood brush panel (Darken, Tint, Lighten, colour, Erase, sliders).
+- `look-panel.png` (new): the Look panel with the gloom preset.
+
+Options: (a) approve all three – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-096 · Phase 13 · Reference file and images of the look
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase13/`:

@@ -85,6 +85,21 @@
   </label>
 {/if}
 {#if values.shadows !== undefined}
+  <label>
+    Glow {(values.glow ?? 1).toFixed(2)}
+    <input
+      type="range"
+      min="0"
+      max="2"
+      step="0.05"
+      value={values.glow ?? 1}
+      title="How strongly this light glows (the map's glow is set under Look…)"
+      onchange={(e) => {
+        onchange({ glow: Number(e.currentTarget.value) });
+      }}
+      data-testid="light-glow"
+    />
+  </label>
   <label class="check">
     <input
       type="checkbox"

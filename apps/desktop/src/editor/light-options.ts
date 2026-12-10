@@ -10,6 +10,8 @@ export interface LightValues {
   shadows?: boolean;
   bake?: boolean;
   export?: boolean;
+  /** How strongly a placed light glows with the map's glow (0 … 2; absent = 1, ADR-0021). */
+  glow?: number | undefined;
 }
 
 export type LightChange = Partial<LightValues>;

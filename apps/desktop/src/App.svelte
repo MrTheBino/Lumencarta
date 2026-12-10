@@ -5,6 +5,8 @@
   import AssetBrowser from './components/AssetBrowser.svelte';
   import ExportPanel from './components/ExportPanel.svelte';
   import TerrainPanel from './components/TerrainPanel.svelte';
+  import MoodPanel from './components/MoodPanel.svelte';
+  import LookPanel from './components/LookPanel.svelte';
   import SelectionPanel from './components/SelectionPanel.svelte';
   import ScatterPanel from './components/ScatterPanel.svelte';
   import ShadowPanel from './components/ShadowPanel.svelte';
@@ -110,6 +112,7 @@
       {#if controller && isEditor}
         <ToolBar {controller} {ui} />
         {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
+        {#if ui.tool === 'mood'}<MoodPanel {ui} />{/if}
         {#if ui.tool === 'select'}<SelectionPanel {controller} {ui} />{/if}
         {#if ui.tool === 'scatter'}<ScatterPanel {ui} />{/if}
         {#if ui.tool === 'light'}<LightPanel {ui} packs={controller.packs} />{/if}
@@ -138,6 +141,9 @@
   {/if}
   {#if controller && ui.lightingOpen}
     <LightingPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.lookOpen}
+    <LookPanel {controller} {ui} />
   {/if}
   {#if controller && ui.exportOpen}
     <ExportPanel {controller} {ui} />

@@ -139,6 +139,20 @@ Additional exit checks derived from CLAUDE.md:
   the grading's contrast amplifies the known rounding step. The maintainer allowed 2 steps for
   exports with a look (Q-095).
 
+### Notes from the implementation (P13-06 to P13-08)
+
+- `PaintView` draws a paint element as a one-channel mask (8 per cell, linear filtering) in the
+  paint's colour; the mesh's blend mode does the mode: darken = multiply (image × (1 − a + colour ·
+  a)), tint = normal, lighten = screen. In `FloorContent` it is a pass of its layer after the
+  floors and walls, before the object shadows and objects. e2e `mood-paint.spec.ts` checks the
+  three modes numerically on the exported image and that an object stays on top.
+- Desktop: the mood brush tool (K) shares the terrain stroke code (live preview, one command on
+  release, preview equal to the result); erasing previews on every paint of the layer. The Look
+  panel (Look… in the top bar): presets and sliders, one undo step per change. Placed lights have
+  a Glow slider.
+- MCP: `set_look`, `paint_mood`, `fill_mood`, `update_mood` come from the commands; the skill
+  `dungeon-design` has a "Mood" section.
+
 ## Tasks
 
 | ID     | Task                                                                          | Depends on |

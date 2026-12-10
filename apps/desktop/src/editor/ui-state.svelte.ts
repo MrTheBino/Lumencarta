@@ -133,6 +133,16 @@ export class EditorUiState {
   brushSoftness = $state(0.5);
   brushOpacity = $state(1);
   brushFray = $state(0.3);
+  /** Mood brush (ADR-0021): mode, colour (null: the mode's default), erase, and its own brush. */
+  moodMode = $state<'darken' | 'tint' | 'lighten'>('darken');
+  moodColor = $state<string | null>(null);
+  moodErase = $state(false);
+  moodSize = $state(2);
+  moodSoftness = $state(0.8);
+  moodStrength = $state(0.5);
+  moodFray = $state(0.3);
+  /** The Look panel (colour grading, vignette, glow). */
+  lookOpen = $state(false);
   /** Layer that placing uses; null = the top layer of the first floor. */
   activeLayerId = $state<string | null>(null);
   /** Pack loading: null when idle. */

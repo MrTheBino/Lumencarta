@@ -42,9 +42,9 @@ plan state: **approved** (2026-12-10).
 | P13-03 | Render: grading and vignette | P13-02 | done | agent:claude | main | 2026-12-10 |
 | P13-04 | Render: glow of lights, tile margin | P13-02 | done | agent:claude | main | 2026-12-10 |
 | P13-05 | Core: paint element, stroke/fill/update | P13-02 | done | agent:claude | main | 2026-12-10 |
-| P13-06 | Render: paint element with blend modes | P13-05 | todo | – | – | 2026-12-10 |
-| P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | todo | – | – | 2026-12-10 |
-| P13-08 | MCP tools and skill section | P13-02, P13-05 | todo | – | – | 2026-12-10 |
+| P13-06 | Render: paint element with blend modes | P13-05 | done | agent:claude | main | 2026-12-10 |
+| P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | done | agent:claude | main | 2026-12-10 |
+| P13-08 | MCP tools and skill section | P13-02, P13-05 | done | agent:claude | main | 2026-12-10 |
 | P13-09 | Acceptance: night tavern mood, in Foundry | all | todo | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |

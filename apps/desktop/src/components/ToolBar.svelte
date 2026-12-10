@@ -64,6 +64,12 @@
       title: 'Light: click to place a light, drag to set its range (light shows in the map)',
     },
     {
+      id: 'mood',
+      label: '◐',
+      title:
+        'Mood brush: paint gloom, grime, blood or a lit patch with a soft brush (one stroke = one undo step)',
+    },
+    {
       id: 'terrain',
       label: '◍',
       title: 'Terrain: paint terrain textures with a soft brush (one stroke = one undo step)',

@@ -5,6 +5,7 @@ import {
   isAssetElement,
   isConnectionElement,
   isOpeningElement,
+  isPaintElement,
   isPortalElement,
   isPathElement,
   isPatternElement,
@@ -55,6 +56,7 @@ import {
   Texture,
 } from 'pixi.js';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
+import { PaintView } from './paint-view';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
@@ -107,6 +109,8 @@ export class FloorContent {
   readonly #built = new Map<string, Built>();
   /** Terrain is updated in place: only changed tiles are uploaded again (ADR-0014). */
   readonly #terrain = new Map<string, TerrainView>();
+  /** Mood paint, updated in place like the terrain (ADR-0021). */
+  readonly #paint = new Map<string, PaintView>();
   #floor: Floor | undefined;
   #cellSizePx = 0;
   #shadows: ShadowStyle | undefined;
@@ -159,6 +163,7 @@ export class FloorContent {
       const junctions = wallJunctions(lines, map.cellSizePx * JUNCTION_TOLERANCE_CELLS);
       const freeWallViews = new Map<string, Container>();
       const others = new Container({ label: `${layer.id}:elements` });
+      const paints = new Container({ label: `${layer.id}:paint` });
       const shadowGroups = new Map<string, Container>();
       const portalsByHost = new Map<string, PortalElement[]>();
       for (const e of layer.elements) {
@@ -174,6 +179,17 @@ export class FloorContent {
           }
           view.update(element, map);
           floors.addChild(view.mesh); // below the room floors of this layer
+          seen.add(element.id);
+          continue;
+        }
+        if (isPaintElement(element)) {
+          let view = this.#paint.get(element.id);
+          if (!view) {
+            view = new PaintView();
+            this.#paint.set(element.id, view);
+          }
+          view.update(element, map);
+          paints.addChild(view.mesh); // over floors and walls, under shadows and objects
           seen.add(element.id);
           continue;
         }
@@ -224,13 +240,19 @@ export class FloorContent {
       const group = new Container({ label: layer.id });
       // Free walls under room walls (they end on them); shadows fall on everything below this
       // layer's objects, under the objects themselves.
-      group.addChild(floors, freeWalls, roomWalls, ...shadowGroups.values(), others);
+      group.addChild(floors, freeWalls, roomWalls, paints, ...shadowGroups.values(), others);
       layers.push(group);
     }
     for (const [id, view] of this.#terrain) {
       if (!seen.has(id)) {
         view.destroy();
         this.#terrain.delete(id);
+      }
+    }
+    for (const [id, view] of this.#paint) {
+      if (!seen.has(id)) {
+        view.destroy();
+        this.#paint.delete(id);
       }
     }
     for (const [id, built] of this.#built) {
@@ -277,6 +299,8 @@ export class FloorContent {
   destroy(): void {
     for (const view of this.#terrain.values()) view.destroy();
     this.#terrain.clear();
+    for (const view of this.#paint.values()) view.destroy();
+    this.#paint.clear();
     for (const built of this.#built.values()) {
       built.floor?.destroy({ children: true });
       built.main.destroy({ children: true });
