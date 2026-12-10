@@ -112,6 +112,20 @@ used by Lumencarta, so walls with and without a definition look alike.
   | `Roof_Straight_Angled_01_A` | 512 × 512 | 512 × 70 | 1024 × 32 | 512 × 26 |
   | `Roof_Straight_Flat_01_B`   | 512 × 512 | 512 × 70 | 1024 × 32 | 512 × 26 |
 
+- **DungeonDraft's pack template** (`example_template.zip` in the DungeonDraft 1.2.0.1 download,
+  the example for pack makers; looked at, nothing copied) has one roof style,
+  `textures/roofs/roof_name/`, with the same four images:
+  - `tiles` is 1024 × 1024 and opaque: the roof surface, a thatch texture. Its marks open
+    upwards, so the image has an up and a down.
+  - `edge` (1024 × 70), `ridge` (1024 × 107) and `hip` (1006 × 40) are horizontal strips with
+    transparent parts.
+
+  How DungeonDraft lays these strips on a roof is not visible from the images (P15-01).
+
+- **Map file:** every level of a `.dungeondraft_map` has `roofs: {shade: true, shade_contrast:
+0.5, sun_direction: 45, roofs: []}`. These are the defaults in the maintainer's 8 example maps
+  (`tmp/dungeondraft_beispiele/`), none of which has a roof. So DungeonDraft shades roofs by a
+  sun direction per level, with a contrast. What the values do on a roof is measured in P15-01.
 - So a roof style is the folder, recognised by its four part names (`roofStyles` in
   `packages/ddpack`; `list_roof_styles`). The rest of the maintainer's collection (about 80 roof
   images, so about 20 styles) is still to be listed with the same test. How the parts are laid
