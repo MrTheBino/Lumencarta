@@ -322,6 +322,30 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       shape: shortSessionResult,
     }),
     exportTool('png', resolvePath),
+    sessionTool({
+      name: 'export_foundry_scene',
+      title: 'Export a Foundry scene with levels',
+      description:
+        'Exports every floor of the map as one Foundry VTT V14 scene with levels (.lcscene), for the Lumencarta importer module in Foundry: ' +
+        'one image per floor (light baked per floor; the floors above are transparent where they have no floor and in openings), ' +
+        'walls, doors, windows and lights per level, a Change Level region for each stairs, ladder or trapdoor, and floor surfaces so tokens do not see through floors. ' +
+        "Story height: set_story_height; gridDistance is Foundry's grid distance (default 5 ft). Works with or without the editor running. " +
+        'Returns the path, the number of levels and warnings (e.g. stairs to a removed floor).\n\nExample: {"path":"exports/tower.lcscene","pixelsPerGrid":140}',
+      inputSchema: z.object({
+        path: z.string().min(1).describe('Output file, ending in .lcscene'),
+        pixelsPerGrid: z.number().min(16).max(1024).optional(),
+        gridDistance: z.number().positive().optional(),
+        light: z.boolean().optional().describe("Bake each floor's light (default true)"),
+      }),
+      toRequest: ({ path, pixelsPerGrid, gridDistance, light }) => ({
+        op: 'export',
+        path: resolvePath(String(path)),
+        format: 'lcscene',
+        pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
+        gridDistance: typeof gridDistance === 'number' ? gridDistance : 5,
+        light: light !== false,
+      }),
+    }),
     exportTool('dd2vtt', resolvePath),
     previewTool('render_preview'),
     previewTool('bake_preview'),

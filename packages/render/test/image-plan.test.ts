@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { unpremultiply } from '../src/map-image';
 import { describe, expect, it } from 'vitest';
 import { blitTile, exportImageSize, planImageBands } from '../src/image-plan';
 
@@ -55,5 +56,13 @@ describe('image plan', () => {
     const px = (x: number, y: number) => band[(y * 4 + x) * 4];
     expect([px(0, 1), px(1, 1), px(2, 1), px(3, 1)]).toEqual([0, 1, 2, 0]);
     expect([px(1, 2), px(2, 2), px(1, 0)]).toEqual([3, 4, 0]);
+  });
+});
+
+describe('unpremultiply', () => {
+  it('turns premultiplied colours into straight ones; opaque and empty pixels stay', () => {
+    const px = Uint8Array.from([100, 50, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0]);
+    unpremultiply(px);
+    expect(Array.from(px)).toEqual([199, 100, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0]);
   });
 });

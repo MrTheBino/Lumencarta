@@ -182,9 +182,24 @@ fn read_plugin_folder(path: String) -> Result<Vec<(String, String)>, String> {
 
 /// Writes a pack from a plan made by `planPack` (ADR-0022); returns its size in bytes.
 #[tauri::command]
-async fn pack_write(plan: Vec<pack_write::PlannedFile>, out: String, opened: Option<String>) -> Result<u64, String> {
+async fn pack_write(
+    plan: Vec<pack_write::PlannedFile>,
+    out: String,
+    opened: Option<String>,
+    remove_sources: Option<bool>,
+) -> Result<u64, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        pack_write::write_pack(&plan, std::path::Path::new(&out), opened.as_deref().map(std::path::Path::new))
+        let result =
+            pack_write::write_pack(&plan, std::path::Path::new(&out), opened.as_deref().map(std::path::Path::new));
+        // Temporary images of a scene package go once written (or once the write failed).
+        if remove_sources == Some(true) {
+            for f in &plan {
+                if let pack_write::PlannedFile::File { file, .. } = f {
+                    let _ = std::fs::remove_file(file);
+                }
+            }
+        }
+        result
     })
     .await
     .map_err(|e| format!("{e}"))?
@@ -400,8 +415,25 @@ fn report_perf(app: tauri::AppHandle, report: String) {
     }
 }
 
+/// Whether file dialogs should go through the xdg-desktop-portal. The dialog plugin uses
+/// GtkFileChooserNative, which shows the GTK dialog unless `GTK_USE_PORTAL=1`; on KDE the portal
+/// shows the KDE file dialog instead. A value the user set is always kept.
+fn use_file_portal(xdg_current_desktop: Option<&str>, gtk_use_portal: Option<&str>) -> bool {
+    gtk_use_portal.is_none()
+        && xdg_current_desktop
+            .is_some_and(|desktops| desktops.split(':').any(|d| d.eq_ignore_ascii_case("KDE")))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Native file dialogs on KDE. Set before anything else, while the process has one thread.
+    #[cfg(target_os = "linux")]
+    if use_file_portal(
+        std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref(),
+        std::env::var("GTK_USE_PORTAL").ok().as_deref(),
+    ) {
+        std::env::set_var("GTK_USE_PORTAL", "1");
+    }
     // Local crash reports (P11-04): a log, a panic report, and a marker of the running session.
     let log = crashlog::CrashLog::new(crashlog::log_dir());
     log.install_panic_hook();
@@ -517,6 +549,15 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_portal_only_on_kde_and_never_overrides_the_user() {
+        assert!(use_file_portal(Some("KDE"), None));
+        assert!(use_file_portal(Some("ubuntu:KDE"), None));
+        assert!(!use_file_portal(Some("GNOME"), None));
+        assert!(!use_file_portal(None, None));
+        assert!(!use_file_portal(Some("KDE"), Some("0")));
+    }
 
     #[test]
     fn map_paths_must_end_in_lumencarta() {

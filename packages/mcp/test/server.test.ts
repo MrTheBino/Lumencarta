@@ -70,6 +70,7 @@ describe('MCP tools', () => {
         'save_map',
         'export_png',
         'export_dd2vtt',
+        'export_foundry_scene',
         'bake_preview',
         'render_preview',
         // Pack tools (phase 14): work on a pack draft, not on the map.

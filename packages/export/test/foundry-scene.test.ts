@@ -1,0 +1,261 @@
+import { areaOf } from '@lumencarta/geometry';
+import {
+  applyInvocation,
+  createBuiltinRegistry,
+  createMap,
+  NEW_MAP_DEFAULTS,
+  sequentialIdGenerator,
+  type MapState,
+} from '@lumencarta/core';
+import { describe, expect, it } from 'vitest';
+import { foundryId, toFoundryScene } from '../src/foundry-scene';
+
+const registry = createBuiltinRegistry();
+function run(state: MapState, type: string, params: unknown): MapState {
+  const r = applyInvocation(registry, state, { type, params });
+  if (!r.ok) throw new Error(`${type}: ${r.error.message}`);
+  return r.state;
+}
+const rect = (x: number, y: number, width: number, height: number) => ({
+  type: 'rectangle',
+  x,
+  y,
+  width,
+  height,
+});
+
+/** A two-storey house: ground floor (id-2, layer id-3) and upper floor (up, layer up-main). */
+function house(): MapState {
+  let m = createMap(
+    { ...NEW_MAP_DEFAULTS, widthCells: 12, heightCells: 8 },
+    sequentialIdGenerator(),
+  );
+  m = run(m, 'room.add', { id: 'hall', layerId: 'id-3', shape: rect(1, 1, 8, 5) });
+  m = run(m, 'door.place', { id: 'door', layerId: 'id-3', near: { x: 4, y: 1 } });
+  m = run(m, 'window.place', { id: 'win', layerId: 'id-3', near: { x: 9, y: 3 } });
+  m = run(m, 'door.place', {
+    id: 'secret',
+    layerId: 'id-3',
+    near: { x: 1, y: 3 },
+    portal: 'secret-door',
+  });
+  m = run(m, 'portal.setState', { id: 'door', state: 'locked' });
+  m = run(m, 'light.add', {
+    id: 'lamp',
+    layerId: 'id-3',
+    x: 1280,
+    y: 768,
+    range: 4,
+    color: 'ffb060',
+  });
+  m = run(m, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper floor' });
+  m = run(m, 'connection.add', {
+    id: 'stairs',
+    layerId: 'id-3',
+    x: 6,
+    y: 2,
+    width: 1,
+    height: 3,
+    toFloor: 'up',
+  });
+  m = run(m, 'room.add', { id: 'loft', layerId: 'up-main', shape: rect(1, 1, 8, 5) });
+  m = run(m, 'opening.add', { id: 'well', layerId: 'up-main', shape: rect(6, 2, 1, 3) });
+  return m;
+}
+
+describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
+  it('one level per floor with elevations from the story height, images transparent above', () => {
+    const { file, images } = toFoundryScene(house(), { pixelsPerGrid: 100, app: '0.14.0' });
+    const scene = file.scene as {
+      width: number;
+      height: number;
+      grid: unknown;
+      levels: {
+        _id: string;
+        name: string;
+        elevation: unknown;
+        background: { src: string };
+        visibility: { levels: string[] };
+      }[];
+      initialLevel: string;
+    };
+    expect(file).toMatchObject({
+      format: 'lumencarta-scene',
+      formatVersion: 1,
+      lumencarta: '0.14.0',
+    });
+    expect([scene.width, scene.height]).toEqual([1200, 800]);
+    expect(scene.grid).toEqual({ type: 1, size: 100, distance: 5, units: 'ft' });
+    expect(scene.levels.map((l) => [l.name, l.elevation, l.background.src])).toEqual([
+      ['Ground floor', { bottom: 0, top: 20 }, 'levels/0.webp'],
+      ['Upper floor', { bottom: 20, top: 40 }, 'levels/1.webp'],
+    ]);
+    const [ground, upper] = scene.levels;
+    expect(ground?.visibility.levels).toEqual([upper?._id]);
+    expect(scene.initialLevel).toBe(ground?._id);
+    expect(images).toEqual([
+      { floorId: 'id-2', path: 'levels/0.webp', transparent: false },
+      { floorId: 'up', path: 'levels/1.webp', transparent: true },
+    ]);
+    const tall = toFoundryScene(run(house(), 'map.setStoryHeight', { cells: 3 }), {
+      gridDistance: 10,
+    });
+    expect((tall.file.scene as { levels: { elevation: unknown }[] }).levels[1]?.elevation).toEqual({
+      bottom: 30,
+      top: 60,
+    });
+  });
+
+  it('walls, a locked door, a secret door and a window of a floor get its level', () => {
+    const { file } = toFoundryScene(house(), { pixelsPerGrid: 100 });
+    const scene = file.scene as { walls: Record<string, unknown>[]; levels: { _id: string }[] };
+    const ground = scene.levels[0]?._id;
+    const upper = scene.levels[1]?._id;
+    const of = (level: string | undefined) =>
+      scene.walls.filter((w) => (w['levels'] as string[])[0] === level);
+    expect(of(ground).length).toBeGreaterThan(4);
+    expect(of(upper).length).toBe(4); // the loft's four sides
+    const doors = scene.walls.filter((w) => w['door'] !== 0);
+    expect(doors.map((d) => [d['door'], d['ds']]).sort()).toEqual([
+      [1, 2], // locked door
+      [2, 0], // secret door
+    ]);
+    const windows = scene.walls.filter((w) => w['sight'] === 0);
+    expect(windows).toEqual([
+      expect.objectContaining({ door: 0, move: 20, light: 0, sight: 0, sound: 10 }),
+    ]);
+    // Every wall lies on the scene (pixels per grid 100) and has a 16-character ID.
+    for (const w of scene.walls) {
+      expect(w['_id']).toMatch(/^[A-Za-z0-9]{16}$/);
+      for (const v of w['c'] as number[]) expect(v).toBeGreaterThanOrEqual(0);
+    }
+    expect(new Set(scene.walls.map((w) => w['_id'])).size).toBe(scene.walls.length);
+  });
+
+  it('lights like the dd2vtt importer makes them, on their floor', () => {
+    const scene = toFoundryScene(house(), { pixelsPerGrid: 100 }).file.scene as {
+      lights: unknown[];
+      levels: { _id: string }[];
+    };
+    expect(scene.lights).toEqual([
+      expect.objectContaining({
+        x: 500,
+        y: 300,
+        elevation: 0,
+        levels: [scene.levels[0]?._id],
+        config: { angle: 360, color: '#ffb060', dim: 20, bright: 10, alpha: 0.05 },
+      }),
+    ]);
+  });
+
+  it('stairs become a Change Level region over both floors; the upper floor a surface without its opening', () => {
+    const { file } = toFoundryScene(house(), { pixelsPerGrid: 100 });
+    const scene = file.scene as { regions: Record<string, unknown>[]; levels: { _id: string }[] };
+    const [stairs, surface] = scene.regions;
+    expect(stairs).toMatchObject({
+      shapes: [{ type: 'rectangle', x: 600, y: 200, width: 100, height: 300, hole: false }],
+      elevation: { bottom: 0, top: 25, topInclusive: false },
+      levels: [scene.levels[0]?._id, scene.levels[1]?._id],
+      behaviors: [{ type: 'changeLevel', system: { movementActions: ['climb'] } }],
+    });
+    expect(surface).toMatchObject({
+      name: 'Upper floor floor',
+      elevation: { bottom: 20, top: 20, topInclusive: false },
+      behaviors: [
+        { type: 'defineSurface', system: { placement: 'bottom', sight: true, move: true } },
+      ],
+    });
+    // The surface covers the loft (8 × 5 cells) without the stairwell (1 × 3).
+    const shapes = surface?.['shapes'] as { points: number[]; hole: boolean }[];
+    const area = shapes.reduce((sum, s) => {
+      const ring = [];
+      for (let i = 0; i < s.points.length; i += 2)
+        ring.push({ x: s.points[i] ?? 0, y: s.points[i + 1] ?? 0 });
+      const a = areaOf([{ outer: ring, holes: [] }]);
+      return sum + (s.hole ? -a : a);
+    }, 0);
+    expect(area).toBeCloseTo((8 * 5 - 3) * 100 * 100, 3);
+  });
+
+  it('the same map gives the same file; a connection to a removed floor is left out with a warning', () => {
+    expect(JSON.stringify(toFoundryScene(house()))).toBe(JSON.stringify(toFoundryScene(house())));
+    const dangling = run(house(), 'floor.remove', { id: 'up' });
+    const r = toFoundryScene(dangling);
+    expect((r.file.scene as { regions: unknown[] }).regions).toEqual([]);
+    expect(r.warnings).toEqual([
+      'The stairs "stairs" leads to a floor that no longer exists; left out.',
+    ]);
+    expect(foundryId('a')).not.toBe(foundryId('b'));
+  });
+});
+
+describe('toFoundryScene: edge cases', () => {
+  it('full light, free walls, hidden layers, stairs placed on the upper floor, a floor without area', () => {
+    let m = house();
+    m = run(m, 'map.setLighting', { foundry: 'full' });
+    m = run(m, 'wall.draw', {
+      id: 'fence',
+      layerId: 'id-3',
+      points: [
+        { x: 0, y: 7 },
+        { x: 4, y: 7 },
+      ],
+    });
+    m = run(m, 'layer.add', { floorId: 'id-2', id: 'hidden', name: 'Hidden' });
+    m = run(m, 'room.add', { id: 'ghost', layerId: 'hidden', shape: rect(10, 6, 1, 1) });
+    m = run(m, 'layer.setVisible', { id: 'hidden', visible: false });
+    m = run(m, 'connection.add', {
+      id: 'ladder',
+      layerId: 'up-main',
+      type: 'ladder',
+      x: 2,
+      y: 2,
+      width: 1,
+      height: 1,
+      toFloor: 'id-2',
+    });
+    m = run(m, 'floor.add', { id: 'roof', layerId: 'roof-main', name: 'Roof' });
+    const scene = toFoundryScene(m, { pixelsPerGrid: 100, gridUnits: 'm', gridDistance: 1.5 }).file
+      .scene as {
+      grid: { units: string };
+      lights: { config: { alpha: number } }[];
+      walls: { c: number[]; levels: string[] }[];
+      regions: { name: string; elevation: unknown; levels: string[] }[];
+      levels: { _id: string; elevation: unknown }[];
+    };
+    expect(scene.grid.units).toBe('m');
+    expect(scene.lights[0]?.config.alpha).toBe(0.5); // ten times the weak vision light
+    expect(scene.walls.some((w) => w.c.join() === '0,700,400,700')).toBe(true); // the free wall
+    expect(scene.walls.some((w) => w.c.includes(1100))).toBe(false); // the hidden room is left out
+    const ladder = scene.regions.find((r) => r.name.startsWith('Ladder'));
+    // Placed on the upper floor, leading down: still from the lower floor to the upper one.
+    expect(ladder).toMatchObject({
+      name: 'Ladder (Upper floor – Ground floor)',
+      elevation: { bottom: 0, top: 7.5, topInclusive: false },
+      levels: [scene.levels[0]?._id, scene.levels[1]?._id],
+    });
+    expect(scene.levels[2]?.elevation).toEqual({ bottom: 12, top: 18 });
+    // The roof floor has nothing on it: no surface for it.
+    expect(scene.regions.filter((r) => r.name.endsWith('floor')).map((r) => r.name)).toEqual([
+      'Upper floor floor',
+    ]);
+  });
+
+  it('a map without rooms starts on its lowest floor; a floor without openings keeps its whole area', () => {
+    let m = createMap(
+      { ...NEW_MAP_DEFAULTS, widthCells: 6, heightCells: 4 },
+      sequentialIdGenerator(),
+    );
+    m = run(m, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper' });
+    m = run(m, 'pattern.add', { id: 'boards', layerId: 'up-main', shape: rect(0, 0, 2, 2) });
+    const scene = toFoundryScene(m).file.scene as {
+      initialLevel: string;
+      levels: { _id: string }[];
+      regions: { shapes: { points: number[] }[] }[];
+    };
+    expect(scene.initialLevel).toBe(scene.levels[0]?._id);
+    expect(scene.regions[0]?.shapes).toEqual([
+      { type: 'polygon', points: expect.arrayContaining([0, 512]) as unknown, hole: false },
+    ]);
+  });
+});

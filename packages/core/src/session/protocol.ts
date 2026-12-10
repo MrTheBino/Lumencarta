@@ -39,7 +39,10 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('export'),
     path: z.string().min(1),
-    format: z.enum(['png', 'webp', 'dd2vtt']),
+    /** lcscene: every floor as one Foundry V14 scene package (ADR-0020); floorId is ignored. */
+    format: z.enum(['png', 'webp', 'dd2vtt', 'lcscene']),
+    /** Foundry's grid distance for the scene's elevations (lcscene). */
+    gridDistance: z.number().positive().default(5),
     /** null: the map's cell size. */
     pixelsPerGrid: z.number().min(16).max(1024).nullable().default(null),
     grid: z.boolean().default(false),

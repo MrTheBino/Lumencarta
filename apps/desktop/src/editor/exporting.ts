@@ -1,10 +1,14 @@
 import { toBase64, type MapState } from '@lumencarta/core';
-import { serializeDd2vtt, toDd2vtt } from '@lumencarta/export';
+import type { PlannedFile } from '@lumencarta/ddpack';
+import { serializeDd2vtt, toDd2vtt, toFoundryScene } from '@lumencarta/export';
 import { exportImageSize, renderMapImage, type TextureCache } from '@lumencarta/render';
 import { invoke } from '@tauri-apps/api/core';
 import type { Renderer } from 'pixi.js';
 
+/** The formats a user exports to. */
 export type ExportFormat = 'png' | 'webp' | 'dd2vtt';
+/** What the sink writes: the export formats, and WebP with alpha for a scene's floors. */
+export type SinkFormat = ExportFormat | 'webp-alpha';
 
 export interface ExportRequest {
   readonly path: string;
@@ -34,7 +38,7 @@ export interface ExportResult {
 export interface ExportSink {
   begin(
     path: string,
-    format: ExportFormat,
+    format: SinkFormat,
     width: number,
     height: number,
     dd2vtt: string | null,
@@ -42,6 +46,11 @@ export interface ExportSink {
   rows(id: number, rgba: Uint8Array): Promise<void>;
   finish(id: number): Promise<number>;
   cancel(id: number): Promise<void>;
+  /**
+   * Writes a package (a Foundry scene, ADR-0020) from its planned files; file sources are the
+   * images exported before and are removed afterwards. Returns its size in bytes.
+   */
+  writePackage(plan: readonly PlannedFile[], out: string): Promise<number>;
 }
 
 export const tauriExportSink: ExportSink = {
@@ -52,13 +61,20 @@ export const tauriExportSink: ExportSink = {
   },
   finish: (id) => invoke<number>('export_finish', { id }),
   cancel: (id) => invoke('export_cancel', { id }),
+  writePackage: (plan, out) =>
+    invoke<number>('pack_write', {
+      plan: plan.map((f) => (f.type === 'bytes' ? { ...f, bytes: Array.from(f.bytes) } : f)),
+      out,
+      opened: null,
+      removeSources: true,
+    }),
 };
 
 /** Keeps the last export in memory (browser build): the test reads its pixels. */
 export class MemoryExportSink implements ExportSink {
   last: {
     path: string;
-    format: ExportFormat;
+    format: SinkFormat;
     width: number;
     height: number;
     rgba: Uint8Array;
@@ -66,7 +82,7 @@ export class MemoryExportSink implements ExportSink {
   } | null = null;
   #open: {
     path: string;
-    format: ExportFormat;
+    format: SinkFormat;
     width: number;
     height: number;
     rgba: Uint8Array;
@@ -76,7 +92,7 @@ export class MemoryExportSink implements ExportSink {
 
   begin(
     path: string,
-    format: ExportFormat,
+    format: SinkFormat,
     width: number,
     height: number,
     dd2vtt: string | null,
@@ -98,12 +114,34 @@ export class MemoryExportSink implements ExportSink {
     this.#open.offset += rgba.length;
     return Promise.resolve();
   }
+  /** Every finished export by path (a scene's floors). */
+  readonly all = new Map<string, NonNullable<MemoryExportSink['last']>>();
+  /** Written packages: their plans, with the images they took from `all`. */
+  readonly packages = new Map<
+    string,
+    { plan: readonly PlannedFile[]; images: Map<string, NonNullable<MemoryExportSink['last']>> }
+  >();
+
   finish(): Promise<number> {
     if (!this.#open) return Promise.reject(new Error('No running export.'));
     const { offset, ...done } = this.#open;
     this.last = done;
+    this.all.set(done.path, done);
     this.#open = null;
     return Promise.resolve(offset);
+  }
+
+  writePackage(plan: readonly PlannedFile[], out: string): Promise<number> {
+    const images = new Map<string, NonNullable<MemoryExportSink['last']>>();
+    for (const f of plan) {
+      if (f.type !== 'file') continue;
+      const image = this.all.get(f.file);
+      if (!image) return Promise.reject(new Error(`Cannot read "${f.file}" for ${f.path}`));
+      images.set(f.path, image);
+      this.all.delete(f.file); // like the app: the temporary image is gone
+    }
+    this.packages.set(out, { plan, images });
+    return Promise.resolve(plan.length);
   }
   cancel(): Promise<void> {
     this.#open = null;
@@ -231,4 +269,96 @@ export async function exportMap(
     await sink.cancel(id);
     throw error;
   }
+}
+
+export interface SceneExportRequest {
+  /** Ends in `.lcscene`. */
+  readonly path: string;
+  /** Pixels per grid cell of the floor images and the scene (100–140 suit Foundry). */
+  readonly pixelsPerGrid: number;
+  /** Scene units per grid cell in Foundry (default 5 ft). */
+  readonly gridDistance?: number;
+  /** Bake each floor's light into its image (default true). */
+  readonly light?: boolean;
+  /** Tests: smaller tiles than the GPU allows. */
+  readonly maxTile?: number;
+  /** The Lumencarta version written into scene.json. */
+  readonly app?: string;
+}
+
+export interface SceneExportResult {
+  readonly path: string;
+  readonly levels: number;
+  readonly bytes: number;
+  readonly warnings: readonly string[];
+}
+
+/**
+ * Exports the map as a Foundry V14 scene package (`.lcscene`, ADR-0020): scene.json from
+ * `toFoundryScene`, and one image per floor – the lowest opaque, the floors above transparent where
+ * they have no content and in their openings – rendered and written one at a time.
+ */
+export async function exportFoundryScene(
+  renderer: Renderer,
+  textures: TextureCache,
+  map: MapState,
+  request: SceneExportRequest,
+  sink: ExportSink,
+  onProgress: (done: number) => void = () => undefined,
+): Promise<SceneExportResult> {
+  if (!request.path.toLowerCase().endsWith('.lcscene'))
+    throw new Error(`A Foundry scene package must end in .lcscene: ${request.path}`);
+  if (!(request.pixelsPerGrid >= 16 && request.pixelsPerGrid <= 1024))
+    throw new Error('Pixels per grid cell must be between 16 and 1024.');
+  const scene = toFoundryScene(map, {
+    pixelsPerGrid: request.pixelsPerGrid,
+    ...(request.gridDistance !== undefined && { gridDistance: request.gridDistance }),
+    ...(request.app !== undefined && { app: request.app }),
+  });
+  const size = exportImageSize(map, request.pixelsPerGrid);
+  const plan: PlannedFile[] = [
+    {
+      path: 'scene.json',
+      type: 'bytes',
+      bytes: new TextEncoder().encode(`${JSON.stringify(scene.file, null, 1)}\n`),
+    },
+  ];
+  const total = scene.images.length;
+  for (const [i, image] of scene.images.entries()) {
+    const tmp = `${request.path}.level-${String(i)}.webp`;
+    const id = await sink.begin(
+      tmp,
+      image.transparent ? 'webp-alpha' : 'webp',
+      size.width,
+      size.height,
+      null,
+    );
+    try {
+      await renderMapImage(
+        renderer,
+        textures,
+        map,
+        {
+          floorId: image.floorId,
+          pixelsPerGrid: request.pixelsPerGrid,
+          grid: false,
+          maxTile: request.maxTile ?? maxTileSize(renderer),
+          maxBandBytes: MAX_BAND_BYTES,
+          transparentBackground: image.transparent,
+          ...(request.light !== undefined && { light: request.light }),
+        },
+        async (rows) => {
+          await sink.rows(id, rows.rgba);
+          onProgress((i + (rows.y + rows.height) / size.height) / total);
+        },
+      );
+      await sink.finish(id);
+    } catch (error) {
+      await sink.cancel(id);
+      throw error;
+    }
+    plan.push({ path: image.path, type: 'file', file: tmp });
+  }
+  const bytes = await sink.writePackage(plan, request.path);
+  return { path: request.path, levels: total, bytes, warnings: scene.warnings };
 }

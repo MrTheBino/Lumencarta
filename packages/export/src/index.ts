@@ -25,3 +25,10 @@ export {
   type Dd2vttComparison,
   type DifferenceGroup,
 } from './compare';
+export {
+  foundryId,
+  toFoundryScene,
+  type FoundrySceneExport,
+  type FoundrySceneImage,
+  type FoundrySceneOptions,
+} from './foundry-scene';

@@ -17,7 +17,8 @@
   const WEBP_MAX = 16383;
   const LARGE = 16384;
 
-  let format = $state<ExportFormat>('dd2vtt');
+  let format = $state<ExportFormat | 'lcscene'>('dd2vtt');
+  const scene = $derived(format === 'lcscene');
   // Start values only: the panel keeps the user's choices while it is open.
   let pixelsPerGrid = $state(untrack(() => ui.map?.cellSizePx ?? 256));
   let grid = $state(false);
@@ -39,6 +40,14 @@
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
+    if (format === 'lcscene') {
+      const done = await controller.exportSceneWithDialog({
+        pixelsPerGrid,
+        ...(light === 'none' && { light: false }),
+      });
+      if (done) ui.exportOpen = false;
+      return;
+    }
     const result = await controller.exportWithDialog({
       format,
       pixelsPerGrid,
@@ -62,13 +71,14 @@
       <option value="dd2vtt">Universal VTT (.dd2vtt) – Foundry</option>
       <option value="png">PNG image</option>
       <option value="webp">WebP image</option>
+      <option value="lcscene">Foundry scene with levels (.lcscene)</option>
     </select>
   </label>
   <label>
     Pixels per grid cell
     <input type="number" bind:value={pixelsPerGrid} min="16" max="1024" required />
   </label>
-  {#if (ui.map?.floors.length ?? 0) > 1}
+  {#if (ui.map?.floors.length ?? 0) > 1 && !scene}
     <label>
       Floor
       <select bind:value={floorId}>
@@ -78,9 +88,11 @@
       </select>
     </label>
   {/if}
-  <label class="check">
-    <input type="checkbox" bind:checked={grid} /> Draw the grid into the image
-  </label>
+  {#if !scene}
+    <label class="check">
+      <input type="checkbox" bind:checked={grid} /> Draw the grid into the image
+    </label>
+  {/if}
   {#if hasLight}
     <label>
       Light
@@ -95,6 +107,10 @@
     {size.width} × {size.height} px.
     {#if format === 'dd2vtt'}
       Walls and doors of the visible layers are included; Foundry draws its own grid.
+    {/if}
+    {#if scene}
+      One image per floor, with walls, doors, lights, stairs and floors as levels. Import it in
+      Foundry V14 with the Lumencarta importer module.
     {/if}
     {#if tooLarge}
       <strong>WebP allows at most {WEBP_MAX} px per side: lower the pixels per grid cell.</strong>
@@ -118,6 +134,8 @@
     right: 12px;
     z-index: 5;
     display: grid;
+    /* A long option text must not widen the panel. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     width: 280px;
     padding: 12px;
@@ -135,6 +153,7 @@
   }
   label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3px;
   }
   label.check {

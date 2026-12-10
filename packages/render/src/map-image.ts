@@ -27,6 +27,12 @@ export interface MapImageOptions {
    * shows there). Otherwise they show the background colour, as PNG and dd2vtt have no alpha.
    */
   readonly transparentOpenings?: boolean;
+  /**
+   * No background at all: transparent wherever the floor has no content and in its openings, with
+   * straight (not premultiplied) colours – the floors above the lowest in a Foundry scene
+   * (ADR-0020).
+   */
+  readonly transparentBackground?: boolean;
   /** Only this part of the map, in cells (previews of a region). Default: the whole map. */
   readonly region?: {
     readonly x: number;
@@ -75,7 +81,7 @@ export async function renderMapImage(
       .rect(0, 0, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx)
       .fill({ color: MAP_BACKGROUND }),
   );
-  world.addChild(background);
+  if (options.transparentBackground !== true) world.addChild(background);
   const content = new FloorContent(textures);
   world.addChild(content.root);
   const light = new LightMap(textures);
@@ -91,7 +97,8 @@ export async function renderMapImage(
     content.update(map, options.floorId);
     content.setZoom(scale);
     // The floor's own image is transparent in its openings (phase 12): the level below shows there.
-    const transparent = options.transparentOpenings === true;
+    const transparent =
+      options.transparentOpenings === true || options.transparentBackground === true;
     if (transparent && content.openings.length > 0) {
       const holes = openingsGraphics(content.openings);
       background.addChild(holes);
@@ -167,13 +174,10 @@ export async function renderMapImage(
             throw new Error(
               `Tile read back with width ${String(width)}, expected ${String(tile.width + 2 * pad)}.`,
             );
-          blitTile(
-            rgba,
-            size.width,
-            tile,
-            band.y,
-            cropPixels(pixels, width, pad, tile.width, tile.height),
-          );
+          const cropped = cropPixels(pixels, width, pad, tile.width, tile.height);
+          // The GPU gives premultiplied colours; image files with alpha need straight ones.
+          if (transparent) unpremultiply(cropped);
+          blitTile(rgba, size.width, tile, band.y, cropped);
         }
         await onRows({ y: band.y, width: size.width, height: band.height, rgba });
       }
@@ -195,6 +199,16 @@ async function settle(textures: TextureCache): Promise<void> {
   for (let i = 0; i < 3; i++) {
     await textures.whenIdle();
     await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+/** Divides colours by their alpha in place (premultiplied → straight). */
+export function unpremultiply(rgba: Uint8Array): void {
+  for (let i = 0; i < rgba.length; i += 4) {
+    const a = rgba[i + 3] ?? 0;
+    if (a === 0 || a === 255) continue;
+    for (let k = 0; k < 3; k++)
+      rgba[i + k] = Math.min(255, Math.round(((rgba[i + k] ?? 0) * 255) / a));
   }
 }
 

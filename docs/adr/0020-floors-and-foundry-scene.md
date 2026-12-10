@@ -24,8 +24,7 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    and creates documents: `{format: "lumencarta-scene", formatVersion: 1, lumencarta, scene}` where
    `scene` has `name`, `width`, `height`, `padding: 0`, `grid` (`size` = pixels per grid of the
    export, `distance` and `units` from the export options, default 5 ft), `levels` (embedded level
-   data), `initialLevel`, `walls`, `lights`, `regions`, `tokenVision`, `environment` (from the map's
-   lighting, as for dd2vtt). Field names and values follow the measurement; IDs are 16 characters
+   data), `initialLevel`, `walls`, `lights`, `regions`, `tokenVision`. `environment` is not written: Foundry's defaults stay, as with the dd2vtt importer, which does not change it either (foundry-lights.md). Field names and values follow the measurement; IDs are 16 characters
    `[A-Za-z0-9]`, derived deterministically from the map's element IDs, so the same map gives the
    same file.
 3. **Levels:** one per floor, bottom to top. Floor _i_ has `elevation: {bottom: i × h, top: (i + 1)

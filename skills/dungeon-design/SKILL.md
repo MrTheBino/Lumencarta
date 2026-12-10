@@ -98,8 +98,11 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   higher layer stays visible.
 - `set_story_height` sets the height of every floor in cells (default 4); it matters for Foundry.
 - Previews and exports show one floor: `render_preview` and `export_png` / `export_dd2vtt` take
-  `floorId`. Export each floor on its own; dd2vtt has no floors, so stairs and openings are not
-  part of it. In a floor's image its openings show the background colour.
+  `floorId`; dd2vtt has no floors, so stairs and openings are not part of it.
+- For Foundry V14, export the whole building as one scene with levels: `export_foundry_scene`
+  (a `.lcscene` file, imported in Foundry with the Lumencarta importer module). Each floor becomes a
+  level with its own image, walls, doors and lights; stairs, ladders and trapdoors let tokens
+  change floors; tokens do not see through floors, but through openings.
 
 ## 6. Check, then export
 

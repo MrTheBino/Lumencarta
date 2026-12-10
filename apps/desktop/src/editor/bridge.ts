@@ -24,12 +24,22 @@ export function appHandlers(controller: EditorController): SessionHostHandlers {
     writeExport: (path, text) => invoke<undefined>('write_text_file', { path, contents: text }),
     preview: (r) => controller.previewImage(r),
     export: async (r) => {
-      const { ambient, ...rest } = r;
-      const done = await controller.exportMap({
-        ...rest,
-        pixelsPerGrid: r.pixelsPerGrid ?? controller.session.document.state.cellSizePx,
-        ...(ambient !== null && { ambient }),
-      });
+      const { ambient, format, gridDistance, ...rest } = r;
+      const pixelsPerGrid = r.pixelsPerGrid ?? controller.session.document.state.cellSizePx;
+      const done =
+        format === 'lcscene'
+          ? await controller.exportFoundryScene({
+              path: r.path,
+              pixelsPerGrid,
+              gridDistance,
+              light: r.light,
+            })
+          : await controller.exportMap({
+              ...rest,
+              format,
+              pixelsPerGrid,
+              ...(ambient !== null && { ambient }),
+            });
       return done
         ? { ok: true, ...done }
         : {

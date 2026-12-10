@@ -297,6 +297,56 @@ if (!failed) {
     const png = PNG.sync.read(readFileSync(out));
     if (png.width !== 640 || png.height !== 384)
       throw new Error(`headless export is ${png.width}×${png.height}`);
+    // Phase 12: a building with two floors as one Foundry scene package (.lcscene, ADR-0020),
+    // written by the app's Rust writer: scene.json and one WebP per floor, the upper with alpha.
+    await call('add_floor', { id: 'up', layerId: 'up-main', name: 'Upper floor' });
+    await call('add_connection', { layerId, x: 4, y: 2, width: 1, height: 2, toFloor: 'up' });
+    await call('add_room', {
+      layerId: 'up-main',
+      shape: { type: 'rectangle', x: 1, y: 1, width: 5, height: 4 },
+    });
+    await call('add_opening', {
+      layerId: 'up-main',
+      shape: { type: 'rectangle', x: 4, y: 2, width: 1, height: 2 },
+    });
+    const scenePath = join(empty, 'tower.lcscene');
+    const sceneResult = await call('export_foundry_scene', { path: scenePath, pixelsPerGrid: 32 });
+    if (sceneResult.isError)
+      throw new Error(`export_foundry_scene: ${JSON.stringify(sceneResult.data)}`);
+    const zip = readFileSync(scenePath);
+    const entries = new Map();
+    for (let at = 0; zip.readUInt32LE(at) === 0x04034b50;) {
+      const size = zip.readUInt32LE(at + 18);
+      const nameLength = zip.readUInt16LE(at + 26);
+      const name = zip.subarray(at + 30, at + 30 + nameLength).toString();
+      entries.set(name, zip.subarray(at + 30 + nameLength, at + 30 + nameLength + size));
+      at += 30 + nameLength + size;
+    }
+    const sceneJson = JSON.parse(entries.get('scene.json')?.toString() ?? '{}');
+    const webp = (name) => {
+      const b = entries.get(name);
+      return b && b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP';
+    };
+    // Lossless WebP: the alpha flag is bit 4 of the byte after the VP8L signature's 4 bytes.
+    const hasAlpha = (name) => {
+      const b = entries.get(name);
+      return b ? ((b[24] ?? 0) >> 4) & 1 : -1;
+    };
+    if (
+      [...entries.keys()].join() !== 'scene.json,levels/0.webp,levels/1.webp' ||
+      sceneJson.format !== 'lumencarta-scene' ||
+      sceneJson.scene.levels.length !== 2 ||
+      !webp('levels/0.webp') ||
+      !webp('levels/1.webp') ||
+      hasAlpha('levels/1.webp') !== 1 ||
+      existsSync(`${scenePath}.level-0.webp`)
+    )
+      throw new Error(
+        `scene package: ${[...entries.keys()].join()}, alpha ${hasAlpha('levels/1.webp')}, ${JSON.stringify(sceneJson).slice(0, 200)}`,
+      );
+    console.log(
+      `✓ export_foundry_scene → ${sceneJson.scene.levels.length} levels, ${sceneJson.scene.walls.length} walls, ${sceneJson.scene.regions.length} regions, upper floor with alpha`,
+    );
     // The live part's map, exported without the editor: identical pixels.
     await call('open_map', { path: join(shared, 'lit.lumencarta'), force: true });
     await call('export_png', { path: join(shared, 'lit-headless.png'), pixelsPerGrid: 48 });

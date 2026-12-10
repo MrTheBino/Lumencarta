@@ -23,6 +23,9 @@ const DD2VTT_TAIL: &str = "\"image\":\"\"}";
 pub enum Format {
     Png,
     Webp,
+    /// WebP with its alpha channel (the transparent floors of a Foundry scene, ADR-0020).
+    #[serde(rename = "webp-alpha")]
+    WebpAlpha,
     Dd2vtt,
 }
 
@@ -30,7 +33,7 @@ impl Format {
     fn extension(self) -> &'static str {
         match self {
             Format::Png => ".png",
-            Format::Webp => ".webp",
+            Format::Webp | Format::WebpAlpha => ".webp",
             Format::Dd2vtt => ".dd2vtt",
         }
     }
@@ -93,7 +96,7 @@ impl Exports {
                 format.extension()
             ));
         }
-        let max = if format == Format::Webp {
+        let max = if matches!(format, Format::Webp | Format::WebpAlpha) {
             MAX_WEBP_SIDE
         } else {
             MAX_PNG_SIDE
@@ -102,7 +105,7 @@ impl Exports {
             return Err(format!(
                 "The image would be {width}×{height} px; {} allows 1 to {max} px per side. Lower the pixels per grid cell.",
                 match format {
-                    Format::Webp => "WebP",
+                    Format::Webp | Format::WebpAlpha => "WebP",
                     _ => "PNG",
                 }
             ));
@@ -117,8 +120,9 @@ impl Exports {
         };
         let path = PathBuf::from(path);
         let (sink, png_tmp) = match format {
-            Format::Webp => {
-                let bytes = (width as usize) * (height as usize) * 3;
+            Format::Webp | Format::WebpAlpha => {
+                let channels = if format == Format::WebpAlpha { 4 } else { 3 };
+                let bytes = (width as usize) * (height as usize) * channels;
                 (Sink::Webp(Vec::with_capacity(bytes)), None)
             }
             Format::Png | Format::Dd2vtt => {
@@ -185,12 +189,15 @@ impl Exports {
                 job.height
             ));
         }
-        let rgb: Vec<u8> = rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .flat_map(|p| [p[0], p[1], p[2]])
-            .collect();
+        let rgb: Vec<u8> = if job.format == Format::WebpAlpha {
+            rgba.to_vec()
+        } else {
+            rgba.as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|p| [p[0], p[1], p[2]])
+                .collect()
+        };
         let result = match job.sink.as_mut() {
             Some(Sink::Png(w)) => w
                 .write_all(&rgb)
@@ -253,7 +260,16 @@ fn finish_job(job: &mut Job) -> Result<u64, String> {
                 File::create(&tmp).map_err(|e| format!("Cannot write {}: {e}", tmp.display()))?;
             let mut out = BufWriter::new(file);
             image_webp::WebPEncoder::new(&mut out)
-                .encode(&rgb, job.width, job.height, image_webp::ColorType::Rgb8)
+                .encode(
+                    &rgb,
+                    job.width,
+                    job.height,
+                    if job.format == Format::WebpAlpha {
+                        image_webp::ColorType::Rgba8
+                    } else {
+                        image_webp::ColorType::Rgb8
+                    },
+                )
                 .map_err(|e| format!("Cannot encode the WebP: {e}"))?;
             out.flush()
                 .map_err(|e| format!("Cannot write the WebP: {e}"))?;
@@ -420,6 +436,27 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(&bytes[..4], b"RIFF");
         assert_eq!(&bytes[8..12], b"WEBP");
+    }
+
+    #[test]
+    fn webp_keeps_its_alpha_when_asked() {
+        let d = dir("webp-alpha");
+        let path = d.join("floor.webp");
+        let exports = Exports::default();
+        let id = exports
+            .begin(path.to_string_lossy().into(), Format::WebpAlpha, 3, 2, None)
+            .unwrap();
+        let mut rgba = rows();
+        rgba[3] = 0; // the first pixel transparent
+        exports.rows(id, &rgba).unwrap();
+        exports.finish(id).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).unwrap();
+        assert!(decoder.has_alpha());
+        let mut out = vec![0u8; 3 * 2 * 4];
+        decoder.read_image(&mut out).unwrap();
+        assert_eq!(out[3], 0);
+        assert_eq!(out[7], rgba[7]);
     }
 
     #[test]

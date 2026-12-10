@@ -76,6 +76,7 @@ const EXPORT_FILTERS = {
   png: { name: 'PNG image', extensions: ['png'] },
   webp: { name: 'WebP image', extensions: ['webp'] },
   dd2vtt: { name: 'Universal VTT (Foundry)', extensions: ['dd2vtt'] },
+  lcscene: { name: 'Foundry scene with levels (Lumencarta)', extensions: ['lcscene'] },
 } as const;
 
 /** Asks where to export. Adds the extension if the user left it out. */

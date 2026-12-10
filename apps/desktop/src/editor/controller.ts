@@ -65,13 +65,17 @@ import {
   type FederatedWheelEvent,
 } from 'pixi.js';
 import {
+  exportFoundryScene,
   exportMap,
   renderPreview,
   type ExportRequest,
   type ExportResult,
   type ExportSink,
   type PreviewOptions,
+  type SceneExportRequest,
+  type SceneExportResult,
 } from './exporting';
+import { APP_VERSION } from './pack-editor.svelte';
 import {
   chooseExportPath,
   chooseFileToOpen,
@@ -790,6 +794,54 @@ export class EditorController {
     } finally {
       this.ui.exportProgress = null;
     }
+  }
+
+  /**
+   * Exports every floor as one Foundry V14 scene with levels (`.lcscene`, ADR-0020), for the
+   * Lumencarta importer module. Returns null when it failed.
+   */
+  async exportFoundryScene(request: SceneExportRequest): Promise<SceneExportResult | null> {
+    const textures = this.#view.textures;
+    if (!textures) {
+      this.#error('Export is not available in this view.');
+      return null;
+    }
+    if (this.ui.exportProgress !== null) {
+      this.#error('An export is already running.');
+      return null;
+    }
+    this.ui.exportProgress = 0;
+    try {
+      const result = await exportFoundryScene(
+        this.app.renderer,
+        textures,
+        this.session.document.state,
+        { app: APP_VERSION, ...request },
+        this.exportSink,
+        (done) => {
+          this.ui.exportProgress = done;
+        },
+      );
+      this.#info(
+        `Exported ${String(result.levels)} floors to ${result.path}.` +
+          (result.warnings.length > 0 ? ` ${result.warnings.join(' ')}` : ''),
+      );
+      return result;
+    } catch (error) {
+      this.#error(`Export failed: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    } finally {
+      this.ui.exportProgress = null;
+    }
+  }
+
+  /** Asks for a file name, then exports the Foundry scene (the Export panel). */
+  async exportSceneWithDialog(
+    request: Omit<SceneExportRequest, 'path'>,
+  ): Promise<SceneExportResult | null> {
+    const path = await chooseExportPath('lcscene', this.session.document.state.name);
+    if (path === null) return null;
+    return this.exportFoundryScene({ ...request, path });
   }
 
   /** Asks for a file name, then exports (the Export panel). */

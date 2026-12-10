@@ -166,6 +166,20 @@ their commands already (P12-03). The skill section "Buildings with several floor
 `skills/dungeon-design`; it names `export_foundry_scene` only once that tool exists (the skill
 test fails on tools that do not exist).
 
+**Notes from the implementation (P12-02, P12-06, P12-08):**
+
+- P12-01 was measured from Foundry's official demo "Restored Keep" instead of a test scene
+  (`docs/behavior/foundry-levels.md`); ADR-0020 follows it.
+- `toFoundryScene` (`packages/export`) gives scene.json and the images to render; secret doors are
+  cut out for Foundry (`door: 2`), windows become walls that block movement only. The app renders
+  each floor (`transparentBackground` for the floors above: no background, straight alpha – the GPU
+  gives premultiplied colours), writes it as WebP (with alpha above the lowest floor) to a temporary
+  file and packs scene.json and the images with the pack writer (`pack_write`, which now also takes
+  `.lcscene` and removes the temporary images). Export panel: "Foundry scene with levels
+  (.lcscene)". MCP `export_foundry_scene` (format `lcscene` of the export request), live and
+  headless; `pnpm live-check` exports a two-floor building through the real app and checks the
+  package.
+
 ## Tasks
 
 | ID     | Task                                                                         | Depends on  |

@@ -177,8 +177,9 @@ fn tmp_path(out: &Path) -> PathBuf {
 
 /// Writes the plan to `out` (through `<out>.tmp`, renamed when complete). Returns the pack's size.
 pub fn write_pack(plan: &[PlannedFile], out: &Path, opened: Option<&Path>) -> Result<u64, String> {
-    if !out.to_string_lossy().ends_with(".lcpack") {
-        return Err(format!("A pack must be saved as .lcpack: {}", out.display()));
+    let name = out.to_string_lossy();
+    if !name.ends_with(".lcpack") && !name.ends_with(".lcscene") {
+        return Err(format!("A pack must be saved as .lcpack (a scene as .lcscene): {}", out.display()));
     }
     let tmp = tmp_path(out);
     let result = (|| -> Result<u64, String> {
