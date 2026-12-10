@@ -1,6 +1,6 @@
 # Phase 13 – Mood: implementation plan
 
-**Plan state:** draft (2026-12-10), waiting for the maintainer's approval and Q-089 to Q-092.
+**Plan state:** approved (maintainer, 2026-12-10; Q-089 to Q-092: recommendations accepted).
 
 ## Goal
 

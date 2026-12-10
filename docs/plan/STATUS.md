@@ -21,7 +21,7 @@ maintainer starts them). Phase 10 stays open for UI items.
 plan state: **approved** (2026-12-10).
 
 **Phase 13 – Mood** · implementation plan: [phase-13-mood.md](phase-13-mood.md) · plan state:
-**draft** (2026-12-10), waiting for approval and Q-089 to Q-092.
+**approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -34,6 +34,18 @@ plan state: **approved** (2026-12-10).
 | P12-07 | Foundry module lumencarta-importer | P12-06 | todo | – | – | 2026-12-10 |
 | P12-08 | MCP tools and skill section | P12-03, P12-06 | in-progress: skill section done; export_foundry_scene waits for P12-06 | agent:claude | main | 2026-12-10 |
 | P12-09 | Acceptance in Foundry V14 | all | todo | maintainer | – | 2026-12-10 |
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P13-01 | ADR-0021 look pipeline, format 15 | approval | in-progress | agent:claude | main | 2026-12-10 |
+| P13-02 | Core: map.look, presets, setLook, light.glow, format 15 | P13-01 | todo | – | – | 2026-12-10 |
+| P13-03 | Render: grading and vignette | P13-02 | todo | – | – | 2026-12-10 |
+| P13-04 | Render: glow of lights, tile margin | P13-02 | todo | – | – | 2026-12-10 |
+| P13-05 | Core: paint element, stroke/fill/update | P13-02 | todo | – | – | 2026-12-10 |
+| P13-06 | Render: paint element with blend modes | P13-05 | todo | – | – | 2026-12-10 |
+| P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | todo | – | – | 2026-12-10 |
+| P13-08 | MCP tools and skill section | P13-02, P13-05 | todo | – | – | 2026-12-10 |
+| P13-09 | Acceptance: night tavern mood, in Foundry | all | todo | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
