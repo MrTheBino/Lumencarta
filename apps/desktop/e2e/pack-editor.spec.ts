@@ -4,24 +4,36 @@ import { openEditor } from './scenes';
 
 // Phase 14 (P14-05): the pack editor area with files held in memory (the browser build).
 
-/** Puts files into the memory host and queues the answers of the next dialogs. */
+/**
+ * Puts files into the memory host and queues the answers of the next dialogs. The bytes travel
+ * as base64: Playwright serializes a number array element by element, which took 12 s for the
+ * 0.8 MB mini pack (Q-108).
+ */
 async function prepare(
   page: Page,
-  files: Record<string, number[]>,
+  files: Record<string, Uint8Array>,
   answers: (string | string[] | null)[],
 ): Promise<void> {
+  const encoded = Object.fromEntries(
+    Object.entries(files).map(([path, bytes]) => [path, Buffer.from(bytes).toString('base64')]),
+  );
   await page.evaluate(
     ([f, a]) => {
       const host = window.__lumencarta?.packHost;
       if (!host) throw new Error('no pack host');
-      for (const [path, bytes] of Object.entries(f)) host.files.set(path, Uint8Array.from(bytes));
+      for (const [path, base64] of Object.entries(f)) {
+        host.files.set(
+          path,
+          Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0)),
+        );
+      }
       host.answers.push(...a);
     },
-    [files, answers] as const,
+    [encoded, answers] as const,
   );
 }
 
-const image = (r: number, g: number, b: number) => Array.from(testImage(64, 64, [r, g, b]));
+const image = (r: number, g: number, b: number) => testImage(64, 64, [r, g, b]);
 
 test('make a pack: add images and a folder, name, tag, move, fill in, save', async ({ page }) => {
   await openEditor(page);
@@ -110,7 +122,7 @@ test('open an existing pack: its files, tags and definitions; the ID stays fixed
 }) => {
   await openEditor(page);
   await page.getByTestId('area-packs').click();
-  await prepare(page, { '/packs/mini.lcpack': Array.from(miniLcpack()) }, ['/packs/mini.lcpack']);
+  await prepare(page, { '/packs/mini.lcpack': miniLcpack() }, ['/packs/mini.lcpack']);
   await page.getByTestId('pack-open').click();
   await expect(page.getByTestId('pack-item')).toHaveCount(4);
   await expect(page.getByTestId('pack-id')).toBeDisabled();
@@ -118,9 +130,11 @@ test('open an existing pack: its files, tags and definitions; the ID stays fixed
   await page.getByTestId('pack-search').fill('furniture');
   await expect(page.getByTestId('pack-item')).toHaveCount(2); // tagged Furniture
   // A DungeonDraft pack is refused with a clear message.
-  await prepare(page, { '/packs/dd.dungeondraft_pack': [0x47, 0x44, 0x50, 0x43, 0, 0, 0, 0] }, [
-    '/packs/dd.dungeondraft_pack',
-  ]);
+  await prepare(
+    page,
+    { '/packs/dd.dungeondraft_pack': Uint8Array.of(0x47, 0x44, 0x50, 0x43, 0, 0, 0, 0) },
+    ['/packs/dd.dungeondraft_pack'],
+  );
   await page.getByTestId('pack-open').click();
   await expect(page.getByTestId('pack-problems')).toContainText(
     'DungeonDraft packs are read-only in Lumencarta',
@@ -132,7 +146,7 @@ test('a new version: the editor names removed and renamed assets and asks for a 
 }) => {
   await openEditor(page);
   await page.getByTestId('area-packs').click();
-  await prepare(page, { '/packs/mini.lcpack': Array.from(miniLcpack()) }, ['/packs/mini.lcpack']);
+  await prepare(page, { '/packs/mini.lcpack': miniLcpack() }, ['/packs/mini.lcpack']);
   await page.getByTestId('pack-open').click();
   await page.getByTestId('pack-kind-objects').click();
   await page.getByTestId('pack-item').filter({ hasText: 'table' }).click();
