@@ -8,7 +8,23 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-074 · Roadmap · Removing the import of DungeonDraft maps
+
+The maintainer (2026-12-10): the app shall not import original DungeonDraft maps
+(`.dungeondraft_map`); "complete import" leaves phase 11. Today the importer
+(`packages/export/src/import/dungeondraft-map.ts`) is used by the app (Import… button), the MCP
+tool `import_dungeondraft_map`, the session op `importDungeondraft`, and by our verification:
+`pnpm dd-compare` and `test-packs/dd-dd2vtt.packs.test.ts` import the maintainer's DungeonDraft
+samples to compare walls, terrain, lights and dd2vtt with DungeonDraft's own exports (CLAUDE.md:
+"DungeonDraft is the reference").
+
+Options: (a) remove it from the app and from MCP (button, tool, session op, docs), keep the reader
+only as an internal measuring tool for the comparisons, never shipped – **recommended**; (b) remove
+it completely, comparisons included (behaviour can then only be compared by eye on images).
+
+Open as well: "dd2vtt ja" – does the app keep only the **export** of dd2vtt (as now), or shall it
+also **import** dd2vtt files (walls, doors, lights and the image of a map made elsewhere)?
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 
