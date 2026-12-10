@@ -171,3 +171,7 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   `packs-per-map.spec.ts`). `.githooks/pre-commit` runs `pnpm check` and refuses the commit when it
   fails; `pnpm install` sets `core.hooksPath` through the root `prepare` script. L corners stay as
   they are; the Foundry module moves to phase 12 (Q-079).
+- Observed once (2026-12-10) in the pre-commit `pnpm check`: the property test of `assets.scatter`
+  took 5.4 s against the 5 s test limit and was stopped; the next run passed. Not changed or
+  loosened. Together with the `water.spec` screenshot seen once in phase 10, a second load-related
+  failure: if either repeats, a question goes to the maintainer.
