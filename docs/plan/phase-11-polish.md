@@ -143,3 +143,12 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   approved reference image stays as it is. Tests: Rust, `settings.test.ts`, e2e `settings.spec.ts`
   (save, reload, applied; Cancel; autosave off). The screenshot test of the dialog follows after
   its reference is approved (candidate in the maintainer's `tmp/lumencarta_abnahme_phase11/`).
+- **P11-01 (2026-12-10):** `editor/shortcuts.ts` holds every shortcut (action, keys, title, area,
+  only with a selection / while drawing); the controller's key handler looks the press up there and
+  runs the action (`#shortcutActions`), tool tips of the tool bar and top bar read their keys from
+  it. New: Ctrl+E export, Ctrl+, settings, Ctrl+L layer bar, Ctrl+B asset browser, Ctrl+P
+  plugins, Ctrl+Shift+P packs, + / − zoom, 0 fit, ? / F1 the overview (top bar "?"), which is
+  grouped and searchable. Tests: `shortcuts.test.ts` (no key press with two meanings in one
+  situation, matching incl. ⌘), e2e `shortcuts.spec.ts` (every shortcut has an action, the
+  overview lists all, keys switch tools, open panels, zoom, undo). Screenshot reference of the
+  overview waits for approval (candidate in `tmp/lumencarta_abnahme_phase11/`).

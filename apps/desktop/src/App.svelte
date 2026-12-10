@@ -15,6 +15,7 @@
   import PacksPanel from './components/PacksPanel.svelte';
   import PluginsPanel from './components/PluginsPanel.svelte';
   import SettingsDialog from './components/SettingsDialog.svelte';
+  import ShortcutsDialog from './components/ShortcutsDialog.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
@@ -149,6 +150,9 @@
   {/if}
   {#if controller && ui.settingsOpen}
     <SettingsDialog {controller} {ui} />
+  {/if}
+  {#if ui.shortcutsOpen}
+    <ShortcutsDialog {ui} />
   {/if}
   <MessageBanner {ui} />
 </div>

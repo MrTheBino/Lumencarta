@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TextureRef } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
+  import { keysOf } from '../editor/shortcuts';
   import TexturePicker from './TexturePicker.svelte';
   import type { ShapeKind, ToolKind } from '../editor/tools';
   import type { EditorUiState } from '../editor/ui-state.svelte';
@@ -11,69 +12,60 @@
   }
   let { controller, ui }: Props = $props();
 
-  const tools: { id: ToolKind; label: string; key: string; title: string }[] = [
-    { id: 'navigate', label: '✥', key: 'V', title: 'Navigate: drag to pan' },
+  const tools: { id: ToolKind; label: string; title: string }[] = [
+    { id: 'navigate', label: '✥', title: 'Navigate: drag to pan' },
     {
       id: 'select',
       label: '⬚',
-      key: 'E',
       title:
         'Select: click any element to change it (panel); drag to move; Shift+click adds objects; Delete, X mirror, [ ] order, Ctrl+D duplicate',
     },
-    { id: 'room', label: '▣', key: 'R', title: 'Room: draw a room; overlapping rooms merge' },
-    { id: 'subtract', label: '⊟', key: 'C', title: 'Cut: cut a shape out of rooms' },
+    { id: 'room', label: '▣', title: 'Room: draw a room; overlapping rooms merge' },
+    { id: 'subtract', label: '⊟', title: 'Cut: cut a shape out of rooms' },
     {
       id: 'wall',
       label: '╱',
-      key: 'W',
       title: 'Wall: click points, Enter for an open wall, click the first point to close',
     },
-    { id: 'door', label: '⊓', key: 'D', title: 'Door: click on a wall (also curved walls)' },
-    { id: 'window', label: '▯', key: 'O', title: 'Window: click on a wall' },
+    { id: 'door', label: '⊓', title: 'Door: click on a wall (also curved walls)' },
+    { id: 'window', label: '▯', title: 'Window: click on a wall' },
     {
       id: 'move',
       label: '⇲',
-      key: 'M',
       title: 'Move: drag a room or wall; its doors move with it',
     },
     {
       id: 'path',
       label: '〰',
-      key: 'P',
       title:
         'Path: click points of a smooth road or river; Enter ends it, clicking the first point closes it',
     },
     {
       id: 'floor',
       label: '▦',
-      key: 'L',
       title:
         'Floor: paint floor without walls (shapes like rooms); same floor merges. "Erase" cuts floor away',
     },
     {
       id: 'water',
       label: '≈',
-      key: 'A',
       title:
         'Water: draw a lake (shapes like rooms); touching water merges. "Cut island" cuts instead',
     },
     {
       id: 'scatter',
       label: '⁘',
-      key: 'B',
       title:
         'Scatter: paint objects chosen in the browser (click; Ctrl+click adds) – one stroke = one undo step',
     },
     {
       id: 'light',
       label: '☀',
-      key: 'I',
       title: 'Light: click to place a light, drag to set its range (light shows in the map)',
     },
     {
       id: 'terrain',
       label: '◍',
-      key: 'T',
       title: 'Terrain: paint terrain textures with a soft brush (one stroke = one undo step)',
     },
   ];
@@ -119,7 +111,7 @@
   {#each tools as t (t.id)}
     <button
       class:active={ui.tool === t.id}
-      title="{t.title} ({t.key})"
+      title="{t.title} ({keysOf(`tool.${t.id}`)})"
       data-testid="tool-{t.id}"
       onclick={() => {
         controller.setTool(t.id);

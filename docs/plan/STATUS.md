@@ -16,11 +16,11 @@ state: **approved** (2026-12-10). Worked on alongside phase 10 (UI items come fi
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P11-01 | Shortcut table, handler from it, overview dialog | Q-075 | in-progress | agent:claude | main | 2026-12-10 |
+| P11-01 | Shortcut table, handler from it, overview dialog | Q-075 | done (screenshot reference waiting) | agent:claude | main | 2026-12-10 |
 | P11-02 | Settings dialog and settings file | – | done (screenshot reference waiting) | agent:claude | main | 2026-12-10 |
 | P11-03 | Autosave and recovery | Q-076 | done | agent:claude | main | 2026-12-10 |
 | P11-04 | Crash reports (local) | Q-077 | done | agent:claude | main | 2026-12-10 |
-| P11-05 | Plugin manager | Q-078 | todo | – | – | 2026-12-10 |
+| P11-05 | Plugin manager | Q-078 | in-progress | agent:claude | main | 2026-12-10 |
 | P11-06 | Small items: cut removes fills; git hook | Q-079 | todo | – | – | 2026-12-10 |
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.

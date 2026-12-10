@@ -16,7 +16,6 @@
   );
   const activeLayer = $derived(floor?.layers.find((l) => l.id === active?.layerId));
 
-  let open = $state(true);
   let editing = $state<string | null>(null);
   let dragged = $state<string | null>(null);
   let dropAt = $state<number | null>(null);
@@ -35,8 +34,12 @@
 
 <section class="layers" data-testid="layer-bar">
   <header>
-    <button class="toggle" onclick={() => (open = !open)} aria-expanded={open}>
-      {open ? '▾' : '▸'} Layers
+    <button
+      class="toggle"
+      onclick={() => (ui.layersOpen = !ui.layersOpen)}
+      aria-expanded={ui.layersOpen}
+    >
+      {ui.layersOpen ? '▾' : '▸'} Layers
     </button>
     {#if (ui.map?.floors.length ?? 0) > 1}
       <select
@@ -53,7 +56,7 @@
       <span class="floor">{floor.name}</span>
     {/if}
   </header>
-  {#if open}
+  {#if ui.layersOpen}
     <ul>
       {#each rows as { layer, index } (layer.id)}
         <li

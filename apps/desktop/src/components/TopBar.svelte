@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { EditorController } from '../editor/controller';
+  import { keysOf } from '../editor/shortcuts';
   import type { EditorUiState } from '../editor/ui-state.svelte';
 
   interface Props {
@@ -9,15 +10,18 @@
   let { controller, ui }: Props = $props();
 
   let historyOpen = $state(false);
-  const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+';
+  const mac = navigator.platform.toLowerCase().includes('mac');
+  const keys = (id: string) => keysOf(id, mac);
 </script>
 
 <header class="bar" data-testid="top-bar">
   <div class="group">
-    <button onclick={() => void controller.newMap()} title="New map ({mod}N)">New</button>
-    <button onclick={() => void controller.open()} title="Open… ({mod}O)">Open</button>
-    <button onclick={() => void controller.save()} title="Save ({mod}S)">Save</button>
-    <button onclick={() => void controller.saveAs()} title="Save as… ({mod}Shift+S)">
+    <button onclick={() => void controller.newMap()} title="New map ({keys('file.new')})">
+      New
+    </button>
+    <button onclick={() => void controller.open()} title="Open… ({keys('file.open')})">Open</button>
+    <button onclick={() => void controller.save()} title="Save ({keys('file.save')})">Save</button>
+    <button onclick={() => void controller.saveAs()} title="Save as… ({keys('file.saveAs')})">
       Save as
     </button>
     <button
@@ -37,7 +41,9 @@
       onclick={() => {
         controller.undo();
       }}
-      title={ui.history.undoLabel ? `Undo ${ui.history.undoLabel} (${mod}Z)` : 'Nothing to undo'}
+      title={ui.history.undoLabel
+        ? `Undo ${ui.history.undoLabel} (${keys('edit.undo')})`
+        : 'Nothing to undo'}
     >
       ↶ Undo
     </button>
@@ -48,7 +54,7 @@
         controller.redo();
       }}
       title={ui.history.redoLabel
-        ? `Redo ${ui.history.redoLabel} (${mod}Shift+Z)`
+        ? `Redo ${ui.history.redoLabel} (${keys('edit.redo')})`
         : 'Nothing to redo'}
     >
       ↷ Redo
@@ -103,6 +109,13 @@
       data-testid="settings-button"
     >
       Settings…
+    </button>
+    <button
+      onclick={() => (ui.shortcutsOpen = true)}
+      title="Keyboard shortcuts ({keys('panel.shortcuts')})"
+      data-testid="shortcuts-button"
+    >
+      ?
     </button>
   </div>
 

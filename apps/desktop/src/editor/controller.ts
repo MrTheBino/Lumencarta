@@ -75,6 +75,7 @@ import {
   confirmRestore,
 } from './files';
 import { lockedLayerHit } from './layer-lock';
+import { shortcutFor, TOOL_KEYS } from './shortcuts';
 import { Autosaver, parseRecovery, recoveredMap, type RecoveryStore } from './recovery';
 import { parseSettings, type AppSettings, type SettingsHost } from './settings';
 import { continueWall, snapToWalls } from './wall-snap';
@@ -2211,99 +2212,10 @@ export class EditorController {
 
     const onKeyDown = (e: KeyboardEvent): void => {
       if (isTyping(e)) return;
-      const mod = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
-      const handled = ((): boolean => {
-        if (mod && key === 'z' && !e.shiftKey)
-          return run(() => {
-            this.undo();
-          });
-        if (mod && ((key === 'z' && e.shiftKey) || key === 'y'))
-          return run(() => {
-            this.redo();
-          });
-        if (mod && key === 'n') return run(() => void this.newMap());
-        if (mod && key === 'o') return run(() => void this.open());
-        if (mod && key === 's' && e.shiftKey) return run(() => void this.saveAs());
-        if (mod && key === 's') return run(() => void this.save());
-        const selecting = this.ui.tool === 'select' && this.#selection.length > 0;
-        if (mod && key === 'd' && selecting)
-          return run(() => {
-            this.duplicateSelection();
-          });
-        if (mod) return false;
-        if (selecting && (key === 'delete' || key === 'backspace'))
-          return run(() => {
-            this.deleteSelection();
-          });
-        if (selecting && key === 'x')
-          return run(() => {
-            const assets = this.selected().filter(isAssetElement);
-            const mirror = !assets.every((a) => a.mirror);
-            this.updateSelectedAssets({ mirror });
-          });
-        if (selecting && (key === '[' || key === ']'))
-          return run(() => {
-            this.updateSelectedAssets({}, { order: key === ']' ? 'forward' : 'backward' });
-          });
-        if (key === 'escape')
-          return run(() => {
-            if (this.#tools.busy) this.#tools.cancel();
-            else if (this.#selection.length > 0) this.select([]);
-            else if (this.#pathSel) {
-              this.#pathSel = null;
-              this.ui.selectedPath = null;
-            } else this.setTool('navigate');
-            this.#drawPreview();
-          });
-        if (key === 'enter')
-          return run(() => {
-            this.finishShape();
-          });
-        if (key === 'backspace' && this.#tools.busy)
-          return run(() => {
-            this.#tools.undoPoint();
-            this.#drawPreview();
-          });
-        const tools: Record<string, ToolKind> = {
-          v: 'navigate',
-          r: 'room',
-          c: 'subtract',
-          w: 'wall',
-          d: 'door',
-          o: 'window',
-          m: 'move',
-          t: 'terrain',
-          p: 'path',
-          a: 'water',
-          e: 'select',
-          b: 'scatter',
-          l: 'floor',
-          i: 'light',
-        };
-        const tool = tools[key];
-        if (tool)
-          return run(() => {
-            this.setTool(tool);
-          });
-        if (key === 'g')
-          return run(() => {
-            this.toggleGrid();
-          });
-        if (key === 's')
-          return run(() => {
-            this.toggleSnap();
-          });
-        if (key === 'f')
-          return run(() => {
-            this.fit();
-          });
-        if (key === ' ')
-          return run(() => {
-            this.#spaceDown = true;
-          });
-        return false;
-      })();
+      const selecting = this.ui.tool === 'select' && this.#selection.length > 0;
+      const shortcut = shortcutFor(e, { selecting, drawing: this.#tools.busy });
+      const action = shortcut ? this.#shortcutActions()[shortcut.id] : undefined;
+      const handled = action !== undefined && run(action);
       if (handled) e.preventDefault();
     };
     const onKeyUp = (e: KeyboardEvent): void => {
@@ -2315,6 +2227,98 @@ export class EditorController {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     });
+  }
+
+  /** The actions behind shortcuts (a test checks every shortcut has one). */
+  shortcutActionIds(): string[] {
+    return Object.keys(this.#shortcutActions());
+  }
+
+  /** What each shortcut does (the keys are in `shortcuts.ts`, P11-01). */
+  #shortcutActions(): Record<string, () => void> {
+    const ui = this.ui;
+    const toggle =
+      (key: 'exportOpen' | 'pluginsOpen' | 'packsOpen' | 'browserOpen' | 'layersOpen') => () => {
+        ui[key] = !ui[key];
+      };
+    const actions: Record<string, () => void> = {
+      'file.new': () => void this.newMap(),
+      'file.open': () => void this.open(),
+      'file.save': () => void this.save(),
+      'file.saveAs': () => void this.saveAs(),
+      'file.export': toggle('exportOpen'),
+      'edit.undo': () => {
+        this.undo();
+      },
+      'edit.redo': () => {
+        this.redo();
+      },
+      'selection.duplicate': () => {
+        this.duplicateSelection();
+      },
+      'selection.delete': () => {
+        this.deleteSelection();
+      },
+      'selection.mirror': () => {
+        const assets = this.selected().filter(isAssetElement);
+        this.updateSelectedAssets({ mirror: !assets.every((a) => a.mirror) });
+      },
+      'selection.forward': () => {
+        this.updateSelectedAssets({}, { order: 'forward' });
+      },
+      'selection.backward': () => {
+        this.updateSelectedAssets({}, { order: 'backward' });
+      },
+      'drawing.finish': () => {
+        this.finishShape();
+      },
+      'drawing.undoPoint': () => {
+        this.#tools.undoPoint();
+        this.#drawPreview();
+      },
+      'drawing.cancel': () => {
+        if (this.#tools.busy) this.#tools.cancel();
+        else if (this.#selection.length > 0) this.select([]);
+        else if (this.#pathSel) {
+          this.#pathSel = null;
+          this.ui.selectedPath = null;
+        } else this.setTool('navigate');
+        this.#drawPreview();
+      },
+      'view.grid': () => {
+        this.toggleGrid();
+      },
+      'view.snap': () => {
+        this.toggleSnap();
+      },
+      'view.fit': () => {
+        this.fit();
+      },
+      'view.zoomIn': () => {
+        this.moveCamera(0, 0, 1.25);
+      },
+      'view.zoomOut': () => {
+        this.moveCamera(0, 0, 0.8);
+      },
+      'view.pan': () => {
+        this.#spaceDown = true;
+      },
+      'panel.shortcuts': () => {
+        ui.shortcutsOpen = !ui.shortcutsOpen;
+      },
+      'panel.settings': () => {
+        ui.settingsOpen = true;
+      },
+      'panel.layers': toggle('layersOpen'),
+      'panel.assets': toggle('browserOpen'),
+      'panel.plugins': toggle('pluginsOpen'),
+      'panel.packs': toggle('packsOpen'),
+    };
+    for (const { tool } of TOOL_KEYS)
+      actions[`tool.${tool}`] = () => {
+        this.setTool(tool);
+      };
+    return actions;
   }
 
   #updateCursor(screen: Point): void {

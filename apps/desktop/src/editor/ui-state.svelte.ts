@@ -63,6 +63,9 @@ export class EditorUiState {
   /** The app's settings (P11-02) and whether their dialog is open. */
   settings = $state<AppSettings>(DEFAULT_SETTINGS);
   settingsOpen = $state(false);
+  /** The shortcuts overview (P11-01) and the layer bar (Ctrl+L). */
+  shortcutsOpen = $state(false);
+  layersOpen = $state(true);
 
   /** Whether the Plugins panel is open. */
   pluginsOpen = $state(false);
