@@ -113,6 +113,18 @@ Additional exit checks derived from CLAUDE.md:
   on the draft open in the pack editor – so Claude can sort a folder of an artist's images into a
   pack. Read-only listing of loaded packs exists already.
 
+### Notes from the implementation (P14-01 to P14-03)
+
+- ADR-0022. `packages/ddpack/src/draft/`: `PackDraft` with pure edits (add files into kinds with
+  unique names, rename, move between kinds, remove – references in tags, definitions and the
+  cover follow), `checkPack` (errors and warnings, each naming its asset), `diffPacks` (added,
+  removed, renamed by the same source, retagged, ID changed), `planPack` (pack.json, tags.json,
+  definitions, then assets), `openPackDraft` (an `.lcpack` with every file's place in it as its
+  source; DungeonDraft packs refused). `writePackPlan` (Node) writes a plan file by file to a
+  temporary file and renames it, copying entries of the opened pack byte for byte.
+- Found by the tests: sorting with `localeCompare` made the file order depend on the language
+  setting (and differ from Rust's byte order); `planPack` and `diffPacks` sort by code units now.
+
 ## Tasks
 
 | ID     | Task                                                                     | Depends on |
