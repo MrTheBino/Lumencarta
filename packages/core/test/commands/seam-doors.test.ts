@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { hostLine, isPortalElement, portalCentre } from '../../src/elements/portal';
 import { isRoomElement, isWallElement } from '../../src/elements/structure';
 import type { Element, MapState } from '../../src/model/types';
-import { executeAndUndo, freshMap, run } from '../helpers';
+import { applyInvocation } from '../../src/commands/dispatch';
+import { executeAndUndo, freshMap, registry, run } from '../helpers';
 
 // UI-8: a corridor drawn from door to door keeps the doors.
 
@@ -131,15 +132,31 @@ describe('room.add with keepDoors (UI-8)', () => {
     expect(doors(narrow).map((d) => d.id)).toEqual(['d1', 'd2']);
   });
 
-  it('a room drawn over a door still removes it', () => {
+  it('a corridor that reaches into the rooms keeps the doors too (report of 2026-12-10)', () => {
+    // The corridor overlaps each room by half a cell, as one draws to be sure it connects.
     const after = run(twoRooms(), 'room.add', {
-      id: 'big',
+      id: 'hall',
       layerId: 'id-3',
-      shape: rect(3, 1, 2, 4), // covers the left room's door wall on both sides
+      shape: rect(3.5, 2.5, 4, 1),
       keepDoors: true,
     }).state;
-    expect(doors(after).map((d) => d.id)).toEqual(['d2']);
-    expect(elements(after).filter(isWallElement)).toEqual([]);
+    expect(doors(after).map((d) => d.id)).toEqual(['d1', 'd2']);
+    expect(centreOf(after, 'd1')).toEqual({ x: 1024, y: 768 });
+  });
+
+  it('says which doors went when merging removed them', () => {
+    const r = applyInvocation(registry, twoRooms(), {
+      type: 'room.add',
+      params: { id: 'hall', layerId: 'id-3', shape: rect(4, 2.5, 3, 1) },
+    });
+    expect(r.ok && r.notes).toEqual([
+      expect.stringMatching(/2 doors or windows were removed.*"d1", "d2".*keepDoors/),
+    ]);
+    const kept = applyInvocation(registry, twoRooms(), {
+      type: 'room.add',
+      params: { id: 'hall', layerId: 'id-3', shape: rect(4, 2.5, 3, 1), keepDoors: true },
+    });
+    expect(kept.ok && kept.notes).toBeUndefined();
   });
 
   it('a merged room keeps the textures of the room it merges into', () => {

@@ -23,12 +23,22 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   a door in a wall across every opening between a corridor and a room (also where a corridor runs
   along a room side or passes through a room). Check the doors with `render_preview` (region).
   Natural caves: `generate_cave`. Try another `seed` if the layout does not fit the story.
-- Hand-made rooms: `add_room` (rectangle, polygon, ellipse, curve; cells). Overlapping rooms merge.
-  Cut with `subtract_room`. Doors and windows: `place_door`, `place_window` with `near` on a wall.
+- Hand-made rooms: `add_room` (rectangle, polygon, ellipse, curve; cells). Overlapping or touching
+  rooms merge into one room; each part keeps its floor (as a floor fill). Cut with
+  `subtract_room`. Doors and windows: `place_door`, `place_window` with `near` on a wall.
+- A corridor between two doors: place the doors first, then `add_room` the corridor from door to
+  door with `keepDoors: true`; the doors stay in their walls. Without it the seam is open and the
+  result's `notes` say which doors went.
 - Give the party choices: at least one loop, and more than one way into important rooms.
 - Every room gets a **focal point**: the thing players remember (an altar, a well, a throne,
   a collapsed floor, a pool). Place it off centre, with space around it to fight.
 - Water: `add_water` (shape like `add_room`); paths and rivers: `draw_path`.
+
+## Working with the tools
+
+- A command answers with `ok`, the undo `step`, the `generated` IDs and `notes`, not with the map.
+  Read `notes`: they say what happened that you did not ask for. Call `get_map_state` when you
+  need the map; on a big map ask for one floor or layer (`floorId`, `layerId`).
 
 ## 3. Look
 
@@ -41,6 +51,9 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 - Many pack objects are **red masks** meant to be coloured (folders named "Colorable", or images
   that look plain red in `render_preview`): give them a colour with `update_assets` `tint`
   ("rrggbb", e.g. "6e6a64" stone, "a08a6a" clay, "e8dcc0" wax).
+- Grass or moss inside a room: terrain lies under room floors, so either give the room no floor
+  (`set_room_style` with floor null) and `paint_terrain` there, or lay a floor fill with a grass
+  texture over the room floor with `paint_floor`.
 - Less is more: the focal point, a few pieces of furniture that tell what the room is for, and some
   clutter at the walls. Keep the middle of fighting areas mostly free.
 

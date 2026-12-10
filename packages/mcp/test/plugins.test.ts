@@ -136,7 +136,7 @@ describe('plugins in the MCP server', () => {
 
     const result = await call('lanterns_add_lantern', { layerId: 'id-3', x: 640, y: 896 });
     expect(result.isError).toBe(false);
-    expect(result.data['history']).toMatchObject({ undoLabel: 'Add lantern' });
+    expect(result.data).toMatchObject({ ok: true, step: 'Add lantern' });
     const elements = headless.session.document.state.floors[0]?.layers[0]?.elements ?? [];
     expect(elements).toEqual([expect.objectContaining({ kind: 'light', x: 640, y: 896 })]);
     // Log lines and console output of the plugin go to the log, never to stdout.

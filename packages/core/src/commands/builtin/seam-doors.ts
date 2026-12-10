@@ -25,14 +25,13 @@ const PROBE_PX = 2;
 
 /**
  * The doors and windows of `rooms` that stand on the seam with `added`: the new shape lies just
- * outside their wall, but does not reach half a cell into their room (then it was drawn over the
- * door, which goes as before).
+ * outside their wall. How far it reaches into the room does not matter (a corridor is often drawn
+ * a little into the rooms it connects; report of 2026-12-10).
  */
 export function seamDoors(
   elements: readonly Element[],
   rooms: readonly RoomElement[],
   added: Area,
-  cellSizePx: number,
 ): SeamDoor[] {
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const out: SeamDoor[] = [];
@@ -50,7 +49,6 @@ export function seamDoors(
     const outside = (t: number) =>
       pointInArea(added, offset({ x: a.x + dir.x * t, y: a.y + dir.y * t }, n, PROBE_PX));
     if (!outside(along)) continue;
-    if (pointInArea(added, offset(centre, n, -cellSizePx / 2))) continue; // drawn over the door
     // The opening: as far along the wall as the new shape lies just outside it, up to where a
     // line beside the wall crosses the shape's outline (or the wall piece ends).
     const length = segment.length;

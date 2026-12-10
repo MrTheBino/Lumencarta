@@ -9,7 +9,7 @@ export type ChangeReason = 'dispatch' | 'undo' | 'redo' | 'replace' | 'saved';
 export type DocumentListener = (state: MapState, reason: ChangeReason) => void;
 
 export type DispatchResult =
-  | { readonly ok: true; readonly state: MapState }
+  | { readonly ok: true; readonly state: MapState; readonly notes?: readonly string[] }
   | { readonly ok: false; readonly error: CommandError };
 
 export interface HistorySummary {
@@ -74,7 +74,7 @@ export class MapDocument {
       this.#history.push(label, [applied], [outcome.inverse]);
     }
     this.#emit('dispatch');
-    return { ok: true, state: this.#state };
+    return { ok: true, state: this.#state, ...(outcome.notes && { notes: outcome.notes }) };
   }
 
   /**

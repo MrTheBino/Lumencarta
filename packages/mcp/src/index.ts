@@ -11,6 +11,7 @@ export { createHeadlessCall } from './headless';
 export {
   createRouter,
   discoveryDir,
+  discoveryDirs,
   LiveConnection,
   readDiscovery,
   PROTOCOL_VERSION,

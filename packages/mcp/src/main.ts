@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createBuiltinRegistry } from '@lumencarta/core';
 import { createHeadlessCall } from './headless';
-import { createRouter, discoveryDir } from './live';
+import { createRouter, discoveryDirs } from './live';
 import { findApp, launchApp, RenderService } from './render-service';
 import { nodeFiles } from './node-files';
 import { grantsFile, loadPlugins, pluginsDir, readDisabled, readGrants } from './plugins';
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   const headless = createHeadlessCall(nodeFiles, undefined, render, registry);
   const router = createRouter({
     headless: headless.call,
-    dir: discoveryDir(),
+    dir: discoveryDirs(),
     log: (message) => {
       console.error(message);
     },
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   });
   await server.connect(new StdioServerTransport());
   // stdout belongs to the MCP protocol; diagnostics go to stderr.
-  console.error(`Lumencarta MCP server running; app discovery in ${discoveryDir()}.`);
+  console.error(`Lumencarta MCP server running; app discovery in ${discoveryDirs().join(', ')}.`);
 }
 
 main().catch((error: unknown) => {

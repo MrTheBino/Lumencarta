@@ -142,8 +142,7 @@ export function addRoomArea(
     floor: keep ? keep.floor : p.floor,
     join: keep?.join ?? p.join,
   };
-  const seam =
-    p.keepDoors === true ? seamDoors(found.layer.elements, touching, added, state.cellSizePx) : [];
+  const seam = p.keepDoors === true ? seamDoors(found.layer.elements, touching, added) : [];
   const seamIds = new Set(seam.map((d) => d.portal.id));
   for (const n of seam.keys())
     if (isIdInUse(state, `${p.id}-door-wall-${String(n + 1)}`))
@@ -151,11 +150,18 @@ export function addRoomArea(
         'conflict',
         `ID "${p.id}-door-wall-${String(n + 1)}" is already used in this map.`,
       );
+  // UI-9: a merged room has one floor; the parts that had another floor keep it as a floor fill
+  // (pattern) over theirs: the other rooms first, then the new shape where it covers no room.
+  const fills = floorFills(keep, touching.slice(1), { area: added, floor: p.floor }, p.id);
+  for (const f of fills)
+    if (isIdInUse(state, f.id))
+      return fail('conflict', `ID "${f.id}" is already used in this map.`);
   // The merged room takes the place of the first room it touched (layer order), else goes on top.
   const removed = new Set<Element>(touching);
   const next: Element[] = [];
   for (const e of found.layer.elements) {
-    if (e === keep) next.push(room);
+    if (e === keep)
+      next.push(room, ...fills); // fills right over the room's floor
     else if (!removed.has(e) && !seamIds.has(e.id)) next.push(e);
   }
   if (!keep) next.push(room);
@@ -177,7 +183,53 @@ export function addRoomArea(
       { ...d.portal, host: { element: wallId, ring: 0 }, at: d.at },
     );
   });
-  return setLayerElements(state, p.layerId, elements);
+  const outcome = setLayerElements(state, p.layerId, elements);
+  // Doors and windows whose wall is now inside the room are gone: say so (no silent loss).
+  const left = new Set(elements.map((e) => e.id));
+  const gone = found.layer.elements
+    .filter(isPortalElement)
+    .filter((d) => oldHosts.has(d.host.element) && !left.has(d.id))
+    .map((d) => `"${d.id}"`);
+  if (!outcome.ok || gone.length === 0) return outcome;
+  return {
+    ...outcome,
+    notes: [
+      `${String(gone.length)} ${gone.length === 1 ? 'door or window was' : 'doors or windows were'} removed because their wall is now inside the merged room: ${gone.join(', ')}. ` +
+        'To keep doors where a new room meets a room, turn on keepDoors ("Keep doors" in the room tool), or place doors again.',
+    ],
+  };
+}
+
+/**
+ * Floor fills that keep the look of merged parts whose floor differs from the merged room's
+ * (UI-9): one pattern per texture, over the area only that part covered (the first room keeps its
+ * floor as the room's floor; then the other rooms, then the new shape). A part without a floor
+ * gets none (a pattern cannot take the room's floor away).
+ */
+function floorFills(
+  base: RoomElement | undefined,
+  others: readonly RoomElement[],
+  added: { readonly area: Area; readonly floor: TextureRef | null },
+  idPrefix: string,
+): Element[] {
+  if (!base) return []; // a room on its own: nothing merged
+  const key = (t: TextureRef | null) => JSON.stringify(t);
+  let covered: Area = base.polygons;
+  const byTexture = new Map<string, { texture: TextureRef; area: Area }>();
+  for (const part of [...others.map((r) => ({ area: r.polygons, floor: r.floor })), added]) {
+    const own = subtractArea(part.area, covered);
+    covered = unionAreas(covered, part.area);
+    if (!part.floor || key(part.floor) === key(base.floor) || areaOf(own) < 1) continue;
+    const entry = byTexture.get(key(part.floor));
+    if (entry) entry.area = unionAreas(entry.area, own);
+    else byTexture.set(key(part.floor), { texture: part.floor, area: own });
+  }
+  return [...byTexture.values()].map((f, i) => ({
+    id: `${idPrefix}-floor-${String(i + 1)}`,
+    kind: 'pattern',
+    polygons: toPolygons(f.area),
+    texture: f.texture,
+  }));
 }
 
 export const addRoom = defineCommand({

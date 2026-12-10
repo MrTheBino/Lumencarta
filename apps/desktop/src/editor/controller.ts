@@ -253,7 +253,10 @@ export class EditorController {
           message: `Layer "${locked}" is locked. Unlock it in the layer bar to change it.`,
         },
       };
-    return this.session.dispatch(invocation);
+    const result = this.session.dispatch(invocation);
+    // What the command says about the change (e.g. doors a merge removed) is shown, never lost.
+    if (result.ok && result.notes) this.#info(result.notes.join(' '));
+    return result;
   }
 
   /** Runs a command; failures are shown, but "nothing changed" is not a failure. */

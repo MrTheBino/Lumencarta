@@ -199,8 +199,8 @@ try {
   // Phase 9: a plugin command runs in the app's Web Worker (under the app's CSP), an exporter
   // writes its file, and file access without the user's permission is refused.
   const lantern = await call('lanterns_add_lantern', { layerId, x: 13 * 256, y: 6 * 256 });
-  if (lantern.history.undoLabel !== 'Add lantern')
-    throw new Error(`plugin command: unexpected history ${JSON.stringify(lantern.history)}`);
+  if (lantern.step !== 'Add lantern')
+    throw new Error(`plugin command: unexpected result ${JSON.stringify(lantern)}`);
   await call('lanterns_layer_list', { path: join(dir, 'layers.txt') });
   if (!readFileSync(join(dir, 'layers.txt'), 'utf8').startsWith('Main'))
     throw new Error(`plugin export: ${readFileSync(join(dir, 'layers.txt'), 'utf8')}`);

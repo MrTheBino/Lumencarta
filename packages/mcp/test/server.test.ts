@@ -108,7 +108,7 @@ describe('MCP tools', () => {
       expect(result.isError, `${command.mcpName}: ${JSON.stringify(result.data)}`).toBe(false);
       const undone = await call('undo');
       expect(undone.data).toMatchObject({ ok: true, undone: [command.title] });
-      expect((undone.data as { map: unknown }).map).toEqual(createExampleMap());
+      expect(headless.session.document.state).toEqual(createExampleMap());
     }
   });
 
@@ -124,11 +124,58 @@ describe('MCP tools', () => {
     });
   });
 
-  it('fills generated IDs and returns them in the state', async () => {
+  it('fills generated IDs and returns them, without the map (report of 2026-12-10)', async () => {
     const result = await call('add_floor', { name: 'Upper floor' });
-    expect(result.data).toMatchObject({
+    expect(result.data).toEqual({
+      mode: 'headless',
+      ok: true,
+      step: 'Add floor',
+      generated: { id: 'id-4', layerId: 'id-5' },
+      unsaved: true,
+    });
+    expect((await call('get_map_state')).data).toMatchObject({
       map: { floors: [{ id: 'id-2' }, { id: 'id-4', layers: [{ id: 'id-5' }] }] },
     });
+  });
+
+  it('passes notes of a command on (doors removed by a merge)', async () => {
+    await call('add_room', {
+      shape: { type: 'rectangle', x: 1, y: 1, width: 3, height: 3 },
+      layerId: 'id-3',
+    });
+    await call('place_door', { id: 'd', layerId: 'id-3', near: { x: 4, y: 2 } });
+    const merged = await call('add_room', {
+      layerId: 'id-3',
+      shape: { type: 'rectangle', x: 4, y: 1, width: 2, height: 2 },
+    });
+    expect(merged.data).toMatchObject({ ok: true, notes: [expect.stringMatching(/"d"/)] });
+  });
+
+  it('get_map_state shows one floor or layer, and terrain without its packed tiles', async () => {
+    await call('add_floor', { id: 'up', layerId: 'up-main', name: 'Upper floor' });
+    await call('fill_terrain', {
+      layerId: 'id-3',
+      slot: 3, // slot 1 erases
+      shape: { type: 'rectangle', x: 0, y: 0, width: 4, height: 4 },
+    });
+    const one = (await call('get_map_state', { floorId: 'up' })).data as {
+      map: { floors: { id: string }[] };
+    };
+    expect(one.map.floors.map((f) => f.id)).toEqual(['up']);
+    const layer = (await call('get_map_state', { layerId: 'id-3' })).data as {
+      map: { floors: { layers: { id: string; elements: Record<string, unknown>[] }[] }[] };
+    };
+    expect(layer.map.floors.map((f) => f.layers.map((l) => l.id))).toEqual([['id-3']]);
+    const terrain = layer.map.floors[0]?.layers[0]?.elements[0];
+    expect(terrain).toMatchObject({ kind: 'terrain', tileCount: expect.any(Number) as unknown });
+    expect(terrain?.['tiles']).toBeUndefined();
+    const raw = (await call('get_map_state', { layerId: 'id-3', terrainData: true })).data as {
+      map: { floors: { layers: { elements: Record<string, unknown>[] }[] }[] };
+    };
+    expect(raw.map.floors[0]?.layers[0]?.elements[0]?.['tiles']).toBeDefined();
+    const missing = await call('get_map_state', { floorId: 'nope' });
+    expect(missing.isError).toBe(true);
+    expect(missing.data).toMatchObject({ ok: false, error: { code: 'not_found' } });
   });
 
   it('reports command errors as tool errors with an actionable message', async () => {

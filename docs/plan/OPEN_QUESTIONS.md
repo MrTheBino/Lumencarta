@@ -12,6 +12,16 @@ _None._
 
 ## Resolved
 
+### Q-088 · Phase 10 · Reference image of UI-9 (merged rooms keep their floors)
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10_ui9/`:
+`merge-floors.png` (new): a flagstone room and a wooden room joined by a corridor with a cave
+floor (doors kept); after the merge each part still shows its own floor.
+
+Options: (a) approve – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-087 · Phase 10 · Reference image of UI-8 (a corridor keeps the doors)
 
 Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10_ui8/`:

@@ -23,7 +23,13 @@ export interface CommandError {
 }
 
 export type CommandOutcome =
-  | { readonly ok: true; readonly state: MapState; readonly inverse: Invocation }
+  | {
+      readonly ok: true;
+      readonly state: MapState;
+      readonly inverse: Invocation;
+      /** What the caller should know about the change (e.g. doors that went), in plain words. */
+      readonly notes?: readonly string[];
+    }
   | { readonly ok: false; readonly error: CommandError };
 
 /** Definition of one command. `apply` must be pure and must not mutate `state`. */

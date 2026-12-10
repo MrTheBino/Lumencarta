@@ -43,6 +43,12 @@ export interface SessionSnapshot {
   readonly history: HistorySummary;
 }
 
+/** A snapshot after a command: plus the IDs generated for it and notes about the change. */
+export interface DispatchSnapshot extends SessionSnapshot {
+  readonly generated?: Readonly<Record<string, string>>;
+  readonly notes?: readonly string[];
+}
+
 export interface SessionOptions {
   readonly registry: ExtensionRegistry;
   readonly ids: IdGenerator;
@@ -128,14 +134,27 @@ export class EditorSession {
   }
 
   /** Runs a command. Missing generated IDs are filled in. */
-  dispatch(invocation: Invocation): SessionResult<SessionSnapshot> {
+  dispatch(invocation: Invocation): SessionResult<DispatchSnapshot> {
     const command = this.options.registry.commands.get(invocation.type);
     const params = command
       ? fillGeneratedIds(command, invocation.params, this.options.ids)
       : invocation.params;
     const result = this.document.dispatch({ type: invocation.type, params });
     if (!result.ok) return { ok: false, error: result.error };
-    return { ok: true, ...this.snapshot() };
+    // The IDs the session made up for the caller (left out generated-ID parameters).
+    const given = (invocation.params ?? {}) as Record<string, unknown>;
+    const filled = params as Record<string, unknown>;
+    const generated = Object.fromEntries(
+      (command?.generatedIds ?? [])
+        .filter((key) => given[key] === undefined && typeof filled[key] === 'string')
+        .map((key) => [key, filled[key] as string]),
+    );
+    return {
+      ok: true,
+      ...this.snapshot(),
+      ...(Object.keys(generated).length > 0 && { generated }),
+      ...(result.notes && { notes: result.notes }),
+    };
   }
 
   /**

@@ -141,6 +141,31 @@ whose wall the new shape covers on both sides (a room drawn over it) still goes.
 option, the seam is open as before. In addition: a merged room keeps the textures of the existing
 room it merges into.
 
+**Correction (maintainer, 2026-12-10, after a report of a Claude session):** a corridor that
+reaches into the rooms (e.g. half a cell) lost its doors without a word. Now, with "Keep doors" on,
+every door where the new shape lies against the outside of its wall stays, however far the shape
+reaches into the room. When a merge removes doors, the result says which (`notes`; a message in
+the editor).
+
+### UI-9 · Merged rooms keep their floors
+
+**Problem (same report):** rooms joined by corridors become one room with one floor; the side
+rooms' floors were lost.
+
+**Decided (maintainer, 2026-12-10):** when rooms merge, the parts whose floor differs from the
+merged room's keep it as a floor fill (pattern) over exactly their area.
+
+### UI-10 · MCP: short answers, and the app found with a reduced environment
+
+**Problem (same report):** every command answered with the whole map, so a map with 100+ objects
+made each call expensive (the session switched to scripts). And a client that starts the MCP
+server without `XDG_RUNTIME_DIR` (the MCP SDK's StdioClientTransport) did not find the running app
+and edited its own map (each result said `"mode": "headless"`, which is easy to miss).
+
+**Decided (maintainer, 2026-12-10):** commands answer with `ok`, the undo step, the generated IDs
+and notes; `get_map_state` gives the map, optionally one floor or layer, terrain tiles as a count.
+The server also looks for the app in `/run/user/<uid>`.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -273,3 +298,22 @@ drawn by the same code as before.
   open seam; wider and narrower corridors; a room drawn over a door; textures kept; property test
   over corridor positions and heights), `tools.test.ts`, e2e `keep-doors.spec.ts` with the
   maintainer's case drawn by mouse, reference `keep-doors.png` (Q-087).
+
+## Implementation (UI-8 correction, UI-9, UI-10)
+
+- UI-8 correction: `seam-doors.ts` keeps every door whose outside the new shape covers (the
+  "drawn over the door" exception is gone). `addRoomArea` returns `notes` naming the doors and
+  windows a merge removed; commands can return notes (`CommandOutcome.notes`), the document and
+  the session pass them on, MCP returns them, the editor shows them as a message. Regression tests
+  for the reported case (corridor half a cell into both rooms) in core and e2e.
+- UI-9: `floorFills` in `rooms.ts`: the first touching room's floor becomes the merged room's
+  floor; the other rooms, then the new shape where it covers no room, get one pattern per texture
+  (`<id>-floor-<n>`) right after the room in the layer. A part without a floor gets none (a pattern
+  cannot remove the room's floor). Tests `merge-floors.test.ts`, e2e `merge-floors.png` (Q-088).
+- UI-10: the session reports the IDs it generated (`generated`). The MCP server trims answers
+  (`tools.ts`): commands return `ok`, `step`, `generated`, `notes`, `unsaved`; create, open,
+  undo, redo and save return the map's outline (floors, layers, element counts) and the history
+  without step lists; `get_map_state` takes `floorId`, `layerId`, `terrainData`. Discovery tries
+  `XDG_RUNTIME_DIR`, then `/run/user/<uid>`, then the temporary folder (`discoveryDirs`).
+- Skill `dungeon-design`: corridors with `keepDoors`, notes, short answers, grass inside rooms
+  (no floor plus terrain, or a grass floor fill).

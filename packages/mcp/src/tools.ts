@@ -13,15 +13,122 @@ export interface ToolSpec {
   run(args: Record<string, unknown>, call: SessionCall): Promise<unknown>;
 }
 
-/** A tool that is one session request. */
+/** A tool that is one session request; `shape` trims the answer for Claude. */
 function sessionTool(
   spec: Omit<ToolSpec, 'run'> & {
     readonly toRequest: (args: Record<string, unknown>) => SessionRequest;
+    readonly shape?: (result: unknown, args: Record<string, unknown>) => unknown;
   },
 ): ToolSpec {
-  const { toRequest, ...rest } = spec;
-  return { ...rest, run: (args, call) => call(toRequest(args)) };
+  const { toRequest, shape, ...rest } = spec;
+  return {
+    ...rest,
+    run: async (args, call) => {
+      const result = await call(toRequest(args));
+      return shape ? shape(result, args) : result;
+    },
+  };
 }
+
+type Json = Record<string, unknown>;
+const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The history without the full lists of steps. */
+function shortHistory(history: unknown): unknown {
+  if (!isJson(history)) return history;
+  return Object.fromEntries(
+    Object.entries(history).filter(([k]) => k !== 'undoSteps' && k !== 'redoSteps'),
+  );
+}
+
+/** The map's frame: size, floors and layers with how many elements they hold. */
+export function mapOutline(map: unknown): unknown {
+  if (!isJson(map) || !Array.isArray(map['floors'])) return map;
+  return {
+    id: map['id'],
+    name: map['name'],
+    widthCells: map['widthCells'],
+    heightCells: map['heightCells'],
+    cellSizePx: map['cellSizePx'],
+    floors: (map['floors'] as Json[]).map((f) => ({
+      id: f['id'],
+      name: f['name'],
+      layers: ((f['layers'] ?? []) as Json[]).map((l) => ({
+        id: l['id'],
+        name: l['name'],
+        elements: Array.isArray(l['elements']) ? l['elements'].length : 0,
+      })),
+    })),
+  };
+}
+
+/**
+ * After a command (report of 2026-12-10: answers with the whole map made many edits expensive):
+ * the result, the undo step, the IDs generated for it and notes – no map.
+ */
+export function shortDispatchResult(result: unknown): unknown {
+  if (!isJson(result) || result['ok'] !== true) return result;
+  const history = isJson(result['history']) ? result['history'] : {};
+  return {
+    ok: true,
+    step: history['undoLabel'],
+    ...(result['generated'] !== undefined && { generated: result['generated'] }),
+    ...(result['notes'] !== undefined && { notes: result['notes'] }),
+    unsaved: history['isDirty'],
+  };
+}
+
+/** Session answers (create, open, undo, …): the map's outline instead of the whole map. */
+export function shortSessionResult(result: unknown): unknown {
+  if (!isJson(result) || result['ok'] !== true) return result;
+  return {
+    ...result,
+    ...('map' in result && { map: mapOutline(result['map']) }),
+    ...('history' in result && { history: shortHistory(result['history']) }),
+  };
+}
+
+/**
+ * The map for get_map_state, optionally one floor or one layer; terrain tiles (packed image data,
+ * of no use to read) are replaced by their number unless asked for.
+ */
+export function mapForState(
+  result: unknown,
+  args: { floorId?: unknown; layerId?: unknown; terrainData?: unknown },
+): unknown {
+  const name = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
+  if (!isJson(result) || result['ok'] !== true || !isJson(result['map'])) return result;
+  const map = result['map'];
+  const floors = ((map['floors'] ?? []) as Json[])
+    .filter((f) => args.floorId === undefined || f['id'] === args.floorId)
+    .map((f) => ({
+      ...f,
+      layers: ((f['layers'] ?? []) as Json[])
+        .filter((l) => args.layerId === undefined || l['id'] === args.layerId)
+        .map((l) => ({
+          ...l,
+          elements: ((l['elements'] ?? []) as Json[]).map((e) => {
+            if (e['kind'] !== 'terrain' || args.terrainData === true || !isJson(e['tiles']))
+              return e;
+            const { tiles, ...rest } = e;
+            return { ...rest, tileCount: Object.keys(tiles).length };
+          }),
+        })),
+    }))
+    .filter((f) => args.layerId === undefined || f.layers.length > 0);
+  if (floors.length === 0 && (args.floorId !== undefined || args.layerId !== undefined))
+    return {
+      ok: false,
+      error: {
+        code: 'not_found',
+        message: `No ${args.layerId !== undefined ? `layer "${name(args.layerId)}"` : `floor "${name(args.floorId)}"`}. Call get_map_state without floorId and layerId to list them.`,
+      },
+    };
+  return { ...result, map: { ...map, floors } };
+}
+
+const RESULT_NOTE =
+  'Returns ok, the undo step, generated IDs and notes, not the map: call get_map_state to see it.';
 
 const EXAMPLE_NOTE =
   'IDs in the example refer to an example map; call get_map_state to get the real IDs of the open map.';
@@ -54,14 +161,15 @@ export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
       const inputSchema = schema.extend(optionalIds);
       const generatedNote =
         command.generatedIds.length > 0
-          ? ` Leave out ${command.generatedIds.map((k) => `\`${k}\``).join(', ')} to get new IDs generated; they are returned in the map state.`
+          ? ` Leave out ${command.generatedIds.map((k) => `\`${k}\``).join(', ')} to get new IDs generated; they are returned in \`generated\`.`
           : '';
       return sessionTool({
         name: command.mcpName,
         title: command.title,
-        description: `${command.description}${generatedNote}\n\nExample: ${JSON.stringify(command.example)}\n${EXAMPLE_NOTE}\nThe change is one undo step, shared with the editor's history.`,
+        description: `${command.description}${generatedNote}\n\nExample: ${JSON.stringify(command.example)}\n${EXAMPLE_NOTE}\nThe change is one undo step, shared with the editor's history. ${RESULT_NOTE}`,
         inputSchema,
         toRequest: (args) => ({ op: 'dispatch', invocation: { type: command.type, params: args } }),
+        shape: shortDispatchResult,
       });
     });
 }
@@ -78,9 +186,10 @@ export function pluginTools(
     sessionTool({
       name: command.mcpName,
       title: command.title,
-      description: `${command.description}\n\nExample: ${JSON.stringify(command.example)}\n(Plugin "${command.pluginId}"; runs in a sandbox.) The change is one undo step, shared with the editor's history.`,
+      description: `${command.description}\n\nExample: ${JSON.stringify(command.example)}\n(Plugin "${command.pluginId}"; runs in a sandbox.) The change is one undo step, shared with the editor's history. ${RESULT_NOTE}`,
       inputSchema: command.params,
       toRequest: (args) => ({ op: 'dispatch', invocation: { type: command.type, params: args } }),
+      shape: shortDispatchResult,
     }),
   );
   const exporters = registry.pluginExporters.list().map((exporter) => {
@@ -145,15 +254,22 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         force: z.boolean().optional().describe('Discard unsaved changes of the open map'),
       }),
       toRequest: ({ force, ...options }) => ({ op: 'createMap', options, force: force === true }),
+      shape: shortSessionResult,
     }),
     sessionTool({
       name: 'get_map_state',
       title: 'Get map state',
       description:
         'Returns the open map (floors, layers, elements with their IDs), its file path, and the undo history (canUndo, canRedo, step labels, unsaved changes). ' +
-        `Call this before editing to learn the real IDs. (For orientation, command examples use: ${EXAMPLE_MAP_SUMMARY}.)\n\nExample: {}`,
-      inputSchema: z.object({}),
+        'floorId or layerId return only that floor or layer (large maps). Terrain tiles are packed image data and come as tileCount unless terrainData is true. ' +
+        `Call this before editing to learn the real IDs. (For orientation, command examples use: ${EXAMPLE_MAP_SUMMARY}.)\n\nExample: {"floorId":"id-2"}`,
+      inputSchema: z.object({
+        floorId: z.string().optional().describe('Only this floor'),
+        layerId: z.string().optional().describe('Only this layer'),
+        terrainData: z.boolean().optional().describe('Include the packed terrain tiles'),
+      }),
       toRequest: () => ({ op: 'getState' }),
+      shape: mapForState,
     }),
     sessionTool({
       name: 'undo',
@@ -164,6 +280,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         steps: z.number().int().min(1).optional().describe('Number of steps, default 1'),
       }),
       toRequest: ({ steps }) => ({ op: 'undo', steps: typeof steps === 'number' ? steps : 1 }),
+      shape: shortSessionResult,
     }),
     sessionTool({
       name: 'redo',
@@ -174,6 +291,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         steps: z.number().int().min(1).optional().describe('Number of steps, default 1'),
       }),
       toRequest: ({ steps }) => ({ op: 'redo', steps: typeof steps === 'number' ? steps : 1 }),
+      shape: shortSessionResult,
     }),
     sessionTool({
       name: 'open_map',
@@ -189,6 +307,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         path: resolvePath(String(path)),
         force: force === true,
       }),
+      shape: shortSessionResult,
     }),
     sessionTool({
       name: 'save_map',
@@ -200,6 +319,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       }),
       toRequest: ({ path }) =>
         typeof path === 'string' ? { op: 'save', path: resolvePath(path) } : { op: 'save' },
+      shape: shortSessionResult,
     }),
     exportTool('png', resolvePath),
     exportTool('dd2vtt', resolvePath),

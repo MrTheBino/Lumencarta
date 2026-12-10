@@ -38,6 +38,31 @@ describe('EditorSession', () => {
       name: 'Upper',
       layers: [{ id: 'id-5' }],
     });
+    // The generated IDs are reported, so a caller needs no map to learn them.
+    expect(result.ok && result.generated).toEqual({ id: 'id-4', layerId: 'id-5' });
+    // Given IDs are not reported as generated.
+    const named = session.dispatch({
+      type: 'floor.add',
+      params: { id: 'top', layerId: 'top-main', name: 'Top' },
+    });
+    expect(named.ok && named.generated).toBeUndefined();
+  });
+
+  it('passes the notes of a command on', () => {
+    const session = newSession();
+    session.dispatch({
+      type: 'room.add',
+      params: { layerId: 'id-3', shape: { type: 'rectangle', x: 1, y: 1, width: 3, height: 3 } },
+    });
+    session.dispatch({
+      type: 'door.place',
+      params: { id: 'd', layerId: 'id-3', near: { x: 4, y: 2 } },
+    });
+    const merged = session.dispatch({
+      type: 'room.add',
+      params: { layerId: 'id-3', shape: { type: 'rectangle', x: 4, y: 1, width: 2, height: 2 } },
+    });
+    expect(merged.ok && merged.notes).toEqual([expect.stringMatching(/"d"/)]);
   });
 
   it('passes command errors through and handles unknown commands', () => {

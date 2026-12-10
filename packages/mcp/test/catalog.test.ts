@@ -157,7 +157,8 @@ describe('catalog tools', () => {
       y: 896,
     });
     expect(placed.isError).toBe(false);
-    expect(placed.data).toMatchObject({
+    expect(placed.data).toMatchObject({ ok: true, step: 'Place asset' });
+    expect((await call('get_map_state')).data).toMatchObject({
       map: { floors: [{ layers: [{ elements: [{ kind: 'asset', pack: 'mini0001', x: 640 }] }] }] },
     });
   });
@@ -310,7 +311,7 @@ describe('list_wall_styles', () => {
           size: 2,
         })
       ).data,
-    ).toMatchObject({ ok: true, history: { undoLabel: 'Paint terrain' } });
+    ).toMatchObject({ ok: true, step: 'Paint terrain' });
     expect(
       (
         await call('fill_terrain', {
@@ -332,7 +333,7 @@ describe('list_wall_styles', () => {
           texture: { builtin: 'path-cobble' },
         })
       ).data,
-    ).toMatchObject({ ok: true, history: { undoLabel: 'Draw path' } });
+    ).toMatchObject({ ok: true, step: 'Draw path' });
   });
 
   it('still lists the built-ins without a pack folder, with a note', async () => {
@@ -354,7 +355,7 @@ describe('list_wall_styles', () => {
       wall: { pack: 'mini0001', path: 'textures/walls/stone.png' },
     });
     expect(result.isError).toBe(false);
-    expect(result.data).toMatchObject({
+    expect((await call('get_map_state')).data).toMatchObject({
       map: { floors: [{ layers: [{ elements: [{ kind: 'room', wall: { pack: 'mini0001' } }] }] }] },
     });
   });

@@ -29,6 +29,26 @@ export function discoveryDir(env: NodeJS.ProcessEnv = process.env): string {
   return join(tmpdir(), `lumencarta-${env['USER'] ?? env['USERNAME'] ?? 'user'}`);
 }
 
+/**
+ * Every directory the app's discovery file may be in, first the one the app uses with this
+ * environment. A client that starts the server with a reduced environment (the MCP SDK's
+ * StdioClientTransport passes no XDG_RUNTIME_DIR) still finds an app started from the desktop:
+ * without XDG_RUNTIME_DIR, Linux's /run/user/<uid> is tried before the temporary folder.
+ */
+export function discoveryDirs(
+  env: NodeJS.ProcessEnv = process.env,
+  uid: number | undefined = process.platform === 'linux' ? process.getuid?.() : undefined,
+): string[] {
+  if (env['LUMENCARTA_DISCOVERY_DIR']) return [discoveryDir(env)];
+  const user = env['USER'] ?? env['USERNAME'] ?? 'user';
+  const dirs = [
+    discoveryDir(env),
+    ...(uid !== undefined ? [join('/run/user', String(uid), 'lumencarta')] : []),
+    join(tmpdir(), `lumencarta-${user}`),
+  ];
+  return [...new Set(dirs)];
+}
+
 /** True if a process with this PID exists. */
 export function isProcessAlive(pid: number): boolean {
   try {
@@ -164,7 +184,8 @@ export interface Router {
 
 export interface RouterOptions {
   readonly headless: SessionCall;
-  readonly dir: string;
+  /** Where to look for the discovery file, in order (see `discoveryDirs`). */
+  readonly dir: string | readonly string[];
   readonly alive?: (pid: number) => boolean;
   readonly log?: (message: string) => void;
 }
@@ -180,7 +201,12 @@ export function createRouter(options: RouterOptions): Router {
   async function ensureLive(): Promise<LiveConnection | null> {
     if (live?.isOpen) return live;
     live = null;
-    const discovery = await readDiscovery(options.dir, options.alive);
+    const dirs = typeof options.dir === 'string' ? [options.dir] : options.dir;
+    let discovery: Discovery | null = null;
+    for (const dir of dirs) {
+      discovery = await readDiscovery(dir, options.alive);
+      if (discovery) break;
+    }
     if (!discovery) return null;
     if (discovery.protocol !== PROTOCOL_VERSION) {
       throw new Error(

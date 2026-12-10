@@ -13,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket as WsSocket } from 'ws';
 import { createHeadlessCall } from '../src/headless';
-import { createRouter, discoveryDir, readDiscovery } from '../src/live';
+import { createRouter, discoveryDir, discoveryDirs, readDiscovery } from '../src/live';
 import { createServer } from '../src/server';
 
 const noFiles: FileAccess = {
@@ -117,6 +117,18 @@ describe('discovery', () => {
     expect(discoveryDir({ USER: 'ann' })).toMatch(/lumencarta-ann$/);
   });
 
+  it('also looks in /run/user/<uid> when XDG_RUNTIME_DIR is missing (reduced client env)', () => {
+    expect(discoveryDirs({ USER: 'ann' }, 1000)).toEqual([
+      expect.stringMatching(/lumencarta-ann$/), // where an app without XDG_RUNTIME_DIR writes
+      '/run/user/1000/lumencarta', // where an app started from the desktop writes
+    ]);
+    expect(discoveryDirs({ XDG_RUNTIME_DIR: '/run/user/1000', USER: 'ann' }, 1000)).toEqual([
+      '/run/user/1000/lumencarta',
+      expect.stringMatching(/lumencarta-ann$/),
+    ]);
+    expect(discoveryDirs({ LUMENCARTA_DISCOVERY_DIR: '/x' }, 1000)).toEqual(['/x']);
+  });
+
   it('ignores missing, malformed and stale discovery files', async () => {
     expect(await readDiscovery(dir)).toBeNull();
     await writeFile(join(dir, 'app.json'), '{ nope');
@@ -136,6 +148,14 @@ describe('router', () => {
     const router = createRouter({ headless: headlessCall().call, dir });
     expect(await router.call({ op: 'getState' })).toMatchObject({ ok: true, map: { id: 'mcp-1' } });
     expect(router.mode()).toBe('headless');
+  });
+
+  it('finds the app in a later directory of the list', async () => {
+    await app.writeDiscovery(dir);
+    const router = createRouter({ headless: headlessCall().call, dir: [join(dir, 'none'), dir] });
+    await router.call({ op: 'getState' });
+    expect(router.mode()).toBe('live');
+    router.close();
   });
 
   it('sends requests to the running app, sharing its history', async () => {

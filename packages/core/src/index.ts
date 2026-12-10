@@ -88,6 +88,7 @@ export {
   type SessionError,
   type SessionOptions,
   type SessionResult,
+  type DispatchSnapshot,
   type SessionSnapshot,
 } from './session/session';
 export {
