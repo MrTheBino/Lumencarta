@@ -54,6 +54,7 @@ against a real pack.
 | Claude integration and UI          | 9 – 10  | Claude builds a map from a description; the editor is comfortable to use |
 | Release and floors                 | 11 – 12 | Installers ship; multi-floor scenes                                      |
 | Mood                               | 13      | A map with the mood of a graded commercial battle map                    |
+| Packs                              | 14      | Artists make, share and sell their own Lumencarta packs                  |
 
 ## Project structure and MCP connection
 
@@ -384,6 +385,26 @@ the image, so Foundry shows the same.
 
 - [ ] A night tavern built in Lumencarta has the reference's kind of mood, in the editor and in
       Foundry.
+
+---
+
+## Phase 14: Packs
+
+### Phase 14 – Pack editor
+
+**Goal:** artists and map makers make their own Lumencarta packs in the app and share or sell
+them.
+
+- A pack editor as its own area of the app: metadata, licence, cover; images added by drag and
+  drop, sorted into kinds, tags and sets; wall and floor definitions
+- Open an existing `.lcpack`, change it, save it as a new version (unchanged images copied byte for
+  byte; removed assets named before saving)
+- Check the pack before saving; try it on the map before saving
+- No image editing; DungeonDraft packs stay read-only and cannot be copied from
+
+**Done when:**
+
+- [ ] An artist's pack made in the app loads in another Lumencarta with every asset usable.
 
 ---
 

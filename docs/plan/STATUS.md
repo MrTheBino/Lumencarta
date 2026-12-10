@@ -23,6 +23,9 @@ plan state: **approved** (2026-12-10).
 **Phase 13 – Mood** · implementation plan: [phase-13-mood.md](phase-13-mood.md) · plan state:
 **approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092).
 
+**Phase 14 – Pack editor** · implementation plan: [phase-14-pack-editor.md](phase-14-pack-editor.md)
+· plan state: **draft** (2026-12-10), waiting for approval and Q-098 to Q-102.
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P12-01 | Measure Foundry V14 levels (test scene export) | sample | waiting for the maintainer's export | maintainer | – | 2026-12-10 |
