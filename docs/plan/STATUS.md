@@ -7,10 +7,20 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-None. Next: phase 10 – User interface (Q-070); plan draft [phase-10-ui.md](phase-10-ui.md) is
-collecting the maintainer's list of UI improvements.
+**Phase 10 – User interface** (Q-070) · implementation plan: [phase-10-ui.md](phase-10-ui.md) ·
+plan state: items approved one by one while the maintainer builds maps by hand; the list grows.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI-1 | Texture picker with previews | – | done (references Q-071) | agent:claude | main | 2026-12-10 |
+| UI-2 | Layer bar with locks | – | done (references Q-071) | agent:claude | main | 2026-12-10 |
+| UI-3 | Packs per map | – | done (references Q-072) | agent:claude | main | 2026-12-10 |
+| UI-4 | Patterns as room floors | – | done (Q-072) | agent:claude | main | 2026-12-10 |
+| UI-5 | Room tool with a pattern fill | – | done (Q-072) | agent:claude | main | 2026-12-10 |
+| UI-6 | Every pack wall, like DungeonDraft | – | done | agent:claude | main | 2026-12-10 |
+| UI-7 | Clean wall junctions, snapping, continuing walls | – | done (references Q-073) | agent:claude | main | 2026-12-10 |
 
 ## Completed phases
 
