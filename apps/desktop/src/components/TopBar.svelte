@@ -152,6 +152,16 @@
       Grid
     </button>
     <button
+      class:active={ui.settings.floorBelow}
+      onclick={() => {
+        void controller.toggleFloorBelow();
+      }}
+      title="Show the floor below faintly under this floor (editor only)"
+      data-testid="floor-below-button"
+    >
+      Floor below
+    </button>
+    <button
       class:active={ui.snap}
       onclick={() => {
         controller.toggleSnap();

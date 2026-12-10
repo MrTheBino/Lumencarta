@@ -8,6 +8,7 @@ describe('app settings', () => {
       newMap: { widthCells: 30, heightCells: 20, cellSizePx: 256 },
       gridAtStart: true,
       snapAtStart: false,
+      floorBelow: true,
     });
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
@@ -19,13 +20,16 @@ describe('app settings', () => {
         newMap: { widthCells: 40, heightCells: -3, cellSizePx: 140 },
         gridAtStart: 'yes',
         snapAtStart: true,
+        floorBelow: 'no',
       }),
     ).toEqual({
       autosaveMinutes: 0,
       newMap: { widthCells: 40, heightCells: 20, cellSizePx: 140 },
       gridAtStart: true,
       snapAtStart: true,
+      floorBelow: true,
     });
+    expect(parseSettings({ floorBelow: false }).floorBelow).toBe(false);
     expect(parseSettings({ autosaveMinutes: 99, newMap: 'x' })).toMatchObject({
       autosaveMinutes: 2,
       newMap: { widthCells: 30 },

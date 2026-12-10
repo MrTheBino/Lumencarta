@@ -12,6 +12,25 @@ _None._
 
 ## Resolved
 
+### Q-085 · Phase 12 · Reference file of format 14, the name `close_opening`, images of P12-04
+
+(1) Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase12/`:
+`v14-example.lumencarta`. Against `v13-example.lumencarta` it differs only in the version (14),
+the stairs `id-16` (ground floor, 1 × 2 cells at cell 3,3, leading to the upper floor) and the
+stairwell opening `id-17` (upper floor, the same rectangle). (2) The MCP tool that closes an
+opening again is called `close_opening` instead of the planned `cut_opening`, because "cut" reads
+like making an opening. (3) Reference images of P12-04, in the same folder:
+
+- `floors-below.png`: the upper floor active; the ground floor shows faintly around it and fully
+  in the stairwell over the stairs; a gallery hole over empty ground shows the background.
+- `floors-below-off.png`: the same with "Floor below" off: only the stairwell shows the stairs.
+- `floors-connections.png` (zoomed): Lumencarta's own look of a trapdoor, stairs and a ladder.
+
+Options: (a) approve the reference file, the name and the three images – **recommended**; (b) change something first
+(say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-084 · Phase 12 · Tool names "floor" or "level"
 
 Options: (a) keep the existing floor names (`add_floor`, …) and add `add_connection`,

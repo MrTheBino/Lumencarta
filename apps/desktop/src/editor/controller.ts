@@ -91,6 +91,9 @@ import type { EditorUiState } from './ui-state.svelte';
 /** Zoom factor per wheel notch. */
 const WHEEL_ZOOM = 1.15;
 
+/** How strongly the floor below shows through in the editor (phase 12). */
+const FLOOR_BELOW_ALPHA = 0.3;
+
 /**
  * Connects an EditorSession (model, history, files) with the PixiJS view and the Svelte UI.
  * All map changes go through the session (CLAUDE.md rule 2); view state stays here.
@@ -208,6 +211,12 @@ export class EditorController {
 
   toggleGrid(): void {
     this.ui.gridVisible = !this.ui.gridVisible;
+    this.#sync();
+  }
+
+  /** Shows or hides the floor below (phase 12); remembered in the settings. */
+  async toggleFloorBelow(): Promise<void> {
+    await this.saveSettings({ ...this.ui.settings, floorBelow: !this.ui.settings.floorBelow });
     this.#sync();
   }
 
@@ -2138,6 +2147,7 @@ export class EditorController {
       gridVisible: this.ui.gridVisible,
       floorId: this.activeLayer()?.floorId ?? null,
       lightMarkers: this.ui.tool === 'light' || this.ui.tool === 'select',
+      floorBelow: this.ui.settings.floorBelow ? FLOOR_BELOW_ALPHA : 0,
     });
     this.ui.map = map;
     this.ui.path = this.session.path;

@@ -1,6 +1,6 @@
 import type { MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
-import { FloorContent } from './floor-content';
+import { FloorContent, openingsGraphics } from './floor-content';
 import { LightMap } from './light-map';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
@@ -21,6 +21,11 @@ export interface MapImageOptions {
   readonly light?: boolean;
   /** Ambient light `rrggbb` instead of the map's (day and night variants). */
   readonly ambient?: string;
+  /**
+   * Leave the floor's openings transparent (phase 12: the scene package, where the level below
+   * shows there). Otherwise they show the background colour, as PNG and dd2vtt have no alpha.
+   */
+  readonly transparentOpenings?: boolean;
   /** Only this part of the map, in cells (previews of a region). Default: the whole map. */
   readonly region?: {
     readonly x: number;
@@ -63,11 +68,13 @@ export async function renderMapImage(
   const world = new Container({ label: 'export-world' });
   scene.addChild(world);
   world.scale.set(scale);
-  world.addChild(
+  const background = new Container({ label: 'export-background' });
+  background.addChild(
     new Graphics()
       .rect(0, 0, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx)
       .fill({ color: MAP_BACKGROUND }),
   );
+  world.addChild(background);
   const content = new FloorContent(textures);
   world.addChild(content.root);
   const light = new LightMap(textures);
@@ -82,6 +89,13 @@ export async function renderMapImage(
   try {
     content.update(map, options.floorId);
     content.setZoom(scale);
+    // The floor's own image is transparent in its openings (phase 12): the level below shows there.
+    const transparent = options.transparentOpenings === true;
+    if (transparent && content.openings.length > 0) {
+      const holes = openingsGraphics(content.openings);
+      background.addChild(holes);
+      background.setMask({ mask: holes, inverse: true });
+    }
     light.update(
       options.ambient === undefined
         ? map
@@ -136,7 +150,12 @@ export async function renderMapImage(
               },
               scale,
             );
-          renderer.render({ container: scene, target, clear: true, clearColor: [0, 0, 0, 1] });
+          renderer.render({
+            container: scene,
+            target,
+            clear: true,
+            clearColor: [0, 0, 0, transparent ? 0 : 1],
+          });
           const { pixels, width } = renderer.extract.pixels(target);
           if (width !== tile.width + 2 * pad)
             throw new Error(
@@ -157,6 +176,7 @@ export async function renderMapImage(
     }
   } finally {
     world.filters = [];
+    background.mask = null;
     light.destroy();
     content.destroy();
     scene.destroy({ children: true });

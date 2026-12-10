@@ -33,6 +33,8 @@ const settingsSchema = z.object({
     .default({ ...NEW_MAP }),
   gridAtStart: z.boolean().catch(true).default(true),
   snapAtStart: z.boolean().catch(false).default(false),
+  /** Show the floor below faintly under the active floor (phase 12; editor only). */
+  floorBelow: z.boolean().catch(true).default(true),
 });
 
 export type AppSettings = z.output<typeof settingsSchema>;

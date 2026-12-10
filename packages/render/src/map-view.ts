@@ -1,6 +1,6 @@
 import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
-import { FloorContent } from './floor-content';
+import { FloorContent, openingsGraphics } from './floor-content';
 import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
 import type { TextureCache } from './textures';
@@ -14,6 +14,11 @@ export interface ViewState {
   readonly floorId: string | null;
   /** Show markers of lights (the light and select tools). */
   readonly lightMarkers?: boolean;
+  /**
+   * How strongly the floor below shows through where this floor is empty, 0 to 1 (phase 12;
+   * editor only). In openings it always shows fully. Default 0.
+   */
+  readonly floorBelow?: number;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -39,6 +44,12 @@ export class MapView {
   readonly overlay = new Container({ label: 'overlay' });
   readonly #background = new Graphics({ label: 'map-background' });
   readonly #content: FloorContent | undefined;
+  /** The floor below this one (phase 12), under a veil of the background colour. */
+  readonly #below: FloorContent | undefined;
+  readonly #veil = new Container({ label: 'floor-below-veil' });
+  readonly #veilFill = new Graphics();
+  #veilMask: Graphics | undefined;
+  #veilKey: unknown;
   readonly #textures: TextureCache | undefined;
   #grid: Graphics | undefined;
   #gridKey = '';
@@ -54,8 +65,10 @@ export class MapView {
     this.#lit.addChild(this.#background);
     this.#textures = textures;
     if (textures) {
+      this.#below = new FloorContent(textures);
+      this.#veil.addChild(this.#veilFill);
       this.#content = new FloorContent(textures, { markSecretDoors: true });
-      this.#lit.addChild(this.#content.root);
+      this.#lit.addChild(this.#below.root, this.#veil, this.#content.root);
       if (renderer) {
         this.#light = new LightMap(textures);
         this.#light.onChange = () => {
@@ -88,8 +101,10 @@ export class MapView {
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
+    this.#updateBelow(map, view, width, height);
     this.#markers.update(map, view.floorId, view.lightMarkers ?? false);
     this.#content?.setZoom(view.camera.zoom);
+    this.#below?.setZoom(view.camera.zoom);
     if (this.#light?.update(map, view.floorId)) this.#lightDirty = true;
     this.#mapSize = { width, height };
     this.#drawLight();
@@ -100,6 +115,39 @@ export class MapView {
   }
 
   #mapSize = { width: 1, height: 1 };
+
+  /**
+   * The floor below (the next lower one) is drawn under a veil of the background colour: it shows
+   * faintly where this floor is empty, and fully in this floor's openings (the veil is cut there).
+   */
+  #updateBelow(map: MapState, view: ViewState, width: number, height: number): void {
+    const below = this.#below;
+    const content = this.#content;
+    if (!below || !content) return;
+    const index = map.floors.findIndex((f) => f.id === view.floorId);
+    const lower = map.floors[(index === -1 ? 0 : index) - 1];
+    below.root.visible = lower !== undefined;
+    this.#veil.visible = lower !== undefined;
+    if (!lower) return;
+    below.update(map, lower.id);
+    const alpha = 1 - Math.min(1, Math.max(0, view.floorBelow ?? 0));
+    const openings = content.openings;
+    // Fully veiled and nothing cut: the floor below would not show at all.
+    below.root.visible = alpha < 1 || openings.length > 0;
+    const key = [width, height, alpha, openings];
+    const old = this.#veilKey as unknown[] | undefined;
+    if (old?.length === key.length && old.every((v, i) => v === key[i])) return;
+    this.#veilKey = key;
+    this.#veilFill.clear().rect(0, 0, width, height).fill({ color: MAP_BACKGROUND, alpha });
+    this.#veil.mask = null;
+    this.#veilMask?.destroy();
+    this.#veilMask = undefined;
+    if (openings.length > 0) {
+      this.#veilMask = openingsGraphics(openings);
+      this.#veil.addChild(this.#veilMask);
+      this.#veil.setMask({ mask: this.#veilMask, inverse: true });
+    }
+  }
 
   /**
    * Draws the light map again when it changed, at a quarter of the map's resolution (Q-055; at most
@@ -128,6 +176,8 @@ export class MapView {
 
   destroy(): void {
     this.#light?.destroy();
+    this.#veil.mask = null;
+    this.#below?.destroy();
     this.root.destroy({ children: true });
   }
 }

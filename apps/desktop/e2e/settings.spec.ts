@@ -32,6 +32,7 @@ test('settings are saved, survive a restart and apply', async ({ page }) => {
       newMap: { widthCells: 40, heightCells: 20, cellSizePx: 140 },
       gridAtStart: false,
       snapAtStart: true,
+      floorBelow: true,
     },
     grid: false,
     snap: true,

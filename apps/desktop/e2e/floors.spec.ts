@@ -1,0 +1,156 @@
+import { expect, test, type Page } from '@playwright/test';
+import { dispatch, openEditor, settled } from './scenes';
+
+// Phase 12 (P12-04): the floor below shows through, openings cut a floor, stairs, ladders and
+// trapdoors in Lumencarta's own look.
+
+const rect = (x: number, y: number, width: number, height: number) => ({
+  type: 'rectangle',
+  x,
+  y,
+  width,
+  height,
+});
+
+/**
+ * Ground floor: a hall with stairs, a ladder and a trapdoor. Upper floor: a smaller room shifted
+ * to the right with an opening over the stairs (the stairwell) and a gallery hole. Leaves the
+ * upper floor active.
+ */
+async function towerScene(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    window.__lumencarta?.controller?.session.dispatch({
+      type: 'map.setProperties',
+      params: { widthCells: 14, heightCells: 9 },
+    }),
+  );
+  await dispatch(page, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper floor' });
+  await dispatch(page, 'room.add', { id: 'hall', shape: rect(1, 1, 8, 7) });
+  await dispatch(page, 'connection.add', {
+    id: 'stairs',
+    x: 6,
+    y: 2,
+    width: 1,
+    height: 3,
+    toFloor: 'up',
+  });
+  await dispatch(page, 'connection.add', {
+    id: 'ladder',
+    type: 'ladder',
+    x: 2,
+    y: 6,
+    width: 2,
+    height: 1,
+    toFloor: 'up',
+  });
+  await dispatch(page, 'connection.add', {
+    id: 'trapdoor',
+    type: 'trapdoor',
+    x: 2,
+    y: 2,
+    width: 1,
+    height: 1,
+    toFloor: 'up',
+  });
+  await page.evaluate(() => {
+    window.__lumencarta?.controller?.setActiveLayer('up-main');
+  });
+  await dispatch(page, 'room.add', { id: 'upper', shape: rect(5, 1, 8, 6) });
+  await dispatch(page, 'opening.add', { id: 'well', shape: rect(6, 2, 1, 3) });
+  await dispatch(page, 'opening.add', { id: 'gallery', shape: rect(9, 3, 2, 2) });
+  await page.evaluate(() => {
+    window.__lumencarta?.controller?.fit();
+  });
+  await settled(page);
+}
+
+test('the floor below shows faintly; openings show it fully', async ({ page }) => {
+  await openEditor(page);
+  await towerScene(page);
+  await expect(page.locator('canvas')).toHaveScreenshot('floors-below.png');
+});
+
+test('with "Floor below" off, only the openings show the floor below', async ({ page }) => {
+  await openEditor(page);
+  await towerScene(page);
+  await page.getByTestId('floor-below-button').click();
+  await settled(page);
+  const stored = await page.evaluate(() => {
+    const c = window.__lumencarta?.controller as unknown as {
+      ui: { settings: { floorBelow: boolean } };
+    };
+    return c.ui.settings.floorBelow;
+  });
+  expect(stored).toBe(false);
+  await expect(page.locator('canvas')).toHaveScreenshot('floors-below-off.png');
+});
+
+/** Zooms onto a map point (cells) and returns the clip of the centre. */
+async function zoomOn(page: Page, cx: number, cy: number, factor: number) {
+  await page.evaluate(
+    ([x, y, f]) => {
+      const c = window.__lumencarta?.controller;
+      const box = document.querySelector('canvas')?.getBoundingClientRect();
+      if (!c || !box) return;
+      c.fit();
+      const p = c.toScreen({ x: x * 256, y: y * 256 });
+      c.moveCamera(box.width / 2 - p.x, box.height / 2 - p.y, f);
+    },
+    [cx, cy, factor] as const,
+  );
+  await settled(page);
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('no canvas');
+  return {
+    x: box.x + box.width / 2 - 210,
+    y: box.y + box.height / 2 - 210,
+    width: 420,
+    height: 420,
+  };
+}
+
+test('zoomed: stairs, a ladder and a trapdoor in their own look', async ({ page }) => {
+  await openEditor(page);
+  await towerScene(page);
+  await page.evaluate(() => {
+    window.__lumencarta?.controller?.setActiveLayer('id-3'); // back to the ground floor
+  });
+  await expect(page).toHaveScreenshot('floors-connections.png', {
+    clip: await zoomOn(page, 4.5, 4.5, 1.2), // cells 2–7: all three
+  });
+});
+
+test('the image of a floor shows the background colour in its openings', async ({ page }) => {
+  await openEditor(page);
+  await towerScene(page);
+  const result = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const sink = c.exportSink as unknown as {
+      last: { width: number; rgba: Uint8Array } | null;
+    };
+    const ok = await c.exportMap({
+      path: 'upper.png',
+      format: 'png',
+      pixelsPerGrid: 32,
+      grid: false,
+      floorId: 'up',
+      maxTile: 4096,
+    });
+    if (!ok || !sink.last) throw new Error('export failed');
+    const image = sink.last;
+    const px = (x: number, y: number) => {
+      const i = (y * image.width + x) * 4;
+      return Array.from(image.rgba.slice(i, i + 3));
+    };
+    return {
+      background: px(16, 16), // cell (0, 0): outside every room
+      well: px(6 * 32 + 16, 3 * 32 + 16), // in the stairwell, over the stairs below
+      gallery: px(10 * 32 - 4, 4 * 32), // in the gallery hole
+      room: px(8 * 32 + 16, 5 * 32 + 16), // the upper room's floor
+    };
+  });
+  expect(result.well).toEqual(result.background);
+  expect(result.gallery).toEqual(result.background);
+  expect(result.room).not.toEqual(result.background);
+});

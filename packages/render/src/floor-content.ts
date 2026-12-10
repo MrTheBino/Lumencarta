@@ -3,6 +3,8 @@ import {
   cutHostLine,
   findBuiltin,
   isAssetElement,
+  isConnectionElement,
+  isOpeningElement,
   isPortalElement,
   isPathElement,
   isPatternElement,
@@ -12,7 +14,9 @@ import {
   isWaterElement,
   packWallEndPath,
   type AssetElement,
+  type ConnectionElement,
   type Element,
+  type OpeningElement,
   type Floor,
   type PathElement,
   type PatternElement,
@@ -109,6 +113,14 @@ export class FloorContent {
   #zoom = 1;
   /** One blur filter per shadow group, shared by all layers (ADR-0015). */
   readonly #groups = new Map<string, ShadowGroup>();
+  /** The masks that cut openings out of layer groups; rebuilt with the groups. */
+  #masks: Graphics[] = [];
+  #openings: OpeningElement['polygons'] = [];
+
+  /** The areas of the openings on visible layers of the floor drawn (phase 12), map pixels. */
+  get openings(): OpeningElement['polygons'] {
+    return this.#openings;
+  }
 
   constructor(
     private readonly textures: TextureCache,
@@ -128,8 +140,10 @@ export class FloorContent {
     this.#shadows = map.shadows;
     const seen = new Set<string>();
     const layers: Container[] = [];
+    const layerOpenings: OpeningElement['polygons'][] = [];
     for (const layer of floor?.layers ?? []) {
       if (!layer.visible) continue;
+      layerOpenings.push(layer.elements.filter(isOpeningElement).flatMap((e) => e.polygons));
       const floors = new Container({ label: `${layer.id}:floors` });
       const freeWalls = new Container({ label: `${layer.id}:free-walls` });
       const roomWalls = new Container({ label: `${layer.id}:room-walls` });
@@ -163,8 +177,8 @@ export class FloorContent {
           seen.add(element.id);
           continue;
         }
-        if (isPortalElement(element)) {
-          seen.add(element.id); // drawn by its host
+        if (isPortalElement(element) || isOpeningElement(element)) {
+          seen.add(element.id); // drawn by its host; openings cut the layers (below)
           continue;
         }
         const built = this.#get(
@@ -181,7 +195,12 @@ export class FloorContent {
           roomWalls.addChild(built.main);
         } else if (isWallElement(element)) {
           freeWallViews.set(element.id, built.main);
-        } else if (isPathElement(element) || isWaterElement(element) || isPatternElement(element)) {
+        } else if (
+          isPathElement(element) ||
+          isWaterElement(element) ||
+          isPatternElement(element) ||
+          isConnectionElement(element)
+        ) {
           floors.addChild(built.main); // over terrain and earlier room floors, under walls
         } else {
           others.addChild(built.main);
@@ -224,9 +243,25 @@ export class FloorContent {
     }
     for (const child of this.root.removeChildren()) {
       // Layer groups are rebuilt each time; their element children are kept in #built.
+      child.mask = null;
       child.removeChildren();
       child.destroy();
     }
+    for (const mask of this.#masks) mask.destroy();
+    this.#masks = [];
+    // An opening cuts its own layer and the layers below it on this floor; layers above it stay
+    // (a bridge over a hole). docs/plan/phase-12-floors.md
+    let cut: OpeningElement['polygons'] = [];
+    for (let i = layers.length - 1; i >= 0; i--) {
+      cut = [...cut, ...(layerOpenings[i] ?? [])];
+      const group = layers[i];
+      if (!group || cut.length === 0) continue;
+      const mask = openingsGraphics(cut);
+      this.#masks.push(mask);
+      group.addChild(mask);
+      group.setMask({ mask, inverse: true });
+    }
+    this.#openings = cut;
     if (layers.length > 0) this.root.addChild(...layers);
   }
 
@@ -247,6 +282,8 @@ export class FloorContent {
       built.main.destroy({ children: true });
     }
     this.#built.clear();
+    for (const child of this.root.children) child.mask = null;
+    this.#masks = [];
     this.root.destroy({ children: true });
   }
 
@@ -285,6 +322,8 @@ export class FloorContent {
     else if (isPathElement(element)) built = { ...this.#path(element, cellSizePx), shadows };
     else if (isWaterElement(element)) built = { ...this.#water(element, cellSizePx), shadows };
     else if (isPatternElement(element)) built = { ...this.#pattern(element, cellSizePx), shadows };
+    else if (isConnectionElement(element))
+      built = { ...this.#connection(element, cellSizePx), shadows };
     if (built) this.#built.set(element.id, built);
     else this.#built.delete(element.id);
     return built;
@@ -492,6 +531,37 @@ export class FloorContent {
     return { element, cellSizePx, portals: [], main };
   }
 
+  /**
+   * Stairs, a ladder or a trapdoor (phase 12): its pack image stretched over its rectangle, or
+   * Lumencarta's own look.
+   */
+  #connection(element: ConnectionElement, cellSizePx: number): Omit<Built, 'shadows'> {
+    const main = new Container({ label: element.id });
+    main.position.set(element.x, element.y);
+    const texture = element.texture;
+    if (texture) {
+      void this.textures.get(texture).then((t) => {
+        if (main.destroyed) return;
+        if (!t) {
+          main.addChild(
+            new Graphics()
+              .rect(0, 0, element.width, element.height)
+              .fill({ color: PLACEHOLDER, alpha: 0.35 })
+              .stroke({ color: PLACEHOLDER, width: 8 * (cellSizePx / 256) }),
+          );
+          return;
+        }
+        const sprite = new Sprite(t);
+        sprite.width = element.width;
+        sprite.height = element.height;
+        main.addChild(sprite);
+      });
+    } else {
+      main.addChild(connectionLook(element, cellSizePx / 256));
+    }
+    return { element, cellSizePx, portals: [], main };
+  }
+
   /** A path: a band along its smoothed curve, texture 1:1 along the length (ADR-0014). */
   #path(element: PathElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
@@ -641,6 +711,76 @@ function areaFill(polygons: RoomElement['polygons'], texture: Texture | null, s:
       g.fill({ color: PLACEHOLDER, alpha: 0.25 });
     }
     for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+  }
+  return g;
+}
+
+/** The areas of openings as one shape (used as an inverse mask). */
+export function openingsGraphics(polygons: OpeningElement['polygons']): Graphics {
+  const g = new Graphics({ label: 'openings' });
+  for (const polygon of polygons) {
+    g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+    for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+  }
+  return g;
+}
+
+const STONE = 0x8a8178;
+const STONE_DARK = 0x3d3934;
+const WOOD = 0x8a5a2b;
+const WOOD_DARK = 0x4a2f16;
+
+/**
+ * Lumencarta's own look of a connection, in its rectangle from (0, 0), `s` = map pixels per
+ * 1/256 cell. Steps, rungs and planks run across the longer side; stairs darken towards their far
+ * end, so their direction shows.
+ */
+function connectionLook(element: ConnectionElement, s: number): Graphics {
+  const { width: w, height: h } = element;
+  const g = new Graphics({ label: `${element.id}:look` });
+  const along = h >= w; // steps follow the longer side
+  const length = along ? h : w;
+  const line = 6 * s;
+  const at = (t: number, a: number, b: number) =>
+    along ? g.moveTo(a, t).lineTo(b, t) : g.moveTo(t, a).lineTo(t, b);
+  if (element.type === 'stairs') {
+    g.rect(0, 0, w, h).fill({ color: STONE });
+    const steps = Math.max(2, Math.round(length / (48 * s)));
+    for (let i = 0; i < steps; i++) {
+      const t0 = (i * length) / steps;
+      const band = length / steps;
+      if (along) g.rect(0, t0, w, band);
+      else g.rect(t0, 0, band, h);
+      g.fill({ color: STONE_DARK, alpha: (0.6 * i) / steps });
+      at(t0, 0, along ? w : h).stroke({ color: STONE_DARK, width: line });
+    }
+    g.rect(0, 0, w, h).stroke({ color: STONE_DARK, width: line * 1.5, alignment: 1 });
+  } else if (element.type === 'ladder') {
+    const across = along ? w : h;
+    const rail = Math.min(across * 0.15, 24 * s);
+    const rungs = Math.max(2, Math.round(length / (48 * s)));
+    for (let i = 0; i < rungs; i++) {
+      const t = ((i + 0.5) * length) / rungs;
+      at(t, rail, across - rail).stroke({ color: WOOD, width: 12 * s });
+    }
+    if (along) {
+      g.rect(0, 0, rail, h).rect(w - rail, 0, rail, h);
+    } else {
+      g.rect(0, 0, w, rail).rect(0, h - rail, w, rail);
+    }
+    g.fill({ color: WOOD }).stroke({ color: WOOD_DARK, width: line / 2 });
+  } else {
+    g.rect(0, 0, w, h).fill({ color: WOOD });
+    const planks = Math.max(2, Math.round((along ? w : h) / (48 * s)));
+    for (let i = 1; i < planks; i++) {
+      const t = (i * (along ? w : h)) / planks;
+      if (along) g.moveTo(t, 0).lineTo(t, h);
+      else g.moveTo(0, t).lineTo(w, t);
+    }
+    g.stroke({ color: WOOD_DARK, width: line });
+    g.rect(0, 0, w, h).stroke({ color: WOOD_DARK, width: line * 2, alignment: 1 });
+    const r = Math.min(w, h) * 0.12;
+    g.circle(w / 2, h / 2, r).stroke({ color: STONE_DARK, width: line * 1.5 });
   }
   return g;
 }

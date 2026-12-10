@@ -87,6 +87,11 @@ the commit message.
   `docs/behavior/` (see the template there), or add an entry to OPEN_QUESTIONS.md.
 - If a test or reference seems wrong, stop and explain why in the PR or in OPEN_QUESTIONS.md.
   Never weaken a test to get green.
+- Screenshot tests never write a missing reference by themselves (`updateSnapshots: 'none'` in
+  `apps/desktop/playwright.config.ts`). For a new or changed picture, make the candidate on
+  purpose with `npx playwright test <spec> --update-snapshots=missing` (or `=all`) in
+  `apps/desktop`, move it out of `__reference__/` to the maintainer for approval, and put it back
+  only after the approval.
 - If a task turns out bigger than one PR, split it in the phase plan (new IDs `P0-03a`,
   `P0-03b`) in your PR and say so.
 

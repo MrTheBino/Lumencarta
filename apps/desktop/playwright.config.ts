@@ -11,6 +11,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,
+  // A missing reference fails instead of being written: references need the maintainer's approval.
+  // Candidates are made on purpose with --update-snapshots=missing (or =all) and moved out.
+  updateSnapshots: 'none',
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   expect: {
     // Waiting for two equal screenshots can take longer than 5 s under full parallel load with
