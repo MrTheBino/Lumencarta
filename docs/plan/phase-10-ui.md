@@ -52,9 +52,9 @@ nobody can create a layer. The model has no limit on the number of layers per fl
 its test, CLAUDE.md rule 4), a command `layer.setLocked` with execute and undo tests and an MCP
 tool, and the editor's tools and selection skipping locked layers.
 
-**Open question for the plan:** does a lock bind only the editor's hand tools and selection, or
-also commands from MCP and plugins? Recommendation: only the hand tools and selection (a lock
-protects against slips with the mouse; Claude and plugins name layers explicitly), with the lock
-shown in `get_map_state` so Claude can respect it.
+**Decided (maintainer, 2026-12-10):** a lock binds only the editor's hand tools and selection
+(it protects against slips with the mouse). Commands from MCP and plugins still change locked
+layers, which name their layer explicitly; `get_map_state` shows the lock so Claude can respect
+it.
 
 _(More items follow.)_
