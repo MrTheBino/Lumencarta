@@ -53,7 +53,27 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   the story needs them, not evenly everywhere. Darkness between lights is good.
 - Light is stopped by walls and closed doors and passes through windows.
 
-## 5. Check, then export
+## 5. Buildings with several floors
+
+- Towers, inns with an upper storey, cellars: one map, several floors. Floors are ordered bottom to
+  top; `add_floor` adds one (without `index` on top; `index` 0 makes a cellar). Every floor has
+  its own layers, rooms, objects and light. `get_map_state` lists floors with their IDs.
+- Draw each floor over the same cells as the floor below, so walls line up: an upper room sits on
+  the walls of the room under it. Outer walls of a tower are the same on every floor.
+- Ways between floors: `add_connection` (type `stairs`, `ladder` or `trapdoor`; a rectangle in
+  cells; `toFloor` the floor it leads to). Add it once, on either of its two floors: it works both
+  ways. Stairs need about 1 × 3 cells, a ladder 1 × 1 or 1 × 2, a trapdoor 1 × 1. Change it with
+  `update_connection`, remove it with `delete_element`.
+- Openings in a floor: `add_opening` on the upper floor (shapes like `add_room`) for a stairwell
+  over the stairs, a gallery over a hall or a collapsed floor; `close_opening` closes part of one
+  again. An opening cuts its own layer and the layers below it, so a bridge or railing on a
+  higher layer stays visible.
+- `set_story_height` sets the height of every floor in cells (default 4); it matters for Foundry.
+- Previews and exports show one floor: `render_preview` and `export_png` / `export_dd2vtt` take
+  `floorId`. Export each floor on its own; dd2vtt has no floors, so stairs and openings are not
+  part of it. In a floor's image its openings show the background colour.
+
+## 6. Check, then export
 
 - `render_preview` for the whole map, and with `region` (cells) to look at a room closely. Look
   for: rooms reachable, doors on walls, objects not in walls, focal points visible, light where

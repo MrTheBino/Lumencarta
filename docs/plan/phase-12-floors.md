@@ -161,6 +161,11 @@ token's level, and the region with its behaviour. All later Foundry output is ch
   already take `floorId`.
 - The skill `dungeon-design` gets a section on buildings with several floors.
 
+**Notes from the implementation (P12-08, first part):** the floor tools are MCP tools through
+their commands already (P12-03). The skill section "Buildings with several floors" is in
+`skills/dungeon-design`; it names `export_foundry_scene` only once that tool exists (the skill
+test fails on tools that do not exist).
+
 ## Tasks
 
 | ID     | Task                                                                         | Depends on  |
