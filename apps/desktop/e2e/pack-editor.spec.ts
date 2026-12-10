@@ -207,3 +207,48 @@ test('try on the map: the draft is loaded as a pack of the map editor without sa
   );
   expect(saved).toEqual([]);
 });
+
+test('roof styles: a folder with tiles, edge, ridge and hip becomes one style; a missing part is named', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('area-packs').click();
+  await prepare(
+    page,
+    {
+      '/art/roofs/red/tiles.png': image(150, 60, 40),
+      '/art/roofs/red/edge.png': image(120, 50, 30),
+      '/art/roofs/red/ridge.png': image(90, 40, 30),
+      '/art/roofs/red/hip.png': image(100, 45, 35),
+      '/art/roofs/red/old/tiles.png': image(10, 10, 10), // below the folder: not part of it
+      '/art/roofs/slate/tiles.png': image(80, 80, 90),
+    },
+    ['/art/roofs/red', '/art/roofs/slate'],
+  );
+  await page.getByTestId('pack-kind-roofs').click();
+  await page.getByTestId('pack-add-roof').click();
+  await expect(page.getByTestId('pack-item')).toHaveCount(4);
+  await expect(page.getByTestId('pack-item').first()).toContainText('red / edge.png');
+  await page.getByTestId('pack-add-roof').click();
+  await expect(page.getByTestId('pack-item')).toHaveCount(5);
+  await page.getByTestId('pack-item').filter({ hasText: 'slate / tiles.png' }).click();
+  await expect(page.getByTestId('pack-roof-style')).toHaveText(
+    'Roof style “slate” – lacks edge, ridge, hip',
+  );
+  await expect(page.getByTestId('pack-problems')).toContainText(
+    'The roof style "slate" lacks edge, ridge, hip',
+  );
+  await page.getByTestId('pack-item').filter({ hasText: 'red / hip.png' }).click();
+  await expect(page.getByTestId('pack-roof-style')).toHaveText('Roof style “red”: complete');
+  await expect(page.getByTestId('pack-move')).toBeHidden(); // roof parts stay in their style
+  const paths = await page.evaluate(() =>
+    window.__lumencarta?.packEditor?.draft.assets.map((a) => a.path),
+  );
+  expect(paths).toEqual([
+    'textures/roofs/red/tiles.png',
+    'textures/roofs/red/edge.png',
+    'textures/roofs/red/ridge.png',
+    'textures/roofs/red/hip.png',
+    'textures/roofs/slate/tiles.png',
+  ]);
+});

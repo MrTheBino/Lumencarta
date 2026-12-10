@@ -77,7 +77,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P15-08 | Render: sun light, long shadows, tile margin | P15-04, P15-05 | done (Q-116 approved) | agent:claude | main | 2026-12-10 |
 | P15-09 | Desktop: roof tool, Sun section, object height | P15-07, P15-08 | in-progress: Sun section and object height done (Q-116 approved); roof tool waits | agent:claude | main | 2026-12-10 |
 | P15-10 | Export: roofs in PNG/dd2vtt, .lcscene foreground and ceilings | P15-02, P15-07 | todo | – | – | 2026-12-10 |
-| P15-11 | Pack editor: Roofs kind | P15-06 | todo | – | – | 2026-12-10 |
+| P15-11 | Pack editor: Roofs kind | P15-06 | done (Q-117 approved) | agent:claude | main | 2026-12-10 |
 | P15-12 | MCP tools and skill section | P15-05 | in-progress: set_sun, height and the skill's moon part done; roof tools wait | agent:claude | main | 2026-12-10 |
 | P15-13 | Acceptance: roofed, moonlit village (editor, Foundry) | all | todo | maintainer | – | 2026-12-10 |
 

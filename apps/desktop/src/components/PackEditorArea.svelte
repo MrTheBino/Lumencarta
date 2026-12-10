@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { kindOfPath } from '@lumencarta/ddpack';
+  import { kindOfPath, roofStyles } from '@lumencarta/ddpack';
   import { DRAFT_KINDS, type PackEditor } from '../editor/pack-editor.svelte';
   import PackThumb from './PackThumb.svelte';
 
@@ -20,6 +20,7 @@
     paths: 'Paths',
     portals: 'Doors and windows',
     lights: 'Lights',
+    roofs: 'Roof styles',
   };
   const LICENSES = [
     'All rights reserved',
@@ -39,8 +40,20 @@
   const one = $derived(selected.length === 1 ? selected[0] : undefined);
   const problems = $derived(editor.problems);
   const errors = $derived(problems.filter((p) => p.severity === 'error').length);
-  const addKind = $derived(editor.kind === 'all' ? 'objects' : editor.kind);
+  const addKind = $derived(
+    editor.kind === 'all' || editor.kind === 'roofs' ? 'objects' : editor.kind,
+  );
   const nameOf = (p: string) => p.split('/').pop() ?? p;
+  /** Grid label: roof images by style and part ("slate / ridge.png"), others by name. */
+  const labelOf = (p: string) =>
+    kindOfPath(p) === 'roofs' && p.split('/').length > 3
+      ? `${p.split('/')[2] ?? ''} / ${nameOf(p)}`
+      : nameOf(p);
+  /** The roof style an image belongs to (phase 15), with the parts it lacks. */
+  const roofOf = (p: string) =>
+    roofStyles(
+      editor.draft.assets.map((a) => ({ path: a.path, kind: kindOfPath(a.path) ?? 'other' })),
+    ).find((r) => p.startsWith(`${r.folder}/`));
 
   function click(path: string, e: MouseEvent): void {
     if (e.ctrlKey || e.metaKey)
@@ -235,7 +248,7 @@
   </header>
   <div class="body">
     <nav>
-      {#each ['all', ...DRAFT_KINDS] as k (k)}
+      {#each ['all', ...DRAFT_KINDS, 'roofs'] as k (k)}
         <button
           class:active={editor.kind === k}
           onclick={() => {
@@ -248,15 +261,24 @@
         </button>
       {/each}
       <hr />
-      <button onclick={() => void editor.addImages(addKind)} data-testid="pack-add-images">
-        + Images…
-      </button>
-      <button onclick={() => void editor.addFolder(addKind)} data-testid="pack-add-folder">
-        + Folder…
-      </button>
-      <small class="hint">
-        New images go into {KIND_TITLES[addKind]}. You can also drop files here.
-      </small>
+      {#if editor.kind === 'roofs'}
+        <button onclick={() => void editor.addRoofStyle()} data-testid="pack-add-roof">
+          + Roof style…
+        </button>
+        <small class="hint">
+          Choose a folder with the four images tiles, edge, ridge and hip, as in DungeonDraft.
+        </small>
+      {:else}
+        <button onclick={() => void editor.addImages(addKind)} data-testid="pack-add-images">
+          + Images…
+        </button>
+        <button onclick={() => void editor.addFolder(addKind)} data-testid="pack-add-folder">
+          + Folder…
+        </button>
+        <small class="hint">
+          New images go into {KIND_TITLES[addKind]}. You can also drop files here.
+        </small>
+      {/if}
     </nav>
     <section class="grid-area">
       <input
@@ -277,7 +299,7 @@
             data-testid="pack-item"
           >
             <PackThumb {editor} {path} />
-            <span>{nameOf(path)}</span>
+            <span>{labelOf(path)}</span>
           </button>
         {/each}
       </div>
@@ -305,6 +327,16 @@
           />
         </label>
         <p class="path">{one}</p>
+        {#if kind === 'roofs'}
+          {@const roof = roofOf(one)}
+          {#if roof}
+            <p data-testid="pack-roof-style">
+              Roof style “{roof.name}”{roof.missing.length > 0
+                ? ` – lacks ${roof.missing.join(', ')}`
+                : ': complete'}
+            </p>
+          {/if}
+        {/if}
         {#if kind === 'walls'}
           {#if editor.draft.walls.some((w) => w.texture === one)}
             <button
@@ -350,7 +382,7 @@
       {:else}
         <p class="empty">Select images to name, tag or move them.</p>
       {/if}
-      {#if selected.length > 0}
+      {#if selected.length > 0 && !selected.some((p) => kindOfPath(p) === 'roofs')}
         <label>
           Kind
           <select

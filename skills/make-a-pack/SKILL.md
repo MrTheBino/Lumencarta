@@ -29,6 +29,9 @@ on the map. DungeonDraft packs cannot be opened or copied: they are read-only in
 - Walls: `define_pack_wall` for each wall image; its end cap is the same name with `_end` (e.g.
   `granite.png` and `granite_end.png`), added as a wall too. Floors: `define_pack_floor` with a
   name users will see.
+- Roof styles: `add_pack_roof` with the folder of one style. A roof style is four images named
+  `tiles` (the roof surface), `edge`, `ridge` and `hip`, as in DungeonDraft; rename the artist's
+  files to these names first if they differ. `check_pack` names missing parts.
 
 ## 3. Check and save
 

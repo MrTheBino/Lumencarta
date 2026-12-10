@@ -96,9 +96,19 @@
     if (!isTauri()) return;
     const unlisten = getCurrentWebview().onDragDropEvent((event) => {
       if (event.payload.type !== 'drop' || ui.area !== 'packs') return;
-      const kind = packEditor.kind === 'all' ? 'objects' : packEditor.kind;
       const images = event.payload.paths.filter((p) => /\.(png|webp|jpe?g)$/i.test(p));
       const folders = event.payload.paths.filter((p) => !/\.[a-z0-9]+$/i.test(p));
+      // Roof styles (phase 15): each dropped folder with tiles, edge, ridge and hip is one style.
+      if (packEditor.kind === 'roofs') {
+        for (const dir of folders) void packEditor.addRoofStyle(dir);
+        if (images.length > 0)
+          packEditor.message = {
+            kind: 'info',
+            text: 'Drop a folder with tiles, edge, ridge and hip to add a roof style.',
+          };
+        return;
+      }
+      const kind = packEditor.kind === 'all' ? 'objects' : packEditor.kind;
       if (images.length > 0) void packEditor.addImages(kind, images);
       for (const dir of folders) void packEditor.addFolder(kind, dir);
     });

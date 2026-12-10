@@ -198,6 +198,24 @@ Additional exit checks derived from CLAUDE.md:
   - Object panel: "Height" with a "Default" button.
 - **Not yet in `pnpm live-check`:** `set_sun` runs through the same command path as `set_look`.
 
+### Notes from the implementation (P15-11)
+
+- **The draft:** `addRoofStyle` (`packages/ddpack`) puts the images named tiles, edge, ridge
+  and hip into `textures/roofs/<name>/` under their part's name. Other files are reported, not
+  added. A second style of the same name gets `<name>_2`.
+- **The check:**
+  - a style that lacks a part is an error, because every measured style has all four;
+  - an image directly in `textures/roofs/` or a stray image in a style folder is a warning.
+- **Pack editor:**
+  - **Roof styles view:** "Roof styles" in the kind list. "+ Roof style…" takes the images
+    directly in the chosen folder; subfolders are ignored. A folder dropped in this view becomes
+    a style too.
+  - **Grid and details:** the grid labels roof images "style / part". The details panel names
+    the style and its missing parts.
+  - **Moving:** roof parts cannot be moved to another kind.
+- **MCP and skill:** `add_pack_roof` takes a folder and/or files and a name; the skill
+  `make-a-pack` explains it.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

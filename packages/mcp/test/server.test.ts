@@ -79,6 +79,7 @@ describe('MCP tools', () => {
         'get_pack',
         'set_pack_info',
         'add_pack_assets',
+        'add_pack_roof',
         'remove_pack_assets',
         'tag_pack_assets',
         'set_pack_set',

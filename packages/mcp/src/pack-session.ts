@@ -8,6 +8,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   addFiles,
+  addRoofStyle,
   bumpVersion,
   checkPack,
   createDraft,
@@ -172,6 +173,35 @@ export class PackSession {
     );
     this.#set(draft);
     return { ok: true, added: paths };
+  }
+
+  /**
+   * Adds a roof style (phase 15): the images named tiles, edge, ridge and hip among `files` and
+   * directly in `folder` become `textures/roofs/<name>/` (name: the folder's name by default).
+   */
+  async addRoof(
+    name: string | null,
+    files: readonly string[],
+    folder: string | null,
+  ): Promise<PackResult | PackFailure> {
+    const d = this.#need();
+    if ('ok' in d) return d;
+    const direct =
+      folder === null
+        ? []
+        : (await readdir(folder, { withFileTypes: true }))
+            .filter((e) => e.isFile() && IMAGE.test(e.name))
+            .map((e) => join(folder, e.name))
+            .sort();
+    const all = [...files, ...direct];
+    const styleName =
+      name ?? (folder === null ? null : (folder.split(/[\\/]/).filter(Boolean).pop() ?? null));
+    if (styleName === null)
+      return fail('no_name', 'Give the roof style a name, or a folder to take the name from.');
+    const result = addRoofStyle(d, styleName, all);
+    if (typeof result === 'string') return fail('no_roof_parts', result);
+    this.#set(result.draft);
+    return { ok: true, folder: result.folder, added: result.paths, ignored: result.ignored };
   }
 
   remove(paths: readonly string[]): PackResult | PackFailure {

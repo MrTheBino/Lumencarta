@@ -4,6 +4,7 @@
  */
 import {
   addFiles,
+  addRoofStyle,
   checkPack,
   createDraft,
   defineTileset,
@@ -51,7 +52,8 @@ export class PackEditor {
   past = $state.raw<PackDraft[]>([]);
   future = $state.raw<PackDraft[]>([]);
   selection = $state<string[]>([]);
-  kind = $state<DraftKind | 'all'>('all');
+  /** The kind shown; 'roofs' shows the roof styles (phase 15). */
+  kind = $state<DraftKind | 'all' | 'roofs'>('all');
   search = $state('');
   message = $state<{ kind: 'info' | 'error'; text: string } | null>(null);
   busy = $state(false);
@@ -205,6 +207,45 @@ export class PackEditor {
       const files = await this.host.listImages(folder);
       if (files.length === 0) this.message = { kind: 'info', text: `No images in ${folder}.` };
       else this.#add(kind, files);
+    });
+  }
+
+  /**
+   * Adds a roof style from a folder (phase 15): its images named tiles, edge, ridge and hip
+   * (directly in the folder) become `textures/roofs/<folder name>/`.
+   */
+  async addRoofStyle(dir?: string): Promise<void> {
+    const folder = dir ?? (await this.host.pickFolder());
+    if (folder === null) return;
+    await this.#run(async () => {
+      const trimmed = folder.replace(/[\\/]+$/, '');
+      const inFolder = (await this.host.listImages(folder)).filter((f) => {
+        const sep = f.charAt(trimmed.length);
+        const rest = f.slice(trimmed.length + 1);
+        return (
+          f.startsWith(trimmed) &&
+          (sep === '/' || sep === '\\') &&
+          rest !== '' &&
+          !/[\\/]/.test(rest)
+        );
+      });
+      const name = trimmed.split(/[\\/]/).pop() ?? 'roof';
+      const result = addRoofStyle(this.draft, name, inFolder);
+      if (typeof result === 'string') {
+        this.message = { kind: 'error', text: `${trimmed}: ${result}` };
+        return;
+      }
+      if (!this.#apply(result.draft)) return;
+      this.selection = result.paths;
+      const style = result.folder.split('/').pop() ?? name;
+      const ignored =
+        result.ignored.length > 0
+          ? ` Left out (not tiles, edge, ridge or hip): ${result.ignored.map((f) => f.split(/[\\/]/).pop() ?? f).join(', ')}.`
+          : '';
+      this.message = {
+        kind: 'info',
+        text: `Roof style "${style}" added with ${String(result.paths.length)} of its 4 images.${ignored}`,
+      };
     });
   }
 

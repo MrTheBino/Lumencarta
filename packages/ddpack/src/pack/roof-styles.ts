@@ -1,4 +1,4 @@
-import type { TextureEntry } from './types';
+import type { AssetKind } from './types';
 
 /** The four images of a DungeonDraft roof style, as named in DungeonDraft's own styles (P15-01). */
 export const ROOF_PARTS = ['tiles', 'edge', 'ridge', 'hip'] as const;
@@ -23,7 +23,9 @@ export interface RoofStyle {
 const PREFIX = 'textures/roofs/';
 
 /** The roof styles among a pack's textures, sorted by folder. Images directly in `textures/roofs/` belong to no style and are left out. */
-export function roofStyles(textures: readonly TextureEntry[]): RoofStyle[] {
+export function roofStyles(
+  textures: readonly { readonly path: string; readonly kind: AssetKind }[],
+): RoofStyle[] {
   const byFolder = new Map<string, string[]>();
   for (const t of textures) {
     if (t.kind !== 'roofs' || !t.path.startsWith(PREFIX)) continue;

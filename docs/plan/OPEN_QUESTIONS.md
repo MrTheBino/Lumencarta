@@ -12,6 +12,15 @@ _None._
 
 ## Resolved
 
+### Q-117 · Phase 15 · Reference image of the pack editor with roof styles (P15-11)
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:
+`pack-editor.png` (changed). The kind list on the left has a new last entry, "Roof styles"; the
+buttons below it move down one row. Nothing else changed. Options: (a) approve – **recommended**;
+(b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-116 · Phase 15 · Reference files of the moon and sun light (P15-05, P15-08, P15-09)
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:

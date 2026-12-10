@@ -112,6 +112,26 @@ export function packTools(
         ),
     },
     {
+      name: 'add_pack_roof',
+      title: 'Add roof style to pack',
+      description:
+        'Adds a roof style to the open pack: a folder textures/roofs/<name>/ with four images as in DungeonDraft – tiles (the roof surface), edge, ridge and hip. ' +
+        'Of the given files and the images directly in folder, those named tiles, edge, ridge or hip (any image type) are taken; others are reported as ignored. ' +
+        'name defaults to the folder name. check_pack reports parts that are still missing.\n\n' +
+        'Example: {"folder":"art/roofs/red_tiles"}',
+      inputSchema: z.object({
+        name: text.optional(),
+        files: z.array(text).optional(),
+        folder: text.optional(),
+      }),
+      run: (args) =>
+        session.addRoof(
+          typeof args['name'] === 'string' ? args['name'] : null,
+          files(args['files']),
+          typeof args['folder'] === 'string' ? resolvePath(args['folder']) : null,
+        ),
+    },
+    {
       name: 'remove_pack_assets',
       title: 'Remove images from pack',
       description:

@@ -1,3 +1,4 @@
+import { roofStyles } from '../pack/roof-styles';
 import { baseName, IMAGE_FILE, kindOfPath, PACK_ID, type PackDraft } from './draft';
 
 export interface PackProblem {
@@ -43,6 +44,11 @@ export function checkPack(
       error(`"${baseName(a.path)}" is not a PNG, WebP or JPEG image.`, a.path);
     if (kindOfPath(a.path) === 'other')
       warning(`"${a.path}" is in an unknown folder; Lumencarta will not offer it.`, a.path);
+    if (/^textures\/roofs\/[^/]+$/.test(a.path))
+      warning(
+        `"${baseName(a.path)}" lies directly in the roofs folder; a roof style is a folder with tiles, edge, ridge and hip.`,
+        a.path,
+      );
     const size = sizes(a.path);
     if (size !== undefined && size > LARGE_IMAGE_BYTES)
       warning(
@@ -57,6 +63,23 @@ export function checkPack(
       if (!seen.has(end))
         warning(`The wall "${baseName(w.texture)}" has no end cap (${baseName(end)}).`, w.texture);
     }
+  }
+  // Roof styles (phase 15): every style DungeonDraft and the measured packs have holds exactly
+  // these four images (docs/behavior/dungeondraft-pack-format.md).
+  const roofs = roofStyles(
+    draft.assets.map((a) => ({ path: a.path, kind: kindOfPath(a.path) ?? 'other' })),
+  );
+  for (const style of roofs) {
+    if (style.missing.length > 0)
+      error(
+        `The roof style "${style.name}" lacks ${style.missing.join(', ')} (a roof style needs tiles, edge, ridge and hip).`,
+        Object.values(style.parts)[0],
+      );
+    for (const p of style.other)
+      warning(
+        `"${baseName(p)}" in the roof style "${style.name}" is not one of its parts (tiles, edge, ridge, hip).`,
+        p,
+      );
   }
   for (const t of draft.tilesets)
     if (!seen.has(t.texture)) error(`A floor uses "${t.texture}", which is not in the pack.`);

@@ -5,6 +5,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   addFiles,
+  addRoofStyle,
   bumpVersion,
   checkPack,
   cleanName,
@@ -162,6 +163,82 @@ describe('checkPack', () => {
     d = setCover(d, '/a/cover.webp');
     expect(d.cover).toBe('cover.webp');
     expect(checkPack(d)).toEqual([]);
+  });
+});
+
+describe('roof styles in a draft (phase 15)', () => {
+  it('addRoofStyle puts the four parts into textures/roofs/<name>/ under their names', () => {
+    const r = addRoofStyle(createDraft(meta), 'Red tiles', [
+      '/art/red/Tiles.PNG',
+      '/art/red/edge.webp',
+      '/art/red/ridge.png',
+      '/art/red/hip.png',
+      '/art/red/preview.png',
+      '/art/red/notes.txt',
+    ]);
+    if (typeof r === 'string') throw new Error(r);
+    expect(r.folder).toBe('textures/roofs/Red_tiles');
+    expect(r.draft.assets).toEqual([
+      {
+        path: 'textures/roofs/Red_tiles/tiles.png',
+        source: { type: 'file', file: '/art/red/Tiles.PNG' },
+      },
+      {
+        path: 'textures/roofs/Red_tiles/edge.webp',
+        source: { type: 'file', file: '/art/red/edge.webp' },
+      },
+      {
+        path: 'textures/roofs/Red_tiles/ridge.png',
+        source: { type: 'file', file: '/art/red/ridge.png' },
+      },
+      {
+        path: 'textures/roofs/Red_tiles/hip.png',
+        source: { type: 'file', file: '/art/red/hip.png' },
+      },
+    ]);
+    expect(r.ignored).toEqual(['/art/red/preview.png', '/art/red/notes.txt']);
+    expect(kindOfPath('textures/roofs/Red_tiles/tiles.png')).toBe('roofs');
+    // A second style of the same name gets its own folder.
+    const again = addRoofStyle(r.draft, 'Red tiles', ['/x/tiles.png']);
+    if (typeof again === 'string') throw new Error(again);
+    expect(again.folder).toBe('textures/roofs/Red_tiles_2');
+    expect(addRoofStyle(createDraft(meta), 'x', ['/a/roof.png'])).toMatch(/No image named tiles/);
+  });
+
+  it('checkPack: a style lacking a part is an error; strays are warnings', () => {
+    let d = setCover(createDraft(meta), '/a/cover.png');
+    const r = addRoofStyle(d, 'slate', ['/s/tiles.png', '/s/edge.png', '/s/ridge.png']);
+    if (typeof r === 'string') throw new Error(r);
+    d = {
+      ...r.draft,
+      assets: [
+        ...r.draft.assets,
+        { path: 'textures/roofs/loose.png', source: { type: 'file', file: '/s/loose.png' } },
+        { path: 'textures/roofs/slate/preview.png', source: { type: 'file', file: '/s/p.png' } },
+      ],
+    };
+    expect(checkPack(d).map((p) => [p.severity, p.message])).toEqual([
+      [
+        'warning',
+        '"loose.png" lies directly in the roofs folder; a roof style is a folder with tiles, edge, ridge and hip.',
+      ],
+      [
+        'error',
+        'The roof style "slate" lacks hip (a roof style needs tiles, edge, ridge and hip).',
+      ],
+      [
+        'warning',
+        '"preview.png" in the roof style "slate" is not one of its parts (tiles, edge, ridge, hip).',
+      ],
+    ]);
+    const complete = addRoofStyle(setCover(createDraft(meta), '/a/c.png'), 'slate', [
+      '/s/tiles.png',
+      '/s/edge.png',
+      '/s/ridge.png',
+      '/s/hip.png',
+    ]);
+    if (typeof complete === 'string') throw new Error(complete);
+    expect(checkPack(complete.draft)).toEqual([]);
   });
 });
 

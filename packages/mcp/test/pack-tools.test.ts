@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadPack, memorySource } from '@lumencarta/ddpack';
+import { loadPack, memorySource, roofStyles } from '@lumencarta/ddpack';
 import { miniPack, testImage } from '@lumencarta/ddpack/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { packTools } from '../src/pack-tools';
@@ -137,6 +137,65 @@ describe('pack tools (phase 14)', () => {
     expect(await call('save_pack', { path: 'e.lcpack' })).toMatchObject({
       ok: false,
       error: { code: 'has_errors' },
+    });
+  });
+});
+
+describe('add_pack_roof (phase 15)', () => {
+  it('a folder with tiles, edge, ridge and hip becomes a roof style that loads as one', async () => {
+    await mkdir(join(dir, 'art/roofs/red_tiles'), { recursive: true });
+    for (const part of ['tiles', 'edge', 'ridge', 'preview'])
+      await writeFile(
+        join(dir, `art/roofs/red_tiles/${part}.png`),
+        testImage(64, 64, [150, 60, 40]),
+      );
+    await call('create_pack', { name: 'Roofs', author: 'Mira', license: 'CC0 1.0' });
+    await call('set_pack_info', { cover: 'art/cover.png' });
+    expect(await call('add_pack_roof', { folder: 'art/roofs/red_tiles' })).toEqual({
+      ok: true,
+      folder: 'textures/roofs/red_tiles',
+      added: [
+        'textures/roofs/red_tiles/tiles.png',
+        'textures/roofs/red_tiles/edge.png',
+        'textures/roofs/red_tiles/ridge.png',
+      ],
+      ignored: [join(dir, 'art/roofs/red_tiles/preview.png')],
+    });
+    expect(await call('check_pack')).toMatchObject({
+      problems: [
+        {
+          severity: 'error',
+          message:
+            'The roof style "red_tiles" lacks hip (a roof style needs tiles, edge, ridge and hip).',
+        },
+      ],
+    });
+    // Start again with the hip image too.
+    await call('remove_pack_assets', {
+      paths: [
+        'textures/roofs/red_tiles/tiles.png',
+        'textures/roofs/red_tiles/edge.png',
+        'textures/roofs/red_tiles/ridge.png',
+      ],
+    });
+    await writeFile(join(dir, 'art/roofs/red_tiles/hip.png'), testImage(64, 16, [90, 40, 30]));
+    await call('add_pack_roof', { name: 'Red tiles', folder: 'art/roofs/red_tiles' });
+    expect(await call('check_pack')).toEqual({ ok: true, problems: [] });
+    expect(await call('save_pack', { path: 'roofs.lcpack' })).toMatchObject({ ok: true });
+    const pack = await loadPack(
+      memorySource(new Uint8Array(await readFile(join(dir, 'roofs.lcpack')))),
+      'roofs.lcpack',
+    );
+    expect(roofStyles(pack.textures)).toEqual([
+      expect.objectContaining({ folder: 'textures/roofs/Red_tiles', missing: [], other: [] }),
+    ]);
+    expect(await call('add_pack_roof', { files: ['art/crate_1x1.png'], name: 'x' })).toMatchObject({
+      ok: false,
+      error: { code: 'no_roof_parts' },
+    });
+    expect(await call('add_pack_roof', { files: [] })).toMatchObject({
+      ok: false,
+      error: { code: 'no_name' },
     });
   });
 });

@@ -3,6 +3,7 @@
  * tileset definitions. Pure data and pure functions; no image bytes, no file access. Every edit
  * returns a new draft (the editor keeps the old ones for undo).
  */
+import { ROOF_PARTS, type RoofPart } from '../pack/roof-styles';
 import { ASSET_KINDS, type AssetKind } from '../pack/types';
 
 export interface PackMeta {
@@ -291,4 +292,46 @@ export function setCover(draft: PackDraft, file: string | null): PackDraft {
   const ext = (/\.(png|webp|jpe?g)$/i.exec(file)?.[0] ?? '.png').toLowerCase();
   const path = `cover${ext}`;
   return { ...draft, assets: [...assets, { path, source: { type: 'file', file } }], cover: path };
+}
+
+/**
+ * Adds a roof style (phase 15): of the given files, those named `tiles`, `edge`, `ridge` or `hip`
+ * (any image type, any case) go into `textures/roofs/<name>/` under their part's name, as in
+ * DungeonDraft's styles. Returns the draft, the new paths and the files that are not a part; or a
+ * message when none is.
+ */
+export function addRoofStyle(
+  draft: PackDraft,
+  name: string,
+  files: readonly string[],
+): { draft: PackDraft; folder: string; paths: string[]; ignored: string[] } | string {
+  const parts = new Map<RoofPart, string>();
+  const ignored: string[] = [];
+  for (const file of files) {
+    const base = baseName(file)
+      .replace(/\.[^.]+$/, '')
+      .toLowerCase();
+    const part = ROOF_PARTS.find((p) => p === base);
+    if (part && !parts.has(part) && IMAGE_FILE.test(file)) parts.set(part, file);
+    else ignored.push(file);
+  }
+  if (parts.size === 0)
+    return 'No image named tiles, edge, ridge or hip: a roof style is a folder with these four images.';
+  const stem = cleanName(name.trim() || 'roof').replace(/\s+/g, '_');
+  const used = (folder: string) => draft.assets.some((a) => a.path.startsWith(`${folder}/`));
+  let folder = `textures/roofs/${stem}`;
+  for (let n = 2; used(folder); n++) folder = `textures/roofs/${stem}_${String(n)}`;
+  const added: DraftAsset[] = [];
+  for (const part of ROOF_PARTS) {
+    const file = parts.get(part);
+    if (file === undefined) continue;
+    const ext = (/\.[^.]+$/.exec(file)?.[0] ?? '.png').toLowerCase();
+    added.push({ path: `${folder}/${part}${ext}`, source: { type: 'file', file } });
+  }
+  return {
+    draft: { ...draft, assets: [...draft.assets, ...added] },
+    folder,
+    paths: added.map((a) => a.path),
+    ignored,
+  };
 }
