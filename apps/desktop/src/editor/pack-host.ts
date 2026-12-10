@@ -2,7 +2,7 @@
  * File access of the pack editor (ADR-0022): dialogs, reading images and packs, writing packs.
  * The app uses Tauri; the browser build (tests) uses files held in memory.
  */
-import type { ByteSource, PlannedFile } from '@lumencarta/ddpack';
+import { buildLumencartaPack, type ByteSource, type PlannedFile } from '@lumencarta/ddpack';
 
 export interface PackHost {
   /** Image files the user chooses; null when cancelled. */
@@ -21,6 +21,8 @@ export interface PackHost {
   pickSave(suggestedName: string): Promise<string | null>;
   /** Writes a planned pack; returns its size in bytes. */
   write(plan: readonly PlannedFile[], out: string, opened: string | null): Promise<number>;
+  /** Where a draft is written to try it on the map (a temporary file). */
+  tempPackPath(id: string): Promise<string>;
 }
 
 /**
@@ -78,8 +80,26 @@ export class MemoryPackHost implements PackHost {
     return this.pickFolder();
   }
 
-  write(plan: readonly PlannedFile[], out: string): Promise<number> {
+  /** Builds the real pack bytes, so tests can open, try and reload what was saved. */
+  async write(plan: readonly PlannedFile[], out: string, opened: string | null): Promise<number> {
+    const files: { path: string; bytes: Uint8Array }[] = [];
+    for (const f of plan) {
+      if (f.type === 'bytes') files.push({ path: f.path, bytes: f.bytes });
+      else if (f.type === 'file') files.push({ path: f.path, bytes: await this.readFile(f.file) });
+      else {
+        if (opened === null)
+          throw new Error(`${f.path} comes from the opened pack, but none is open.`);
+        const source = await this.openSource(opened);
+        files.push({ path: f.path, bytes: await source.read(f.offset, f.size) });
+      }
+    }
+    const zip = buildLumencartaPack(files);
+    this.files.set(out, zip);
     this.written.set(out, plan);
-    return Promise.resolve(plan.length);
+    return zip.length;
+  }
+
+  tempPackPath(id: string): Promise<string> {
+    return Promise.resolve(`/tmp/lumencarta-try-${id}.lcpack`);
   }
 }

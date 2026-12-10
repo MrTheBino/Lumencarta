@@ -130,6 +130,26 @@ impl PackState {
     }
 }
 
+/// Copies a Lumencarta pack (`.lcpack`) into the pack folder (phase 14: packs made or bought from
+/// artists). DungeonDraft packs are not copied: they stay where the user keeps them (CLAUDE.md).
+/// Refuses to replace a pack of the same name unless `replace` is set. Returns the file name.
+pub fn install_pack(state: &PackState, source: &Path, replace: bool) -> Result<String, String> {
+    let name = source
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| format!("Not a file: {}", source.display()))?;
+    if !name.to_lowercase().ends_with(".lcpack") {
+        return Err(format!("Only Lumencarta packs (.lcpack) can be added here: {name}"));
+    }
+    let target = state.packs_dir()?.join(&name);
+    if target.exists() && !replace {
+        return Err(format!("exists:{name}"));
+    }
+    let bytes = std::fs::read(source).map_err(|e| format!("Cannot read {}: {e}", source.display()))?;
+    write_atomic(&target, &bytes)?;
+    Ok(name)
+}
+
 /// A DungeonDraft pack or a Lumencarta pack (ADR-0018), by its file name.
 pub fn is_pack_file(name: &str) -> bool {
     let lower = name.to_lowercase();
@@ -314,5 +334,32 @@ mod tests {
         write_atomic(&file, b"{}").unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), b"{}");
         std::fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod install_tests {
+    use super::*;
+
+    #[test]
+    fn installs_lumencarta_packs_only_and_asks_before_replacing() {
+        let root = std::env::temp_dir().join(format!("lumencarta-install-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let folder = root.join("packs");
+        std::fs::create_dir_all(&folder).unwrap();
+        let state = PackState::load(root.join("config"), root.join("cache"));
+        state.set_packs_dir(folder.to_string_lossy().into()).unwrap();
+        let pack = root.join("forest.lcpack");
+        std::fs::write(&pack, b"PK v1").unwrap();
+        assert_eq!(install_pack(&state, &pack, false).unwrap(), "forest.lcpack");
+        assert_eq!(std::fs::read(folder.join("forest.lcpack")).unwrap(), b"PK v1");
+        std::fs::write(&pack, b"PK v2").unwrap();
+        assert_eq!(install_pack(&state, &pack, false).unwrap_err(), "exists:forest.lcpack");
+        install_pack(&state, &pack, true).unwrap();
+        assert_eq!(std::fs::read(folder.join("forest.lcpack")).unwrap(), b"PK v2");
+        let dd = root.join("x.dungeondraft_pack");
+        std::fs::write(&dd, b"GDPC").unwrap();
+        assert!(install_pack(&state, &dd, false).unwrap_err().contains("Only Lumencarta packs"));
+        assert!(!folder.join("x.dungeondraft_pack").exists());
     }
 }

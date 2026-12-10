@@ -77,6 +77,14 @@ test('make a pack: add images and a folder, name, tag, move, fill in, save', asy
   await page.getByTestId('pack-license').press('Tab');
   await page.getByTestId('pack-cover').click();
   await expect(page.getByTestId('pack-problems')).toContainText('Ready to save.');
+  // Undo and redo go step by step.
+  await page.getByTestId('pack-undo').click();
+  await expect(page.getByTestId('pack-problems')).toContainText('The pack has no cover image');
+  await expect(editor).toHaveScreenshot('pack-editor.png', {
+    stylePath: './e2e/panel-screenshot.css',
+  });
+  await page.getByTestId('pack-redo').click();
+  await expect(page.getByTestId('pack-problems')).toContainText('Ready to save.');
   await page.getByTestId('pack-save').click();
   await expect(page.getByTestId('pack-problems')).toContainText('Saved forest.lcpack');
   const plan = await page.evaluate(() =>
@@ -92,12 +100,6 @@ test('make a pack: add images and a folder, name, tag, move, fill in, save', asy
     'textures/walls/granite.png',
     'textures/walls/granite_end.png',
   ]);
-  // Undo goes back step by step.
-  await page.getByTestId('pack-undo').click();
-  await expect(page.getByTestId('pack-problems')).toContainText('The pack has no cover image');
-  await expect(editor).toHaveScreenshot('pack-editor.png', {
-    stylePath: './e2e/panel-screenshot.css',
-  });
   // Back to the map: the map editor is still there.
   await page.getByTestId('area-map').click();
   await expect(editor).toBeHidden();
@@ -123,4 +125,71 @@ test('open an existing pack: its files, tags and definitions; the ID stays fixed
   await expect(page.getByTestId('pack-problems')).toContainText(
     'DungeonDraft packs are read-only in Lumencarta',
   );
+});
+
+test('a new version: the editor names removed and renamed assets and asks for a new version number', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('area-packs').click();
+  await prepare(page, { '/packs/mini.lcpack': Array.from(miniLcpack()) }, ['/packs/mini.lcpack']);
+  await page.getByTestId('pack-open').click();
+  await page.getByTestId('pack-kind-objects').click();
+  await page.getByTestId('pack-item').filter({ hasText: 'table' }).click();
+  await page.getByTestId('pack-remove').click();
+  await page.getByTestId('pack-item').filter({ hasText: 'crate' }).click();
+  await page.getByTestId('pack-rename').fill('box_1x1.png');
+  await page.getByTestId('pack-rename').press('Enter');
+  await page.getByTestId('pack-save').click();
+  const confirm = page.getByTestId('pack-confirm');
+  await expect(confirm).toContainText('The version is still 1.0');
+  await expect(confirm).toContainText('removed: textures/objects/table_2x1.png');
+  await expect(confirm).toContainText(
+    'renamed: textures/objects/crate_1x1.png → textures/objects/box_1x1.png',
+  );
+  await expect(confirm).toHaveScreenshot('pack-confirm.png', {
+    stylePath: './e2e/panel-screenshot.css',
+  });
+  await page.getByTestId('pack-confirm-bump').click();
+  await expect(page.getByTestId('pack-problems')).toContainText('Saved mini.lcpack');
+  await expect(page.getByTestId('pack-version')).toHaveValue('1.1.0');
+  // The saved pack is the new base: saving again without changes asks only about the version.
+  const saved = await page.evaluate(() =>
+    window.__lumencarta?.packHost?.written.get('/packs/mini.lcpack')?.map((f) => f.path),
+  );
+  expect(saved).toContain('textures/objects/box_1x1.png');
+  expect(saved).not.toContain('textures/objects/table_2x1.png');
+});
+
+test('try on the map: the draft is loaded as a pack of the map editor without saving', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('area-packs').click();
+  await prepare(page, { '/art/rock_1x1.png': image(90, 90, 90) }, [['/art/rock_1x1.png']]);
+  await page.getByTestId('pack-add-images').click();
+  await page.getByTestId('pack-name').fill('Rocks');
+  await page.getByTestId('pack-name').press('Tab');
+  await page.getByTestId('pack-author').fill('Ann');
+  await page.getByTestId('pack-author').press('Tab');
+  await page.getByTestId('pack-suggest-id').click();
+  await page.getByTestId('pack-try').click();
+  await expect(page.getByTestId('pack-editor')).toBeHidden(); // back on the map
+  const entries = await page.evaluate(() => {
+    const c = window.__lumencarta?.controller as unknown as {
+      ui: { catalog: { searchAll(q: object): { packId: string; path: string }[] } };
+    };
+    return c.ui.catalog
+      .searchAll({})
+      .filter((e) => e.packId === 'ann-rocks')
+      .map((e) => e.path);
+  });
+  expect(entries).toEqual(['textures/objects/rock_1x1.png']);
+  // Nothing was saved.
+  const saved = await page.evaluate(() =>
+    [...(window.__lumencarta?.packHost?.written.keys() ?? [])].filter(
+      (k) => !k.startsWith('/tmp/'),
+    ),
+  );
+  expect(saved).toEqual([]);
 });

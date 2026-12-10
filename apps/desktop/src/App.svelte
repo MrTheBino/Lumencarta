@@ -138,7 +138,17 @@
   {/if}
   <div class="main">
     {#if isEditor && ui.area === 'packs'}
-      <PackEditorArea editor={packEditor} />
+      <PackEditorArea
+        editor={packEditor}
+        ontry={() => {
+          if (!controller) return;
+          const c = controller;
+          void packEditor.tryOnMap(async (file) => {
+            await c.tryPack(file);
+            ui.area = 'map';
+          });
+        }}
+      />
     {/if}
     {#if controller && isEditor && ui.browserOpen}
       <AssetBrowser {controller} {ui} />

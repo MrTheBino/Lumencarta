@@ -28,6 +28,31 @@ Raised by: agent, 2026-12-10.
 
 ## Resolved
 
+### Q-107 · Tests · Fewer parallel browsers in the screenshot tests
+
+With 108 tests, the full parallel run (Playwright's default: half the cores, 8 browsers, each
+rendering in software) drives the load to over 50 on 16 cores; single tests then run into their
+30 s limit now and then (seen 2026-12-10 in `generate_cave`, the asset drag and the pack editor),
+and pass alone. With 6 workers the whole run takes the same 1:49 and had no such failures. Options:
+(a) set `workers: 6` in `playwright.config.ts` – **recommended**; (b) keep the default.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a): `workers: 6`.
+
+### Q-106 · Phase 14 · Images of saving a new version, the pack editor and the Packs panel
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase14/`:
+
+- `pack-confirm.png` (new): saving a new version of an opened pack – the version is unchanged, one
+  asset removed, one renamed; "Raise to the next version and save", Cancel, Save anyway.
+- `pack-editor.png` (changed): the header now has "Try on the map" and the version buttons (+.1,
+  +.1.0, +1).
+- `packs-panel.png` (changed): "Add pack…" next to Reload; the hint says DungeonDraft packs are
+  never copied.
+
+Options: (a) approve all three – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-105 · Phase 14 · Reference image of the pack editor
 
 Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase14/`:

@@ -193,6 +193,8 @@ export class PackService {
   #files = new Map<string, PackFile>(); // pack ID → file, every loadable pack
   #all: PackStatus[] = []; // the folder scan; contents of unused packs are dropped
   #chosen: ReadonlySet<string> | null = null;
+  /** Packs tried from the pack editor (phase 14): always used, over a folder pack of that ID. */
+  readonly #temporary = new Set<string>();
   readonly #assets = new Map<string, number>(); // pack ID → asset count, kept when unused
   readonly #sources = new Map<string, Promise<ByteSource>>(); // pack ID → opened file
   readonly #thumbUrls = new Map<string, Promise<string | null>>();
@@ -255,6 +257,31 @@ export class PackService {
     this.#apply();
   }
 
+  /**
+   * Loads a pack from outside the pack folder for this session – a draft tried from the pack
+   * editor – used on every map and replacing a folder pack with the same ID until reload.
+   */
+  async addTemporary(file: PackFile): Promise<string> {
+    const [loaded] = await loadLibrary([file]);
+    if (loaded?.status !== 'loaded')
+      throw new Error(
+        loaded?.status === 'error' ? loaded.message : 'The pack could not be loaded.',
+      );
+    const id = loaded.pack.info.id;
+    this.#all = [
+      ...this.#all.filter((s) => s.status !== 'loaded' || s.pack.info.id !== id),
+      loaded,
+    ];
+    this.#files.set(id, file);
+    this.#assets.set(id, loaded.pack.textures.length);
+    this.#temporary.add(id);
+    this.#sources.delete(id);
+    for (const key of [...this.#thumbUrls.keys()])
+      if (key.startsWith(`${id}\n`)) this.#thumbUrls.delete(key);
+    this.#apply();
+    return id;
+  }
+
   /** Whether the pack folder has a loadable pack with this ID. */
   has(packId: string): boolean {
     return this.#files.has(packId);
@@ -265,7 +292,8 @@ export class PackService {
   }
 
   #apply(): void {
-    const used = (id: string) => this.#chosen === null || this.#chosen.has(id);
+    const used = (id: string) =>
+      this.#chosen === null || this.#chosen.has(id) || this.#temporary.has(id);
     this.summaries = this.#all.map((s) =>
       s.status === 'loaded'
         ? summaryOf(s, used(s.pack.info.id), this.#assets.get(s.pack.info.id) ?? 0)

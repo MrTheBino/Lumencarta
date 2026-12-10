@@ -5,8 +5,10 @@
 
   interface Props {
     editor: PackEditor;
+    /** Puts the draft on the map to try it (the map editor loads it as a temporary pack). */
+    ontry: () => void;
   }
-  let { editor }: Props = $props();
+  let { editor, ontry }: Props = $props();
 
   const KIND_TITLES: Record<string, string> = {
     all: 'All',
@@ -98,8 +100,17 @@
           editor.redo();
         }}
         disabled={editor.future.length === 0}
+        data-testid="pack-redo"
       >
         Redo
+      </button>
+      <button
+        onclick={ontry}
+        disabled={editor.busy}
+        title="Load the pack as it is now on the map, without saving"
+        data-testid="pack-try"
+      >
+        Try on the map
       </button>
       <span class="state">
         {editor.file ? (editor.file.split(/[\\/]/).pop() ?? '') : 'New pack'}{editor.dirty
@@ -151,13 +162,28 @@
         </span>
       </label>
       <label>
-        Version <input
-          value={meta.version}
-          onchange={(e) => {
-            editor.setMeta({ version: text(e) });
-          }}
-          data-testid="pack-version"
-        />
+        Version
+        <span class="row">
+          <input
+            value={meta.version}
+            onchange={(e) => {
+              editor.setMeta({ version: text(e) });
+            }}
+            data-testid="pack-version"
+          />
+          {#each ['patch', 'minor', 'major'] as const as step (step)}
+            <button
+              class="bump"
+              title="Raise the {step} version"
+              onclick={() => {
+                editor.bumpVersion(step);
+              }}
+              data-testid="pack-bump-{step}"
+            >
+              +{step === 'patch' ? '.1' : step === 'minor' ? '.1.0' : '1'}
+            </button>
+          {/each}
+        </span>
       </label>
       <label>
         Licence
@@ -372,6 +398,40 @@
       {/if}
     </aside>
   </div>
+  {#if editor.pendingSave}
+    {@const p = editor.pendingSave}
+    <div class="confirm" role="dialog" aria-label="Save a new version" data-testid="pack-confirm">
+      <h3>Save a new version of {meta.name}?</h3>
+      {#if p.sameVersion}
+        <p>
+          The version is still {meta.version}, as in the pack you opened. People who have the pack
+          cannot tell the versions apart.
+          <button
+            onclick={() => {
+              editor.bumpVersion('minor');
+              void editor.save(p.as, true); // the list above was shown: confirmed
+            }}
+            data-testid="pack-confirm-bump"
+          >
+            Raise to the next version and save
+          </button>
+        </p>
+      {/if}
+      {#if p.diff.removed.length > 0 || p.diff.renamed.length > 0}
+        <p>Maps that use these assets will show placeholders where they were:</p>
+        <ul>
+          {#each p.diff.removed as r (r)}<li>removed: {r}</li>{/each}
+          {#each p.diff.renamed as r (r.from)}<li>renamed: {r.from} → {r.to}</li>{/each}
+        </ul>
+      {/if}
+      <div class="actions">
+        <button onclick={() => (editor.pendingSave = null)}>Cancel</button>
+        <button onclick={() => void editor.save(p.as, true)} data-testid="pack-confirm-save">
+          Save anyway
+        </button>
+      </div>
+    </div>
+  {/if}
   <footer data-testid="pack-problems">
     {#if problems.length === 0}
       <span class="ok">Ready to save.</span>
@@ -395,6 +455,41 @@
 </div>
 
 <style>
+  .bump {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  .confirm {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: grid;
+    gap: 8px;
+    width: 460px;
+    max-height: 50%;
+    overflow-y: auto;
+    padding: 14px;
+    background: #1a1e26;
+    border: 1px solid #6a5a2a;
+    border-radius: 6px;
+  }
+  .confirm h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .confirm ul {
+    margin: 0;
+    padding-left: 18px;
+    color: #e8d090;
+    font-size: 12px;
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
   .pack-editor {
     position: absolute;
     inset: 0;
@@ -447,6 +542,10 @@
   .row {
     display: flex;
     gap: 4px;
+  }
+  .row input {
+    flex: 1 1 0;
+    width: 0;
   }
   input,
   select {

@@ -49,10 +49,18 @@
       <button disabled={ui.packProgress !== null} onclick={() => void controller.loadPacks()}>
         Reload
       </button>
+      <button
+        disabled={!isTauri() || ui.packsDir === null}
+        title="Copy a Lumencarta pack (.lcpack), e.g. from an artist, into the pack folder"
+        onclick={() => void controller.addPackFile()}
+        data-testid="packs-add"
+      >
+        Add pack…
+      </button>
     </div>
     <div class="hint">
-      Packs are only read, never changed or copied. Tick the packs this map uses; the choice is
-      saved with the map, and a new map starts with the same packs.
+      Packs are only read, never changed; DungeonDraft packs are never copied. Tick the packs this
+      map uses; the choice is saved with the map, and a new map starts with the same packs.
     </div>
   </div>
   {#if ui.packProgress}

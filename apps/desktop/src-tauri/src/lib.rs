@@ -190,6 +190,12 @@ async fn pack_write(plan: Vec<pack_write::PlannedFile>, out: String, opened: Opt
     .map_err(|e| format!("{e}"))?
 }
 
+/// Copies a Lumencarta pack into the pack folder (`replace`: a pack of that name may be replaced).
+#[tauri::command]
+fn install_pack(state: tauri::State<'_, packs::PackState>, path: String, replace: bool) -> Result<String, String> {
+    packs::install_pack(&state, std::path::Path::new(&path), replace)
+}
+
 /// Size of a file (the pack editor opens an `.lcpack` anywhere on disk).
 #[tauri::command]
 fn file_size(path: String) -> Result<u64, String> {
@@ -493,7 +499,8 @@ pub fn run() {
             pack_write,
             list_image_files,
             file_size,
-            read_file_range
+            read_file_range,
+            install_pack
         ])
         .build(tauri::generate_context!())
         .expect("Lumencarta failed to start the Tauri runtime");

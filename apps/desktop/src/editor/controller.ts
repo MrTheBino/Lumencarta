@@ -46,7 +46,9 @@ import {
   type Element,
   type TextureRef,
 } from '@lumencarta/core';
-import { readImageSize } from '@lumencarta/ddpack';
+import { invoke } from '@tauri-apps/api/core';
+import { ask, open } from '@tauri-apps/plugin-dialog';
+import { readImageSize, type PackFile } from '@lumencarta/ddpack';
 import {
   curveTolerancePx,
   ringsOf as ringsOfArea,
@@ -487,6 +489,53 @@ export class EditorController {
   /** Chooses the packs of the open map (one undo step); null: every pack. */
   choosePacks(packs: readonly string[] | null): void {
     this.dispatchQuiet({ type: 'map.setPacks', params: { packs } });
+  }
+
+  /**
+   * Tries a pack draft from the pack editor on the map (phase 14): loaded for this session, over a
+   * folder pack with the same ID, without saving it.
+   */
+  async tryPack(file: PackFile): Promise<void> {
+    const id = await this.packs.addTemporary(file);
+    this.#showPacks();
+    this.#info(`Pack "${id}" from the pack editor is on the map until you reload the packs.`);
+  }
+
+  /**
+   * Adds a Lumencarta pack (`.lcpack`, e.g. bought from an artist) to the pack folder and reloads
+   * the packs. Asks before replacing a pack file of the same name (a new version).
+   */
+  async addPackFile(): Promise<void> {
+    const path = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: 'Lumencarta pack', extensions: ['lcpack'] }],
+    });
+    if (typeof path !== 'string') return;
+    try {
+      let name: string;
+      try {
+        name = await invoke<string>('install_pack', { path, replace: false });
+      } catch (error) {
+        const text = String(error);
+        if (!text.startsWith('exists:')) throw error;
+        const file = text.slice('exists:'.length);
+        const replace = await ask(
+          `The pack folder already has ${file}. Replace it with this one?`,
+          {
+            kind: 'warning',
+          },
+        );
+        if (!replace) return;
+        name = await invoke<string>('install_pack', { path, replace: true });
+      }
+      await this.loadPacks();
+      this.#info(`${name} was added to the pack folder.`);
+    } catch (error) {
+      this.#error(
+        `Adding the pack failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /** Loads (or reloads) the packs from the pack folder, with progress and a report. */

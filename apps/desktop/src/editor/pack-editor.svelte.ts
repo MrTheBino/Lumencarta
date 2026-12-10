@@ -22,6 +22,7 @@ import {
   setMeta,
   setSet,
   suggestId,
+  bumpVersion,
   tagAssets,
   untagAssets,
   type DraftKind,
@@ -30,6 +31,7 @@ import {
   type PackMeta,
   type PackProblem,
 } from '@lumencarta/ddpack';
+import type { PackFile } from '@lumencarta/ddpack';
 import type { PackHost } from './pack-host';
 
 /** The Lumencarta version written into saved packs. */
@@ -55,6 +57,12 @@ export class PackEditor {
   busy = $state(false);
   /** The draft that was last saved or opened (to know about unsaved changes). */
   saved = $state.raw<PackDraft>(createDraft());
+  /** A save waiting for the maintainer to confirm what the new version changes. */
+  pendingSave = $state.raw<{
+    readonly as: boolean;
+    readonly diff: PackDiff;
+    readonly sameVersion: boolean;
+  } | null>(null);
   /** Thumbnail URLs by asset path (a cache, not state). */
   #thumbs: Record<string, Promise<string | null>> = {};
 
@@ -286,11 +294,41 @@ export class PackEditor {
     return new Uint8Array(await source.read(asset.source.offset, asset.source.size));
   }
 
+  /** Raises the version (patch, minor, major) as one undo step. */
+  bumpVersion(step: 'patch' | 'minor' | 'major'): void {
+    this.#apply(setMeta(this.draft, { version: bumpVersion(this.draft.meta.version, step) }));
+  }
+
+  /**
+   * Writes the draft to a temporary pack and hands it to the map editor (`onTry`), so it can be
+   * tried on a map before saving (ADR-0022).
+   */
+  async tryOnMap(onTry: (file: PackFile) => Promise<void>): Promise<void> {
+    if (this.draft.meta.id === '') {
+      this.message = {
+        kind: 'error',
+        text: 'Give the pack an ID first: maps find its assets by it.',
+      };
+      return;
+    }
+    await this.#run(async () => {
+      const temp = await this.host.tempPackPath(this.draft.meta.id);
+      await this.host.write(planPack(this.draft, APP_VERSION), temp, this.file);
+      await onTry({
+        fileName: baseOf(temp),
+        stamp: `try-${String(Date.now())}`,
+        open: () => this.host.openSource(temp),
+      });
+      this.message = { kind: 'info', text: 'The pack is on the map as it is now (not saved).' };
+    });
+  }
+
   /**
    * Saves the pack (to its file, or chooses one). Refused while the check finds errors. Returns
    * true when saved.
    */
-  async save(as = false): Promise<boolean> {
+  async save(as = false, confirmed = false): Promise<boolean> {
+    this.pendingSave = null;
     const problems = this.problems;
     if (hasErrors(problems)) {
       this.message = {
@@ -306,13 +344,28 @@ export class PackEditor {
       };
       return false;
     }
+    const diff = this.diff;
+    if (diff && this.original && !confirmed) {
+      const sameVersion = this.original.meta.version === this.draft.meta.version;
+      if (diff.removed.length > 0 || diff.renamed.length > 0 || sameVersion) {
+        this.pendingSave = { as, diff, sameVersion };
+        return false;
+      }
+    }
     const out =
       !as && this.file !== null ? this.file : await this.host.pickSave(this.draft.meta.id);
     if (out === null) return false;
     let ok = false;
     await this.#run(async () => {
       const bytes = await this.host.write(planPack(this.draft, APP_VERSION), out, this.file);
-      this.saved = this.draft;
+      // The saved pack is what the next version is compared with; its files are now in it.
+      const reopened = await openPackDraft(await this.host.openSource(out), baseOf(out));
+      this.draft = reopened;
+      this.saved = reopened;
+      this.original = reopened;
+      this.past = [];
+      this.future = [];
+      this.#thumbs = {};
       this.file = out;
       ok = true;
       this.message = {

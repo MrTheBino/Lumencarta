@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { join, tempDir } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type { ByteSource, PlannedFile } from '@lumencarta/ddpack';
 import type { PackHost } from './pack-host';
@@ -35,6 +36,7 @@ export const tauriPackHost: PackHost = {
   async pickSave(suggestedName) {
     return save({ filters: PACKS, defaultPath: `${suggestedName}.lcpack` });
   },
+  tempPackPath: async (id) => join(await tempDir(), `lumencarta-try-${id}.lcpack`),
   write: (plan: readonly PlannedFile[], out: string, opened: string | null) =>
     invoke<number>('pack_write', {
       plan: plan.map((f) => (f.type === 'bytes' ? { ...f, bytes: Array.from(f.bytes) } : f)),

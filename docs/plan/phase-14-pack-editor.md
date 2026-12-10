@@ -139,6 +139,17 @@ Additional exit checks derived from CLAUDE.md:
 - Found on the way: the light map destroyed its glow texture before the filter that still bound
   it (PixiJS warning); fixed by destroying the filter first.
 
+- P14-06: Save checks first; a new version of an opened pack that removes or renames assets, or
+  keeps its version number, asks before saving (with the lists, and "Raise to the next version and
+  save"); after saving the saved pack is the new base. Version buttons (+.1, +.1.0, +1). "Try on the
+  map" writes the draft to a temporary pack (the same writer) and loads it into the map editor for
+  the session (`PackService.addTemporary`: used on every map, over a folder pack of that ID). "Add
+  pack…" in the Packs panel copies an `.lcpack` into the pack folder (`install_pack`, asks before
+  replacing); DungeonDraft packs are not copied. The browser build's memory host builds real pack
+  bytes, so tests open, try and reopen what they saved.
+- Found by the tests: "Raise to the next version and save" raised the version but asked again
+  (the save was not marked as confirmed).
+
 ## Tasks
 
 | ID     | Task                                                                     | Depends on |
