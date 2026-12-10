@@ -95,7 +95,8 @@ colours.
 
 ### Lumencarta against DungeonDraft (`beispiel_terrain2`)
 
-`packages/mcp/scripts/dd-compare.mjs` imports the map into the running app, exports a PNG at
+`packages/mcp/scripts/dd-compare.mjs` reads the map with the internal measuring reader (the app
+cannot import DungeonDraft maps, Q-074), opens it in the running app, exports a PNG at
 256 px per cell and compares 16 × 16 px block colours with DungeonDraft's export (grid lines
 masked), per area:
 

@@ -39,7 +39,7 @@ WebSocket to `ws://127.0.0.1:<port>`. All messages are JSON text frames.
 
 A session request is one of the operations of `sessionRequestSchema` in
 `packages/core/src/session/protocol.ts` (`getState`, `createMap`, `dispatch`, `undo`, `redo`,
-`open`, `save`, `importDungeondraft`, `export`, `preview`, `pluginExport`). A `dispatch` of a plugin
+`open`, `save`, `export`, `preview`, `pluginExport`). A `dispatch` of a plugin
 command (ADR-0019) runs the plugin in the app's own Web Worker; the app loads the same plugin
 folder as the MCP server (`LUMENCARTA_PLUGINS_DIR` or `<config>/lumencarta/plugins`). The app runs it with `handleSessionRequest` on the editor's own session, so the
 change appears in the editor at once and joins its undo history. If the editor does not answer

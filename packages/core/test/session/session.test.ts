@@ -264,18 +264,12 @@ describe('handleSessionRequest', () => {
     });
   });
 
-  it('passes DungeonDraft imports to the host; hosts without an importer say so', async () => {
-    const session = newSession();
+  it('has no import of DungeonDraft maps (Q-074: only dd2vtt export)', async () => {
     const request = { op: 'importDungeondraft', path: '/x/a.dungeondraft_map' };
-    expect(await handleSessionRequest(session, request)).toMatchObject({
+    expect(await handleSessionRequest(newSession(), request)).toMatchObject({
       ok: false,
-      error: { code: 'not_available' },
+      error: { code: 'invalid_request' },
     });
-    expect(
-      await handleSessionRequest(session, request, {
-        importDungeondraft: (r) => Promise.resolve({ ok: true, path: r.path, force: r.force }),
-      }),
-    ).toEqual({ ok: true, path: '/x/a.dungeondraft_map', force: false });
   });
 
   it('rejects malformed requests without throwing', async () => {

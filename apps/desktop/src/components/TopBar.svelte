@@ -21,13 +21,6 @@
       Save as
     </button>
     <button
-      onclick={() => void controller.importDungeondraft()}
-      title="Import walls and doors of a DungeonDraft map"
-      data-testid="import-button"
-    >
-      Import…
-    </button>
-    <button
       class:active={ui.exportOpen}
       onclick={() => (ui.exportOpen = !ui.exportOpen)}
       title="Export as image or Universal VTT (.dd2vtt) for Foundry"

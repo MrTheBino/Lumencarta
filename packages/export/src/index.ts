@@ -15,12 +15,9 @@ export {
   type Dd2vttPoint,
   type Dd2vttPortal,
 } from './dd2vtt';
-export {
-  DungeondraftImportError,
-  importDungeondraftMap,
-  type DungeondraftImport,
-  type DungeondraftImportOptions,
-} from './import/dungeondraft-map';
+// The reader of DungeonDraft maps (`./import/dungeondraft-map`) is not part of this package's API:
+// it is a measuring tool for comparisons with DungeonDraft only, never used by the app or MCP
+// (Q-074; enforced by dependency-cruiser).
 export { parsePoolByteArray, parsePoolVector2Array, parseVector2, type Vec2 } from './import/godot';
 export {
   compareDd2vtt,

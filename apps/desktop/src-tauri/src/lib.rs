@@ -85,15 +85,6 @@ fn write_map_file(path: String, contents: String) -> Result<(), String> {
     })
 }
 
-/// Reads a DungeonDraft map chosen by the user for import. Only `.dungeondraft_map` files.
-#[tauri::command]
-fn read_import_file(path: String) -> Result<String, String> {
-    if !path.ends_with(".dungeondraft_map") {
-        return Err(format!("Only .dungeondraft_map files can be imported: {path}"));
-    }
-    std::fs::read_to_string(&path).map_err(|e| format!("{e}"))
-}
-
 /// The plugin folders with their plugin.json and script (ADR-0019).
 #[tauri::command]
 fn list_plugins() -> Vec<plugins::PluginFolder> {
@@ -332,7 +323,6 @@ pub fn run() {
             log_frontend_error,
             read_map_file,
             write_map_file,
-            read_import_file,
             bridge_response,
             render_service_ready,
             get_pack_settings,
@@ -375,12 +365,6 @@ mod tests {
         assert!(check_map_path("/tmp/a.lumencarta").is_ok());
         assert!(check_map_path("/etc/passwd").is_err());
         assert!(check_map_path("/tmp/a.lumencarta.bak").is_err());
-    }
-
-    #[test]
-    fn only_dungeondraft_maps_can_be_imported() {
-        assert!(read_import_file("/etc/passwd".into()).unwrap_err().contains(".dungeondraft_map"));
-        assert!(read_import_file("/nonexistent/x.dungeondraft_map".into()).is_err());
     }
 
     #[test]

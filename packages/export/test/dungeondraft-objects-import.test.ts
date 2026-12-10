@@ -1,6 +1,6 @@
 import { isAssetElement } from '@lumencarta/core';
 import { describe, expect, it } from 'vitest';
-import { importDungeondraftMap } from '../src/index';
+import { importDungeondraftMap } from '../src/import/dungeondraft-map';
 
 const obj = (over: Record<string, unknown> = {}) => ({
   position: 'Vector2( 640, 384 )',

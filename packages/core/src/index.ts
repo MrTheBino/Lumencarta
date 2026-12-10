@@ -96,7 +96,6 @@ export {
   sessionRequestSchema,
   type ExportSessionRequest,
   type PreviewSessionRequest,
-  type ImportSessionRequest,
   type SessionHostHandlers,
   type SessionRequest,
 } from './session/protocol';

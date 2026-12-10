@@ -71,10 +71,8 @@ import {
   chooseFileToOpen,
   chooseFileToSave,
   chooseFolder,
-  chooseImportFile,
   confirmDiscard,
 } from './files';
-import { importDungeondraftMap } from '@lumencarta/export';
 import { lockedLayerHit } from './layer-lock';
 import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
@@ -594,53 +592,6 @@ export class EditorController {
           message: `The preview failed: ${error instanceof Error ? error.message : String(error)}`,
         },
       };
-    }
-  }
-
-  /** Imports walls and doors of a DungeonDraft map chosen by the user (P5-04). */
-  async importDungeondraft(): Promise<void> {
-    if (!(await this.#mayDiscard())) return;
-    let chosen: { path: string; text: string } | null;
-    try {
-      chosen = await chooseImportFile();
-    } catch (error) {
-      this.#error(`Cannot read the map: ${error instanceof Error ? error.message : String(error)}`);
-      return;
-    }
-    if (chosen === null) return;
-    const name = (chosen.path.split(/[\\/]/).at(-1) ?? 'Imported map').replace(
-      /\.dungeondraft_map$/,
-      '',
-    );
-    this.importDungeondraftText(chosen.text, name);
-  }
-
-  /** Replaces the map with the walls and doors of a DungeonDraft map; reports what was skipped. */
-  importDungeondraftText(text: string, name: string): boolean {
-    return this.importDungeondraftResult(text, name).ok;
-  }
-
-  /** Like `importDungeondraftText`, with the warnings or the error (live bridge). */
-  importDungeondraftResult(
-    text: string,
-    name: string,
-  ): { ok: true; warnings: string[] } | { ok: false; message: string } {
-    try {
-      const { map, warnings } = importDungeondraftMap(text, { name, ids: randomIdGenerator });
-      const result = this.session.adoptMap(map, true);
-      if (!result.ok) {
-        this.#error(result.error.message);
-        return { ok: false, message: result.error.message };
-      }
-      this.#info(
-        `Imported "${name}".` +
-          (warnings.length > 0 ? `\n${warnings.map((w) => `• ${w}`).join('\n')}` : ''),
-      );
-      return { ok: true, warnings };
-    } catch (error) {
-      const message = `Import failed: ${error instanceof Error ? error.message : String(error)}`;
-      this.#error(message);
-      return { ok: false, message };
     }
   }
 

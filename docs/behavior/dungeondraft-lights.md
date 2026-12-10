@@ -104,6 +104,9 @@ several maps; `dragonbane_the_haunted_tombs` also has the `.dungeondraft_map` of
   `Canopy_A1` alone: mean 0.025, p95 0.079 (its sharp leaf edges; resampling). Inside the room the
   light uses DungeonDraft's built-in `fragments` texture, which Lumencarta does not have (replaced
   by `soft`, with an import warning): mean 0.263 there, as expected.
+- Whole image of `licht` (2026-12-10, for later comparison): mean 0.069, p95 0.275; lit only in
+  ours 7.29 %, only in DungeonDraft 0.43 % (mostly the room with the replaced `fragments` light).
+  Identical before and after `dd-compare` switched to the internal reader (Q-074).
 
 ## Open points
 

@@ -1,6 +1,7 @@
 import { isTerrainElement, sequentialIdGenerator, SplatRaster } from '@lumencarta/core';
 import { describe, expect, it } from 'vitest';
-import { importDungeondraftMap, parsePoolByteArray } from '../src/index';
+import { parsePoolByteArray } from '../src/index';
+import { importDungeondraftMap } from '../src/import/dungeondraft-map';
 
 /** A 2 × 1 cell map: the splat is 8 × 4 pixels of 4 bytes (as measured). */
 function mapWith(level: Record<string, unknown>, width = 2, height = 1) {

@@ -1,7 +1,8 @@
 import { sequentialIdGenerator } from '@lumencarta/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DungeondraftImportError, importDungeondraftMap, toDd2vtt } from '../src/index';
+import { toDd2vtt } from '../src/index';
+import { DungeondraftImportError, importDungeondraftMap } from '../src/import/dungeondraft-map';
 
 /**
  * A hand-written `.dungeondraft_map` with the structure measured in docs/behavior (walls with

@@ -37,6 +37,14 @@ module.exports = {
       to: { path: '(^|/)packages/(?!plugin-api/)' },
     },
     {
+      name: 'no-dungeondraft-map-import',
+      comment:
+        'The app and the MCP server must not import DungeonDraft maps (Q-074); the reader is a measuring tool for tests and scripts only.',
+      severity: 'error',
+      from: { path: '(^|/)(apps/[^/]+/src|packages/[^/]+/src)/' },
+      to: { path: '(^|/)packages/export/src/import/dungeondraft-map' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},

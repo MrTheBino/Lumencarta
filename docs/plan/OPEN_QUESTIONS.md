@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-074 · Roadmap · Removing the import of DungeonDraft maps
 
 The maintainer (2026-12-10): the app shall not import original DungeonDraft maps
@@ -25,8 +29,9 @@ it completely, comparisons included (behaviour can then only be compared by eye 
 Open as well: "dd2vtt ja" – does the app keep only the **export** of dd2vtt (as now), or shall it
 also **import** dd2vtt files (walls, doors, lights and the image of a map made elsewhere)?
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a): removed from the app and from MCP; the reader stays an
+internal measuring tool (dependency-cruiser rule `no-dungeondraft-map-import`). dd2vtt: export
+only, no dd2vtt import.
 
 ### Q-073 · Phase 10 · Reference images of clean wall junctions (UI-7)
 

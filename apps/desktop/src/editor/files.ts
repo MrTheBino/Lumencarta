@@ -59,18 +59,6 @@ export async function confirmDiscard(): Promise<boolean> {
   });
 }
 
-/** Asks for a DungeonDraft map to import and reads it. `null` when cancelled or outside Tauri. */
-export async function chooseImportFile(): Promise<{ path: string; text: string } | null> {
-  if (!isTauri()) return null;
-  const path = await open({
-    multiple: false,
-    directory: false,
-    filters: [{ name: 'DungeonDraft map', extensions: ['dungeondraft_map'] }],
-  });
-  if (typeof path !== 'string') return null;
-  return { path, text: await invoke<string>('read_import_file', { path }) };
-}
-
 const EXPORT_FILTERS = {
   png: { name: 'PNG image', extensions: ['png'] },
   webp: { name: 'WebP image', extensions: ['webp'] },

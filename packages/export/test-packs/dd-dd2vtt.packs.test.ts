@@ -5,7 +5,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compareDd2vtt, importDungeondraftMap, toDd2vtt, type Dd2vttFile } from '../src/index';
+import { compareDd2vtt, toDd2vtt, type Dd2vttFile } from '../src/index';
+import { importDungeondraftMap } from '../src/import/dungeondraft-map';
 
 const samples = process.env['LUMENCARTA_DD_SAMPLES'] ?? '';
 const pairs =

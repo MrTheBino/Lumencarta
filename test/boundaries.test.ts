@@ -34,6 +34,9 @@ describe('package boundaries (dependency-cruiser)', () => {
     expect(rules.get('no-import-from-apps')).toEqual([
       'test/boundaries/fixtures/packages/core/src/uses-app.ts',
     ]);
+    expect(rules.get('no-dungeondraft-map-import')).toEqual([
+      'test/boundaries/fixtures/apps/desktop/src/uses-dd-import.ts',
+    ]);
     expect(rules.get('plugins-only-plugin-api')).toEqual([
       'test/boundaries/fixtures/plugins/demo/uses-internals.ts',
     ]);

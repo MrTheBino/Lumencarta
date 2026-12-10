@@ -1,6 +1,6 @@
 import { isWaterElement } from '@lumencarta/core';
 import { describe, expect, it } from 'vitest';
-import { importDungeondraftMap } from '../src/index';
+import { importDungeondraftMap } from '../src/import/dungeondraft-map';
 
 const square = (x: number, y: number, size: number) =>
   `PoolVector2Array( ${[x, y, x + size, y, x + size, y + size, x, y + size].join(', ')} )`;

@@ -1,12 +1,23 @@
 // Local only: compares Lumencarta's rendering of a DungeonDraft map with DungeonDraft's own PNG
-// export, per layer (CLAUDE.md). Starts the built app, imports <name>.dungeondraft_map over the
-// live MCP bridge, exports a PNG at the same resolution and compares terrain and paths.
+// export, per layer (CLAUDE.md). Reads <name>.dungeondraft_map with the internal reader (a
+// measuring tool: the app and MCP cannot import DungeonDraft maps, Q-074), opens the result in the
+// built app over the live MCP bridge, exports a PNG at the same resolution and compares terrain
+// and paths.
 // With <name>_ohne.png (DungeonDraft's export without baked light) it also compares the light
 // layer alone: the factor lit / unlit per pixel, ours against DungeonDraft's.
 // Needs: pnpm smoke, pnpm build:mcp, the pack folder set in the app, and
 //   LUMENCARTA_DD_SAMPLES=<folder with <name>.dungeondraft_map and <name>.png> node … <name>
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -28,6 +39,28 @@ const serverBundle = join(root, 'packages/mcp/dist/server.js');
 const dir = mkdtempSync(join(tmpdir(), 'lumencarta-dd-compare-'));
 const env = { ...process.env, LUMENCARTA_DISCOVERY_DIR: dir };
 const app = spawn(appBinary, [], { env, stdio: ['ignore', 'ignore', 'inherit'] });
+
+/** The internal DungeonDraft map reader and the map writer, bundled for this script. */
+async function loadReader() {
+  const reader = join(root, 'packages/export/src/import/dungeondraft-map.ts');
+  const core = join(root, 'packages/core/src/index.ts');
+  const result = await build({
+    stdin: {
+      contents: `export { importDungeondraftMap } from ${JSON.stringify(reader)};
+export { randomIdGenerator, serializeMap } from ${JSON.stringify(core)};`,
+      resolveDir: root,
+      loader: 'ts',
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+    logLevel: 'silent',
+  });
+  const file = join(dir, 'dd-reader.mjs');
+  writeFileSync(file, result.outputFiles[0].text);
+  return import(pathToFileURL(file).href);
+}
 
 const BLOCK = 16;
 /** Mean colour per 16 × 16 block, skipping pixels within 3 px of grid lines (DungeonDraft draws its grid). */
@@ -117,11 +150,15 @@ try {
     if (r.isError || data.ok === false) throw new Error(`${tool}: ${r.content[0].text}`);
     return data;
   };
-  const imported = await call('import_dungeondraft_map', {
-    path: join(samples, `${name}.dungeondraft_map`),
-    force: true,
-  });
-  console.log(`imported ${name}; warnings:\n  ${imported.warnings.join('\n  ') || '(none)'}`);
+  const { importDungeondraftMap, randomIdGenerator, serializeMap } = await loadReader();
+  const { map, warnings } = importDungeondraftMap(
+    readFileSync(join(samples, `${name}.dungeondraft_map`), 'utf8'),
+    { name, ids: randomIdGenerator },
+  );
+  const mapFile = join(dir, `${name}.lumencarta`);
+  writeFileSync(mapFile, serializeMap(map));
+  await call('open_map', { path: mapFile, force: true });
+  console.log(`read ${name}; warnings:\n  ${warnings.join('\n  ') || '(none)'}`);
   const out = join(dir, `${name}.png`);
   await call('export_png', { path: out, pixelsPerGrid: 256, grid: false });
   const unlitTheirs = join(samples, `${name}_ohne.png`);

@@ -214,8 +214,9 @@ How it is built:
 - PNG and WebP export at a selectable resolution (pixels per grid cell)
 - Tiled export for large maps, so GPU texture size limits do not matter
 - dd2vtt export: image, resolution, line of sight from walls, portals from doors and windows
-- Test import into Foundry V14 via the Universal Battlemap Importer module; import of walls and
-  doors from `.dungeondraft_map` maps and a comparison tool against DungeonDraft exports
+- Test import into Foundry V14 via the Universal Battlemap Importer module; a comparison tool
+  against DungeonDraft exports (it reads `.dungeondraft_map` samples internally; the app and MCP do
+  not import DungeonDraft maps, Q-074)
 - MCP: `export_png`, `export_dd2vtt`
 
 **Done when:**
@@ -335,7 +336,6 @@ How it is built:
 - Installers: MSI or NSIS (Windows), DMG signed and notarized (macOS), AppImage and .deb (Linux)
 - Automatic updates through the Tauri updater
 - Keyboard shortcuts, settings, crash reports, autosave
-- Complete import of `.dungeondraft_map` maps (foundation exists since phase 5)
 - Optional: own Foundry module or scene JSON as additional export paths
 - Plugin manager: install, enable, disable, update plugins; confirm permissions on install
 
@@ -396,16 +396,16 @@ When Claude writes the code, verification is the bottleneck, not writing. Theref
 without an automatic way to verify it, and DungeonDraft itself is the reference for correct
 behaviour. The rules follow Anthropic's report on migrating the Messages API to Rust.
 
-| Principle from the report                         | Implementation in this project                                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| The running legacy system is the oracle           | DungeonDraft is the reference: build test maps there, export PNG and dd2vtt, import and export the same map in Lumencarta, compare results |
-| Compare at every pipeline step (checkpoints)      | Separate comparison per layer: wall geometry, portals, terrain mask, light map, final image. A difference points straight at one package   |
-| Group differences by fingerprint                  | Group by layer, kind of difference and asset; one bug yields one group                                                                     |
-| Every fix brings a test that fails before         | Mandatory for every bug fix, including Claude Code's                                                                                       |
-| Humans review at the seam                         | The maintainer reviews every PR. Reference images and reference files change only with the maintainer's approval                           |
-| Reviewers reward identical output, not good fixes | No shortcuts that only make a test green; when in doubt, report an open question rather than a fix                                         |
-| Corrections become rules                          | Every correction by the maintainer becomes a rule in CLAUDE.md, a lint rule or a test                                                      |
-| Do not guess, replicate behaviour exactly         | Behaviour of DungeonDraft and Foundry is measured and documented in `docs/behavior/`, never assumed                                        |
+| Principle from the report                         | Implementation in this project                                                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The running legacy system is the oracle           | DungeonDraft is the reference: build test maps there, export PNG and dd2vtt, read the same map with the internal measuring reader and export it in Lumencarta, compare results |
+| Compare at every pipeline step (checkpoints)      | Separate comparison per layer: wall geometry, portals, terrain mask, light map, final image. A difference points straight at one package                                       |
+| Group differences by fingerprint                  | Group by layer, kind of difference and asset; one bug yields one group                                                                                                         |
+| Every fix brings a test that fails before         | Mandatory for every bug fix, including Claude Code's                                                                                                                           |
+| Humans review at the seam                         | The maintainer reviews every PR. Reference images and reference files change only with the maintainer's approval                                                               |
+| Reviewers reward identical output, not good fixes | No shortcuts that only make a test green; when in doubt, report an open question rather than a fix                                                                             |
+| Corrections become rules                          | Every correction by the maintainer becomes a rule in CLAUDE.md, a lint rule or a test                                                                                          |
+| Do not guess, replicate behaviour exactly         | Behaviour of DungeonDraft and Foundry is measured and documented in `docs/behavior/`, never assumed                                                                            |
 
 ### Quality tools from phase 0
 
