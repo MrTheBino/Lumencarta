@@ -12,6 +12,23 @@ _None._
 
 ## Resolved
 
+### Q-073 · Phase 10 · Reference images of clean wall junctions (UI-7)
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10/q073/`:
+
+- `wall-junctions.png` (new): a room with inner free walls: tees on the room wall and on a free
+  wall, a corner, a crossing and a free end with its cap.
+- `wall-junction-tee.png`, `wall-junction-room.png`, `wall-junction-corner.png` (new): the same
+  junctions zoomed in five times.
+- `generate-rooms.png` (changed): the generated door walls no longer show end caps where they meet
+  the room walls.
+- `overview-before-after.png`: the junctions before (top) and after (bottom), for comparison (not a
+  reference).
+
+Options: (a) approve all five – **recommended**; (b) change the look first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-072 · Phase 10 · Reference files for UI-3 to UI-5
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase10/`:

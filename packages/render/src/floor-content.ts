@@ -26,11 +26,17 @@ import {
 } from '@lumencarta/core';
 import {
   curveTolerancePx,
+  extendEnds,
   offsetArea,
   pathCurve,
   ringsOf,
   wallBand,
+  wallDrawOrder,
+  wallJunctions,
   type Point,
+  type WallEnd,
+  type WallEnds,
+  type WallLine,
 } from '@lumencarta/geometry';
 import {
   BlurFilter,
@@ -53,6 +59,8 @@ const PLACEHOLDER = 0xd94a8c;
 const SECRET_MARKER = 0xb57bff;
 /** Thickness of a wall drawn when its texture is missing, in DungeonDraft units. */
 const PLACEHOLDER_WALL_DD = 16;
+/** A wall end this close to another wall (in cells) counts as joined to it (UI-7). */
+const JUNCTION_TOLERANCE_CELLS = 0.125;
 
 interface Built {
   /** The element object the display was built from (the model is immutable). */
@@ -65,6 +73,8 @@ interface Built {
   readonly main: Container;
   /** The map's shadow style when built (a change rebuilds). */
   readonly shadows: ShadowStyle;
+  /** Free walls: how their ends were drawn (a change of a junction rebuilds them, UI-7). */
+  readonly ends?: string;
   /** Assets: the drop shadow silhouette and its group (same softness, strength, colour). */
   readonly shadow?: { readonly display: Container; readonly group: string };
 }
@@ -121,7 +131,19 @@ export class FloorContent {
     for (const layer of floor?.layers ?? []) {
       if (!layer.visible) continue;
       const floors = new Container({ label: `${layer.id}:floors` });
+      const freeWalls = new Container({ label: `${layer.id}:free-walls` });
       const roomWalls = new Container({ label: `${layer.id}:room-walls` });
+      // Junctions of the layer's walls (UI-7): free walls are drawn under the walls they end on.
+      const lines: WallLine[] = [];
+      for (const e of layer.elements) {
+        if (isRoomElement(e))
+          ringsOf(e.polygons).forEach((points, k) =>
+            lines.push({ id: `${e.id}#${String(k)}`, points, closed: true }),
+          );
+        else if (isWallElement(e)) lines.push({ id: e.id, points: e.points, closed: e.closed });
+      }
+      const junctions = wallJunctions(lines, map.cellSizePx * JUNCTION_TOLERANCE_CELLS);
+      const freeWallViews = new Map<string, Container>();
       const others = new Container({ label: `${layer.id}:elements` });
       const shadowGroups = new Map<string, Container>();
       const portalsByHost = new Map<string, PortalElement[]>();
@@ -150,12 +172,15 @@ export class FloorContent {
           map.cellSizePx,
           portalsByHost.get(element.id) ?? [],
           map.shadows,
+          junctions.get(element.id),
         );
         if (!built) continue;
         seen.add(element.id);
         if (built.floor) {
           floors.addChild(built.floor);
           roomWalls.addChild(built.main);
+        } else if (isWallElement(element)) {
+          freeWallViews.set(element.id, built.main);
         } else if (isPathElement(element) || isWaterElement(element) || isPatternElement(element)) {
           floors.addChild(built.main); // over terrain and earlier room floors, under walls
         } else {
@@ -173,9 +198,14 @@ export class FloorContent {
           groupContainer?.addChild(built.shadow.display);
         }
       }
+      for (const id of wallDrawOrder([...freeWallViews.keys()], junctions)) {
+        const view = freeWallViews.get(id);
+        if (view) freeWalls.addChild(view);
+      }
       const group = new Container({ label: layer.id });
-      // Shadows fall on everything below this layer's objects, under the objects themselves.
-      group.addChild(floors, roomWalls, ...shadowGroups.values(), others);
+      // Free walls under room walls (they end on them); shadows fall on everything below this
+      // layer's objects, under the objects themselves.
+      group.addChild(floors, freeWalls, roomWalls, ...shadowGroups.values(), others);
       layers.push(group);
     }
     for (const [id, view] of this.#terrain) {
@@ -225,10 +255,13 @@ export class FloorContent {
     cellSizePx: number,
     portals: readonly PortalElement[],
     shadows: ShadowStyle,
+    ends?: WallEnds,
   ): Built | undefined {
     const existing = this.#built.get(element.id);
+    const endsKey = ends ? JSON.stringify(ends) : undefined;
     if (
       existing?.element === element &&
+      existing.ends === endsKey &&
       existing.cellSizePx === cellSizePx &&
       existing.shadows === shadows &&
       existing.portals.length === portals.length &&
@@ -244,7 +277,11 @@ export class FloorContent {
     let built: Built | undefined;
     if (isAssetElement(element)) built = this.#asset(element, cellSizePx, shadows);
     else if (isRoomElement(element)) built = this.#room(element, cellSizePx, portals, shadows);
-    else if (isWallElement(element)) built = this.#wall(element, cellSizePx, portals, shadows);
+    else if (isWallElement(element))
+      built = {
+        ...this.#wall(element, cellSizePx, portals, shadows, ends),
+        ...(endsKey !== undefined && { ends: endsKey }),
+      };
     else if (isPathElement(element)) built = { ...this.#path(element, cellSizePx), shadows };
     else if (isWaterElement(element)) built = { ...this.#water(element, cellSizePx), shadows };
     else if (isPatternElement(element)) built = { ...this.#pattern(element, cellSizePx), shadows };
@@ -359,6 +396,7 @@ export class FloorContent {
     cellSizePx: number,
     portals: readonly PortalElement[],
     shadows: ShadowStyle,
+    ends?: WallEnds,
   ): Built {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
@@ -379,6 +417,7 @@ export class FloorContent {
         end,
         s,
         portals,
+        ends,
       );
     });
     return { element, cellSizePx, portals, main, shadows };
@@ -479,10 +518,24 @@ export class FloorContent {
     end: Texture | null,
     s: number,
     portals: readonly PortalElement[],
+    ends?: WallEnds,
   ): void {
     const { pieces, chords, secrets } = cutHostLine({ points, closed }, portals);
-    for (const piece of pieces)
-      container.addChild(wallMesh(piece.points, piece.closed, join, texture, end, s));
+    const first = points[0];
+    const last = points.at(-1);
+    const same = (a: Point | undefined, b: Point | undefined) =>
+      a !== undefined && b !== undefined && Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+    for (const piece of pieces) {
+      // Junctions apply at the wall's own ends, not where a door cuts it (UI-7).
+      const style =
+        ends && !closed && !piece.closed
+          ? {
+              ...(same(piece.points[0], first) && { start: ends.start }),
+              ...(same(piece.points.at(-1), last) && { end: ends.end }),
+            }
+          : undefined;
+      container.addChild(wallMesh(piece.points, piece.closed, join, texture, end, s, null, style));
+    }
     for (const { portal, a, b } of chords) {
       const holder = new Container({ label: portal.id });
       holder.position.set((a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -536,10 +589,15 @@ function wallMesh(
   s: number,
   /** Band width in map pixels; default the texture height (walls, paths without a width). */
   width: number | null = null,
+  /** How the line's ends join other walls (UI-7); absent ends are free (with caps). */
+  ends?: { readonly start?: WallEnd; readonly end?: WallEnd },
 ): Container {
   const container = new Container();
   const thickness = width ?? (texture ? texture.height : PLACEHOLDER_WALL_DD) * s;
-  const band = wallBand(points, closed, { thickness, join });
+  // The wall drawn over at a corner reaches half its thickness past the corner point.
+  const over = (e: WallEnd | undefined) => e?.kind === 'corner' && e.over;
+  const line = extendEnds(points, over(ends?.start), over(ends?.end), thickness / 2);
+  const band = wallBand(line, closed, { thickness, join });
   if (band.indices.length === 0) return container;
   const tileLength = (texture ? texture.width : 256) * s;
   const uvs = band.uvs.map((value, i) => (i % 2 === 0 ? value / tileLength : value));
@@ -552,7 +610,10 @@ function wallMesh(
   if (!texture) mesh.tint = PLACEHOLDER;
   container.addChild(mesh);
   if (end) {
-    for (const cap of band.caps) {
+    // Caps only at free ends: band.caps is [start, end] for an open line.
+    const free = (e: WallEnd | undefined) => e === undefined || e.kind === 'cap';
+    const caps = band.caps.filter((_, i) => (i === 0 ? free(ends?.start) : free(ends?.end)));
+    for (const cap of caps) {
       const sprite = new Sprite(end);
       sprite.anchor.set(0, 0.5);
       sprite.position.set(cap.at.x, cap.at.y);

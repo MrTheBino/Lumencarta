@@ -120,6 +120,8 @@ screenshots.
 3. Continuing a wall: a new wall started at the end of an existing free wall extends it (one wall
    element, real corners).
 
+**Decided (maintainer, 2026-12-10):** all three, as proposed.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -208,3 +210,29 @@ build: `?wallpack` adds a self-made pack with a wall without definition and its 
 found that Escape in the texture picker also reached the editor and switched the tool; the picker
 now keeps Escape to itself (regression check in the same test). No screenshot change: walls are
 drawn by the same code as before.
+
+## Implementation (UI-7)
+
+- Geometry (`wall-junctions.ts`, unit and property tests): `wallJunctions` classifies each end of
+  an open wall as free (cap), tee (on another wall's line, within 1/8 cell) or corner (at another
+  wall's end; the later wall is drawn over); `wallDrawOrder` draws walls before the walls they end
+  on; `extendEnds` prolongs the over-drawn wall of a corner by half its thickness.
+- Render (`floor-content.ts`): free walls get their own pass under the room walls, in that order;
+  caps only at free ends (not at door cuts' neighbours), the corner end prolonged. Only the image
+  changes; wall lines for vision, light and dd2vtt are the same centre lines. The generator's door
+  walls (free walls across corridor mouths) now meet the room walls cleanly too.
+- Core: command `wall.extend` (MCP `extend_wall`): continues an open free wall at its start or
+  end; doors keep their place (their distance along the wall grows when the start moves); undo is
+  exact (layer patch).
+- Desktop: wall points snap onto other walls within 12 screen pixels (a free wall's end first,
+  else the nearest wall line), and a new open wall that starts or ends at the end of a free wall
+  with the same texture extends that wall (`wall-snap.ts`, unit tested).
+- e2e `wall-junctions.spec.ts`: the junction scene (tees on the room wall and on a free wall, a
+  corner, a crossing, a free end), zoomed screenshots of a tee, a room tee and a corner (the
+  details are smaller than the usual screenshot tolerance), and drawing a wall that snaps and
+  continues. References `wall-junctions.png`, `wall-junction-tee.png`, `wall-junction-room.png`,
+  `wall-junction-corner.png` (new) and `generate-rooms.png` (changed: the door walls' caps are
+  gone), approved (Q-073).
+- Observed once (2026-12-10) under the full parallel `pnpm check`: `water.spec` screenshot with 52 %
+  of the pixels different (an incompletely drawn image); it passed alone three times and in the
+  next full run. Not changed or loosened; if it repeats, raise a question (like Q-050).

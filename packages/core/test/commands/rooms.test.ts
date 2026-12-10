@@ -359,3 +359,94 @@ describe('styles', () => {
     expect(findBuiltin('nope')).toBeUndefined();
   });
 });
+
+describe('wall.extend', () => {
+  const base = () =>
+    run(freshMap(), 'wall.draw', {
+      layerId: 'id-3',
+      id: 'w',
+      points: [
+        { x: 2, y: 2 },
+        { x: 6, y: 2 },
+      ],
+    }).state;
+  const pointsOf = (state: MapState) =>
+    (state.floors[0]?.layers[0]?.elements.find((e) => e.id === 'w')?.['points'] ?? []) as {
+      x: number;
+      y: number;
+    }[];
+
+  it('execute: continues the wall at its end or start as one wall', () => {
+    const atEnd = executeAndUndo(base(), 'wall.extend', {
+      id: 'w',
+      at: 'end',
+      points: [
+        { x: 6, y: 2 },
+        { x: 6, y: 5 },
+      ],
+    });
+    expect(pointsOf(atEnd.after)).toEqual([
+      { x: 512, y: 512 },
+      { x: 1536, y: 512 },
+      { x: 1536, y: 1280 },
+    ]);
+    const atStart = executeAndUndo(base(), 'wall.extend', {
+      id: 'w',
+      at: 'start',
+      points: [
+        { x: 2, y: 5 },
+        { x: 1, y: 5 },
+      ],
+    });
+    expect(pointsOf(atStart.after)).toEqual([
+      { x: 256, y: 1280 },
+      { x: 512, y: 1280 },
+      { x: 512, y: 512 },
+      { x: 1536, y: 512 },
+    ]);
+  });
+
+  it('undo: restores the exact map; doors keep their place when the start moves', () => {
+    let state = base();
+    state = run(state, 'door.place', { layerId: 'id-3', id: 'd', near: { x: 4, y: 2 } }).state;
+    const door = state.floors[0]?.layers[0]?.elements.find((e) => e.id === 'd');
+    const r = executeAndUndo(state, 'wall.extend', {
+      id: 'w',
+      at: 'start',
+      points: [{ x: 2, y: 5 }],
+    });
+    expect(r.undone).toEqual(state);
+    const moved = r.after.floors[0]?.layers[0]?.elements.find((e) => e.id === 'd');
+    // The wall grew by 3 cells before the door: its distance from the start grows by as much.
+    expect(moved?.['at']).toBe(Number(door?.['at']) + 3 * 256);
+    expect(
+      executeAndUndo(state, 'wall.extend', { id: 'w', at: 'end', points: [{ x: 9, y: 2 }] }).undone,
+    ).toEqual(state);
+  });
+
+  it('explains what cannot be extended', () => {
+    expect(
+      runFailing(base(), 'wall.extend', { id: 'nope', at: 'end', points: [{ x: 1, y: 1 }] }).code,
+    ).toBe('not_found');
+    expect(
+      runFailing(freshMap(), 'wall.extend', { id: 'id-3', at: 'end', points: [{ x: 1, y: 1 }] })
+        .code,
+    ).toBe('not_found');
+    expect(
+      runFailing(base(), 'wall.extend', { id: 'w', at: 'end', points: [{ x: 6, y: 2 }] }).code,
+    ).toBe('no_change');
+    const closed = run(freshMap(), 'wall.draw', {
+      layerId: 'id-3',
+      id: 'c',
+      closed: true,
+      points: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 3 },
+      ],
+    }).state;
+    expect(
+      runFailing(closed, 'wall.extend', { id: 'c', at: 'end', points: [{ x: 5, y: 5 }] }).code,
+    ).toBe('invalid_params');
+  });
+});

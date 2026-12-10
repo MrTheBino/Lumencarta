@@ -10,6 +10,7 @@ import {
   subtractArea,
   unionAreas,
   type Area,
+  type Point,
   type Polygon,
 } from '@lumencarta/geometry';
 import { z } from 'zod';
@@ -17,15 +18,17 @@ import {
   DEFAULT_FLOOR,
   DEFAULT_WALL,
   isRoomElement,
+  isWallElement,
   pointSchema,
   textureRefSchema,
   wallJoinSchema,
   type RoomElement,
   type TextureRef,
 } from '../../elements/structure';
+import { isPortalElement } from '../../elements/portal';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
-import type { Element, MapState } from '../../model/types';
+import type { Element, Layer, MapState } from '../../model/types';
 import { defineCommand } from '../define';
 import { fail, type CommandOutcome } from '../types';
 import { setLayerElements } from './layer-diff';
@@ -290,6 +293,76 @@ export const drawWall = defineCommand({
     const wall = { id: p.id, kind: 'wall', points, closed: p.closed, wall: p.wall, join: p.join };
     const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
     return patchLayer(state, p.layerId, [], [{ index, element: wall }]);
+  },
+});
+
+/** The element with this ID and the layer it is on. */
+function findElementLayer(
+  state: MapState,
+  id: string,
+): { element: Element; layer: Layer } | undefined {
+  for (const floor of state.floors)
+    for (const layer of floor.layers) {
+      const element = layer.elements.find((e) => e.id === id);
+      if (element) return { element, layer };
+    }
+  return undefined;
+}
+
+export const extendWall = defineCommand({
+  type: 'wall.extend',
+  mcpName: 'extend_wall',
+  title: 'Extend wall',
+  description:
+    'Continues an open free wall from one of its ends (at "start" or "end") through more points, so it stays one wall with real corners ' +
+    '(instead of a second wall meeting it). points are the new points after that end, in order; units as in add_room (cells by default). ' +
+    'Doors and windows on the wall keep their places.',
+  params: z
+    .object({
+      id: idSchema,
+      at: z.enum(['start', 'end']),
+      points: z.array(pointSchema).min(1),
+      unit: unitSchema,
+    })
+    .strict(),
+  example: { id: 'id-10', at: 'end', points: [{ x: 13, y: 5 }] },
+  apply(state, p) {
+    const found = findElementLayer(state, p.id);
+    if (!found || !isWallElement(found.element))
+      return fail('not_found', `No free wall with ID "${p.id}". Use get_map_state to list walls.`);
+    const wall = found.element;
+    if (wall.closed) return fail('invalid_params', 'A closed wall has no end to continue.');
+    const k = p.unit === 'cells' ? state.cellSizePx : 1;
+    const end = p.at === 'end' ? wall.points.at(-1) : wall.points[0];
+    const added: Point[] = [];
+    for (const pt of p.points) {
+      const q = { x: pt.x * k, y: pt.y * k };
+      const prev = added.at(-1) ?? end;
+      if (prev?.x !== q.x || prev.y !== q.y) added.push(q);
+    }
+    if (added.length === 0)
+      return fail('no_change', 'The new points are the end the wall already has.');
+    const points =
+      p.at === 'end' ? [...wall.points, ...added] : [...added.toReversed(), ...wall.points];
+    // Portals are placed by distance from the wall's start: moving the start shifts them.
+    let shift = 0;
+    if (p.at === 'start') {
+      let prev = wall.points[0];
+      for (const q of added) {
+        if (prev) shift += Math.hypot(q.x - prev.x, q.y - prev.y);
+        prev = q;
+      }
+    }
+    const changed = new Map<string, Element>([[wall.id, { ...wall, points }]]);
+    if (shift > 0)
+      for (const e of found.layer.elements)
+        if (isPortalElement(e) && e.host.element === wall.id)
+          changed.set(e.id, { ...e, at: e.at + shift });
+    const insert = found.layer.elements.flatMap((element, index) => {
+      const next = changed.get(element.id);
+      return next ? [{ index, element: next }] : [];
+    });
+    return patchLayer(state, found.layer.id, [...changed.keys()], insert);
   },
 });
 

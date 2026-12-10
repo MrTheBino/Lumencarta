@@ -59,3 +59,11 @@ export {
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
 export { maskOutline, simplifyRing } from './mask-outline';
+export {
+  extendEnds,
+  wallDrawOrder,
+  wallJunctions,
+  type WallEnd,
+  type WallEnds,
+  type WallLine,
+} from './wall-junctions';

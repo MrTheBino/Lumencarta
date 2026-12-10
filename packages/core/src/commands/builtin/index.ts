@@ -10,7 +10,7 @@ import { applyStyle, restoreStyle } from './presets';
 import { addPattern, erasePattern, setPatternStyle } from './patterns';
 import { replaceAsset, setPortalStyle, setRoomStyle, setWallStyle, setWaterStyle } from './styles';
 import { placeDoor, placeWindow, setPortalState } from './portals';
-import { addRoom, drawWall, subtractRoom } from './rooms';
+import { addRoom, drawWall, extendWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
 import { drawPath, updatePath } from './paths';
 import { addWater, subtractWater } from './water';
@@ -61,6 +61,7 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   addRoom,
   subtractRoom,
   drawWall,
+  extendWall,
   placeDoor,
   placeWindow,
   paintTerrain,

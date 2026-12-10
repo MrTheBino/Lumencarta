@@ -76,6 +76,7 @@ import {
 } from './files';
 import { importDungeondraftMap } from '@lumencarta/export';
 import { lockedLayerHit } from './layer-lock';
+import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
@@ -704,6 +705,12 @@ export class EditorController {
   #toolPoint(screen: Point): Point {
     const map = this.session.document.state;
     const world = screenToWorld(this.#camera, screen);
+    // Wall points snap onto other walls (UI-7), within about 12 screen pixels.
+    const layerId = this.activeLayer()?.layerId;
+    if (this.ui.tool === 'wall' && layerId) {
+      const onWall = snapToWalls(map, layerId, world, 12 / this.#camera.zoom);
+      if (onWall) return onWall;
+    }
     return this.ui.snap ? snapToGrid(world, map.cellSizePx, 2) : world;
   }
 
@@ -1693,7 +1700,8 @@ export class EditorController {
   #runTool(command: Invocation | null): void {
     const fill = this.ui.roomFill;
     if (command?.type === 'room.add' && fill) this.#addRoomWithFill(command, fill);
-    else if (command) this.dispatch(command);
+    // A wall started or ended at a free wall's end continues that wall (UI-7).
+    else if (command) this.dispatch(continueWall(this.session.document.state, command));
     this.#drawPreview();
   }
 
