@@ -203,6 +203,9 @@ importers:
       dependency-cruiser:
         specifier: ^18.9.0
         version: 18.9.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@7.2.0)
@@ -405,6 +408,24 @@ importers:
       pixi.js:
         specifier: 8.23.0
         version: 8.23.0
+
+  plugins/export-json:
+    dependencies:
+      '@lumencarta/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
+  plugins/random-traps:
+    dependencies:
+      '@lumencarta/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
+
+  plugins/template:
+    dependencies:
+      '@lumencarta/plugin-api':
+        specifier: workspace:*
+        version: link:../../packages/plugin-api
 
 packages:
 

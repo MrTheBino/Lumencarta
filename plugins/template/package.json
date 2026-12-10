@@ -1,0 +1,13 @@
+{
+  "name": "@lumencarta-plugins/template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Template for a new Lumencarta plugin: copy this folder.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lumencarta/plugin-api": "workspace:*"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "export-json",
+  "name": "Export JSON",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Exports rooms, walls, doors, lights and objects in grid cells as plain JSON for other tools.",
+  "author": "Lumencarta",
+  "license": "MIT",
+  "main": "plugin.js",
+  "permissions": []
+}

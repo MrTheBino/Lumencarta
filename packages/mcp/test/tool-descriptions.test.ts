@@ -1,16 +1,51 @@
 import { createBuiltinRegistry } from '@lumencarta/core';
+import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CatalogService } from '../src/catalog-service';
 import { catalogTools } from '../src/catalog-tools';
-import { commandTools, sessionTools } from '../src/tools';
+import { loadPlugins } from '../src/plugins';
+import { commandTools, listPluginsTool, pluginTools, sessionTools } from '../src/tools';
+
+// The example plugins (plugins/), bundled and loaded like installed plugins: their tools must meet
+// the same rules, and skills may name them.
+const examples = join(import.meta.dirname, '../../../plugins');
+const installed = mkdtempSync(join(tmpdir(), 'lumencarta-example-plugins-'));
+for (const folder of ['random-traps', 'export-json', 'template']) {
+  const manifest = JSON.parse(readFileSync(join(examples, folder, 'plugin.json'), 'utf8')) as {
+    main: string;
+  };
+  const bundled = await build({
+    entryPoints: [join(examples, folder, 'src/index.ts')],
+    bundle: true,
+    format: 'iife',
+    platform: 'neutral',
+    mainFields: ['module', 'main'],
+    write: false,
+    logLevel: 'silent',
+  });
+  mkdirSync(join(installed, folder));
+  writeFileSync(join(installed, folder, 'plugin.json'), JSON.stringify(manifest));
+  writeFileSync(join(installed, folder, manifest.main), bundled.outputFiles[0]?.text ?? '');
+}
+const registry = createBuiltinRegistry();
+const loaded = await loadPlugins({
+  dir: installed,
+  registry,
+  readFile: () => Promise.reject(new Error('no files')),
+  writeFile: () => Promise.reject(new Error('no files')),
+  granted: () => Promise.resolve([]),
+  log: () => undefined,
+});
 
 // Every MCP tool is all Claude knows about a feature (CLAUDE.md: clear description and an example).
 const tools = [
   ...sessionTools((p) => p),
-  ...commandTools(createBuiltinRegistry()),
+  ...commandTools(registry),
+  ...pluginTools(registry, (p) => p),
+  listPluginsTool(() => Promise.resolve({ dir: installed, plugins: loaded })),
   ...catalogTools(
     new CatalogService({
       packsDir: () => Promise.resolve({ dir: null, source: 'test' }),
@@ -20,6 +55,14 @@ const tools = [
 ];
 
 describe('MCP tool descriptions', () => {
+  it('the example plugins load', () => {
+    expect(loaded.map((p) => [p.folder, p.error, p.tools])).toEqual([
+      ['export-json', null, ['export_json_map']],
+      ['random-traps', null, ['random_traps_scatter']],
+      ['template', null, ['my_plugin_add_marker']],
+    ]);
+  });
+
   it.each(tools.map((t) => [t.name, t] as const))(
     '%s has a title, a description and an example that fits its input schema',
     (_name, tool) => {

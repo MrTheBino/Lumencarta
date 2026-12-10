@@ -28,6 +28,14 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'plugins',
+          root: 'plugins',
+          include: ['*/test/**/*.test.ts'],
+          environment: 'node' as const,
+        },
+      },
+      {
+        test: {
           name: 'repo',
           include: ['test/**/*.test.ts'],
           environment: 'node' as const,

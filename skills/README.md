@@ -7,5 +7,4 @@ SKILL.md files that teach Claude to use Lumencarta through MCP (phase 9). Setup:
 | --------------------------------------------- | ------------------------------------------------------- |
 | [dungeon-design](dungeon-design/SKILL.md)     | Design and build a good map from a description          |
 | [adventure-to-map](adventure-to-map/SKILL.md) | Turn an adventure's room key into a map that matches it |
-
-A skill for writing plugins follows with the plugin API (P9-13).
+| [write-a-plugin](write-a-plugin/SKILL.md)     | Write, test and install a plugin (generator, exporter)  |

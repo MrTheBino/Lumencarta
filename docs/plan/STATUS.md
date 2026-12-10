@@ -26,7 +26,7 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P9-10 | 10,000-asset test pack | P9-09 | done | agent:claude | main | 2026-12-09 |
 | P9-11 | ADR-0019 plugin API, sandbox, permissions | Q-065 | done | agent:claude | main | 2026-12-10 |
 | P9-12 | Plugin host in app and MCP server | P9-11 | done | agent:claude | main | 2026-12-10 |
-| P9-13 | Example plugins, template, skill | P9-12 | todo | – | – | 2026-12-09 |
+| P9-13 | Example plugins, template, skill | P9-12 | done | agent:claude | main | 2026-12-10 |
 
 ## Waiting phase
 

@@ -60,8 +60,15 @@ Ask Claude: "Create a 10 × 8 map with one room and show me a preview." Claude c
 ## Skills
 
 The folder `skills/` has instructions that help Claude design good maps: `dungeon-design` and
-`adventure-to-map`. In Claude Code, copy or link them into `.claude/skills/` of your project (or
+`adventure-to-map`, and one for extending Lumencarta with plugins: `write-a-plugin`. In Claude Code, copy or link them into `.claude/skills/` of your project (or
 `~/.claude/skills/`); in Claude Desktop, add them as skills in the settings.
+
+## Plugins
+
+Plugins add tools (ADR-0019). Put a built plugin folder into `~/.config/lumencarta/plugins/` (or
+`LUMENCARTA_PLUGINS_DIR`), e.g. with `pnpm build:plugins random-traps --install`, and restart the
+MCP server. `list_plugins` shows what was loaded and why a plugin was not. File access of a plugin
+must be allowed by you in the app under Plugins.
 
 ## Problems
 

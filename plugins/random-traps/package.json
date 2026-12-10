@@ -1,0 +1,13 @@
+{
+  "name": "@lumencarta-plugins/random-traps",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Example plugin: a generator command that scatters traps in rooms.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lumencarta/plugin-api": "workspace:*"
+  }
+}

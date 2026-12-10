@@ -13,15 +13,17 @@ Claude builds a finished, lit map from a description and checks it itself.
 
 - [ ] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
       preview and exports it as dd2vtt.
-- [ ] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
-      browser and its assets can be placed.
+- [x] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
+      browser and its assets can be placed. (e2e `large-pack.spec.ts`)
 
 Additional exit checks derived from CLAUDE.md:
 
 - [ ] Every new command: execute and undo tests (property tests for the generators) and an MCP tool
       with a description and an example; screenshot tests for what changes the view.
-- [ ] `render_preview` without the app gives the same image as the app (compared per pixel).
+- [x] `render_preview` without the app gives the same image as the app (compared per pixel).
+      (`pnpm live-check`: "same map with and without the editor: identical")
 - [x] A plugin command becomes an MCP tool; a plugin without the file permission cannot read files.
+      (`packages/mcp/test/plugins.test.ts`, e2e `plugins.spec.ts`, `pnpm live-check`)
 
 ## What is known
 
@@ -205,3 +207,12 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   WebSocket, `importScripts`, DOM or Tauri IPC, broken plugins listed. `pnpm live-check` runs a
   plugin in the real app (under its CSP) over MCP, writes an export and checks the refusal. The
   screenshot test of the Plugins panel follows after the reference image is approved (Q-069).
+- **P9-13 (2026-12-10):** `plugins/random-traps` (command `random_traps_scatter`: traps on free
+  floor cells inside rooms, 0.4 cell from walls, off cells with objects, `minDistance` apart,
+  seeded; property test), `plugins/export-json` (exporter `export_json_map`: rooms, walls, portals,
+  lights, objects in cells), `plugins/template` (`my_plugin_add_marker`, with tests and a
+  README), `pnpm build:plugins [folder…] [--install]` (esbuild IIFE, about 450 KB each: zod and
+  Clipper), vitest project `plugins`, skill `write-a-plugin`, setup guide section. The MCP tool
+  test loads the bundled examples, so their descriptions and examples are checked and skills may
+  name their tools. e2e `example-plugins.spec.ts`: traps scattered from the panel land in the
+  room. Reference image of the panel: waiting for Q-069.

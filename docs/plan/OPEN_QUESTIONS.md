@@ -8,7 +8,16 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-069 · Phase 9 · Reference image of the Plugins panel
+
+New UI (P9-12/P9-13): the Plugins panel with the three example plugins (Export JSON, Random
+traps, My plugin) and the form of "Scatter traps" opened: a layer select, the asset as JSON, count,
+minimum distance, rooms, scale and seed, prefilled from the plugin's example. Candidate image (not
+in the repository): `plugins-panel-candidate.png` in the phase 9 acceptance folder. After approval
+it becomes `apps/desktop/e2e/__reference__/plugins-panel.png` with a screenshot test in
+`example-plugins.spec.ts`.
+Options: (a) approve as reference – **recommended**; (b) change the panel first (say what).
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 

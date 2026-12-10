@@ -1,0 +1,11 @@
+{
+  "id": "random-traps",
+  "name": "Random traps",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Scatters traps over the floor of rooms, keeping a distance from walls and from each other.",
+  "author": "Lumencarta",
+  "license": "MIT",
+  "main": "plugin.js",
+  "permissions": []
+}
