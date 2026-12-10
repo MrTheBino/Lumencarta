@@ -58,6 +58,10 @@ describe('shortcuts', () => {
     expect(shortcutFor(key(','), idle)).toBeUndefined();
     expect(shortcutFor(key(',', { ctrl: true }), idle)?.id).toBe('panel.settings');
     expect(shortcutFor(key(' '), idle)?.id).toBe('view.pan');
+    expect(shortcutFor(key('PageUp'), idle)?.id).toBe('view.floorUp');
+    expect(shortcutFor(key('PageDown'), idle)?.id).toBe('view.floorDown');
+    expect(shortcutFor(key('h'), idle)?.id).toBe('tool.opening');
+    expect(shortcutFor(key('u'), idle)?.id).toBe('tool.connection');
   });
 
   it('use selection and drawing keys only then', () => {

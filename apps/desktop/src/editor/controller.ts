@@ -302,6 +302,65 @@ export class EditorController {
     if (top) this.setActiveLayer(top.id);
   }
 
+  /** Index of the active floor (floors are ordered bottom to top). */
+  #activeFloorIndex(): number {
+    const floorId = this.activeLayer()?.floorId;
+    return this.session.document.state.floors.findIndex((f) => f.id === floorId);
+  }
+
+  /** Goes to the floor above (+1) or below (-1), if there is one (Page Up / Page Down). */
+  stepFloor(delta: 1 | -1): void {
+    const next = this.session.document.state.floors[this.#activeFloorIndex() + delta];
+    if (next) this.setActiveFloor(next.id);
+  }
+
+  /** Adds a floor above or below the active one and makes it active. One undo step. */
+  addFloor(where: 'above' | 'below'): void {
+    const floors = this.session.document.state.floors;
+    const names = new Set(floors.map((f) => f.name));
+    let n = floors.length + 1;
+    while (names.has(`Floor ${String(n)}`)) n++;
+    const id = randomIdGenerator();
+    const layerId = randomIdGenerator();
+    const at = this.#activeFloorIndex();
+    const index = where === 'above' ? at + 1 : Math.max(0, at);
+    if (
+      this.dispatch({
+        type: 'floor.add',
+        params: { id, layerId, name: `Floor ${String(n)}`, index },
+      })
+    )
+      this.setActiveLayer(layerId);
+  }
+
+  /** Removes a floor with everything on it (undo brings it back). */
+  removeFloor(floorId: string): void {
+    if (this.dispatch({ type: 'floor.remove', params: { id: floorId } }))
+      this.#info('Floor removed. Undo brings it back with its layers.');
+  }
+
+  renameFloor(floorId: string, name: string): void {
+    const trimmed = name.trim();
+    if (trimmed === '') return;
+    this.dispatchQuiet({ type: 'floor.rename', params: { id: floorId, name: trimmed } });
+  }
+
+  /** Moves a floor to a position (0 = lowest). */
+  moveFloor(floorId: string, index: number): void {
+    this.dispatchQuiet({ type: 'floor.move', params: { id: floorId, index } });
+  }
+
+  /**
+   * Where the connection tool leads: the floor above or below (the chosen direction), the other
+   * one if that does not exist; null on a map with one floor.
+   */
+  connectionTarget(): string | null {
+    const floors = this.session.document.state.floors;
+    const at = this.#activeFloorIndex();
+    const [first, second] = this.ui.connectionDirection === 'up' ? [1, -1] : [-1, 1];
+    return floors[at + first]?.id ?? floors[at + second]?.id ?? null;
+  }
+
   /** Adds a layer above the active one and makes it active. */
   addLayer(): void {
     const active = this.activeLayer();
@@ -754,6 +813,12 @@ export class EditorController {
       waterCut: this.ui.waterCut,
       floorTexture: this.ui.patternStyle,
       floorErase: this.ui.floorErase,
+      openingClose: this.ui.openingClose,
+      connection: {
+        type: this.ui.connectionType,
+        toFloor: this.connectionTarget(),
+        texture: this.ui.connectionTexture,
+      },
       closeDistance: 10 / this.#camera.zoom,
     };
   }
@@ -1907,7 +1972,8 @@ export class EditorController {
     const color =
       this.ui.tool === 'subtract' ||
       (this.ui.tool === 'water' && this.ui.waterCut) ||
-      (this.ui.tool === 'floor' && this.ui.floorErase)
+      (this.ui.tool === 'floor' && this.ui.floorErase) ||
+      (this.ui.tool === 'opening' && this.ui.openingClose)
         ? 0xe07a7a
         : this.ui.tool === 'water'
           ? 0x6ad0d8
@@ -2417,6 +2483,12 @@ export class EditorController {
           this.ui.selectedPath = null;
         } else this.setTool('navigate');
         this.#drawPreview();
+      },
+      'view.floorUp': () => {
+        this.stepFloor(1);
+      },
+      'view.floorDown': () => {
+        this.stepFloor(-1);
       },
       'view.grid': () => {
         this.toggleGrid();

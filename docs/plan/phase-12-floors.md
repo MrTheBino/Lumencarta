@@ -102,6 +102,22 @@ token's level, and the region with its behaviour. All later Foundry output is ch
   towards the far end, a ladder two rails with rungs, a trapdoor a plank square with a frame and
   a ring. A pack texture is stretched over the rectangle.
 
+**Notes from the implementation (P12-05):**
+
+- The floor bar is part of the layer bar, above the layers. With one floor it is a single row
+  (name, "+▲", "+▼"), so the bar covers no more of the map than before; from two floors on it
+  lists the floors top first (click: go there, double click: rename, drag: reorder) with
+  "+ Above", "+ Below" and "Remove" (undo brings a removed floor back).
+- No eye to hide a floor: only one floor is shown at a time, and "Floor below" (P12-04) switches
+  the faint floor below off. Hiding a floor would need a new field in the model; not done.
+- Page Up / Page Down go one floor up or down.
+- Opening tool (key H): shapes like rooms; "Close" closes openings again. Stairs tool (key U):
+  drag a rectangle; stairs, ladder or trapdoor as buttons; ▲ leads to the floor above, ▼ to the
+  floor below (the other one if that does not exist; disabled on a map with one floor);
+  "Look" chooses a pack object or none (Lumencarta's own look). The tool bar is 34 px wide, so
+  there is no list of all floors; another floor than the next one is set with
+  `update_connection`.
+
 ### C. Editor (P12-04, P12-05)
 
 - **Floor bar** (above the layer bar): the floors top to bottom with the active one highlighted;

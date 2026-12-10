@@ -14,7 +14,9 @@ export type ToolKind =
   | 'select'
   | 'scatter'
   | 'floor'
-  | 'light';
+  | 'light'
+  | 'opening'
+  | 'connection';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -49,6 +51,14 @@ export interface ToolContext {
   /** Floor tool: texture, and erase instead of paint. */
   readonly floorTexture?: TextureRef;
   readonly floorErase?: boolean;
+  /** Opening tool: close openings instead of cutting them. */
+  readonly openingClose?: boolean;
+  /** Connection tool: what to add and where it leads (null: no other floor, nothing to add). */
+  readonly connection?: {
+    readonly type: 'stairs' | 'ladder' | 'trapdoor';
+    readonly toFloor: string | null;
+    readonly texture: TextureRef | null;
+  };
   /** Distance in map pixels within which a click on the first point closes a shape. */
   readonly closeDistance: number;
 }
@@ -106,6 +116,8 @@ export class ToolState {
     const width = Math.abs(drag.to.x - drag.from.x);
     const height = Math.abs(drag.to.y - drag.from.y);
     if (width < 1 || height < 1) return null; // a click, not a drag
+    if (ctx.tool === 'connection')
+      return this.#connectionCommand(ctx, this.#boxShape('rectangle', drag.from, drag.to, false));
     return this.#shapeCommand(ctx, this.#boxShape(ctx.shape, drag.from, drag.to, drag.circle));
   }
 
@@ -143,7 +155,7 @@ export class ToolState {
     if (this.#drag) {
       return {
         kind: 'box',
-        shape: ctx.shape === 'ellipse' ? 'ellipse' : 'rectangle',
+        shape: ctx.shape === 'ellipse' && ctx.tool !== 'connection' ? 'ellipse' : 'rectangle',
         from: this.#drag.from,
         to: this.#drag.to,
         circle: this.#drag.circle,
@@ -161,6 +173,7 @@ export class ToolState {
   }
 
   #usesDrag(ctx: ToolContext): boolean {
+    if (ctx.tool === 'connection') return true; // always a rectangle
     return (
       ctx.tool !== 'wall' &&
       ctx.tool !== 'path' &&
@@ -210,8 +223,31 @@ export class ToolState {
     return { type: 'rectangle', x, y, width: w, height: h };
   }
 
+  #connectionCommand(ctx: ToolContext, box: Record<string, unknown>): Invocation | null {
+    const c = ctx.connection;
+    if (!ctx.layerId || !c?.toFloor) return null;
+    return {
+      type: 'connection.add',
+      params: {
+        layerId: ctx.layerId,
+        unit: 'px',
+        type: c.type,
+        x: box['x'],
+        y: box['y'],
+        width: box['width'],
+        height: box['height'],
+        toFloor: c.toFloor,
+        texture: c.texture,
+      },
+    };
+  }
+
   #shapeCommand(ctx: ToolContext, shape: Record<string, unknown>): Invocation | null {
     if (!ctx.layerId) return null;
+    if (ctx.tool === 'opening')
+      return ctx.openingClose
+        ? { type: 'opening.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } }
+        : { type: 'opening.add', params: { layerId: ctx.layerId, unit: 'px', shape } };
     if (ctx.tool === 'subtract')
       return { type: 'room.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } };
     if (ctx.tool === 'floor')

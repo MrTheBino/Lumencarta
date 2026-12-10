@@ -195,3 +195,72 @@ describe('ToolState: water', () => {
     });
   });
 });
+
+describe('ToolState: openings and connections (phase 12)', () => {
+  it('cuts an opening with any shape, or closes openings when openingClose is on', () => {
+    const t = new ToolState();
+    const cut = ctx({ tool: 'opening' });
+    t.down(cut, p(0, 0), false);
+    expect(t.up(cut, p(100, 50))).toEqual({
+      type: 'opening.add',
+      params: {
+        layerId: 'L',
+        unit: 'px',
+        shape: { type: 'rectangle', x: 0, y: 0, width: 100, height: 50 },
+      },
+    });
+    const close = ctx({ tool: 'opening', openingClose: true, shape: 'polygon' });
+    t.down(close, p(0, 0), false);
+    t.down(close, p(100, 0), false);
+    t.down(close, p(100, 100), false);
+    expect(t.down(close, p(0, 0), false)).toMatchObject({
+      type: 'opening.subtract',
+      params: { shape: { type: 'polygon' } },
+    });
+  });
+
+  it('a connection is always a dragged rectangle to the target floor', () => {
+    const t = new ToolState();
+    const texture = { pack: 'p', path: 'textures/objects/stairs.png' };
+    // The shape setting (a polygon here) does not matter: stairs are rectangles.
+    const c = ctx({
+      tool: 'connection',
+      shape: 'polygon',
+      connection: { type: 'ladder', toFloor: 'F2', texture },
+    });
+    t.down(c, p(300, 200), false);
+    t.move(c, p(100, 0), true);
+    expect(t.preview(c)).toMatchObject({ kind: 'box', shape: 'rectangle' });
+    expect(t.up(c, p(100, 0))).toEqual({
+      type: 'connection.add',
+      params: {
+        layerId: 'L',
+        unit: 'px',
+        type: 'ladder',
+        x: 100,
+        y: 0,
+        width: 200,
+        height: 200,
+        toFloor: 'F2',
+        texture,
+      },
+    });
+  });
+
+  it('adds no connection without another floor or a layer', () => {
+    const t = new ToolState();
+    const none = ctx({
+      tool: 'connection',
+      connection: { type: 'stairs', toFloor: null, texture: null },
+    });
+    t.down(none, p(0, 0), false);
+    expect(t.up(none, p(100, 100))).toBeNull();
+    const noLayer = ctx({
+      tool: 'connection',
+      layerId: null,
+      connection: { type: 'stairs', toFloor: 'F2', texture: null },
+    });
+    t.down(noLayer, p(0, 0), false);
+    expect(t.up(noLayer, p(100, 100))).toBeNull();
+  });
+});

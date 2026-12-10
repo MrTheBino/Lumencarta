@@ -33,6 +33,8 @@ export const TOOL_KEYS: readonly { tool: ToolKind; key: string }[] = [
   { tool: 'scatter', key: 'B' },
   { tool: 'light', key: 'I' },
   { tool: 'terrain', key: 'T' },
+  { tool: 'opening', key: 'H' },
+  { tool: 'connection', key: 'U' },
 ];
 
 const TOOL_TITLES: Record<ToolKind, string> = {
@@ -50,6 +52,8 @@ const TOOL_TITLES: Record<ToolKind, string> = {
   scatter: 'Scatter',
   light: 'Light',
   terrain: 'Terrain',
+  opening: 'Opening',
+  connection: 'Stairs',
 };
 
 export const SHORTCUTS: readonly Shortcut[] = [
@@ -120,6 +124,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
     title: `${TOOL_TITLES[tool]} tool`,
     area: 'Tools' as const,
   })),
+  { id: 'view.floorUp', keys: 'PageUp', title: 'Go to the floor above', area: 'View' },
+  { id: 'view.floorDown', keys: 'PageDown', title: 'Go to the floor below', area: 'View' },
   { id: 'view.grid', keys: 'G', title: 'Show or hide the grid', area: 'View' },
   { id: 'view.snap', keys: 'S', title: 'Snap to the grid on or off', area: 'View' },
   { id: 'view.fit', keys: 'F / 0', title: 'Fit the map into the window', area: 'View' },

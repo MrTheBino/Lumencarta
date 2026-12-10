@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { TextureRef } from '@lumencarta/core';
-  import type { EditorController } from '../editor/controller';
+  import { resolveActiveLayer, type EditorController } from '../editor/controller';
   import { keysOf } from '../editor/shortcuts';
   import TexturePicker from './TexturePicker.svelte';
   import type { ShapeKind, ToolKind } from '../editor/tools';
@@ -68,6 +68,17 @@
       label: '◍',
       title: 'Terrain: paint terrain textures with a soft brush (one stroke = one undo step)',
     },
+    {
+      id: 'opening',
+      label: '◌',
+      title:
+        'Opening: cut a hole into this floor (shapes like rooms) – a gallery or a stairwell; the floor below shows there. "Close" fills it again',
+    },
+    {
+      id: 'connection',
+      label: '☰',
+      title: 'Stairs: drag a rectangle for stairs, a ladder or a trapdoor to another floor',
+    },
   ];
   const shapes: { id: ShapeKind; label: string; title: string }[] = [
     { id: 'rectangle', label: '▭', title: 'Rectangle: drag' },
@@ -81,6 +92,34 @@
   ];
 
   const packs = $derived(controller.packs);
+  const connectionTypes: { id: 'stairs' | 'ladder' | 'trapdoor'; label: string; title: string }[] =
+    [
+      { id: 'stairs', label: '☰', title: 'Stairs' },
+      { id: 'ladder', label: '╫', title: 'Ladder' },
+      { id: 'trapdoor', label: '⊡', title: 'Trapdoor' },
+    ];
+  /** Names of the floors above and below the active one (the connection tool leads there). */
+  const floorAround = $derived.by(() => {
+    const map = ui.map;
+    if (!map) return { up: undefined, down: undefined };
+    const floorId = resolveActiveLayer(map, ui.activeLayerId)?.floorId;
+    const at = map.floors.findIndex((f) => f.id === floorId);
+    return { up: map.floors[at + 1]?.name, down: at > 0 ? map.floors[at - 1]?.name : undefined };
+  });
+  /** The direction the tool uses now: the chosen one, or the other when that floor is missing. */
+  const target = $derived(
+    ui.connectionDirection === 'up'
+      ? floorAround.up
+        ? 'up'
+        : floorAround.down
+          ? 'down'
+          : null
+      : floorAround.down
+        ? 'down'
+        : floorAround.up
+          ? 'up'
+          : null,
+  );
 
   function chooseWall(ref: TextureRef | null): void {
     if (ref) ui.wallStyle = ref;
@@ -102,6 +141,9 @@
   function chooseFloor(ref: TextureRef | null): void {
     ui.floorStyle = ref;
   }
+  function chooseConnection(ref: TextureRef | null): void {
+    ui.connectionTexture = ref;
+  }
   function chooseFill(ref: TextureRef | null): void {
     ui.roomFill = ref;
   }
@@ -120,7 +162,7 @@
       {t.label}
     </button>
   {/each}
-  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor'}
+  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor' || ui.tool === 'opening'}
     <hr />
     {#each shapes as s (s.id)}
       <button
@@ -187,6 +229,58 @@
     <label title="Erase painted floor instead of painting">
       <input type="checkbox" bind:checked={ui.floorErase} data-testid="floor-erase" />
       Erase
+    </label>
+  {/if}
+  {#if ui.tool === 'opening'}
+    <label title="Close openings again instead of cutting them">
+      <input type="checkbox" bind:checked={ui.openingClose} data-testid="opening-close" />
+      Close
+    </label>
+  {/if}
+  {#if ui.tool === 'connection'}
+    <hr />
+    {#each connectionTypes as c (c.id)}
+      <button
+        class:active={ui.connectionType === c.id}
+        title={c.title}
+        data-testid="connection-{c.id}"
+        onclick={() => (ui.connectionType = c.id)}
+      >
+        {c.label}
+      </button>
+    {/each}
+    <hr />
+    <button
+      class:active={target === 'up'}
+      disabled={!floorAround.up}
+      title={floorAround.up ? `Leads up to "${floorAround.up}"` : 'No floor above'}
+      data-testid="connection-up"
+      onclick={() => (ui.connectionDirection = 'up')}
+    >
+      ▲
+    </button>
+    <button
+      class:active={target === 'down'}
+      disabled={!floorAround.down}
+      title={floorAround.down ? `Leads down to "${floorAround.down}"` : 'No floor below'}
+      data-testid="connection-down"
+      onclick={() => (ui.connectionDirection = 'down')}
+    >
+      ▼
+    </button>
+    <label title="A pack image for its look; none: Lumencarta's own look">
+      Look
+      <TexturePicker
+        {ui}
+        {packs}
+        kind="connection"
+        label="Look"
+        value={ui.connectionTexture}
+        allowNone
+        compact
+        testid="connection-texture"
+        onchoose={chooseConnection}
+      />
     </label>
   {/if}
   {#if ui.tool === 'water'}
@@ -280,6 +374,10 @@
   button.active {
     border-color: #d9a441;
     color: #f0c46a;
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
   hr {
     width: 100%;

@@ -24,7 +24,7 @@ plan state: **approved** (2026-12-10).
 | P12-02 | ADR-0020 floors, connections, openings, scene package, module | P12-01 | todo | – | – | 2026-12-10 |
 | P12-03 | Core: story height, connections, openings, format 14 | – | done | agent:claude | main | 2026-12-10 |
 | P12-04 | Render: floor below, openings | P12-03 | done | agent:claude | main | 2026-12-10 |
-| P12-05 | Desktop: floor bar, connection and opening tools | P12-04 | todo | – | – | 2026-12-10 |
+| P12-05 | Desktop: floor bar, connection and opening tools | P12-04 | done | agent:claude | main | 2026-12-10 |
 | P12-06 | Export: .lcscene package | P12-01, P12-03 | todo | – | – | 2026-12-10 |
 | P12-07 | Foundry module lumencarta-importer | P12-06 | todo | – | – | 2026-12-10 |
 | P12-08 | MCP tools and skill section | P12-03, P12-06 | todo | – | – | 2026-12-10 |

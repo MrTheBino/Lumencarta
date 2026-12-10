@@ -94,6 +94,12 @@ export class EditorUiState {
   floorErase = $state(false);
   /** Water tool: cut islands instead of adding water. */
   waterCut = $state(false);
+  /** Opening tool (phase 12): close openings instead of cutting them. */
+  openingClose = $state(false);
+  /** Connection tool (phase 12): type, direction (to the floor above or below), look. */
+  connectionType = $state<'stairs' | 'ladder' | 'trapdoor'>('stairs');
+  connectionDirection = $state<'up' | 'down'>('up');
+  connectionTexture = $state<TextureRef | null>(null);
   /** Assets chosen in the browser (click; Ctrl/Shift adds) for the scatter brush. */
   scatterSet = $state<{ pack: string; path: string; name: string }[]>([]);
   scatterSize = $state(3);

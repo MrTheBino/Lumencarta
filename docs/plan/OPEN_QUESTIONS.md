@@ -12,6 +12,19 @@ _None._
 
 ## Resolved
 
+### Q-086 · Phase 12 · Reference images of the floor bar
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase12/`:
+
+- `floor-bar.png` (new): three floors, top first, the middle one active, with "+ Above",
+  "+ Below", "Remove"; under it the layers of the active floor.
+- `layer-bar.png` (changed): with one floor, a single row on top ("Floor", its name, "+▲",
+  "+▼"); the floor's name left the layer header.
+
+Options: (a) approve both – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-085 · Phase 12 · Reference file of format 14, the name `close_opening`, images of P12-04
 
 (1) Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase12/`:

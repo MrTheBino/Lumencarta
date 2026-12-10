@@ -14,6 +14,7 @@ export const TEXTURE_KINDS = [
   'path',
   'terrain',
   'light',
+  'connection',
 ] as const;
 export type TextureKind = (typeof TEXTURE_KINDS)[number];
 
@@ -55,6 +56,8 @@ const SOURCES: Record<TextureKind, { builtin: string[]; catalog: AssetKind[] }> 
   path: { builtin: ['path'], catalog: ['paths'] },
   terrain: { builtin: ['terrain'], catalog: ['terrain'] },
   light: { builtin: ['light'], catalog: ['lights'] },
+  // Stairs, ladders and trapdoors (phase 12): pack objects; none means Lumencarta's own look.
+  connection: { builtin: [], catalog: ['objects'] },
 };
 
 export interface TextureSources {

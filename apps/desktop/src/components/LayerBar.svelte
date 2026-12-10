@@ -16,6 +16,25 @@
   );
   const activeLayer = $derived(floor?.layers.find((l) => l.id === active?.layerId));
 
+  /** Top floor first, as in a building. */
+  const floorRows = $derived(
+    (ui.map?.floors ?? []).map((f, index) => ({ floor: f, index })).toReversed(),
+  );
+  let editingFloor = $state<string | null>(null);
+  let draggedFloor = $state<string | null>(null);
+  let floorDropAt = $state<number | null>(null);
+
+  function finishFloorRename(floorId: string, name: string): void {
+    editingFloor = null;
+    controller.renameFloor(floorId, name);
+  }
+
+  function dropFloor(index: number): void {
+    if (draggedFloor !== null) controller.moveFloor(draggedFloor, index);
+    draggedFloor = null;
+    floorDropAt = null;
+  }
+
   let editing = $state<string | null>(null);
   let dragged = $state<string | null>(null);
   let dropAt = $state<number | null>(null);
@@ -33,6 +52,129 @@
 </script>
 
 <section class="layers" data-testid="layer-bar">
+  <div class="floors" data-testid="floor-bar">
+    {#if floorRows.length < 2}
+      <!-- One floor: a single row, so the bar covers no more of the map than needed. -->
+      <header>
+        <span class="title">Floor</span>
+        <span class="floor">{floor?.name}</span>
+        <span class="add">
+          <button
+            class="icon"
+            onclick={() => {
+              controller.addFloor('above');
+            }}
+            title="Add a floor above"
+            data-testid="floor-add-above"
+          >
+            +▲
+          </button>
+          <button
+            class="icon"
+            onclick={() => {
+              controller.addFloor('below');
+            }}
+            title="Add a floor below (a cellar)"
+            data-testid="floor-add-below"
+          >
+            +▼
+          </button>
+        </span>
+      </header>
+    {:else}
+      <header><span class="title">Floors</span><small>Page Up / Page Down</small></header>
+      <ul>
+        {#each floorRows as { floor: f, index } (f.id)}
+          <li
+            class:current={f.id === floor?.id}
+            class:drop={floorDropAt === index && draggedFloor !== f.id}
+            draggable={editingFloor !== f.id}
+            ondragstart={(e) => {
+              draggedFloor = f.id;
+              e.dataTransfer?.setData('text/plain', f.id);
+            }}
+            ondragover={(e) => {
+              if (draggedFloor === null) return;
+              e.preventDefault();
+              floorDropAt = index;
+            }}
+            ondragleave={() => {
+              if (floorDropAt === index) floorDropAt = null;
+            }}
+            ondrop={(e) => {
+              e.preventDefault();
+              dropFloor(index);
+            }}
+            ondragend={() => {
+              draggedFloor = null;
+              floorDropAt = null;
+            }}
+            data-testid="floor-row"
+            data-floor={f.id}
+          >
+            {#if editingFloor === f.id}
+              <input
+                value={f.name}
+                onkeydown={(e) => {
+                  if (e.key === 'Enter') finishFloorRename(f.id, e.currentTarget.value);
+                  if (e.key === 'Escape') editingFloor = null;
+                }}
+                onblur={(e) => {
+                  if (editingFloor === f.id) finishFloorRename(f.id, e.currentTarget.value);
+                }}
+                data-testid="floor-name-input"
+              />
+            {:else}
+              <button
+                class="name"
+                title="Click: go to this floor. Double click: rename. Drag: change order."
+                onclick={() => {
+                  controller.setActiveFloor(f.id);
+                }}
+                ondblclick={() => (editingFloor = f.id)}
+                data-testid="floor-name"
+              >
+                {f.name}
+                <small>
+                  {f.layers.length === 1 ? '1 layer' : `${String(f.layers.length)} layers`}
+                </small>
+              </button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <div class="actions">
+        <button
+          onclick={() => {
+            controller.addFloor('above');
+          }}
+          title="Add a floor above the active one"
+          data-testid="floor-add-above"
+        >
+          + Above
+        </button>
+        <button
+          onclick={() => {
+            controller.addFloor('below');
+          }}
+          title="Add a floor below the active one (a cellar)"
+          data-testid="floor-add-below"
+        >
+          + Below
+        </button>
+        <button
+          disabled={!floor || (ui.map?.floors.length ?? 0) < 2}
+          onclick={() => {
+            if (floor) controller.removeFloor(floor.id);
+          }}
+          title="Remove the active floor with everything on it (undo brings it back)"
+          data-testid="floor-remove"
+        >
+          Remove
+        </button>
+      </div>
+    {/if}
+  </div>
   <header>
     <button
       class="toggle"
@@ -41,18 +183,7 @@
     >
       {ui.layersOpen ? '▾' : '▸'} Layers
     </button>
-    {#if (ui.map?.floors.length ?? 0) > 1}
-      <select
-        title="Floor"
-        value={floor?.id}
-        onchange={(e) => {
-          controller.setActiveFloor(e.currentTarget.value);
-        }}
-        data-testid="floor-select"
-      >
-        {#each ui.map?.floors ?? [] as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
-      </select>
-    {:else if floor}
+    {#if floor && floorRows.length > 1}
       <span class="floor">{floor.name}</span>
     {/if}
   </header>
@@ -204,7 +335,27 @@
   .floor {
     color: #8c95a4;
   }
-  select,
+  .floors {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #2c323d;
+  }
+  .floors header small {
+    color: #6c7484;
+  }
+  .title {
+    font-weight: 600;
+  }
+  .floors header .floor {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .add {
+    display: flex;
+    gap: 3px;
+  }
   input {
     background: #222832;
     color: #d6dae2;
@@ -228,7 +379,8 @@
     border: 1px solid transparent;
     border-radius: 4px;
   }
-  li.active {
+  li.active,
+  li.current {
     border-color: #d9a441;
     background: #2a2418;
   }
