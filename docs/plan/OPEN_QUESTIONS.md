@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-118 · Phase 15 · Which roof shapes Lumencarta offers
 
 Q-110 changed to Lumencarta's own roof layout, so the shapes are ours to choose. In every case the
@@ -24,8 +28,7 @@ when the sun is off. Options:
 - (c) as (a), plus flat roofs (one surface, no ridge).
 
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted.
 
 ### Q-117 · Phase 15 · Reference image of the pack editor with roof styles (P15-11)
 
