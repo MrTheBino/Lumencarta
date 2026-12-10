@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-094 · Later phase · Ideas for the live bridge from storytold's `craft-automation`
 
 storytold's `craft-automation` crate (Rust, Apache-2.0, v0.1.0) drives its apps from tests and
@@ -25,8 +29,7 @@ Only the ideas, no dependency: Lumencarta stays TypeScript/Tauri (no Rust rewrit
 Options: (a) keep as a note and plan them into a later phase when a need shows up (for example
 when brush performance is in question) – **recommended**; (b) plan one of them now (say which).
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** (a) recommendation accepted: kept as a note, planned into a later phase when a need shows up.
 
 ### Q-107 · Tests · Fewer parallel browsers in the screenshot tests
 
