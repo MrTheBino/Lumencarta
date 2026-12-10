@@ -27,6 +27,10 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 **Phase 14 – Pack editor** · implementation plan: [phase-14-pack-editor.md](phase-14-pack-editor.md)
 · plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
+**Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
+[phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **proposed** (2026-12-10), waiting
+for approval and Q-110 to Q-115. No code before approval.
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P12-01 | Measure Foundry V14 levels (test scene export) | sample | done: measured from the official demo "Restored Keep" (docs/behavior/foundry-levels.md) | agent:claude | main | 2026-12-10 |

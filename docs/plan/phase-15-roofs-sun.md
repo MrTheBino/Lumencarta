@@ -1,0 +1,189 @@
+# Phase 15 – Roofs and directional light: implementation plan
+
+**Plan state:** proposed (2026-12-10), waiting for the maintainer's approval and Q-110 to Q-115.
+
+## Goal
+
+Buildings get roofs, and a map can be lit by the moon or the sun with long shadows. Roofs hide the
+inside of a building in Foundry until a token goes in; the long shadows of walls, roofs and
+objects are baked into the image. Both were left for later in phases 12 and 13 (Q-109).
+
+## Done when
+
+- [ ] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
+      show the inside when a token enters, as Foundry V14 does it in its own demo.
+- [ ] A moonlit map has long shadows of walls, roofs and objects in one direction, the same in the
+      editor, in the PNG and in Foundry.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Every new command: execute and undo tests, an MCP tool with a description and an example;
+      screenshot tests for what changes the view (zoomed ones for small details such as a roof
+      ridge or a hip line).
+- [ ] Tiled export gives the same image as a one-pass export (long shadows reach across tile
+      edges).
+- [ ] Format 17 with a migration test; the reference file `v17-example.lumencarta` approved.
+
+## What is known
+
+- **DungeonDraft roofs** (listed from DungeonDraft 1.2.0.1's own `Dungeondraft.pck`, names only):
+  a roof tool (`RoofTool`, `Roofs`, `Roof`) and a roof layer. A roof style is a folder
+  `textures/roofs/<style>/` with four images: `tiles`, `edge`, `ridge` and `hip`. DungeonDraft
+  brings 8 styles of its own; they belong to DungeonDraft and Lumencarta never uses them. Packs
+  bring their own styles (80 images in the maintainer's collection, so about 20 styles). How
+  DungeonDraft lays the four images on a roof, which roof shapes the tool offers and whether it
+  shades the slopes is **not known** and is measured first (P15-01).
+- **Foundry V14 roofs** (P12-01, `docs/behavior/foundry-levels.md`): the demo puts roofs into a
+  level's `foreground` image (mostly transparent) and has ceiling regions (`defineSurface`,
+  `placement: "top"`) over roofed rooms. Not yet measured: when Foundry hides the foreground and
+  how ceiling regions and foreground work together while a token walks in (P15-02).
+- **Shadows today** (ADR-0015): objects have a drop shadow with one direction, distance and
+  softness for the whole map; walls have a soft gradient along their inner side. Both are
+  Lumencarta's own design, not compared with DungeonDraft (`dungeondraft-shadows.md`).
+- **Light today** (ADR-0016): the light map (ambient plus lights, each blocked by walls and
+  objects) multiplies the content of a floor; export renders tiles with a margin.
+- **DungeonDraft has no directional light.** Like the shadows, it is Lumencarta's own design,
+  judged by the maintainer on screenshots.
+- **Geometry:** Clipper2 (`clipper2-ts` 3.0.0) has a Minkowski sum: a wall's long shadow is the
+  wall swept along the light direction.
+
+## Design
+
+### A. Measurement (P15-01, P15-02)
+
+- **P15-01 DungeonDraft roofs:** the maintainer builds a small test map in DungeonDraft with one
+  pack roof style. It needs a rectangle, an L shape and each roof shape the tool offers, with and
+  without shading if there is such an option. The maintainer exports a PNG and keeps the
+  `.dungeondraft_map`. From those Lumencarta measures:
+  - how `tiles`, `edge`, `ridge` and `hip` are placed, scaled and turned;
+  - how the roof shape is built (ridges and hips) and how slopes are shaded;
+  - which layer roofs are on;
+  - whether the PNG and dd2vtt exports contain roofs.
+
+  Result: `docs/behavior/dungeondraft-roofs.md`.
+
+- **P15-02 Foundry roofs:** Lumencarta writes a small test scene (`.lcscene`) with one roofed
+  house in three variants:
+  - foreground image only;
+  - ceiling region only;
+  - both, as in the demo.
+
+  The maintainer imports it and reports when the roof hides, fades or stays, for a token outside,
+  in the doorway and inside. Result: an addition to `docs/behavior/foundry-levels.md`.
+
+### B. Roofs (P15-04 to P15-07, P15-10)
+
+- **Model:** a `roof` element on a layer, like a room. It has:
+  - `shape`: a polygon or rectangle in cells;
+  - `style`: a roof style, as a pack ID plus the style folder;
+  - `kind`: the roof shapes measured in P15-01;
+  - `pitch`: the slope;
+  - `shade`: how strong the slopes are shaded.
+
+  Commands `roof.add`, `roof.update`, `roof.move`; deleting uses `element.delete`.
+
+- **Geometry** (`packages/geometry`): the roof's faces (ridge, hips, slopes) from its outline.
+  For a hip roof this is the straight skeleton of the polygon; it is implemented for the shapes
+  DungeonDraft's tool allows (P15-01). Property tests: the faces cover the outline without gaps
+  or overlaps, and every face slopes away from its eave.
+- **Roof styles:** read from DungeonDraft packs (`textures/roofs/<style>/`, read-only as always)
+  and from Lumencarta packs (the same folder layout). Lumencarta ships a few built-in styles of
+  its own, generated like the other built-in textures (`scripts/make-builtin-textures.mjs`), so
+  tests and maps without packs have roofs.
+- **Render:** roofs are drawn above everything else of their floor, laid out as measured in
+  P15-01. Each slope is shaded by its direction towards the sun (C), or by a fixed light from the
+  upper left when the sun is off. Editor: a "Show roofs" toggle (on, see-through while the roof
+  tool or a tool inside a roofed room is active), so the inside stays editable.
+- **Export:**
+  - PNG and dd2vtt: an option "Roofs" (default per Q-114).
+  - `.lcscene`: the roofs of a floor go into that floor's `foreground` image (transparent
+    elsewhere), and each roof gets the ceiling region the P15-02 measurement calls for.
+    ADR-0020's scene format gets version 2 only if the change is not backward compatible.
+- **Pack editor:** a "Roofs" kind: a roof style is a folder with the four images; the check names
+  a missing one (P15-11).
+
+### C. Directional light: moon and sun (P15-05, P15-08)
+
+- **Model:** `map.lighting.sun`:
+  - `enabled`;
+  - `direction` (degrees, where the light comes from);
+  - `elevation` (degrees above the horizon; 10° gives long shadows, 60° short ones);
+  - `color`;
+  - `intensity`.
+
+  Presets "Moon" (cold, low) and "Sun" (warm, high) in the Lighting panel. Command
+  `lighting.setSun`.
+
+- **Shadow casters**, each with a height in cells; the shadow length is height ÷ tan(elevation):
+  - walls: the story height;
+  - roofs: the story height plus the roof's own height from its pitch;
+  - objects: a height per object (Q-115).
+- **Wall and roof shadows** are geometry: each wall polygon and roof outline swept along the light
+  direction (Clipper2 Minkowski sum), unioned per floor. They do not depend on tiles, so tiled
+  export needs no extra margin for them.
+- **Object shadows** are the object's silhouette (its alpha) stretched along the light direction,
+  rendered into a shadow texture. Tiled export widens its margin by the longest object shadow;
+  the exit check compares tiled with one-pass.
+- **Light map:** sun light = colour × intensity × (1 − shadow), added to ambient and the lights
+  (ADR-0016) before the multiply, then the look (ADR-0021) as before. Where it falls: Q-112.
+- **Object drop shadows** (ADR-0015) and the sun: Q-113.
+
+### D. Desktop (P15-09)
+
+- Roof tool (key per the free keys in the shortcut list): draw a rectangle or polygon like a room.
+  A roof panel offers style, kind, pitch and shade, and a "Show roofs" toggle in the floor bar.
+- Lighting panel: Sun section (on, direction dial, elevation, colour, intensity, Moon and Sun
+  presets). Objects get a "Height" field in their properties (Q-115).
+
+### E. File format, MCP, skill (P15-05, P15-12)
+
+- Format 17: the `roof` element, `lighting.sun` and the object height. The migration from 16
+  gives no roofs, the sun off and default heights. New reference file `v17-example.lumencarta`
+  (needs approval).
+- MCP tools come from the commands: `add_roof`, `update_roof`, `move_roof`, `set_sun`, and
+  `list_roof_styles`. The skill `dungeon-design` gets a section "Roofs and moonlight".
+
+## Tasks
+
+| ID     | Task                                                                             | Depends on   |
+| ------ | -------------------------------------------------------------------------------- | ------------ |
+| P15-01 | Measure DungeonDraft roofs (test map by the maintainer)                          | approval     |
+| P15-02 | Measure Foundry V14 roofs: test scene with three variants (maintainer reports)   | approval     |
+| P15-03 | ADR-0023: roofs, directional light, format 17                                    | P15-01, -02  |
+| P15-04 | Geometry: roof faces from the outline; shadow sweep (Minkowski)                  | P15-01       |
+| P15-05 | Core: `roof` element and commands, `lighting.sun`, object height, format 17      | P15-03       |
+| P15-06 | ddpack: roof styles from DungeonDraft and Lumencarta packs; built-in roof styles | P15-01       |
+| P15-07 | Render: roofs with slope shading                                                 | P15-04 to 06 |
+| P15-08 | Render: sun light and long shadows in the light map; tile margin                 | P15-04, -05  |
+| P15-09 | Desktop: roof tool and panel, "Show roofs", Sun section, object height           | P15-07, -08  |
+| P15-10 | Export: roofs in PNG and dd2vtt; `.lcscene` foreground and ceiling regions       | P15-02, -07  |
+| P15-11 | Pack editor: the "Roofs" kind                                                    | P15-06       |
+| P15-12 | MCP tools and the skill section                                                  | P15-05       |
+| P15-13 | Acceptance: a roofed, moonlit village in the editor and in Foundry (maintainer)  | all          |
+
+Order: P15-01 and P15-02 first. The sun (P15-05 sun part, P15-08) needs neither measurement and
+can start once the plan and Q-112, Q-113 and Q-115 are decided.
+
+## Questions
+
+- Q-110: roofs from pack styles laid out exactly as DungeonDraft does (recommended: the styles are
+  drawn for that layout), or a layout of Lumencarta's own.
+- Q-111: roof shapes: the ones DungeonDraft's tool offers, measured in P15-01 (recommended), or
+  hip roofs only for a start.
+- Q-112: where the sun shines: everywhere that no wall, roof or object shades (recommended; a
+  roofed house is dark inside because its roof shades it, a ruin without a roof is lit), or only
+  outside rooms.
+- Q-113: object drop shadows while the sun is on: they follow the sun's direction and take their
+  length from it (recommended), or they stay independent.
+- Q-114: roofs in PNG and dd2vtt: off by default, because players need to see inside
+  (recommended), or on. The `.lcscene` always has them, in the foreground image.
+- Q-115: object height for long shadows: one default per kind of object (from the pack folder:
+  trees tall, furniture low) plus an override per object (recommended), or one height for the
+  whole map.
+
+## Out of scope
+
+- Posts at wall corners (a phase 10 UI item, Q-109).
+- Roofs over several floors or with dormers, unless DungeonDraft's tool has them (P15-01).
+- Moving sun (time of day), animated shadows; Foundry does day and night at play time.
+- Light through windows as a cast beam.

@@ -408,6 +408,28 @@ them.
 
 ---
 
+## Phase 15: Roofs and directional light
+
+### Phase 15 – Roofs and directional light
+
+**Goal:** buildings with roofs that hide their inside in Foundry until a token enters, and maps lit
+by the moon or the sun with long shadows baked into the image (Q-109).
+
+- Roofs drawn with roof styles from packs, laid out as DungeonDraft does (measured first)
+- Roofs in Foundry: in the level's foreground image, with the ceiling regions Foundry V14 uses
+- Moon or sun light from one direction; walls, roofs and objects cast long shadows
+- Roof styles in the pack editor
+- MCP: `add_roof`, `update_roof`, `move_roof`, `set_sun`, `list_roof_styles`
+
+**Done when:**
+
+- [ ] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
+      show the inside when a token enters.
+- [ ] A moonlit map has long shadows of walls, roofs and objects, the same in the editor, the PNG
+      and Foundry.
+
+---
+
 ## Risks and decisions
 
 The biggest risk is graphics performance on Linux. It is therefore measured in phase 0, not at
