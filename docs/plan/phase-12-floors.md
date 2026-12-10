@@ -73,6 +73,35 @@ token's level, and the region with its behaviour. All later Foundry output is ch
   - property tests: unions without gaps, undo exact.
 - File format 14 with a migration (old maps: story height 4, no connections or openings).
 
+**Notes from the implementation (P12-03):**
+
+- `storyHeightCells` is left out of the file while it is the default; `set_story_height` with
+  `null` removes it again, so undo restores the map exactly.
+- A connection may sit on either of its two floors; `toFloor` must be another floor than its own
+  (checked by `add_connection` and `update_connection`). Removing the floor it leads to keeps the
+  connection (undo of the removal brings everything back); the export (P12-06) skips a connection
+  whose `toFloor` no longer exists and says so.
+- The MCP name for `opening.subtract` is `close_opening` instead of the planned `cut_opening`,
+  because "cut" reads like making an opening (Q-085).
+- The example map (`createExampleMap`) now has stairs `id-16` on the ground floor and the
+  stairwell opening `id-17` on the upper floor, so every command example applies to it.
+
+**Notes from the implementation (P12-04):**
+
+- An opening cuts its own layer and the layers below it on its floor; layers above it stay (a
+  bridge or a railing over a hole). Openings on hidden layers cut nothing, like everything else
+  on a hidden layer.
+- The editor draws the next lower floor under a veil of the background colour: 70 % veil (the
+  floor below at about 30 %) where the active floor is empty, no veil in openings. The switch is
+  the "Floor below" button in the top bar next to "Grid" (there is no View menu yet), stored in
+  the settings as `floorBelow` (default on).
+- PNG and dd2vtt have no alpha, so a floor's image shows the background colour in its openings.
+  `renderMapImage` leaves them transparent with `transparentOpenings: true`, for the scene
+  package (P12-06).
+- Connections without a texture: stairs are stone steps across the longer side that darken
+  towards the far end, a ladder two rails with rungs, a trapdoor a plank square with a frame and
+  a ring. A pack texture is stretched over the rectangle.
+
 ### C. Editor (P12-04, P12-05)
 
 - **Floor bar** (above the layer bar): the floors top to bottom with the active one highlighted;

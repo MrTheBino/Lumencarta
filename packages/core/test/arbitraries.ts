@@ -51,7 +51,18 @@ export type Intent =
       readonly h: number;
       readonly cell: number;
     }
-  | { readonly op: 'setPacks'; readonly packs: readonly string[] | null };
+  | { readonly op: 'setPacks'; readonly packs: readonly string[] | null }
+  | { readonly op: 'storyHeight'; readonly cells: number | null }
+  | {
+      readonly op: 'addConnection' | 'addOpening' | 'closeOpening';
+      readonly pick: number;
+      readonly to: number;
+      readonly x: number;
+      readonly y: number;
+      readonly w: number;
+      readonly h: number;
+    }
+  | { readonly op: 'updateConnection'; readonly pick: number; readonly to: number };
 
 const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().length > 0);
 const small = fc.nat({ max: 20 });
@@ -111,6 +122,20 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
     op: fc.constant('setPacks' as const),
     packs: fc.option(fc.array(fc.constantFrom('fa01', 'mini0001', 'lcbig001'), { maxLength: 3 })),
   }),
+  fc.record({
+    op: fc.constant('storyHeight' as const),
+    cells: fc.option(fc.integer({ min: 1, max: 100 })),
+  }),
+  fc.record({
+    op: fc.constantFrom('addConnection' as const, 'addOpening' as const, 'closeOpening' as const),
+    pick: small,
+    to: small,
+    x: fc.integer({ min: 0, max: 6 }),
+    y: fc.integer({ min: 0, max: 6 }),
+    w: fc.integer({ min: 1, max: 4 }),
+    h: fc.integer({ min: 1, max: 4 }),
+  }),
+  fc.record({ op: fc.constant('updateConnection' as const), pick: small, to: small }),
 );
 
 /** Turns an intent into an invocation against `state`. `nextId` supplies fresh IDs. */
@@ -253,6 +278,50 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
       };
     case 'setPacks':
       return { type: 'map.setPacks', params: { packs: intent.packs } };
+    case 'storyHeight':
+      return { type: 'map.setStoryHeight', params: { cells: intent.cells } };
+    case 'addConnection':
+      return {
+        type: 'connection.add',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          type: (['stairs', 'ladder', 'trapdoor'] as const)[intent.to % 3],
+          x: intent.x,
+          y: intent.y,
+          width: intent.w,
+          height: intent.h,
+          toFloor: floorAt(intent.to)?.id,
+        },
+      };
+    case 'updateConnection': {
+      const ways = layers.flatMap((l) => l.elements).filter((e) => e.kind === 'connection');
+      return {
+        type: 'connection.update',
+        params: {
+          id: ways[intent.pick % Math.max(1, ways.length)]?.id ?? 'none',
+          toFloor: floorAt(intent.to)?.id,
+          x: intent.to % 7,
+        },
+      };
+    }
+    case 'addOpening':
+      return {
+        type: 'opening.add',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
+        },
+      };
+    case 'closeOpening':
+      return {
+        type: 'opening.subtract',
+        params: {
+          layerId: layerAt(intent.pick)?.id,
+          shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
+        },
+      };
   }
 }
 

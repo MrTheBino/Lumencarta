@@ -1,3 +1,4 @@
+import { connectionElementSchema, openingElementSchema } from '../elements/floors';
 import { BUILTIN_COMMANDS } from '../commands/builtin';
 import { assetElementSchema } from '../elements/asset';
 import { portalElementSchema } from '../elements/portal';
@@ -28,6 +29,16 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
   registry.elementKinds.register({ id: 'water', title: 'Water', schema: waterElementSchema });
   registry.elementKinds.register({ id: 'pattern', title: 'Floor', schema: patternElementSchema });
   registry.elementKinds.register({ id: 'light', title: 'Light', schema: lightElementSchema });
+  registry.elementKinds.register({
+    id: 'connection',
+    title: 'Stairs, ladder or trapdoor',
+    schema: connectionElementSchema,
+  });
+  registry.elementKinds.register({
+    id: 'opening',
+    title: 'Floor opening',
+    schema: openingElementSchema,
+  });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

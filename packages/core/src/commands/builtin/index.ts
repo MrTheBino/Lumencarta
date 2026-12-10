@@ -25,11 +25,23 @@ import {
   setLayerVisible,
 } from './layers';
 import { setMapPacks, setMapProperties } from './map';
+import {
+  addConnection,
+  addOpening,
+  cutOpening,
+  setStoryHeight,
+  updateConnection,
+} from './floor-features';
 
 /** All built-in commands. They register through the extension registry like plugins (rule 7). */
 export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   setMapProperties,
   setMapPacks,
+  setStoryHeight,
+  addConnection,
+  updateConnection,
+  addOpening,
+  cutOpening,
   addFloor,
   removeFloor,
   restoreFloor,

@@ -196,6 +196,16 @@ export {
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
 export {
+  CONNECTION_TYPES,
+  connectionElementSchema,
+  DEFAULT_STORY_HEIGHT_CELLS,
+  isConnectionElement,
+  isOpeningElement,
+  openingElementSchema,
+  type ConnectionElement,
+  type OpeningElement,
+} from './elements/floors';
+export {
   DEFAULT_LIGHT,
   isLightElement,
   LIGHT_LIMITS,

@@ -18,7 +18,7 @@ import { setLayerElements } from './layer-diff';
  * Replaces one element found by ID with `change(element)` (one exact undo step). `change` returns a
  * string to fail with that message, or the new element.
  */
-function changeElement(
+export function changeElement(
   state: MapState,
   id: string,
   what: string,

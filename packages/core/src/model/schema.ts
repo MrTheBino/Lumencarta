@@ -81,4 +81,5 @@ export const mapSchema = z.object({
   shadows: shadowStyleSchema,
   lighting: lightingSchema,
   packs: z.array(z.string().min(1)).optional(),
+  storyHeightCells: z.number().int().min(1).max(100).optional(),
 });

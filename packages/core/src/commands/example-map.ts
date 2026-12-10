@@ -19,6 +19,8 @@ import { SplatRaster } from '../terrain/raster';
  * - `id-13` water on layer `id-3` (a 4 × 3 cell pond at cell 22,13, default colours)
  * - `id-14` painted wooden floor on layer `id-3` (5 × 3 cells at cell 12,10)
  * - `id-15` light on layer `id-3` (soft, warm, range 3 cells, in the room's centre)
+ * - `id-16` stairs on layer `id-3` (1 × 2 cells at cell 3,3, in the room) leading to floor `id-5`
+ * - `id-17` opening on layer `id-6` (1 × 2 cells at cell 3,3, the stairwell above the stairs)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -143,9 +145,35 @@ export function createExampleMap(): MapState {
     bake: true,
     export: true,
   };
+  const stairs = {
+    id: 'id-16',
+    kind: 'connection',
+    type: 'stairs',
+    x: 768,
+    y: 768,
+    width: 256,
+    height: 512,
+    toFloor: 'id-5',
+    texture: null,
+  };
+  const stairwell = {
+    id: 'id-17',
+    kind: 'opening',
+    polygons: [
+      {
+        outer: [
+          { x: 768, y: 768 },
+          { x: 1024, y: 768 },
+          { x: 1024, y: 1280 },
+          { x: 768, y: 1280 },
+        ],
+        holes: [],
+      },
+    ],
+  };
   const ground = createFloor('id-2', 'Ground floor', {
     ...main,
-    elements: [terrain, water, pattern, room, door, wall, path, light],
+    elements: [terrain, water, pattern, room, door, wall, path, light, stairs],
   });
   return {
     id: 'id-1',
@@ -180,7 +208,10 @@ export function createExampleMap(): MapState {
           },
         ],
       },
-      createFloor('id-5', 'Upper floor', createLayer('id-6', 'Main')),
+      createFloor('id-5', 'Upper floor', {
+        ...createLayer('id-6', 'Main'),
+        elements: [stairwell],
+      }),
     ],
   };
 }

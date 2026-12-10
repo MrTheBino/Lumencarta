@@ -55,9 +55,12 @@ export interface FormatSpec {
  *   migration does not change data: v11 layers are unlocked.
  * - v13 (phase 10): optional `packs` on the map (the packs it uses, UI-3). The migration does not
  *   change data: without `packs` a map uses every pack, as before.
+ * - v14 (phase 12): optional `storyHeightCells` on the map, elements `connection` (stairs, ladder,
+ *   trapdoor to another floor) and `opening` (floor cut away). The migration does not change data:
+ *   older maps have the default height and neither element.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 13,
+  currentVersion: 14,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -71,6 +74,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 10, migrate: migrateTo11 },
     { from: 11, migrate: (map) => map },
     { from: 12, migrate: (map) => map },
+    { from: 13, migrate: (map) => map },
   ],
 };
 

@@ -22,6 +22,11 @@ export interface MapState {
    * format 13). The editor offers and draws only these packs.
    */
   readonly packs?: readonly string[] | undefined;
+  /**
+   * Height of every floor in grid cells (phase 12, Q-081): floor i spans i × height to
+   * (i + 1) × height in Foundry. Absent: 4 (maps before format 14).
+   */
+  readonly storyHeightCells?: number | undefined;
 }
 
 /** Light settings of the whole map. */
