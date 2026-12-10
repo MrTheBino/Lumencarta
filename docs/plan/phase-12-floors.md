@@ -1,0 +1,144 @@
+# Phase 12 – Multiple floors: implementation plan
+
+**Plan state:** draft – waiting for the maintainer's approval (questions Q-081 to Q-084). No code
+before approval.
+
+## Goal
+
+Buildings with cellar, ground floor and tower in one map file, edited floor by floor, exported to
+Foundry V14 as one scene with levels, where tokens change floors by stairs.
+
+## Done when (from the roadmap)
+
+- [ ] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
+      floors via the stairs.
+
+Additional exit checks derived from CLAUDE.md:
+
+- [ ] Every new command: execute and undo tests (property tests where geometry is involved), an MCP
+      tool with a description and an example; screenshot tests for what changes the view.
+- [ ] The Foundry scene data Lumencarta writes matches what Foundry V14 itself writes for levels,
+      walls, lights and Change Level regions (measured in P12-01, `docs/behavior/foundry-levels.md`).
+
+## What is known
+
+- **The model has floors since phase 1:** `MapState.floors`, each with layers. Commands exist:
+  `floor.add/remove/rename/move` and MCP `add_floor` and so on. The editor shows one floor at a
+  time; the layer bar switches floors. Rendering, light and export (`floorId`) already work per
+  floor.
+- **dd2vtt has no floors;** each floor exports on its own (PNG, dd2vtt).
+- **Foundry V14 has core Scene Levels** (release notes 14.353–14.370, community guides; not yet
+  measured by us):
+  - each level has an elevation range, its own background, foreground and fog images, and which
+    other levels it sees;
+  - walls, lights and other placeables belong to one, several or all levels;
+  - regions with the **Change Level** behaviour move tokens between levels (stairs);
+  - the default top elevation of a level is 4 × the grid distance (14.368).
+  - Not confirmed: tokens are said to use a single `level` field instead of a set.
+- The Universal Battlemap Importer (`dd-import` 6.1.2) assigns imported lights to a level
+  (`_addLevelData`, foundry-lights.md); it imports one dd2vtt per scene.
+
+Nothing about the exact JSON of V14 levels is known to us: it is measured first (P12-01), never
+guessed (CLAUDE.md).
+
+## Design
+
+### A. Measuring Foundry V14 levels (P12-01, maintainer and agent)
+
+The maintainer builds a small scene in Foundry V14:
+
+- two levels, each with its own background image;
+- a wall and a light on each level, and one wall shared by both;
+- a Change Level region (stairs) between them;
+- one token.
+
+Then "Export Data" on the scene (JSON), plus the module list. The agent documents the structure
+in `docs/behavior/foundry-levels.md`: levels, elevations, images, `levels` of walls and lights, the
+token's level, and the region with its behaviour. All later Foundry output is checked against it.
+
+### B. Model (P12-03)
+
+- **Story height:** the map gets `storyHeightCells` (default 4, Foundry's default level height,
+  Q-081). Floor _i_ spans _i_ × height to (_i_ + 1) × height in Foundry. Floors stay ordered bottom
+  to top; a cellar is simply the lowest floor.
+- **Connection element** (`kind: 'connection'`, on a layer of the lower floor):
+  - `type` is `stairs`, `ladder` or `trapdoor`;
+  - a rectangle in map pixels;
+  - `toFloor`: the floor it leads to, the next floor up or down;
+  - an optional texture (a pack asset), with a built-in look otherwise.
+  - Commands `connection.add/update` (MCP `add_connection`, `update_connection`; removal through
+    `delete_element`).
+- **Opening element** (`kind: 'opening'`, an area on a floor):
+  - the floor is cut away there, so the floor below shows through (galleries, holes, a stairwell);
+  - commands `opening.add/subtract` (MCP `add_opening`, `cut_opening`);
+  - property tests: unions without gaps, undo exact.
+- File format 14 with a migration (old maps: story height 4, no connections or openings).
+
+### C. Editor (P12-04, P12-05)
+
+- **Floor bar** (above the layer bar): the floors top to bottom with the active one highlighted;
+  add (above or below), rename by double click, reorder by dragging, an eye to hide one, remove
+  (undo brings it back). Shortcuts: Page Up / Page Down to switch floors.
+- **The floor below shows through** semi-transparently (about 30 %, switchable in the View menu and
+  saved in Settings) so walls line up. This is for the editor only, never in exports.
+- **Openings show the floor below** in the editor and in the floor's own image, which is
+  transparent there.
+- **Tools:** a connection tool (drag a rectangle, choose type and target floor in its panel) and an
+  opening tool (shapes like rooms; "Cut" mode). Both go through the texture picker for a pack look.
+- **Light is baked per floor**, as today. Light from a lower floor shining up through an opening is
+  not baked (Q-083); Foundry lights it at play time.
+
+### D. Export to Foundry (P12-06, P12-07)
+
+- **Per floor:** PNG and dd2vtt as today, one floor each. dd2vtt has no floors, so connections
+  and openings are not part of it (documented in `docs/behavior/`).
+- **New: a Lumencarta scene package** (`.lcscene`, a stored zip like our other formats):
+  - one image per floor (WebP, transparent in openings);
+  - `scene.json` in the structure measured in P12-01: levels with elevations and images, walls,
+    doors and lights per level, and a Change Level region per connection on both of its floors.
+  - Built by a pure function in `packages/export` (`toFoundryScene`), tested against the measured
+    structure.
+- **The own Foundry module** (`foundry/lumencarta-importer/`, required from this phase on, Q-082):
+  - adds "Import Lumencarta scene" to the Scenes sidebar;
+  - reads the package, uploads the images to `Data/lumencarta/<scene>/` and creates the scene with
+    its levels, walls, lights and regions in one step.
+  - Written against the Foundry V14 API.
+  - Tested with a fake Foundry API (vitest: which documents it creates); for real by the
+    maintainer (P12-09).
+  - Installing the module by hand from a release zip is enough for now; publishing it waits with
+    the paused installers.
+
+### E. MCP and skills (P12-08)
+
+- **Keep the floor names** that exist (`add_floor`, `rename_floor`, …) instead of the roadmap's
+  `add_level`; "level" is Foundry's word (Q-084).
+- **New tools:** `add_connection`, `update_connection`, `add_opening`, `cut_opening`,
+  `set_story_height`, and `export_foundry_scene` (writes the `.lcscene`). Previews and exports
+  already take `floorId`.
+- The skill `dungeon-design` gets a section on buildings with several floors.
+
+## Tasks
+
+| ID     | Task                                                                         | Depends on  |
+| ------ | ---------------------------------------------------------------------------- | ----------- |
+| P12-01 | Measure Foundry V14 levels: maintainer exports a test scene; behaviour doc   | sample      |
+| P12-02 | ADR-0020 floors, connections, openings, scene package and Foundry module     | P12-01      |
+| P12-03 | Core: story height, connection and opening elements, commands, format 14     | P12-02      |
+| P12-04 | Render: floor below see-through, openings, per-floor images                  | P12-03      |
+| P12-05 | Desktop: floor bar, connection and opening tools                             | P12-04      |
+| P12-06 | Export: `.lcscene` package with `toFoundryScene`                             | P12-01, -03 |
+| P12-07 | Foundry module `lumencarta-importer` with tests on a fake API                | P12-06      |
+| P12-08 | MCP tools and the skill section                                              | P12-03, -06 |
+| P12-09 | Acceptance in Foundry V14: a tower with three floors and stairs (maintainer) | all         |
+
+Order: P12-01 first (everything Foundry depends on it); P12-03 to P12-05 can start before its
+answer, since the editor side needs no Foundry facts.
+
+## Out of scope
+
+- Roofs.
+- Walls with a height inside a level (Foundry: one level = floor to ceiling).
+- Baking light across floors.
+- Importing Foundry scenes into Lumencarta.
+- Publishing the Foundry module (paused with installers).
+- Several buildings with different story heights in one map.

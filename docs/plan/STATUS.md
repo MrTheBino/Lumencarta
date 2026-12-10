@@ -15,6 +15,9 @@ UI-1 to UI-7 accepted (2026-12-10); the phase stays open for more items.
 state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates paused until the
 maintainer starts them). Phase 10 stays open for UI items.
 
+Next: phase 12 – Multiple floors; plan [phase-12-floors.md](phase-12-floors.md) is a draft
+waiting for approval (Q-081 to Q-084).
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P11-01 | Shortcut table, handler from it, overview dialog | Q-075 | done | agent:claude | main | 2026-12-10 |

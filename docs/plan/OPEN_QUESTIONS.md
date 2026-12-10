@@ -8,7 +8,35 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-081 · Phase 12 · Height of a floor
+
+Foundry levels have an elevation range; Lumencarta floors have none yet. Options: (a) one story
+height for the whole map, default 4 cells (Foundry's default level height), floor _i_ spans
+_i_ × height to (_i_ + 1) × height – **recommended**; (b) a height per floor (more flexible, more to
+set); (c) leave elevations to the user in Foundry.
+Raised by: agent, 2026-12-10.
+
+### Q-082 · Phase 12 · How a map with floors gets into Foundry
+
+Options: (a) our own Foundry module imports a `.lcscene` package (images and scene data) and
+creates the scene with levels, walls, lights and stairs in one step – **recommended** (the roadmap
+makes the module mandatory here); (b) only a scene JSON and images, which the user uploads and
+imports by hand; (c) one dd2vtt per floor and the user builds the levels in Foundry.
+Raised by: agent, 2026-12-10.
+
+### Q-083 · Phase 12 · Light through openings between floors
+
+Options: (a) light is baked per floor only; light from a lower floor through an opening is left to
+Foundry at play time – **recommended**; (b) bake light from the floor below into openings and the
+area around them (needs a model of light between floors).
+Raised by: agent, 2026-12-10.
+
+### Q-084 · Phase 12 · Tool names "floor" or "level"
+
+Options: (a) keep the existing floor names (`add_floor`, …) and add `add_connection`,
+`add_opening`, `export_foundry_scene`; "level" stays Foundry's word – **recommended**; (b) rename to
+the roadmap's `add_level`, `set_active_level`, `connect_levels` (old names as aliases).
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 
