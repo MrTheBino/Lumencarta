@@ -6,6 +6,7 @@
   import ExportPanel from './components/ExportPanel.svelte';
   import TerrainPanel from './components/TerrainPanel.svelte';
   import MoodPanel from './components/MoodPanel.svelte';
+  import PathPanel from './components/PathPanel.svelte';
   import LookPanel from './components/LookPanel.svelte';
   import SelectionPanel from './components/SelectionPanel.svelte';
   import ScatterPanel from './components/ScatterPanel.svelte';
@@ -113,6 +114,7 @@
         <ToolBar {controller} {ui} />
         {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
         {#if ui.tool === 'mood'}<MoodPanel {ui} />{/if}
+        {#if ui.tool === 'path'}<PathPanel {controller} {ui} />{/if}
         {#if ui.tool === 'select'}<SelectionPanel {controller} {ui} />{/if}
         {#if ui.tool === 'scatter'}<ScatterPanel {ui} />{/if}
         {#if ui.tool === 'light'}<LightPanel {ui} packs={controller.packs} />{/if}

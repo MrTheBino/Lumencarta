@@ -60,9 +60,11 @@ export interface FormatSpec {
  *   older maps have the default height and neither element.
  * - v15 (phase 13, ADR-0021): optional `look` on the map (grading, vignette, glow), optional
  *   `glow` on lights, element `paint` (mood brush); nothing to migrate (absent means off).
+ * - v16 (UI-11): optional `fadeStart`, `fadeEnd` and `softEdge` on paths (soft ends and sides);
+ *   nothing to migrate (absent means hard, as before).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 15,
+  currentVersion: 16,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -78,6 +80,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 12, migrate: (map) => map },
     { from: 13, migrate: (map) => map },
     { from: 14, migrate: (map) => map },
+    { from: 15, migrate: (map) => map },
   ],
 };
 

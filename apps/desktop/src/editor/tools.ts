@@ -49,6 +49,12 @@ export interface ToolContext {
   readonly keepDoors?: boolean;
   /** Path texture and width (map pixels; null = texture height). */
   readonly pathTexture?: TextureRef;
+  /** Path tool (UI-11): soft ends in map pixels and soft sides (0–1) of new paths. */
+  readonly pathSoft?: {
+    readonly fadeStart: number;
+    readonly fadeEnd: number;
+    readonly softEdge: number;
+  };
   /** Water tool: cut islands instead of adding water. */
   readonly waterCut?: boolean;
   /** Floor tool: texture, and erase instead of paint. */
@@ -206,6 +212,7 @@ export class ToolState {
           points,
           closed,
           ...(ctx.pathTexture && { texture: ctx.pathTexture }),
+          ...(ctx.pathSoft && ctx.pathSoft),
         },
       };
     }

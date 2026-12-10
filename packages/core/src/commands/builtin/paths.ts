@@ -8,6 +8,17 @@ import { fail } from '../types';
 import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
 
+const SOFT_KEYS = new Set(['fadeStart', 'fadeEnd', 'softEdge']);
+
+/** The soft-end fields of a path (UI-11): only those above 0 are stored. */
+function softness(fadeStart: number, fadeEnd: number, softEdge: number) {
+  return {
+    ...(fadeStart > 0 && { fadeStart }),
+    ...(fadeEnd > 0 && { fadeEnd }),
+    ...(softEdge > 0 && { softEdge }),
+  };
+}
+
 export const drawPath = defineCommand({
   type: 'path.draw',
   mcpName: 'draw_path',
@@ -16,7 +27,8 @@ export const drawPath = defineCommand({
     'Draws a path (road, river, trail, cliff edge) along points, open or closed (loop). The path runs as a smooth curve: the points are control points ' +
     '(it passes through the middle of each segment and, when open, through its first and last point), like DungeonDraft paths. ' +
     'texture: a pack path texture (search_assets kind "paths") or built-in path-trail / path-cobble. width: band width (same unit); default the texture\'s own height. ' +
-    'Units as in add_room (cells by default).',
+    'fadeStart and fadeEnd let an open path run out softly over that length at its start or end (same unit; 0 = a hard end, e.g. at a door); ' +
+    'softEdge (0–1) softens its sides into the ground below. Units as in add_room (cells by default).',
   params: z
     .object({
       id: idSchema,
@@ -26,6 +38,9 @@ export const drawPath = defineCommand({
       unit: z.enum(['cells', 'px']).default('cells'),
       texture: textureRefSchema.default(DEFAULT_PATH),
       width: z.number().positive().optional(),
+      fadeStart: z.number().min(0).default(0),
+      fadeEnd: z.number().min(0).default(0),
+      softEdge: z.number().min(0).max(1).default(0),
       index: z.number().int().min(0).optional(),
     })
     .strict(),
@@ -62,6 +77,7 @@ export const drawPath = defineCommand({
       closed: p.closed,
       texture: p.texture,
       width: p.width === undefined ? null : p.width * k,
+      ...softness(p.fadeStart * k, p.fadeEnd * k, p.softEdge),
     };
     const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
     return patchLayer(state, p.layerId, [], [{ index, element: path }]);
@@ -74,7 +90,7 @@ export const updatePath = defineCommand({
   title: 'Change path',
   description:
     'Changes a path after it was drawn (one undo step): its points (all of them, in order; units as in add_room, cells by default), ' +
-    "closed or open, texture, or width (null: the texture's own height). Leave out what stays the same.",
+    "closed or open, texture, width (null: the texture's own height), fadeStart, fadeEnd (0: hard end) and softEdge (0: hard sides) as in draw_path. Leave out what stays the same.",
   params: z
     .object({
       id: idSchema,
@@ -83,6 +99,9 @@ export const updatePath = defineCommand({
       closed: z.boolean().optional(),
       texture: textureRefSchema.optional(),
       width: z.number().positive().nullable().optional(),
+      fadeStart: z.number().min(0).optional(),
+      fadeEnd: z.number().min(0).optional(),
+      softEdge: z.number().min(0).max(1).optional(),
     })
     .strict(),
   example: {
@@ -109,12 +128,20 @@ export const updatePath = defineCommand({
         if (closed && points.length < 3)
           return fail('invalid_params', 'A closed path needs at least three points.');
         const width = p.width === undefined ? element.width : p.width === null ? null : p.width * k;
+        const plain = Object.fromEntries(
+          Object.entries(element).filter(([key]) => !SOFT_KEYS.has(key)),
+        ) as PathElement;
         const next: PathElement = {
-          ...element,
+          ...plain,
           points,
           closed,
           texture: p.texture ?? element.texture,
           width,
+          ...softness(
+            p.fadeStart === undefined ? (element.fadeStart ?? 0) : p.fadeStart * k,
+            p.fadeEnd === undefined ? (element.fadeEnd ?? 0) : p.fadeEnd * k,
+            p.softEdge ?? element.softEdge ?? 0,
+          ),
         };
         if (JSON.stringify(next) === JSON.stringify(element))
           return fail('no_change', 'Nothing changed: the path already looks like this.');

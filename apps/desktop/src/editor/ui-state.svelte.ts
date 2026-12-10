@@ -127,6 +127,10 @@ export class EditorUiState {
   selectedPath = $state<string | null>(null);
   /** Texture for new paths. */
   pathStyle = $state<TextureRef>({ builtin: 'path-trail' });
+  /** Path tool (UI-11): how new paths run out at their ends (cells) and how soft their sides are. */
+  pathFadeStart = $state(0);
+  pathFadeEnd = $state(0);
+  pathSoftEdge = $state(0);
   /** Terrain brush (cells for size; 0–1 for the rest). Slot 1 is the base and erases. */
   terrainSlot = $state(2);
   brushSize = $state(1.5);

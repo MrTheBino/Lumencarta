@@ -28,6 +28,30 @@ Raised by: agent, 2026-12-10.
 
 ## Resolved
 
+### Q-104 · Tests · The scatter property test exceeds its time limit again
+
+Seen once before (phase 11, 5.4 s against the 5 s limit) and again on 2026-12-10 under the full
+parallel run with coverage. Alone it takes between 77 ms and 1.6 s depending on the random input:
+some generated strokes cost over 20 times more than others. Options: (a) first find which inputs
+are slow – it may be a real slowness of `scatter_assets` with large brushes that users would hit
+too – then decide – **recommended**; (b) give this property test an explicit longer limit; (c)
+generate smaller inputs.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted: find the slow inputs first, then decide.
+
+### Q-103 · Phase 10 · Reference file of format 16 and the image of soft paths (UI-11)
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_ui11/`:
+
+- `v16-example.lumencarta`: differs from v15 only in the version and the example trail's
+  `fadeEnd: 512` and `softEdge: 0.3`.
+- `path-soft.png` (new): on grass, a hard trail, a trail fading in and out with soft sides, and
+  cobbles fading out at the end.
+
+Options: (a) approve both – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-102 · Phases 12 to 14 · Order
 
 Phase 12 waits for the Foundry measurement (P12-01), phase 13 for the maintainer's acceptance

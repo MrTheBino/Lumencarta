@@ -829,6 +829,11 @@ export class EditorController {
       floor: this.ui.floorStyle,
       keepDoors: this.ui.keepDoors,
       pathTexture: this.ui.pathStyle,
+      pathSoft: {
+        fadeStart: this.ui.pathFadeStart * this.session.document.state.cellSizePx,
+        fadeEnd: this.ui.pathFadeEnd * this.session.document.state.cellSizePx,
+        softEdge: this.ui.pathSoftEdge,
+      },
       waterCut: this.ui.waterCut,
       floorTexture: this.ui.patternStyle,
       floorErase: this.ui.floorErase,
@@ -1734,7 +1739,13 @@ export class EditorController {
   }
 
   /** Changes the selected path (texture from the toolbar, points from editing): one undo step. */
-  updateSelectedPath(change: { points?: Point[]; texture?: TextureRef }): void {
+  updateSelectedPath(change: {
+    points?: Point[];
+    texture?: TextureRef;
+    fadeStart?: number;
+    fadeEnd?: number;
+    softEdge?: number;
+  }): void {
     if (!this.#pathSel) return;
     const result = this.#run({
       type: 'path.update',

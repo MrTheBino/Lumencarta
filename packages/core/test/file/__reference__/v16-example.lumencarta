@@ -1,0 +1,346 @@
+{
+  "format": "lumencarta-map",
+  "map": {
+    "cellSizePx": 256,
+    "floors": [
+      {
+        "id": "id-2",
+        "layers": [
+          {
+            "elements": [
+              {
+                "id": "id-11",
+                "kind": "terrain",
+                "slots": [
+                  {
+                    "builtin": "terrain-dirt"
+                  },
+                  {
+                    "builtin": "terrain-grass"
+                  },
+                  {
+                    "builtin": "terrain-sand"
+                  },
+                  {
+                    "builtin": "terrain-rock"
+                  }
+                ],
+                "tiles": {
+                  "0,0": "//8AAAD//wAAAP//AAAA//8AAAD//wAAAP//AAAA//8AAAAJ/wAAAAH4BwAAAtwjAAAB+AcAADv/AAAAAdwjAAABb5AAAAIv0AAAAWiXAAABrlEAAAHnGAAAOP8AAAAB+AcAAAFvkAAAAQP8AAADAP8AAAES7QAAAUe4AAABjHMAAAHOMQAAAfgHAAA1/wAAAAHcIwAAAS/QAAAGAP8AAAED/AAAASnWAAABaJcAAAGuUQAAAecYAAAz/wAAAAHcIwAAAS/QAAAJAP8AAAES7QAAAUe4AAABjHMAAAHOMQAAAfgHAAAw/wAAAAH4BwAAAW+QAAABA/wAAAoA/wAAAQP8AAABKdYAAAFolwAAAa5RAAAB5xgAAC//AAAAAdwjAAABb5AAAAEp1gAAAQP8AAALAP8AAAES7QAAAUe4AAABjHMAAAHOMQAAAfgHAAAt/wAAAAH4BwAAAc4xAAABjHMAAAFHuAAAARLtAAALAP8AAAED/AAAASnWAAABaJcAAAGuUQAAAecYAAAu/wAAAAHnGAAAAa5RAAABaJcAAAEp1gAAAQP8AAALAP8AAAES7QAAAUe4AAABjHMAAAHOMQAAAfgHAAAt/wAAAAH4BwAAAc4xAAABjHMAAAFHuAAAARLtAAALAP8AAAED/AAAASnWAAABb5AAAAHcIwAAL/8AAAAB5xgAAAGuUQAAAWiXAAABKdYAAAED/AAACgD/AAABA/wAAAFvkAAAAfgHAAAw/wAAAAH4BwAAAc4xAAABjHMAAAFHuAAAARLtAAAJAP8AAAEv0AAAAdwjAAAz/wAAAAHnGAAAAa5RAAABaJcAAAEp1gAAAQP8AAAGAP8AAAEv0AAAAdwjAAA1/wAAAAH4BwAAAc4xAAABjHMAAAFHuAAAARLtAAADAP8AAAED/AAAAW+QAAAB+AcAADj/AAAAAecYAAABrlEAAAFolwAAAi/QAAABb5AAAAHcIwAAO/8AAAAB+AcAAALcIwAAAfgHAAD//wAAAP//AAAA//8AAAD//wAAAP//AAAAK/8AAAA="
+                }
+              },
+              {
+                "blend": 1.5,
+                "deep": "3aa19a",
+                "id": "id-13",
+                "kind": "water",
+                "polygons": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      {
+                        "x": 5632,
+                        "y": 3328
+                      },
+                      {
+                        "x": 6656,
+                        "y": 3328
+                      },
+                      {
+                        "x": 6656,
+                        "y": 4096
+                      },
+                      {
+                        "x": 5632,
+                        "y": 4096
+                      }
+                    ]
+                  }
+                ],
+                "shallow": "8bceb0",
+                "shoreline": true
+              },
+              {
+                "id": "id-14",
+                "kind": "pattern",
+                "polygons": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      {
+                        "x": 3072,
+                        "y": 2560
+                      },
+                      {
+                        "x": 4352,
+                        "y": 2560
+                      },
+                      {
+                        "x": 4352,
+                        "y": 3328
+                      },
+                      {
+                        "x": 3072,
+                        "y": 3328
+                      }
+                    ]
+                  }
+                ],
+                "texture": {
+                  "builtin": "floor-wood"
+                }
+              },
+              {
+                "floor": {
+                  "builtin": "floor-flagstone"
+                },
+                "id": "id-8",
+                "join": "bevel",
+                "kind": "room",
+                "polygons": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      {
+                        "x": 512,
+                        "y": 512
+                      },
+                      {
+                        "x": 1536,
+                        "y": 512
+                      },
+                      {
+                        "x": 1536,
+                        "y": 1280
+                      },
+                      {
+                        "x": 512,
+                        "y": 1280
+                      }
+                    ]
+                  }
+                ],
+                "wall": {
+                  "builtin": "wall-stone"
+                }
+              },
+              {
+                "at": 512,
+                "bakeState": "closed",
+                "flip": false,
+                "host": {
+                  "element": "id-8",
+                  "ring": 0
+                },
+                "id": "id-9",
+                "kind": "portal",
+                "portal": "door",
+                "state": "closed",
+                "texture": {
+                  "builtin": "door-wood"
+                },
+                "width": 256
+              },
+              {
+                "closed": false,
+                "id": "id-10",
+                "join": "bevel",
+                "kind": "wall",
+                "points": [
+                  {
+                    "x": 2560,
+                    "y": 512
+                  },
+                  {
+                    "x": 2560,
+                    "y": 1280
+                  }
+                ],
+                "wall": {
+                  "builtin": "wall-stone"
+                }
+              },
+              {
+                "closed": false,
+                "fadeEnd": 512,
+                "id": "id-12",
+                "kind": "path",
+                "points": [
+                  {
+                    "x": 256,
+                    "y": 3840
+                  },
+                  {
+                    "x": 1536,
+                    "y": 3072
+                  },
+                  {
+                    "x": 3072,
+                    "y": 4096
+                  }
+                ],
+                "softEdge": 0.3,
+                "texture": {
+                  "builtin": "path-trail"
+                },
+                "width": null
+              },
+              {
+                "bake": true,
+                "color": "ffb060",
+                "export": true,
+                "glow": 1.5,
+                "id": "id-15",
+                "intensity": 1,
+                "kind": "light",
+                "range": 3,
+                "rotation": 0,
+                "shadows": true,
+                "texture": {
+                  "builtin": "light-soft"
+                },
+                "x": 1024,
+                "y": 896
+              },
+              {
+                "height": 512,
+                "id": "id-16",
+                "kind": "connection",
+                "texture": null,
+                "toFloor": "id-5",
+                "type": "stairs",
+                "width": 256,
+                "x": 768,
+                "y": 768
+              },
+              {
+                "color": "0e1018",
+                "id": "id-18",
+                "kind": "paint",
+                "mode": "darken",
+                "opacity": 1,
+                "tiles": {
+                  "0,0": "//8A//8A//8Akf8AAf0CAfYJIPUKAfYJAf0CG/8AAfYJAdYpAb1CILpFAb1CAdYpAfYJGf8AAf0CAdYpAZ9gAX2CIHmGAX2CAZ9gAdYpAf0CGP8AAfYJAb1CAX2CImaZAX2CAb1CAfYJGP8AAfYJAb1CAX2CImaZAX2CAb1CAfYJGP8AAf0CAdYpAZ9gAX2CIHmGAX2CAZ9gAdYpAf0CGf8AAfYJAdYpAb1CILpFAb1CAdYpAfYJG/8AAf0CAfYJIPUKAfYJAf0C//8A//8A//8A//8A//8A//8A//8A//8A//8A//8AmP8A"
+                }
+              }
+            ],
+            "id": "id-3",
+            "name": "Main",
+            "visible": true
+          },
+          {
+            "elements": [
+              {
+                "id": "id-7",
+                "kind": "asset",
+                "mirror": false,
+                "pack": "mini0001",
+                "path": "textures/objects/crate_1x1.png",
+                "rotation": 0,
+                "scale": 1,
+                "shadow": "default",
+                "tint": null,
+                "x": 384,
+                "y": 384
+              }
+            ],
+            "id": "id-4",
+            "name": "Props",
+            "visible": true
+          }
+        ],
+        "name": "Ground floor"
+      },
+      {
+        "id": "id-5",
+        "layers": [
+          {
+            "elements": [
+              {
+                "id": "id-17",
+                "kind": "opening",
+                "polygons": [
+                  {
+                    "holes": [],
+                    "outer": [
+                      {
+                        "x": 768,
+                        "y": 768
+                      },
+                      {
+                        "x": 1024,
+                        "y": 768
+                      },
+                      {
+                        "x": 1024,
+                        "y": 1280
+                      },
+                      {
+                        "x": 768,
+                        "y": 1280
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "id": "id-6",
+            "name": "Main",
+            "visible": true
+          }
+        ],
+        "name": "Upper floor"
+      }
+    ],
+    "heightCells": 20,
+    "id": "id-1",
+    "lighting": {
+      "ambient": "ffffff",
+      "baked": true,
+      "foundry": "vision"
+    },
+    "look": {
+      "balance": 0.1,
+      "contrast": 1.15,
+      "exposure": 0,
+      "glow": {
+        "size": 1,
+        "strength": 0.7
+      },
+      "highlights": {
+        "color": "ffb060",
+        "strength": 0.4
+      },
+      "preset": "gloom",
+      "saturation": 0.75,
+      "shadows": {
+        "color": "5a6a8c",
+        "strength": 0.5
+      },
+      "vignette": {
+        "size": 0.5,
+        "softness": 0.5,
+        "strength": 0.45
+      }
+    },
+    "name": "Example map",
+    "shadows": {
+      "objects": {
+        "color": "000000",
+        "direction": 45,
+        "distance": 0.08,
+        "enabled": true,
+        "softness": 0.05,
+        "strength": 0.45
+      },
+      "walls": {
+        "color": "000000",
+        "enabled": true,
+        "strength": 0.4,
+        "width": 0.25
+      }
+    },
+    "widthCells": 30
+  },
+  "version": 16
+}

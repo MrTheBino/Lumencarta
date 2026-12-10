@@ -133,3 +133,54 @@ describe('path.update', () => {
     expect(runFailing(base, 'path.update', { id: 'p', closed: false }).code).toBe('no_change');
   });
 });
+
+describe('soft path ends and sides (UI-11)', () => {
+  it('draw_path stores fades in map pixels and soft sides; 0 stores nothing; undo is exact', () => {
+    const before = freshMap();
+    const r = executeAndUndo(before, 'path.draw', {
+      id: 'p',
+      layerId: 'id-3',
+      points: [
+        { x: 1, y: 1 },
+        { x: 6, y: 1 },
+      ],
+      fadeStart: 1,
+      fadeEnd: 0.5,
+      softEdge: 0.4,
+    });
+    expect(r.after.floors[0]?.layers[0]?.elements[0]).toMatchObject({
+      fadeStart: 256,
+      fadeEnd: 128,
+      softEdge: 0.4,
+    });
+    expect(r.undone).toEqual(before);
+    const hard = run(before, 'path.draw', {
+      id: 'q',
+      layerId: 'id-3',
+      points: [
+        { x: 1, y: 1 },
+        { x: 6, y: 1 },
+      ],
+    }).state.floors[0]?.layers[0]?.elements[0];
+    expect(hard && ['fadeStart', 'fadeEnd', 'softEdge'].some((k) => k in hard)).toBe(false);
+  });
+
+  it('update_path changes or removes them; the rest stays', () => {
+    const m = run(freshMap(), 'path.draw', {
+      id: 'p',
+      layerId: 'id-3',
+      points: [
+        { x: 1, y: 1 },
+        { x: 6, y: 1 },
+      ],
+      fadeEnd: 1,
+    }).state;
+    const r = executeAndUndo(m, 'path.update', { id: 'p', fadeStart: 2, fadeEnd: 0, softEdge: 1 });
+    const path = r.after.floors[0]?.layers[0]?.elements[0];
+    expect(path).toMatchObject({ fadeStart: 512, softEdge: 1 });
+    expect(path && 'fadeEnd' in path).toBe(false);
+    expect(r.undone).toEqual(m);
+    expect(runFailing(m, 'path.update', { id: 'p', softEdge: 1.5 }).code).toBe('invalid_params');
+    expect(runFailing(m, 'path.update', { id: 'p', fadeEnd: 1 }).code).toBe('no_change');
+  });
+});

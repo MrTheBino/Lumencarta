@@ -17,7 +17,8 @@ import { LOOK_PRESETS } from '../model/look';
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
- * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16)
+ * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16; it runs out
+ *   over its last 2 cells and has soft sides)
  * - `id-13` water on layer `id-3` (a 4 × 3 cell pond at cell 22,13, default colours)
  * - `id-14` painted wooden floor on layer `id-3` (5 × 3 cells at cell 12,10)
  * - `id-15` light on layer `id-3` (soft, warm, range 3 cells, in the room's centre)
@@ -99,6 +100,8 @@ export function createExampleMap(): MapState {
     closed: false,
     texture: { builtin: 'path-trail' },
     width: null,
+    fadeEnd: 512,
+    softEdge: 0.3,
   };
   const water = {
     id: 'id-13',

@@ -18,6 +18,12 @@ export const pathElementSchema = z
     closed: z.boolean(),
     texture: textureRefSchema,
     width: z.number().positive().nullable(),
+    /** UI-11: length (map pixels) over which an open path fades in at its start; absent: hard. */
+    fadeStart: z.number().positive().optional(),
+    /** UI-11: length (map pixels) over which an open path fades out at its end; absent: hard. */
+    fadeEnd: z.number().positive().optional(),
+    /** UI-11: soft sides, 0…1 of the width that fades to the edges; absent: hard. */
+    softEdge: z.number().positive().max(1).optional(),
   })
   .strict();
 

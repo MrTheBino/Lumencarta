@@ -52,8 +52,10 @@ import {
   Matrix,
   Mesh,
   MeshGeometry,
+  Shader,
   Sprite,
   Texture,
+  UniformGroup,
 } from 'pixi.js';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { PaintView } from './paint-view';
@@ -591,10 +593,16 @@ export class FloorContent {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
     const line = pathCurve(element.points, element.closed, curveTolerancePx(cellSizePx));
+    const soft =
+      (element.fadeStart ?? 0) > 0 || (element.fadeEnd ?? 0) > 0 || (element.softEdge ?? 0) > 0;
     void this.textures.get(element.texture, true).then((texture) => {
       if (main.destroyed) return;
       // Mitre joins: the flattened curve bends by tiny angles; bevels would add seams at every vertex.
-      main.addChild(wallMesh(line, element.closed, 'mitre', texture, null, s, element.width));
+      main.addChild(
+        soft && texture
+          ? softPathMesh(line, element, texture, s)
+          : wallMesh(line, element.closed, 'mitre', texture, null, s, element.width),
+      );
     });
     return { element, cellSizePx, portals: [], main };
   }
@@ -716,6 +724,78 @@ function wallMesh(
       container.addChild(sprite);
     }
   }
+  return container;
+}
+
+const softPathVertex = `
+in vec2 aPosition;
+in vec2 aUV;
+out vec2 vUV;
+uniform mat3 uProjectionMatrix;
+uniform mat3 uWorldTransformMatrix;
+uniform mat3 uTransformMatrix;
+void main() {
+  mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
+  gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
+  vUV = aUV;
+}`;
+
+/**
+ * A path with soft ends and sides (UI-11): the texture repeats along the band (u in map pixels,
+ * v 0…1 across), and fades out over `uFade` at the start and end of an open path and over
+ * `uSoft` of the half width at the sides.
+ */
+const softPathFragment = `
+in vec2 vUV;
+out vec4 finalColor;
+uniform sampler2D uTexture;
+uniform float uTile;
+uniform float uLength;
+uniform vec2 uFade;
+uniform float uSoft;
+void main() {
+  vec4 c = texture(uTexture, vec2(vUV.x / uTile, vUV.y));
+  float a = 1.0;
+  if (uFade.x > 0.0) a *= smoothstep(0.0, uFade.x, vUV.x);
+  if (uFade.y > 0.0) a *= smoothstep(0.0, uFade.y, uLength - vUV.x);
+  if (uSoft > 0.0) a *= smoothstep(0.0, uSoft * 0.5, min(vUV.y, 1.0 - vUV.y));
+  finalColor = c * a;
+}`;
+
+/** A path band whose ends and sides run out softly (UI-11). */
+function softPathMesh(
+  line: readonly Point[],
+  path: PathElement,
+  texture: Texture,
+  s: number,
+): Container {
+  const container = new Container();
+  const thickness = path.width ?? texture.height * s;
+  const band = wallBand(line, path.closed, { thickness, join: 'mitre' });
+  if (band.indices.length === 0) return container;
+  const uniforms = new UniformGroup({
+    uTile: { value: texture.width * s, type: 'f32' },
+    uLength: { value: band.length, type: 'f32' },
+    // A closed path has no ends.
+    uFade: {
+      value: new Float32Array(path.closed ? [0, 0] : [path.fadeStart ?? 0, path.fadeEnd ?? 0]),
+      type: 'vec2<f32>',
+    },
+    uSoft: { value: path.softEdge ?? 0, type: 'f32' },
+  });
+  const mesh = new Mesh<MeshGeometry, Shader>({
+    geometry: new MeshGeometry({
+      positions: new Float32Array(band.positions),
+      uvs: new Float32Array(band.uvs),
+      indices: new Uint32Array(band.indices),
+    }),
+    shader: Shader.from({
+      gl: { vertex: softPathVertex, fragment: softPathFragment, name: 'lumencarta-soft-path' },
+      resources: { softPathUniforms: uniforms, uTexture: texture.source },
+    }),
+    label: `${path.id}:soft`,
+  });
+  container.addChild(mesh);
   return container;
 }
 

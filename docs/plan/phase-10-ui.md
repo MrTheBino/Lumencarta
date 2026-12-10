@@ -166,6 +166,15 @@ and edited its own map (each result said `"mode": "headless"`, which is easy to 
 and notes; `get_map_state` gives the map, optionally one floor or layer, terrain tiles as a count.
 The server also looks for the app in `/run/user/<uid>`.
 
+### UI-11 · Paths run out softly
+
+**Problem (maintainer's screenshot, 2026-12-10):** paths end abruptly, as if cut off, instead of
+running out into the ground; their sides are hard edges.
+
+**Decided (maintainer, 2026-12-10):** per path a fade at its start and at its end (a length; 0 = a
+hard end, e.g. at a door) and soft sides (0–1 of the width), in the path tool, for a selected path
+and through MCP. A general masking brush for every layer only if it turns out to be needed.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -317,3 +326,19 @@ drawn by the same code as before.
   `XDG_RUNTIME_DIR`, then `/run/user/<uid>`, then the temporary folder (`discoveryDirs`).
 - Skill `dungeon-design`: corridors with `keepDoors`, notes, short answers, grass inside rooms
   (no floor plus terrain, or a grass floor fill).
+
+## Implementation (UI-11)
+
+- Model: optional `fadeStart`, `fadeEnd` (map pixels) and `softEdge` (0–1) on paths, stored only
+  above 0; format 16 (nothing to migrate). `draw_path` and `update_path` take them in cells by
+  default; 0 removes one.
+- Render: a path with any of them is drawn by its own shader on the same band (`u` along the line
+  in map pixels, `v` across): alpha ramps over the fade lengths at the ends of an open path and
+  over the soft part of the half width at the sides. Paths without them are drawn as before.
+- Desktop: a path panel next to the tool bar (Run out at the start, at the end, Soft sides): values
+  for new paths, or for the selected path (one undo step per change). Map screenshots hide it like
+  the light panel.
+- Tests: core commands (cells to pixels, 0 removes, undo exact), e2e `path-soft.spec.ts` (a hard
+  path, a trail fading at both ends with soft sides, cobbles fading at the end; the panel on a
+  selected path). References `v16-example.lumencarta` (the example trail fades over its last two
+  cells with soft sides) and `path-soft.png` (Q-103).
