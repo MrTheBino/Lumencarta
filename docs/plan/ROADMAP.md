@@ -362,8 +362,8 @@ with levels.
 
 **Done when:**
 
-- [ ] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
-      floors via the stairs.
+- [x] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
+      floors via the stairs. (accepted by the maintainer, 2026-12-10)
 
 ---
 

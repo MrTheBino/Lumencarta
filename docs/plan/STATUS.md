@@ -19,7 +19,7 @@ state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates pa
 maintainer starts them). Phase 10 stays open for UI items.
 
 **Phase 12 – Multiple floors** · implementation plan: [phase-12-floors.md](phase-12-floors.md) ·
-plan state: **approved** (2026-12-10).
+plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in Foundry V14).
 
 **Phase 13 – Mood** · implementation plan: [phase-13-mood.md](phase-13-mood.md) · plan state:
 **approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092).
@@ -37,7 +37,7 @@ plan state: **approved** (2026-12-10).
 | P12-06 | Export: .lcscene package | P12-01, P12-03 | done | agent:claude | main | 2026-12-10 |
 | P12-07 | Foundry module lumencarta-importer | P12-06 | done | agent:claude | main | 2026-12-10 |
 | P12-08 | MCP tools and skill section | P12-03, P12-06 | done | agent:claude | main | 2026-12-10 |
-| P12-09 | Acceptance in Foundry V14 | all | todo | maintainer | – | 2026-12-10 |
+| P12-09 | Acceptance in Foundry V14 | all | done: accepted | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

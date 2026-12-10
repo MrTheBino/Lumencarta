@@ -8,7 +8,24 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-109 · Roadmap · What comes after phase 14?
+
+Phase 12 is done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08); phase 10
+stays open for UI items; installers and updates are paused. The roadmap has no further phase.
+Candidates, all named as "out of scope" or "later" in earlier phases:
+
+- **Roofs:** a roof per building that hides the inside until a token enters. P12-01 already
+  measured how Foundry V14 does it (the level's foreground image, or a ceiling region with
+  placement "top", docs/behavior/foundry-levels.md), so the export side needs no new
+  measurement. Out of scope in phase 12, named in phase 13 (tool 5).
+- **Directional moon or sun light with long shadows** (phase 13, tool 3): shadows of walls and
+  objects cast in one direction, baked into the image.
+- **Posts at wall corners** (phase 13, tool 6).
+
+Options: (a) a phase 15 "Roofs and directional light" with the first two – **recommended**: both
+finish the look of buildings, and roofs use what P12-01 measured; posts stay a phase 10 UI item;
+(b) only roofs; (c) only directional light; (d) something else (say what).
+Raised by: agent, 2026-12-10.
 
 ## Resolved
 
