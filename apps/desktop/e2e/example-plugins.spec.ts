@@ -45,3 +45,13 @@ test('random traps from the Plugins panel land on free floor cells of the room',
   );
   expect(history).toBe('Scatter traps');
 });
+
+test('the Plugins panel lists the example plugins with their forms', async ({ page }) => {
+  await openWithExamples(page);
+  await page.getByTestId('plugins-button').click();
+  const panel = page.getByTestId('plugins-panel');
+  await expect(panel.getByTestId('plugin-random-traps')).toContainText('Random traps');
+  await panel.getByTestId('plugin-entry-random-traps.scatter').locator('summary').click();
+  // Approved as reference in Q-069.
+  await expect(panel).toHaveScreenshot('plugins-panel.png');
+});

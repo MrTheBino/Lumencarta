@@ -18,8 +18,10 @@ Claude builds a finished, lit map from a description and checks it itself.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests (property tests for the generators) and an MCP tool
+- [x] Every new command: execute and undo tests (property tests for the generators) and an MCP tool
       with a description and an example; screenshot tests for what changes the view.
+      (`tool-descriptions.test.ts` incl. the example plugins; references generate-cave,
+      generate-rooms, style-cave, plugins-panel)
 - [x] `render_preview` without the app gives the same image as the app (compared per pixel).
       (`pnpm live-check`: "same map with and without the editor: identical")
 - [x] A plugin command becomes an MCP tool; a plugin without the file permission cannot read files.
@@ -206,7 +208,7 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   run from the panel as one undo step, permission asked and kept, the worker has no `fetch`, XHR,
   WebSocket, `importScripts`, DOM or Tauri IPC, broken plugins listed. `pnpm live-check` runs a
   plugin in the real app (under its CSP) over MCP, writes an export and checks the refusal. The
-  screenshot test of the Plugins panel follows after the reference image is approved (Q-069).
+  screenshot test of the Plugins panel is in `example-plugins.spec.ts` (Q-069).
 - **P9-13 (2026-12-10):** `plugins/random-traps` (command `random_traps_scatter`: traps on free
   floor cells inside rooms, 0.4 cell from walls, off cells with objects, `minDistance` apart,
   seeded; property test), `plugins/export-json` (exporter `export_json_map`: rooms, walls, portals,
@@ -215,4 +217,4 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   Clipper), vitest project `plugins`, skill `write-a-plugin`, setup guide section. The MCP tool
   test loads the bundled examples, so their descriptions and examples are checked and skills may
   name their tools. e2e `example-plugins.spec.ts`: traps scattered from the panel land in the
-  room. Reference image of the panel: waiting for Q-069.
+  room. Reference image of the panel `plugins-panel.png` approved (Q-069).

@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-069 · Phase 9 · Reference image of the Plugins panel
 
 New UI (P9-12/P9-13): the Plugins panel with the three example plugins (Export JSON, Random
@@ -18,8 +22,7 @@ it becomes `apps/desktop/e2e/__reference__/plugins-panel.png` with a screenshot 
 `example-plugins.spec.ts`.
 Options: (a) approve as reference – **recommended**; (b) change the panel first (say what).
 Raised by: agent, 2026-12-10.
-
-## Resolved
+**Decision (maintainer, 2026-12-10):** approved as reference.
 
 ### Q-068 · Phase 9 · Style presets: look and reference image
 
