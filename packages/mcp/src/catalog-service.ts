@@ -2,6 +2,8 @@ import { join } from 'node:path';
 import {
   Catalog,
   displayName,
+  roofStyles,
+  type RoofPart,
   IMAGE_HEADER_BYTES,
   loadLibrary,
   readImageSize,
@@ -160,6 +162,30 @@ export class CatalogService {
     return { walls, floors };
   }
 
+  /**
+   * The roof styles of the loaded packs (phase 15): each folder `textures/roofs/<name>/` with the
+   * parts it has (tiles, edge, ridge, hip) and those it lacks. With `chosen` only those packs.
+   */
+  async roofStyles(chosen: readonly string[] | null = null): Promise<PackRoofStyle[]> {
+    const loaded = await this.#load(false);
+    const out: PackRoofStyle[] = [];
+    for (const s of loaded.statuses) {
+      if (s.status !== 'loaded') continue;
+      if (chosen !== null && !chosen.includes(s.pack.info.id)) continue;
+      for (const style of roofStyles(s.pack.textures))
+        out.push({
+          pack: s.pack.info.id,
+          packName: s.pack.info.name,
+          folder: style.folder,
+          title: `${displayName(style.name)} (${s.pack.info.name})`,
+          parts: style.parts,
+          missing: style.missing,
+          other: style.other,
+        });
+    }
+    return out;
+  }
+
   async summary(): Promise<CatalogSummary> {
     return (await this.#load(false)).catalog.summary();
   }
@@ -263,4 +289,15 @@ export class CatalogService {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+/** A roof style of a loaded pack, as list_roof_styles reports it. */
+export interface PackRoofStyle {
+  readonly pack: string;
+  readonly packName: string;
+  readonly folder: string;
+  readonly title: string;
+  readonly parts: Partial<Record<RoofPart, string>>;
+  readonly missing: readonly RoofPart[];
+  readonly other: readonly string[];
 }

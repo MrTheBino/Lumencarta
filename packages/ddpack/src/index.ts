@@ -13,6 +13,7 @@ export { readEntry, readPckIndex, type PckEntry, type PckIndex } from './pck/rea
 
 export { parseTolerantJson } from './pack/tolerant-json';
 export { loadPack } from './pack/load-pack';
+export { ROOF_PARTS, roofStyles, type RoofPart, type RoofStyle } from './pack/roof-styles';
 export {
   loadLibrary,
   type LoadLibraryOptions,

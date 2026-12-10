@@ -72,7 +72,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | in-progress: ADR-0023 (light) done; roofs ADR waits | agent:claude | main | 2026-12-10 |
 | P15-04 | Geometry: roof faces, shadow sweep | P15-01 | in-progress: longShadows done; roof faces wait for P15-01 | agent:claude | main | 2026-12-10 |
 | P15-05 | Core: roof, lighting.sun, object height, format | P15-03 | in-progress: sun, height, format 17 done (Q-116 approved); roof waits | agent:claude | main | 2026-12-10 |
-| P15-06 | ddpack: roof styles, built-in styles | P15-01 | todo | – | – | 2026-12-10 |
+| P15-06 | ddpack: roof styles, built-in styles | P15-01 | in-progress: roof styles recognised, list_roof_styles; built-in styles wait for P15-01 | agent:claude | main | 2026-12-10 |
 | P15-07 | Render: roofs with slope shading | P15-04–06 | todo | – | – | 2026-12-10 |
 | P15-08 | Render: sun light, long shadows, tile margin | P15-04, P15-05 | done (Q-116 approved) | agent:claude | main | 2026-12-10 |
 | P15-09 | Desktop: roof tool, Sun section, object height | P15-07, P15-08 | in-progress: Sun section and object height done (Q-116 approved); roof tool waits | agent:claude | main | 2026-12-10 |

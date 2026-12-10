@@ -95,6 +95,28 @@ DungeonDraft offers every image in `textures/walls/` as a wall. Lumencarta does 
 without the `<name>_end` images, which are drawn at wall ends. The definitions' `color` is not
 used by Lumencarta, so walls with and without a definition look alike.
 
+## Roof styles (measured 2026-12-10, phase 15)
+
+- **DungeonDraft's own styles** (names listed from `Dungeondraft.pck` of DungeonDraft 1.2.0.1;
+  they belong to DungeonDraft and are never used): 8 folders under `textures/roofs/`
+  (`diamond_slate_gray`, `flat_clay_red`, `plank_mossy`, `plank_wood`, `round_slate_brown`,
+  `round_slate_gray`, `scale_stone`, `thatched`). Each has exactly four images: `tiles`, `edge`,
+  `ridge` and `hip`.
+- **Pack styles** (`pnpm test:packs`, `roofs.packs.test.ts`; names and image sizes only): the
+  free "WFW 5th Anniversary Free Megapack" has 3 styles. Each has exactly the same four parts, and
+  no other images:
+
+  | Style folder                | tiles     | edge     | ridge     | hip      |
+  | --------------------------- | --------- | -------- | --------- | -------- |
+  | `Eastern_Style_Roof_01_A`   | 512 × 512 | 655 × 4  | 512 × 57  | 512 × 57 |
+  | `Roof_Straight_Angled_01_A` | 512 × 512 | 512 × 70 | 1024 × 32 | 512 × 26 |
+  | `Roof_Straight_Flat_01_B`   | 512 × 512 | 512 × 70 | 1024 × 32 | 512 × 26 |
+
+- So a roof style is the folder, recognised by its four part names (`roofStyles` in
+  `packages/ddpack`; `list_roof_styles`). The rest of the maintainer's collection (about 80 roof
+  images, so about 20 styles) is still to be listed with the same test. How the parts are laid
+  on a roof is measured in P15-01.
+
 ## Conclusion for Lumencarta
 
 - Default `cellSizePx = 256` (Q-013) matches how the largest pack creator authors assets.

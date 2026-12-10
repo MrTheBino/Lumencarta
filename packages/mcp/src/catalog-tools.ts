@@ -86,6 +86,25 @@ export function catalogTools(
       },
     },
     {
+      name: 'list_roof_styles',
+      title: 'List roof styles',
+      description:
+        'Lists the roof styles of the packs the open map uses: each pack folder textures/roofs/<name>/ with the images it holds. ' +
+        'A DungeonDraft roof style has four parts – tiles, edge, ridge, hip; missing names parts the folder lacks, other lists further images.\n\nExample: {}',
+      inputSchema: z.object({}),
+      run: async () => {
+        try {
+          return { ok: true, roofs: await service.roofStyles(await mapPacks()) };
+        } catch (error) {
+          return {
+            ok: true,
+            roofs: [],
+            note: `No pack roof styles: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      },
+    },
+    {
       name: 'list_styles',
       title: 'List style presets',
       description:

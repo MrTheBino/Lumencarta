@@ -227,6 +227,54 @@ describe('settings', () => {
   });
 });
 
+describe('list_roof_styles (phase 15)', () => {
+  it('lists the roof style folders of loaded packs with their parts', async () => {
+    const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+    const image = testImage(64, 64, [150, 60, 40]);
+    await writeFile(
+      join(packsDir ?? '', 'roofs.lcpack'),
+      buildLumencartaPack([
+        {
+          path: 'pack.json',
+          bytes: json({
+            format: 'lumencarta-pack',
+            formatVersion: 1,
+            id: 'roofs001',
+            name: 'Roofs',
+            version: '1',
+            author: 'tests',
+            license: 'CC0-1.0',
+          }),
+        },
+        { path: 'textures/roofs/red_tiles/tiles.png', bytes: image },
+        { path: 'textures/roofs/red_tiles/edge.png', bytes: image },
+        { path: 'textures/roofs/red_tiles/ridge.png', bytes: image },
+      ]),
+    );
+    await call('list_packs', { reload: true });
+    const { data } = await call('list_roof_styles');
+    expect(data).toEqual({
+      mode: 'headless',
+      ok: true,
+      roofs: [
+        {
+          pack: 'roofs001',
+          packName: 'Roofs',
+          folder: 'textures/roofs/red_tiles',
+          title: expect.stringContaining('(Roofs)') as unknown,
+          parts: {
+            tiles: 'textures/roofs/red_tiles/tiles.png',
+            edge: 'textures/roofs/red_tiles/edge.png',
+            ridge: 'textures/roofs/red_tiles/ridge.png',
+          },
+          missing: ['hip'],
+          other: [],
+        },
+      ],
+    });
+  });
+});
+
 describe('list_wall_styles', () => {
   it('lists wall images without a wall definition too, but not their end caps (UI-6)', async () => {
     const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
