@@ -97,6 +97,13 @@
     >
       Plugins…
     </button>
+    <button
+      onclick={() => (ui.settingsOpen = true)}
+      title="Folders, autosave, new map size, grid and snap at start"
+      data-testid="settings-button"
+    >
+      Settings…
+    </button>
   </div>
 
   <div class="group">

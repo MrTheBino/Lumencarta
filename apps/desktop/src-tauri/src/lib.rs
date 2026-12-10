@@ -72,6 +72,17 @@ fn log_frontend_error(log: tauri::State<'_, Arc<crashlog::CrashLog>>, message: S
     log.line("frontend error", &message);
 }
 
+/// The app's own settings (P11-02); null until saved once.
+#[tauri::command]
+fn get_app_settings(state: tauri::State<'_, packs::PackState>) -> serde_json::Value {
+    state.app_settings()
+}
+
+#[tauri::command]
+fn set_app_settings(state: tauri::State<'_, packs::PackState>, settings: serde_json::Value) -> Result<(), String> {
+    state.set_app_settings(settings)
+}
+
 /// How the previous session ended (P11-04): the next start tells the user where the report is.
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -398,6 +409,8 @@ pub fn run() {
             export_finish,
             export_cancel,
             previous_session,
+            get_app_settings,
+            set_app_settings,
             list_plugins,
             plugins_dir,
             recovery_write,

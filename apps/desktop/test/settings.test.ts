@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, localSettingsHost, parseSettings } from '../src/editor/settings';
+
+describe('app settings', () => {
+  it('have defaults for everything', () => {
+    expect(DEFAULT_SETTINGS).toEqual({
+      autosaveMinutes: 2,
+      newMap: { widthCells: 30, heightCells: 20, cellSizePx: 256 },
+      gridAtStart: true,
+      snapAtStart: false,
+    });
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('keep valid values and replace only the broken ones', () => {
+    expect(
+      parseSettings({
+        autosaveMinutes: 0,
+        newMap: { widthCells: 40, heightCells: -3, cellSizePx: 140 },
+        gridAtStart: 'yes',
+        snapAtStart: true,
+      }),
+    ).toEqual({
+      autosaveMinutes: 0,
+      newMap: { widthCells: 40, heightCells: 20, cellSizePx: 140 },
+      gridAtStart: true,
+      snapAtStart: true,
+    });
+    expect(parseSettings({ autosaveMinutes: 99, newMap: 'x' })).toMatchObject({
+      autosaveMinutes: 2,
+      newMap: { widthCells: 30 },
+    });
+  });
+
+  it('survive a round trip through the browser store', async () => {
+    const items = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => items.set(k, v),
+    } as unknown as Storage;
+    const host = localSettingsHost(storage);
+    expect(await host.load()).toBeNull();
+    const next = { ...DEFAULT_SETTINGS, autosaveMinutes: 5 };
+    await host.save(next);
+    expect(parseSettings(await host.load())).toEqual(next);
+    items.set('lumencarta.settings', '{');
+    expect(await host.load()).toBeNull();
+  });
+});

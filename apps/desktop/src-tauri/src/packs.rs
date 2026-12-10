@@ -34,6 +34,13 @@ fn xdg_dir(var: &str, fallback: &str) -> PathBuf {
 pub struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packs_dir: Option<String>,
+    /// The app's own settings (P11-02): autosave, new-map defaults, grid and snap at start. The
+    /// frontend checks them; kept as JSON here so new fields need no change in Rust.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<serde_json::Value>,
+    /// Fields written by other versions or tools stay when the file is written again.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
 }
 
 /// The settings plus where the pack folder value comes from.
@@ -71,6 +78,24 @@ impl PackState {
             Some(dir) => EffectiveSettings { packs_dir: Some(dir.clone()), packs_dir_source: "settings.json".into() },
             None => EffectiveSettings { packs_dir: None, packs_dir_source: "none".into() },
         }
+    }
+
+    /// The app's own settings, or null if none were saved yet.
+    pub fn app_settings(&self) -> serde_json::Value {
+        let s = self.settings.lock().expect("settings lock");
+        s.app.clone().unwrap_or(serde_json::Value::Null)
+    }
+
+    /// Stores the app's own settings (an object) in settings.json, keeping everything else.
+    pub fn set_app_settings(&self, value: serde_json::Value) -> Result<(), String> {
+        if !value.is_object() {
+            return Err("Settings must be an object.".into());
+        }
+        let mut s = self.settings.lock().expect("settings lock");
+        s.app = Some(value);
+        std::fs::create_dir_all(&self.config_dir).map_err(|e| e.to_string())?;
+        let text = serde_json::to_string_pretty(&*s).expect("settings serialise");
+        write_atomic(&self.config_dir.join("settings.json"), text.as_bytes())
     }
 
     pub fn set_packs_dir(&self, dir: String) -> Result<EffectiveSettings, String> {
@@ -206,6 +231,26 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn app_settings_are_stored_and_other_fields_kept() {
+        let dir = std::env::temp_dir().join(format!("lumencarta-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("settings.json"), r#"{"packsDir":"/p","future":42}"#).unwrap();
+        let state = PackState::load(dir.clone(), dir.join("cache"));
+        assert_eq!(state.app_settings(), serde_json::Value::Null);
+        state.set_app_settings(serde_json::json!({ "autosaveMinutes": 5 })).unwrap();
+        assert!(state.set_app_settings(serde_json::json!(3)).is_err());
+        let text: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
+        assert_eq!(
+            text,
+            serde_json::json!({ "packsDir": "/p", "future": 42, "app": { "autosaveMinutes": 5 } })
+        );
+        let again = PackState::load(dir.clone(), dir.join("cache"));
+        assert_eq!(again.app_settings(), serde_json::json!({ "autosaveMinutes": 5 }));
+    }
+
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("lumencarta-packs-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -233,7 +278,7 @@ mod tests {
         std::fs::write(root.join("a.dungeondraft_pack"), b"0123456789").unwrap();
         std::fs::write(root.join("notes.txt"), b"x").unwrap();
         let state = PackState::load(root.join("config"), root.join("cache"));
-        *state.settings.lock().unwrap() = Settings { packs_dir: Some(root.to_string_lossy().into()) };
+        *state.settings.lock().unwrap() = Settings { packs_dir: Some(root.to_string_lossy().into()), ..Settings::default() };
         if std::env::var("LUMENCARTA_PACKS_DIR").is_ok() {
             return; // the environment overrides the folder; covered by the TypeScript tests
         }

@@ -1,0 +1,74 @@
+/**
+ * The app's own settings (P11-02): stored in settings.json (Tauri) or local storage (browser
+ * build), checked here, with defaults for everything missing or broken.
+ */
+import { invoke } from '@tauri-apps/api/core';
+import { LIMITS, NEW_MAP_DEFAULTS } from '@lumencarta/core';
+import { z } from 'zod';
+
+const cells = z.number().int().min(LIMITS.minCells).max(LIMITS.maxCells);
+const NEW_MAP = {
+  widthCells: NEW_MAP_DEFAULTS.widthCells,
+  heightCells: NEW_MAP_DEFAULTS.heightCells,
+  cellSizePx: NEW_MAP_DEFAULTS.cellSizePx,
+};
+
+/** Every field falls back to its default on its own, so one bad value never loses the others. */
+const settingsSchema = z.object({
+  /** Minutes between autosaves; 0 switches autosave off (P11-03). */
+  autosaveMinutes: z.number().min(0).max(60).catch(2).default(2),
+  newMap: z
+    .object({
+      widthCells: cells.catch(NEW_MAP_DEFAULTS.widthCells).default(NEW_MAP_DEFAULTS.widthCells),
+      heightCells: cells.catch(NEW_MAP_DEFAULTS.heightCells).default(NEW_MAP_DEFAULTS.heightCells),
+      cellSizePx: z
+        .number()
+        .int()
+        .min(LIMITS.minCellSizePx)
+        .max(LIMITS.maxCellSizePx)
+        .catch(NEW_MAP_DEFAULTS.cellSizePx)
+        .default(NEW_MAP_DEFAULTS.cellSizePx),
+    })
+    .catch({ ...NEW_MAP })
+    .default({ ...NEW_MAP }),
+  gridAtStart: z.boolean().catch(true).default(true),
+  snapAtStart: z.boolean().catch(false).default(false),
+});
+
+export type AppSettings = z.output<typeof settingsSchema>;
+
+/** The settings from stored JSON; anything missing or invalid takes its default. */
+export function parseSettings(raw: unknown): AppSettings {
+  const parsed = settingsSchema.safeParse(typeof raw === 'object' && raw !== null ? raw : {});
+  return parsed.success ? parsed.data : settingsSchema.parse({});
+}
+
+export const DEFAULT_SETTINGS: AppSettings = parseSettings({});
+
+export interface SettingsHost {
+  load(): Promise<unknown>;
+  save(settings: AppSettings): Promise<void>;
+}
+
+export const tauriSettingsHost: SettingsHost = {
+  load: () => invoke<unknown>('get_app_settings'),
+  save: (settings) => invoke<undefined>('set_app_settings', { settings }),
+};
+
+const KEY = 'lumencarta.settings';
+
+export function localSettingsHost(storage: Storage = localStorage): SettingsHost {
+  return {
+    load: () => {
+      try {
+        return Promise.resolve(JSON.parse(storage.getItem(KEY) ?? 'null') as unknown);
+      } catch {
+        return Promise.resolve(null);
+      }
+    },
+    save: (settings) => {
+      storage.setItem(KEY, JSON.stringify(settings));
+      return Promise.resolve();
+    },
+  };
+}

@@ -14,6 +14,7 @@
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
   import PacksPanel from './components/PacksPanel.svelte';
   import PluginsPanel from './components/PluginsPanel.svelte';
+  import SettingsDialog from './components/SettingsDialog.svelte';
   import PortalMenu from './components/PortalMenu.svelte';
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
@@ -145,6 +146,9 @@
   {/if}
   {#if controller && ui.pluginsOpen}
     <PluginsPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.settingsOpen}
+    <SettingsDialog {controller} {ui} />
   {/if}
   <MessageBanner {ui} />
 </div>

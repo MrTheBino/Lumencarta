@@ -135,3 +135,11 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   Verified with the built app and a separate cache folder: after `kill -9` the next start reports
   it, the one after not; after SIGTERM exit code 0 and no report. Rust tests for dates, lines,
   report, marker and pruning.
+- **P11-02 (2026-12-10):** settings in `settings.json` under `app` (Rust keeps unknown fields of
+  the file now, `get_app_settings` / `set_app_settings`), checked in `editor/settings.ts` (each field
+  falls back to its default on its own). Settings dialog (top bar "Settings…"): pack folder, plugin
+  folder (shown), autosave on/off and minutes (applies at once), size and cell size of new maps,
+  grid and snap at start. Deviation: the pack folder stays choosable in the Packs panel too, so its
+  approved reference image stays as it is. Tests: Rust, `settings.test.ts`, e2e `settings.spec.ts`
+  (save, reload, applied; Cancel; autosave off). The screenshot test of the dialog follows after
+  its reference is approved (candidate in the maintainer's `tmp/lumencarta_abnahme_phase11/`).

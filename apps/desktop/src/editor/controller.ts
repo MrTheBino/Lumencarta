@@ -76,6 +76,7 @@ import {
 } from './files';
 import { lockedLayerHit } from './layer-lock';
 import { Autosaver, parseRecovery, recoveredMap, type RecoveryStore } from './recovery';
+import { parseSettings, type AppSettings, type SettingsHost } from './settings';
 import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
@@ -1816,7 +1817,8 @@ export class EditorController {
 
   async newMap(options: Partial<NewMapOptions> = {}): Promise<void> {
     if (!(await this.#mayDiscard())) return;
-    const result = this.session.createMap(options, true);
+    // New maps start with the size and cell size from the settings (P11-02).
+    const result = this.session.createMap({ ...this.ui.settings.newMap, ...options }, true);
     if (!result.ok) this.#error(result.error.message);
   }
 
@@ -1848,6 +1850,60 @@ export class EditorController {
     if (path === null) return;
     const result = await this.session.save(path);
     if (!result.ok) this.#error(result.error.message);
+  }
+
+  // --- settings (P11-02) -------------------------------------------------------------------
+
+  #settingsHost: SettingsHost | null = null;
+  #recoveryStore: RecoveryStore | null = null;
+  /** Autosave interval forced for tests (browser build `?autosave=<seconds>`). */
+  #autosaveOverrideMs: number | null = null;
+
+  /** Loads the settings and applies them: grid and snap at start, autosave. */
+  async loadSettings(
+    host: SettingsHost,
+    store: RecoveryStore,
+    autosaveOverrideMs: number | null = null,
+  ): Promise<void> {
+    this.#settingsHost = host;
+    this.#recoveryStore = store;
+    this.#autosaveOverrideMs = autosaveOverrideMs;
+    try {
+      this.ui.settings = parseSettings(await host.load());
+    } catch (error) {
+      this.#error(
+        `Cannot read the settings: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    this.ui.gridVisible = this.ui.settings.gridAtStart;
+    this.ui.snap = this.ui.settings.snapAtStart;
+    this.#applyAutosave();
+    this.#sync();
+  }
+
+  /** Stores new settings; autosave follows at once, grid and snap apply at the next start. */
+  async saveSettings(next: AppSettings): Promise<boolean> {
+    const settings = parseSettings(next);
+    try {
+      await this.#settingsHost?.save(settings);
+    } catch (error) {
+      this.#error(
+        `Cannot save the settings: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+    this.ui.settings = settings;
+    this.#applyAutosave();
+    return true;
+  }
+
+  #applyAutosave(): void {
+    if (!this.#recoveryStore) return;
+    const minutes = this.ui.settings.autosaveMinutes;
+    this.startAutosave(
+      this.#recoveryStore,
+      this.#autosaveOverrideMs ?? (minutes > 0 ? minutes * 60_000 : null),
+    );
   }
 
   // --- autosave and recovery (P11-03) ------------------------------------------------------

@@ -1,5 +1,6 @@
 import type { Grants, PluginStatus } from './plugins';
 import type { PackOff, PackSummary } from './packs';
+import { DEFAULT_SETTINGS, type AppSettings } from './settings';
 import { z } from 'zod';
 import { rememberRecent, TEXTURE_KINDS, type TextureKind } from './texture-options';
 import {
@@ -58,6 +59,10 @@ export class EditorUiState {
       // storage full or not available: the list lasts for this session only
     }
   }
+
+  /** The app's settings (P11-02) and whether their dialog is open. */
+  settings = $state<AppSettings>(DEFAULT_SETTINGS);
+  settingsOpen = $state(false);
 
   /** Whether the Plugins panel is open. */
   pluginsOpen = $state(false);
