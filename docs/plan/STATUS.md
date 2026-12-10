@@ -7,26 +7,9 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 ## Current phase
 
-**Phase 9 – Complete MCP and skills** · implementation plan:
-[phase-09-mcp-skills.md](phase-09-mcp-skills.md) · plan state: **approved** (2026-12-09). Started before phase 8's acceptance (Q-061).
+None. Next: phase 10 – Polish and release; its implementation plan is not written yet.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
-
-| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
-| --- | --- | --- | --- | --- | --- | --- |
-| P9-01 | ADR-0017 headless rendering; hidden render mode; `render_preview` regions | Q-062 | done | agent:claude | main | 2026-12-09 |
-| P9-02 | Export and preview without the app through the render mode | P9-01 | done | agent:claude | main | 2026-12-09 |
-| P9-03 | `generate_cave` | – | done | agent:claude | main | 2026-12-09 |
-| P9-04 | `generate_rooms` | – | done | agent:claude | main | 2026-12-09 |
-| P9-05 | Style presets and `apply_style` | Q-063 | done | agent:claude | main | 2026-12-09 |
-| P9-06 | MCP review of all tools | – | done | agent:claude | main | 2026-12-09 |
-| P9-07 | Skills and setup guide | P9-01..06 | done | agent:claude | main | 2026-12-09 |
-| P9-08 | Acceptance run: crypt from a description | P9-07 | review (maintainer: look at the files) | agent:claude | main | 2026-12-09 |
-| P9-09 | ADR-0018 pack format; reader; `lumencarta-pack build` | Q-064 | done | agent:claude | main | 2026-12-09 |
-| P9-10 | 10,000-asset test pack | P9-09 | done | agent:claude | main | 2026-12-09 |
-| P9-11 | ADR-0019 plugin API, sandbox, permissions | Q-065 | done | agent:claude | main | 2026-12-10 |
-| P9-12 | Plugin host in app and MCP server | P9-11 | done | agent:claude | main | 2026-12-10 |
-| P9-13 | Example plugins, template, skill | P9-12 | done | agent:claude | main | 2026-12-10 |
 
 ## Waiting phase
 
@@ -46,6 +29,24 @@ Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 | P8-09 | Acceptance in Foundry V14 | all | waiting (files prepared, see plan) | maintainer | – | 2026-12-09 |
 
 ## Completed phases
+
+### Phase 9 – Complete MCP and skills (done 2026-12-10)
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P9-01 | ADR-0017 headless rendering; hidden render mode; `render_preview` regions | Q-062 | done | agent:claude | main | 2026-12-09 |
+| P9-02 | Export and preview without the app through the render mode | P9-01 | done | agent:claude | main | 2026-12-09 |
+| P9-03 | `generate_cave` | – | done | agent:claude | main | 2026-12-09 |
+| P9-04 | `generate_rooms` | – | done | agent:claude | main | 2026-12-09 |
+| P9-05 | Style presets and `apply_style` | Q-063 | done | agent:claude | main | 2026-12-09 |
+| P9-06 | MCP review of all tools | – | done | agent:claude | main | 2026-12-09 |
+| P9-07 | Skills and setup guide | P9-01..06 | done | agent:claude | main | 2026-12-09 |
+| P9-08 | Acceptance run: crypt from a description | P9-07 | done (accepted in Lumencarta and Foundry) | agent:claude | main | 2026-12-10 |
+| P9-09 | ADR-0018 pack format; reader; `lumencarta-pack build` | Q-064 | done | agent:claude | main | 2026-12-09 |
+| P9-10 | 10,000-asset test pack | P9-09 | done | agent:claude | main | 2026-12-09 |
+| P9-11 | ADR-0019 plugin API, sandbox, permissions | Q-065 | done | agent:claude | main | 2026-12-10 |
+| P9-12 | Plugin host in app and MCP server | P9-11 | done | agent:claude | main | 2026-12-10 |
+| P9-13 | Example plugins, template, skill | P9-12 | done | agent:claude | main | 2026-12-10 |
 
 ### Phase 7 – Objects and shadows (done 2026-12-09)
 
@@ -196,3 +197,4 @@ Maintainer decisions are recorded in OPEN_QUESTIONS.md (Q-001 to Q-010).
 | 3 – Rooms and walls | 2026-12-09 | 2026-12-09 | Wall bands within 1.2 px of DungeonDraft |
 | 4 – Doors and windows | 2026-12-09 | 2026-12-09 | Doors on curved walls (beyond DungeonDraft) |
 | 5 – Export v1: PNG and Universal VTT | 2026-12-09 | – | – |
+| 9 – Complete MCP and skills | 2026-12-09 | 2026-12-10 | Crypt accepted in Lumencarta and Foundry; plugins sandboxed |

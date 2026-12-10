@@ -1,6 +1,6 @@
 # Phase 9 – Complete MCP and skills: implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-09; Q-062 to Q-065: recommendations accepted)
+**Plan state:** approved (maintainer, 2026-12-09; Q-062 to Q-065: recommendations accepted) · **Phase done:** 2026-12-10 (every "Done when" item checked)
 **Roadmap:** [ROADMAP.md – Phase 9](ROADMAP.md#phase-9--complete-mcp-and-skills)
 **Started before phase 8's acceptance:** Q-061 (P8-09 is checked later; faults found there come
 first).
@@ -11,8 +11,9 @@ Claude builds a finished, lit map from a description and checks it itself.
 
 ## Done when (from the roadmap)
 
-- [ ] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
-      preview and exports it as dd2vtt.
+- [x] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
+      preview and exports it as dd2vtt. (Accepted by the maintainer in Lumencarta and in Foundry
+      through dd2vtt, 2026-12-10.)
 - [x] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
       browser and its assets can be placed. (e2e `large-pack.spec.ts`)
 
