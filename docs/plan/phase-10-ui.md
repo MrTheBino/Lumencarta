@@ -35,4 +35,26 @@ like. The same kind of drop-down is used for doors and windows, the floor tool a
 **Known:** thumbnails of pack images are already made and cached for the asset browser
 (`AssetThumb`, thumbnail cache); built-in textures are files in the app.
 
+### UI-2 · Layer bar
+
+**Problem:** the app has only the "Layer" drop-down in the top bar to choose the active layer.
+Layers can be added, removed, renamed, reordered and hidden only through commands (MCP); by hand
+nobody can create a layer. The model has no limit on the number of layers per floor.
+
+**Decided with the maintainer:**
+
+- A layer bar for the current floor: the layers top to bottom (drawing order), the active one
+  highlighted; an eye to show or hide; double click to rename; drag to reorder; buttons to add
+  and remove. It replaces the drop-down in the top bar.
+- **Locking** a layer.
+
+**Needs for locking:** a `locked` field on layers (new file format version with a migration and
+its test, CLAUDE.md rule 4), a command `layer.setLocked` with execute and undo tests and an MCP
+tool, and the editor's tools and selection skipping locked layers.
+
+**Open question for the plan:** does a lock bind only the editor's hand tools and selection, or
+also commands from MCP and plugins? Recommendation: only the hand tools and selection (a lock
+protects against slips with the mouse; Claude and plugins name layers explicitly), with the lock
+shown in `get_map_state` so Claude can respect it.
+
 _(More items follow.)_
