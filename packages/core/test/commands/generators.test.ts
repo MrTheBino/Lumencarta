@@ -154,6 +154,43 @@ describe('generate.cave', () => {
   });
 });
 
+/** Cell edges between a room cell and a corridor cell outside all rooms: where a room is open. */
+function openings(layout: NonNullable<ReturnType<typeof roomsLayout>>) {
+  const inRoom = (x: number, y: number) =>
+    layout.rooms.some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+  const inHall = (x: number, y: number) =>
+    !inRoom(x, y) &&
+    layout.corridors.some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+  const edges: { a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
+  for (let y = 0; y < 40; y++)
+    for (let x = 0; x < 40; x++) {
+      if (!inRoom(x, y)) continue;
+      if (inHall(x - 1, y)) edges.push({ a: { x, y }, b: { x, y: y + 1 } });
+      if (inHall(x + 1, y)) edges.push({ a: { x: x + 1, y }, b: { x: x + 1, y: y + 1 } });
+      if (inHall(x, y - 1)) edges.push({ a: { x, y }, b: { x: x + 1, y } });
+      if (inHall(x, y + 1)) edges.push({ a: { x, y: y + 1 }, b: { x: x + 1, y: y + 1 } });
+    }
+  return edges;
+}
+
+/** Whether a cell edge lies on one of the door walls (mouths). */
+function closed(
+  edge: { a: { x: number; y: number }; b: { x: number; y: number } },
+  mouths: readonly { a: { x: number; y: number }; b: { x: number; y: number } }[],
+): boolean {
+  return mouths.some((m) =>
+    m.a.x === m.b.x
+      ? edge.a.x === edge.b.x &&
+        edge.a.x === m.a.x &&
+        Math.min(edge.a.y, edge.b.y) >= Math.min(m.a.y, m.b.y) &&
+        Math.max(edge.a.y, edge.b.y) <= Math.max(m.a.y, m.b.y)
+      : edge.a.y === edge.b.y &&
+        edge.a.y === m.a.y &&
+        Math.min(edge.a.x, edge.b.x) >= Math.min(m.a.x, m.b.x) &&
+        Math.max(edge.a.x, edge.b.x) <= Math.max(m.a.x, m.b.x),
+  );
+}
+
 describe('generate.rooms', () => {
   const complex = (params: Record<string, unknown>) => ({
     id: 'crypt',
@@ -203,6 +240,21 @@ describe('generate.rooms', () => {
     ).toMatch(/beyond the map/);
   });
 
+  it('closes the whole opening where a corridor runs along a room side (crypt of P9-08)', () => {
+    // The acceptance crypt (region 1,1 26 × 18, 5 rooms of 4–8, seed 3): a corridor ran up along
+    // the left side of the top-left room for 2 cells, but the door wall covered only 1.
+    const layout = roomsLayout({
+      region: { x: 1, y: 1, width: 26, height: 18 },
+      rooms: 5,
+      minSize: 4,
+      maxSize: 8,
+      corridorWidth: 1,
+      seed: 3,
+    });
+    if (!layout) throw new Error('no layout');
+    expect(openings(layout).filter((e) => !closed(e, layout.mouths))).toEqual([]);
+  });
+
   it('property: rooms apart and inside the region, all connected, every door on a room side', () => {
     fc.assert(
       fc.property(
@@ -247,6 +299,8 @@ describe('generate.rooms', () => {
             );
             expect(onSide).toBe(true);
           }
+          // Every opening between a room and a corridor is closed by a door wall.
+          expect(openings(layout).filter((e) => !closed(e, layout.mouths))).toEqual([]);
           const state = applyInvocation(registry, freshMap(), {
             type: 'generate.rooms',
             params: complex({ rooms: count, minSize, maxSize: minSize + 2, seed }),

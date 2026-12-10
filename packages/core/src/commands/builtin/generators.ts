@@ -305,24 +305,9 @@ export function roomsLayout(o: RoomsOptions): RoomsLayout | undefined {
 
   const w = o.corridorWidth;
   const corridors: CellRect[] = [];
-  const mouths: { a: Point; b: Point }[] = [];
-  /** The door where the strip at `at` (width w, running across the side) meets room q. */
-  const mouth = (q: CellRect, side: 'left' | 'right' | 'top' | 'bottom', at: number) => {
-    if (side === 'left' || side === 'right') {
-      if (at < q.y || at + w > q.y + q.h) return;
-      const x = side === 'left' ? q.x : q.x + q.w;
-      mouths.push({ a: { x, y: at }, b: { x, y: at + w } });
-    } else {
-      if (at < q.x || at + w > q.x + q.w) return;
-      const y = side === 'top' ? q.y : q.y + q.h;
-      mouths.push({ a: { x: at, y }, b: { x: at + w, y } });
-    }
-  };
   for (const [i, j] of edges) {
-    const A = roomAt(i);
-    const B = roomAt(j);
-    const a = centre(A);
-    const b = centre(B);
+    const a = centre(roomAt(i));
+    const b = centre(roomAt(j));
     const horizontalFirst = random() < 0.5;
     // The corner of the L.
     const c = horizontalFirst ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
@@ -333,24 +318,63 @@ export function roomsLayout(o: RoomsOptions): RoomsLayout | undefined {
       h: Math.abs(p.y - q.y) + w,
     });
     corridors.push(strip(a, c), strip(c, b));
-    // Leaving A: through the side the first leg crosses (or, if it stays inside A, the second).
-    const leaves = (q: CellRect, from: Point, to: Point) => {
-      if (from.y === to.y && (to.x < q.x || to.x >= q.x + q.w)) {
-        mouth(q, to.x < from.x ? 'left' : 'right', from.y);
-        return true;
-      }
-      if (from.x === to.x && (to.y < q.y || to.y >= q.y + q.h)) {
-        mouth(q, to.y < from.y ? 'top' : 'bottom', from.x);
-        return true;
-      }
-      return false;
-    };
-    if (!leaves(A, a, c)) leaves(A, c, b);
-    if (!leaves(B, b, c)) leaves(B, c, a);
   }
-  // A mouth on a side reached by two corridors is kept once.
-  const unique = new Map(mouths.map((m) => [`${m.a.x},${m.a.y},${m.b.x},${m.b.y}`, m]));
-  return { rooms, corridors, mouths: [...unique.values()] };
+  return { rooms, corridors, mouths: openingsOf(rooms, corridors) };
+}
+
+/**
+ * Where rooms are open to corridors: runs of cell edges between a room cell and a corridor cell
+ * outside every room, along one side. A corridor that crosses a side gives a run as wide as the
+ * corridor; one that runs along a side gives the whole length it touches (P9-08), so a door wall
+ * across each run closes the room.
+ */
+function openingsOf(
+  rooms: readonly CellRect[],
+  corridors: readonly CellRect[],
+): { a: Point; b: Point }[] {
+  const inside = (q: CellRect, x: number, y: number) =>
+    x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h;
+  const inRoom = (x: number, y: number) => rooms.some((q) => inside(q, x, y));
+  const inHall = (x: number, y: number) => !inRoom(x, y) && corridors.some((q) => inside(q, x, y));
+  const runs: { a: Point; b: Point }[] = [];
+  for (const q of rooms) {
+    // Each side: the line it lies on, its cells, and the neighbour outside for each cell.
+    const sides = [
+      { vertical: true, line: q.x, from: q.y, to: q.y + q.h, out: (t: number) => [q.x - 1, t] },
+      {
+        vertical: true,
+        line: q.x + q.w,
+        from: q.y,
+        to: q.y + q.h,
+        out: (t: number) => [q.x + q.w, t],
+      },
+      { vertical: false, line: q.y, from: q.x, to: q.x + q.w, out: (t: number) => [t, q.y - 1] },
+      {
+        vertical: false,
+        line: q.y + q.h,
+        from: q.x,
+        to: q.x + q.w,
+        out: (t: number) => [t, q.y + q.h],
+      },
+    ] as const;
+    for (const side of sides) {
+      let start = -1;
+      for (let t = side.from; t <= side.to; t++) {
+        const [x = 0, y = 0] = t < side.to ? side.out(t) : [];
+        const open = t < side.to && inHall(x, y);
+        if (open && start < 0) start = t;
+        if (!open && start >= 0) {
+          runs.push(
+            side.vertical
+              ? { a: { x: side.line, y: start }, b: { x: side.line, y: t } }
+              : { a: { x: start, y: side.line }, b: { x: t, y: side.line } },
+          );
+          start = -1;
+        }
+      }
+    }
+  }
+  return runs;
 }
 
 export const generateRooms = defineCommand({
@@ -360,7 +384,7 @@ export const generateRooms = defineCommand({
   description:
     'Generates a complex of rooms joined by corridors inside a region of the map (whole cells: x, y, width, height): rooms (count, default 6) of ' +
     'minSize to maxSize cells per side (default 3–6), corridors of corridorWidth cells (default 1) along the shortest connections plus a few loops, ' +
-    'and doors (doors, default true) where corridors meet rooms. Everything is one undo step: rooms and corridors become one room outline, doors sit in short walls across the corridor mouths. ' +
+    'and doors (doors, default true) where corridors meet rooms. Everything is one undo step: rooms and corridors become one room outline, doors sit in walls that close every opening between a corridor and a room. ' +
     'The same seed gives the same layout: change seed for another one. wall, floor and door choose textures. Refine it afterwards (add_room, subtract_room, place_door) and check it with render_preview.',
   params: z
     .object({
@@ -448,7 +472,7 @@ export const generateRooms = defineCommand({
           id: `${p.id}-door-${n}`,
           layerId: p.layerId,
           near: { x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2 },
-          width: p.corridorWidth,
+          width: Math.min(p.corridorWidth, Math.abs(m.b.x - m.a.x) + Math.abs(m.b.y - m.a.y)),
           texture: p.door,
         }),
       );

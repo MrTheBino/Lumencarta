@@ -20,8 +20,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 ## 2. Layout
 
 - Many rooms joined by corridors: `generate_rooms` with a region and a seed, then refine. It puts
-  doors where a corridor meets a room side square on; other corridor mouths stay open (add a door
-  with `place_door` if one is needed).
+  a door in a wall across every opening between a corridor and a room (also where a corridor runs
+  along a room side or passes through a room). Check the doors with `render_preview` (region).
   Natural caves: `generate_cave`. Try another `seed` if the layout does not fit the story.
 - Hand-made rooms: `add_room` (rectangle, polygon, ellipse, curve; cells). Overlapping rooms merge.
   Cut with `subtract_room`. Doors and windows: `place_door`, `place_window` with `near` on a wall.

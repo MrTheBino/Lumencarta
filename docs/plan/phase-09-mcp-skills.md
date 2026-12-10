@@ -218,3 +218,11 @@ Plugin manager (install, enable, update: phase 10), UI panels and render effects
   test loads the bundled examples, so their descriptions and examples are checked and skills may
   name their tools. e2e `example-plugins.spec.ts`: traps scattered from the panel land in the
   room. Reference image of the panel `plugins-panel.png` approved (Q-069).
+- **P9-08 review (2026-12-10):** the maintainer found a room of the crypt open beside a door: a
+  corridor ran along the room's side for 2 cells, the door wall covered 1. Fix in `generate_rooms`:
+  openings are found on the cell grid (every edge between a room cell and a corridor cell outside
+  all rooms, joined into runs along a side) and each run gets a door wall; this also closes
+  corridors passing through a third room (a second open spot in the crypt). Regression test with
+  the crypt's parameters plus a property check that every opening is closed;
+  `generate-rooms.png` is unchanged. The crypt was fixed through MCP (`delete_element`,
+  `draw_wall`, `place_door`) and exported again; the old files are in `alt-v1/`.
