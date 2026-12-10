@@ -1,7 +1,7 @@
 # Phase 11 – Polish: implementation plan
 
-**Plan state:** draft – waiting for the maintainer's approval (questions Q-075 to Q-079). No code
-before approval. Phase 10 stays open for more UI items; they come first when they arrive.
+**Plan state:** approved (maintainer, 2026-12-10; Q-075 to Q-079: recommendations accepted).
+Phase 10 stays open for more UI items; they come first when they arrive.
 
 ## Goal
 

@@ -8,32 +8,9 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-075 · Phase 11 · Editable shortcuts
+_None._
 
-Options: (a) a fixed, documented set with an overview in the app; editing later if needed –
-**recommended**; (b) editable shortcuts now (a settings page, conflicts, reset).
-Raised by: agent, 2026-12-10.
-
-### Q-076 · Phase 11 · Where autosave writes
-
-Options: (a) a separate recovery file in the cache folder, offered back after a crash; the user's
-own file changes only on Save – **recommended**; (b) save into the user's file every few minutes
-(like some editors; a mistake is saved too). Default interval 2 minutes, switchable in Settings.
-Raised by: agent, 2026-12-10.
-
-### Q-077 · Phase 11 · Crash reports
-
-Options: (a) local only: a log file and a notice with the folder on the next start; nothing sent
-– **recommended**; (b) also an optional upload (needs a server and a privacy notice).
-Raised by: agent, 2026-12-10.
-
-### Q-078 · Phase 11 · Plugin manager
-
-Options: (a) install from a `.lcplugin` file or a folder chosen in the app, permissions confirmed
-at install, switch off/on, update by installing a newer version, remove; installing only by the
-user in the app, not through MCP – **recommended**; (b) also let Claude install plugins through
-MCP (convenient, but a plugin could be installed without the user looking at it).
-Raised by: agent, 2026-12-10.
+## Resolved
 
 ### Q-079 · Phase 11 · Small items and the Foundry module
 
@@ -43,8 +20,38 @@ minute per commit). (3) L corners of free walls stay "one wall runs through"; mi
 if the maintainer prefers them. (4) The optional own Foundry module moves to phase 12, where it is
 needed for levels anyway – **recommended**.
 Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
 
-## Resolved
+### Q-078 · Phase 11 · Plugin manager
+
+Options: (a) install from a `.lcplugin` file or a folder chosen in the app, permissions confirmed
+at install, switch off/on, update by installing a newer version, remove; installing only by the
+user in the app, not through MCP – **recommended**; (b) also let Claude install plugins through
+MCP (convenient, but a plugin could be installed without the user looking at it).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-077 · Phase 11 · Crash reports
+
+Options: (a) local only: a log file and a notice with the folder on the next start; nothing sent
+– **recommended**; (b) also an optional upload (needs a server and a privacy notice).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-076 · Phase 11 · Where autosave writes
+
+Options: (a) a separate recovery file in the cache folder, offered back after a crash; the user's
+own file changes only on Save – **recommended**; (b) save into the user's file every few minutes
+(like some editors; a mistake is saved too). Default interval 2 minutes, switchable in Settings.
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
+
+### Q-075 · Phase 11 · Editable shortcuts
+
+Options: (a) a fixed, documented set with an overview in the app; editing later if needed –
+**recommended**; (b) editable shortcuts now (a settings page, conflicts, reset).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** recommendation accepted.
 
 ### Q-074 · Roadmap · Removing the import of DungeonDraft maps
 
