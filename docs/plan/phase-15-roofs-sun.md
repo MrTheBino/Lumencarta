@@ -171,6 +171,33 @@ Additional exit checks derived from CLAUDE.md:
 - Windows and open doors cast no shadow, so sun or moon light falls through them. This was out of
   scope as "light through windows as a cast beam" and now comes without extra work.
 
+### Notes from the implementation (P15-04, P15-05, P15-08, P15-09, P15-12: the light)
+
+- **Core:**
+  - `lighting.sun` and the asset `height` are optional (absent = no sun, default height), so
+    format 17 needs no migration step that changes data.
+  - `set_sun` has its own inverse (`map.restoreSun`, internal), like `set_look`.
+  - `set_lighting` no longer takes `sun`, and its inverse names only its own three fields: the
+    old inverse merged the whole previous lighting, so an optional field it did not have would
+    have stayed after undo.
+- **Geometry:** `longShadows` (parallelograms of the light-blocking segments; objects by their
+  outline, minus their own outline). Property tests bound the area by the parallelograms. The
+  slack in those tests is the Clipper rounding (1/100 px per point × perimeter), derived from
+  `CLIPPER_SCALE`.
+- **Render:**
+  - The shadow area is drawn black into a mask, blurred by `softness`; the sun mesh adds colour
+    × intensity × mask to the light map.
+  - The area is only recomputed when walls, objects with a height, the sun or the story height
+    change; painting terrain does not recompute it.
+  - Drop shadows follow the sun through `drawnShadows` (memoised, so the element caches keep
+    working). Changing the sun rebuilds the elements of the floor once.
+  - The tile margin grows by 3 × softness and by the longer drop shadow.
+- **Desktop:**
+  - Lighting panel: a "Moon or sun" section (switch, Moon and Sun presets, direction, height
+    above the horizon, strength, soft edges, colour).
+  - Object panel: "Height" with a "Default" button.
+- **Not yet in `pnpm live-check`:** `set_sun` runs through the same command path as `set_look`.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

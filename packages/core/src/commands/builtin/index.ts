@@ -33,6 +33,7 @@ import {
   updateConnection,
 } from './floor-features';
 import { restoreLook, setLook } from './look';
+import { restoreSun, setSun } from './sun';
 import { fillMood, paintMood, updateMood } from './mood';
 
 /** All built-in commands. They register through the extension registry like plugins (rule 7). */
@@ -96,6 +97,8 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   addLight,
   updateLights,
   setLighting,
+  setSun,
+  restoreSun,
   generateCave,
   generateRooms,
   applyStyle,

@@ -6,6 +6,7 @@ import {
   type AssetElement,
 } from '../../elements/asset';
 import { colorSchema, idSchema, objectShadowSchema, wallShadowSchema } from '../../model/schema';
+import { OBJECT_HEIGHT_LIMITS } from '../../model/sun';
 import type { Element, ShadowStyle } from '../../model/types';
 import { defineCommand } from '../define';
 import { fail, succeed } from '../types';
@@ -25,6 +26,12 @@ const changeSchema = z
     tint: colorSchema.nullable().optional(),
     shadow: assetShadowSchema.optional(),
     blocksLight: z.boolean().optional(),
+    height: z
+      .number()
+      .min(OBJECT_HEIGHT_LIMITS.min)
+      .max(OBJECT_HEIGHT_LIMITS.max)
+      .nullable()
+      .optional(),
   })
   .strict();
 
@@ -34,7 +41,8 @@ export const updateAssets = defineCommand({
   title: 'Change objects',
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
-    'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline). Leave out what stays the same. ' +
+    'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
+    'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',
   params: z
     .object({
@@ -71,10 +79,13 @@ export const updateAssets = defineCommand({
       if (!c) return e;
       const plain: AssetElement = { ...e };
       delete (plain as { blocksLight?: true }).blocksLight;
+      delete (plain as { height?: number }).height;
       const blocks = c.blocksLight ?? e.blocksLight === true;
+      const height = c.height === undefined ? e.height : (c.height ?? undefined);
       return {
         ...plain,
         ...(blocks && { blocksLight: true as const }),
+        ...(height !== undefined && { height }),
         x: (c.x ?? e.x) + (c.dx ?? 0),
         y: (c.y ?? e.y) + (c.dy ?? 0),
         rotation: c.rotation ?? e.rotation,

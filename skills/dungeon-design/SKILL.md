@@ -65,6 +65,13 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   "80beff" for magic, green "4dd569" for poison or slime. Put lights at the focal points and where
   the story needs them, not evenly everywhere. Darkness between lights is good.
 - Light is stopped by walls and closed doors and passes through windows.
+- Outdoor maps and ruins: `set_sun` lights the whole map from one direction with long shadows
+  baked in. Preset "moon" (cold, low, dark night; set it before adding torches and campfires) or
+  "sun" (warm, high). `direction` is where the shadows fall (45 = to the lower right),
+  `elevation` how high the light stands (low: long shadows). Walls cast shadows as high as the
+  story height, so a narrow courtyard lies in shadow; windows and open doors let the light
+  through onto the floor. Objects throw shadows by their height (`update_assets` `height` in
+  cells; default by kind: trees 4, statues and pillars 2, rocks 1, furniture 0.75, rugs 0).
 
 ## Mood
 

@@ -62,9 +62,11 @@ export interface FormatSpec {
  *   `glow` on lights, element `paint` (mood brush); nothing to migrate (absent means off).
  * - v16 (UI-11): optional `fadeStart`, `fadeEnd` and `softEdge` on paths (soft ends and sides);
  *   nothing to migrate (absent means hard, as before).
+ * - v17 (phase 15, ADR-0023): optional `lighting.sun` (moon or sun light) and optional asset
+ *   `height`; nothing to migrate (absent means no sun and the default height).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 16,
+  currentVersion: 17,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -81,6 +83,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 13, migrate: (map) => map },
     { from: 14, migrate: (map) => map },
     { from: 15, migrate: (map) => map },
+    { from: 16, migrate: (map) => map },
   ],
 };
 

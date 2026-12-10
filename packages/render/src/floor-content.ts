@@ -59,6 +59,7 @@ import {
 } from 'pixi.js';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { PaintView } from './paint-view';
+import { drawnShadows, type DrawnShadows } from './sun-shadows';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
@@ -115,7 +116,7 @@ export class FloorContent {
   readonly #paint = new Map<string, PaintView>();
   #floor: Floor | undefined;
   #cellSizePx = 0;
-  #shadows: ShadowStyle | undefined;
+  #shadows: DrawnShadows | undefined;
   #zoom = 1;
   /** One blur filter per shadow group, shared by all layers (ADR-0015). */
   readonly #groups = new Map<string, ShadowGroup>();
@@ -138,12 +139,13 @@ export class FloorContent {
     if (
       floor === this.#floor &&
       map.cellSizePx === this.#cellSizePx &&
-      map.shadows === this.#shadows
+      drawnShadows(map) === this.#shadows
     )
       return;
+    const shadows = drawnShadows(map);
     this.#floor = floor;
     this.#cellSizePx = map.cellSizePx;
-    this.#shadows = map.shadows;
+    this.#shadows = shadows;
     const seen = new Set<string>();
     const layers: Container[] = [];
     const layerOpenings: OpeningElement['polygons'][] = [];
@@ -203,7 +205,7 @@ export class FloorContent {
           element,
           map.cellSizePx,
           portalsByHost.get(element.id) ?? [],
-          map.shadows,
+          shadows,
           junctions.get(element.id),
         );
         if (!built) continue;
@@ -317,7 +319,7 @@ export class FloorContent {
     element: Element,
     cellSizePx: number,
     portals: readonly PortalElement[],
-    shadows: ShadowStyle,
+    shadows: DrawnShadows,
     ends?: WallEnds,
   ): Built | undefined {
     const existing = this.#built.get(element.id);
@@ -355,7 +357,7 @@ export class FloorContent {
     return built;
   }
 
-  #asset(element: AssetElement, cellSizePx: number, shadows: ShadowStyle): Built {
+  #asset(element: AssetElement, cellSizePx: number, shadows: DrawnShadows): Built {
     const main = new Container({ label: element.id });
     const factor = assetPixelScale(cellSizePx, element.scale);
     const place = (c: Container, dx: number, dy: number) => {
@@ -370,8 +372,9 @@ export class FloorContent {
     const base = shadows.objects;
     const style = {
       enabled: base.enabled,
-      direction: own.direction ?? base.direction,
-      distance: own.distance ?? base.distance,
+      // While the moon or sun is on, drop shadows follow it (ADR-0023).
+      direction: shadows.sun?.direction ?? own.direction ?? base.direction,
+      distance: (own.distance ?? base.distance) * (shadows.sun?.factor ?? 1),
       softness: own.softness ?? base.softness,
       strength: own.strength ?? base.strength,
     };

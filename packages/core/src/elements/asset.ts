@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { colorSchema, idSchema } from '../model/schema';
+import { OBJECT_HEIGHT_LIMITS } from '../model/sun';
 import type { Element } from '../model/types';
 
 /**
@@ -27,6 +28,8 @@ export interface AssetElement extends Element {
   readonly shadow: AssetShadow;
   /** Casts light shadows by its image outline (DungeonDraft's `block_light`); absent = no. */
   readonly blocksLight?: true;
+  /** Height in cells for long shadows (ADR-0023); absent: the default for its kind. */
+  readonly height?: number;
 }
 
 export type AssetShadow = z.infer<typeof assetShadowSchema>;
@@ -86,6 +89,7 @@ export const assetElementSchema = z
     ...assetFields,
     ...assetStyleFields,
     blocksLight: z.literal(true).optional(),
+    height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
   })
   .strict();
 

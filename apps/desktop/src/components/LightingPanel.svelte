@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SUN_PRESET_NAMES, SUN_PRESETS } from '@lumencarta/core';
   import { AMBIENT_PRESETS } from '../editor/light-options';
   import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
@@ -14,6 +15,13 @@
   function set(change: Record<string, unknown>): void {
     controller.dispatchQuiet({ type: 'map.setLighting', params: change });
   }
+  /** Moon or sun light (ADR-0023); also one undo step per change. */
+  function setSun(change: Record<string, unknown>): void {
+    controller.dispatchQuiet({ type: 'map.setSun', params: change });
+  }
+  const sun = $derived(l?.sun);
+  const on = $derived(sun?.enabled === true);
+  const TITLES: Record<string, string> = { moon: 'Moon', sun: 'Sun' };
 </script>
 
 {#if l}
@@ -53,6 +61,101 @@
         </button>
       {/each}
     </div>
+    <h3>Moon or sun</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={on}
+        onchange={(e) => {
+          setSun({ enabled: e.currentTarget.checked });
+        }}
+        data-testid="sun-enabled"
+      /> Light from one direction, long shadows
+    </label>
+    <div class="buttons">
+      {#each SUN_PRESET_NAMES as name (name)}
+        <button
+          class:active={on &&
+            sun?.color === SUN_PRESETS[name].sun.color &&
+            l.ambient === SUN_PRESETS[name].ambient}
+          onclick={() => {
+            setSun({ preset: name });
+          }}
+          data-testid={`sun-${name}`}
+        >
+          {TITLES[name]}
+        </button>
+      {/each}
+    </div>
+    {#if sun && on}
+      <label>
+        Shadows fall towards {Math.round(sun.direction)}°
+        <input
+          type="range"
+          min="0"
+          max="355"
+          step="5"
+          value={((sun.direction % 360) + 360) % 360}
+          onchange={(e) => {
+            setSun({ direction: Number(e.currentTarget.value) });
+          }}
+          data-testid="sun-direction"
+        />
+      </label>
+      <label>
+        Height above the horizon {Math.round(sun.elevation)}° (low: long shadows)
+        <input
+          type="range"
+          min="5"
+          max="85"
+          step="1"
+          value={sun.elevation}
+          onchange={(e) => {
+            setSun({ elevation: Number(e.currentTarget.value) });
+          }}
+          data-testid="sun-elevation"
+        />
+      </label>
+      <label>
+        Strength {Math.round(sun.intensity * 100)} %
+        <input
+          type="range"
+          min="0"
+          max="2"
+          step="0.05"
+          value={sun.intensity}
+          onchange={(e) => {
+            setSun({ intensity: Number(e.currentTarget.value) });
+          }}
+          data-testid="sun-intensity"
+        />
+      </label>
+      <label>
+        Soft edges {sun.softness.toFixed(2)} cells
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={sun.softness}
+          onchange={(e) => {
+            setSun({ softness: Number(e.currentTarget.value) });
+          }}
+          data-testid="sun-softness"
+        />
+      </label>
+      <label class="check">
+        Colour
+        <input
+          type="color"
+          value={`#${sun.color}`}
+          onchange={(e) => {
+            setSun({ color: e.currentTarget.value.slice(1).toLowerCase() });
+          }}
+          data-testid="sun-color"
+        />
+      </label>
+    {/if}
     <label>
       Lights in Foundry
       <select
@@ -91,6 +194,11 @@
   h2 {
     margin: 0;
     font-size: 14px;
+  }
+  h3 {
+    margin: 6px 0 0;
+    font-size: 13px;
+    font-weight: 600;
   }
   label {
     display: grid;

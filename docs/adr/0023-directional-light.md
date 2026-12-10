@@ -66,9 +66,8 @@ ceilings are measured (P15-01, P15-02), so the light does not wait for those mea
 6. **Drop shadows follow the sun** (ADR-0015, Q-113): while the sun is on, the object drop shadow
    falls in the sun's `direction`, and its distance is multiplied by 1 ÷ tan(elevation), clamped
    to 0.5–3. Strength, softness and colour stay as set.
-7. **File format version 17.** The migration adds the sun switched off (presets below as values,
-   `enabled: false`); objects get no `height`, so they take their default. Old maps look the same,
-   because the sun is off.
+7. **File format version 17:** `lighting.sun` and the object `height` are optional. Absent means no
+   sun and the default height, so the migration changes no data and old maps look the same.
 8. **Commands:**
    - `map.setSun` (MCP `set_sun`): any fields of the sun; one undo step.
    - `asset.update` takes `height`; `null` returns to the default.

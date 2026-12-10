@@ -8,6 +8,7 @@
     isWallElement,
     isWaterElement,
     isLightElement,
+    objectHeight,
     type Element,
   } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
@@ -156,6 +157,33 @@
           data-testid="asset-blocks-light"
         /> Blocks light
       </label>
+      {#if assets[0]}
+        {@const h = objectHeight(assets[0])}
+        <label class="row" title="How long a shadow it throws in moon or sun light (cells)">
+          Height
+          <input
+            type="number"
+            value={h}
+            step="0.25"
+            min="0"
+            max="20"
+            onchange={(e) => {
+              const v = num(e.currentTarget.value);
+              if (v !== undefined) controller.updateSelectedAssets({ height: v });
+            }}
+            data-testid="asset-height"
+          />
+          <button
+            disabled={assets.every((a) => a.height === undefined)}
+            onclick={() => {
+              controller.updateSelectedAssets({ height: null });
+            }}
+            data-testid="asset-height-default"
+          >
+            Default
+          </button>
+        </label>
+      {/if}
       {#if typeof assets[0]?.shadow === 'object'}
         {@const own = assets[0].shadow}
         {@const base = ui.map?.shadows.objects}

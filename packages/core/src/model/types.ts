@@ -1,4 +1,5 @@
 import type { Look } from './look';
+import type { Sun } from './sun';
 /** Stable identifier of a map, floor, layer or element. Never reused within a map. */
 export type Id = string;
 
@@ -40,6 +41,8 @@ export interface Lighting {
   readonly baked: boolean;
   /** How lights go to Foundry: weak vision light (default, avoids double lighting) or full light. */
   readonly foundry: 'vision' | 'full';
+  /** Moon or sun light from one direction with long shadows (ADR-0023); absent: none. */
+  readonly sun?: Sun | undefined;
 }
 
 /** Drop shadow of objects: Lumencarta's own design (dungeondraft-shadows.md). */

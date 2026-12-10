@@ -12,6 +12,28 @@ _None._
 
 ## Resolved
 
+### Q-116 · Phase 15 · Reference files of the moon and sun light (P15-05, P15-08, P15-09)
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:
+
+- `v17-example.lumencarta` (new): format 17 (ADR-0023). It differs from v16 only by
+  `lighting.sun` (the moon values, switched off) and `height: 1` on the crate.
+- `sun-moon.png` (new): the portal scene on grass in moonlight. The buildings throw long shadows
+  to the lower right; a tall crate (3 cells) and a table (0.75) on the open ground top right; a
+  barrel in the round tower's shadow.
+- `sun-zoom.png` (new): zoomed on the crate's and the table's shadows; the objects themselves
+  stay lit.
+- `lighting-sun-panel.png` (new): the Lighting panel's "Moon or sun" section.
+- `select-object-panel.png`, `select-handles.png` (changed): the object panel's new "Height" row
+  (default 0.75 for a crate, "Default" button); nothing else changed.
+
+A pixel test checks the light without an image: in a wall's shadow the background × ambient,
+outside it and through a window × (ambient + moon), ±2. The tiled export equals the one-pass
+export. Options: (a) approve all six – **recommended**; (b) change something first (say what,
+for example the moon preset's values).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) all six approved.
+
 ### Q-115 · Phase 15 · Object height for long shadows
 
 Options: (a) a default per kind of object, from the pack folder (trees tall, furniture low), plus

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { colorSchema } from './color';
 import { lookSchema } from './look';
+import { sunSchema } from './sun';
 import { LIMITS } from './types';
 
 /** Validation schemas for the model. Used by commands and by the file loader. */
@@ -68,7 +69,12 @@ export const shadowStyleSchema = z
   .strict();
 
 export const lightingSchema = z
-  .object({ ambient: colorSchema, baked: z.boolean(), foundry: z.enum(['vision', 'full']) })
+  .object({
+    ambient: colorSchema,
+    baked: z.boolean(),
+    foundry: z.enum(['vision', 'full']),
+    sun: sunSchema.optional(),
+  })
   .strict();
 
 export const mapSchema = z.object({

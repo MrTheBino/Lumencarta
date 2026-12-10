@@ -1,6 +1,7 @@
 import type { MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
 import { FloorContent, openingsGraphics } from './floor-content';
+import { drawnShadows } from './sun-shadows';
 import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
@@ -128,10 +129,17 @@ export async function renderMapImage(
       );
       world.filters = filters;
     }
-    // Tiles are rendered with a margin, so blurred shadows reach across tile edges without seams.
+    // Tiles are rendered with a margin, so blurred shadows reach across tile edges without seams:
+    // drop shadows (farther while the moon or sun is on) and the blurred edges of long shadows
+    // (their area is computed for the whole map, ADR-0023).
     const o = map.shadows.objects;
+    const sun = map.lighting.sun?.enabled ? map.lighting.sun : undefined;
+    const factor = drawnShadows(map).sun?.factor ?? 1;
     const pad = Math.ceil(
-      (o.enabled ? (3 * o.softness + o.distance) * map.cellSizePx * scale : 0) + 8,
+      ((o.enabled ? 3 * o.softness + o.distance * factor : 0) + (sun ? 3 * sun.softness : 0)) *
+        map.cellSizePx *
+        scale +
+        8,
     );
     // extract.pixels reads a whole texture, so each tile size gets its own target (at most four:
     // inner, right edge, bottom edge, corner).

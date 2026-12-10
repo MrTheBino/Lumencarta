@@ -197,6 +197,18 @@ export {
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
 export {
+  defaultObjectHeight,
+  dropShadowFactor,
+  objectHeight,
+  OBJECT_HEIGHT_LIMITS,
+  shadowLengthCells,
+  SUN_PRESET_NAMES,
+  SUN_PRESETS,
+  sunSchema,
+  type Sun,
+  type SunPreset,
+} from './model/sun';
+export {
   gradeColor,
   hexRgb,
   LOOK_PRESET_NAMES,

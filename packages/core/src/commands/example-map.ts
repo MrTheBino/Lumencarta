@@ -5,6 +5,7 @@ import { paintStroke } from '../terrain/brush';
 import { SplatRaster } from '../terrain/raster';
 import { PAINT_PER_CELL } from '../elements/paint';
 import { LOOK_PRESETS } from '../model/look';
+import { SUN_PRESETS } from '../model/sun';
 
 /**
  * The map every command `example` refers to. Shown to MCP clients so the examples make sense.
@@ -12,7 +13,7 @@ import { LOOK_PRESETS } from '../model/look';
  * - `id-1` map "Example map", 30×20 cells, 256 px per cell
  * - `id-2` floor "Ground floor" with layers `id-3` "Main" and `id-4` "Props"
  * - `id-5` floor "Upper floor" with layer `id-6` "Main"
- * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`
+ * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`, 1 cell high for long shadows
  * - `id-8` room (4×3 cells at cell 2,2, default styles) on layer `id-3`
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
@@ -26,6 +27,7 @@ import { LOOK_PRESETS } from '../model/look';
  * - `id-17` opening on layer `id-6` (1 × 2 cells at cell 3,3, the stairwell above the stairs)
  * - `id-18` mood paint on layer `id-3` (darken: gloom along the room's top wall, cells 2–6 × 2)
  * - the map has the "gloom" look, and light `id-15` glows a little more (glow 1.5)
+ * - the map has the moon light's values, switched off (`lighting.sun`, ADR-0023)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -211,7 +213,7 @@ export function createExampleMap(): MapState {
     heightCells: 20,
     cellSizePx: 256,
     shadows: DEFAULT_SHADOWS,
-    lighting: DEFAULT_LIGHTING,
+    lighting: { ...DEFAULT_LIGHTING, sun: { ...SUN_PRESETS.moon.sun, enabled: false } },
     look: { preset: 'gloom', ...LOOK_PRESETS.gloom },
     floors: [
       {
@@ -233,6 +235,7 @@ export function createExampleMap(): MapState {
                 mirror: false,
                 tint: null,
                 shadow: 'default',
+                height: 1,
               },
             ],
           },

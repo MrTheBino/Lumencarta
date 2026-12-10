@@ -1,28 +1,38 @@
 import {
   assetPixelScale,
+  DEFAULT_STORY_HEIGHT_CELLS,
   isAssetElement,
   isLightElement,
   isPortalElement,
   isRoomElement,
   isWallElement,
   lightBlockers,
+  objectHeight,
+  shadowLengthCells,
   type AssetElement,
   type Element,
   type Floor,
   type LightElement,
   type Lighting,
   type MapState,
+  type Sun,
 } from '@lumencarta/core';
 import {
+  longShadows,
   maskOutline,
+  ringSegments,
   visibilityPolygon,
+  type Area,
+  type ShadowCaster,
   type Point,
   type Ring,
   type Segment,
 } from '@lumencarta/geometry';
 import {
+  BlurFilter,
   BufferImageSource,
   Container,
+  Graphics,
   Filter,
   GlProgram,
   Matrix,
@@ -123,6 +133,19 @@ void main() {
   finalColor = vec4(uColor * exp(-2.0 * d2), 0.0);
 }`;
 
+/**
+ * Moon or sun light (ADR-0023): its colour × intensity × the shadow mask (white lit, black in
+ * shadow, blurred), added onto the light map.
+ */
+const sunFragment = `
+in vec2 vUV;
+out vec4 finalColor;
+uniform sampler2D uMask;
+uniform vec3 uColor;
+void main() {
+  finalColor = vec4(uColor * texture(uMask, vUV).r, 0.0);
+}`;
+
 /** Multiplies what it filters with the light map shown by `sprite` (placed in map pixels). */
 class LightFilter extends Filter {
   readonly #uniforms: UniformGroup;
@@ -182,6 +205,15 @@ const rgb = (hex: string, scale = 1): [number, number, number] => {
   ];
 };
 
+/** Draws an area black into a graphics object (holes cut out), replacing what it held. */
+function drawArea(g: Graphics, area: Area): void {
+  g.clear();
+  for (const polygon of area) {
+    g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0x000000 });
+    for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+  }
+}
+
 /** Outline rings of a mask in image pixels, centred on the image (simplified by 1 mask pixel). */
 function outlineOf(mask: AlphaMask): Ring[] {
   const sx = mask.imageWidth / mask.width;
@@ -228,6 +260,19 @@ export class LightMap {
   /** Outlines of light-blocking objects, by image (pack and path); null = not available. */
   readonly #outlines = new Map<string, readonly Ring[] | null>();
   #last: { map: MapState; floorId: string | null } | undefined;
+  /** Moon or sun light (ADR-0023): the shadow mask, its target, and the mesh that adds it. */
+  readonly #sunMask = new Container({ label: 'sun-mask' });
+  readonly #sunShadow = new Graphics({ label: 'sun-shadows' });
+  readonly #sunBlur = new BlurFilter({ strength: 0, quality: 4 });
+  #sunTarget: RenderTexture;
+  #sunMesh: Mesh<MeshGeometry, Shader> | undefined;
+  readonly #sunUniforms = new UniformGroup({
+    uColor: { value: new Float32Array(3), type: 'vec3<f32>' },
+  });
+  #sunShader: Shader | undefined;
+  #sun: Sun | undefined;
+  /** What the shadow area was made from (same objects = same area). */
+  #sunSources: readonly unknown[] = [];
   /** An outline finished loading since the blockers were made. */
   #outlinesLoaded = false;
   /** Called when a light texture or an object outline finished loading (draw the light map again). */
@@ -236,6 +281,9 @@ export class LightMap {
   constructor(private readonly textures: TextureCache) {
     this.#target = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
     this.#glowTarget = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
+    this.#sunTarget = RenderTexture.create({ width: 1, height: 1 });
+    this.#sunMask.addChild(this.#sunShadow);
+    this.#sunMask.filters = [this.#sunBlur];
     this.sprite = new Sprite({ texture: this.#target, label: 'light-map' });
     this.sprite.renderable = false;
     this.filter = new LightFilter(this.sprite);
@@ -247,7 +295,7 @@ export class LightMap {
     return (
       this.#lighting !== undefined &&
       this.#lighting.baked &&
-      (this.#built.size > 0 || this.#lighting.ambient !== 'ffffff')
+      (this.#built.size > 0 || this.#lighting.ambient !== 'ffffff' || this.#sun !== undefined)
     );
   }
 
@@ -293,6 +341,7 @@ export class LightMap {
       ];
       changed = true;
     }
+    if (this.#updateSun(map, floor)) changed = true;
     const seen = new Set<string>();
     const order: Mesh<MeshGeometry, Shader>[] = [];
     const glows: Mesh<MeshGeometry, Shader>[] = [];
@@ -333,6 +382,7 @@ export class LightMap {
       changed = true;
     this.#lightKey = lights;
     this.#lights.removeChildren();
+    if (this.#sun && this.#sunMesh) order.push(this.#sunMesh);
     if (order.length > 0) this.#lights.addChild(...order);
     this.#glows.removeChildren();
     if (glows.length > 0) this.#glows.addChild(...glows);
@@ -363,6 +413,27 @@ export class LightMap {
       -region.y * (height / region.height),
     );
     this.#lights.scale.set(width / region.width, height / region.height);
+    if (this.#sun && this.#sunMesh) {
+      if (this.#sunTarget.width !== width || this.#sunTarget.height !== height) {
+        const old = this.#sunTarget;
+        this.#sunTarget = RenderTexture.create({ width, height });
+        if (this.#sunShader) this.#sunShader.resources['uMask'] = this.#sunTarget.source;
+        old.destroy(true);
+      }
+      this.#sunMask.position.copyFrom(this.#lights.position);
+      this.#sunMask.scale.copyFrom(this.#lights.scale);
+      this.#sunBlur.strength = this.#sun.softness * this.#cellSizePx * (width / region.width);
+      this.#sunBlur.enabled = this.#sunBlur.strength > 0;
+      renderer.render({
+        container: this.#sunMask,
+        target: this.#sunTarget,
+        clear: true,
+        clearColor: [1, 1, 1, 1],
+      });
+      // The quad over the region (map pixels) shows the mask 1:1.
+      const { x, y, width: w, height: h } = region;
+      this.#sunMesh.geometry.positions = new Float32Array([x, y, x + w, y, x + w, y + h, x, y + h]);
+    }
     const [r, g, b] = rgb(this.#lighting?.ambient ?? 'ffffff');
     renderer.render({
       container: this.#lights,
@@ -386,13 +457,82 @@ export class LightMap {
       built.glow?.destroy();
     }
     this.#built.clear();
+    this.#lights.removeChildren(); // the sun mesh is destroyed with its own geometry below
+    this.#sunMesh?.destroy();
     this.#lights.destroy({ children: true });
     this.#glows.destroy({ children: true });
+    this.#sunMask.destroy({ children: true });
     // The filter binds both targets: destroy it first.
     this.filter.destroy();
     this.sprite.destroy();
     this.#target.destroy(true);
     this.#glowTarget.destroy(true);
+    this.#sunTarget.destroy(true);
+  }
+
+  /**
+   * The moon or sun light of the floor (ADR-0023): the shadow area of its walls and of its objects
+   * with a height, drawn black into the mask. Returns true when the light map must be drawn again.
+   */
+  #updateSun(map: MapState, floor: Floor | undefined): boolean {
+    const raw = map.lighting.sun;
+    const sun = raw?.enabled && raw.intensity > 0 ? raw : undefined;
+    if (!sun) {
+      const was = this.#sun !== undefined;
+      this.#sun = undefined;
+      this.#sunSources = [];
+      return was;
+    }
+    const cell = map.cellSizePx;
+    const story = map.storyHeightCells ?? DEFAULT_STORY_HEIGHT_CELLS;
+    const assets = (floor?.layers ?? [])
+      .filter((l) => l.visible)
+      .flatMap((l) => l.elements.filter(isAssetElement))
+      .filter((a) => objectHeight(a) > 0);
+    const sources = [sun, cell, story, this.#blockerSources, ...assets];
+    if (sun === this.#sun && sameList(sources, this.#sunSources) && !this.#outlinesLoaded)
+      return false;
+    const colorChanged = sun.color !== this.#sun?.color || sun.intensity !== this.#sun.intensity;
+    this.#sun = sun;
+    this.#sunSources = sources;
+    const casters: ShadowCaster[] = [
+      {
+        segments: floor ? lightBlockers(floor) : [],
+        length: shadowLengthCells(story, sun) * cell,
+      },
+      ...assets.map((a) => {
+        const own = this.#placedOutline(a, cell);
+        return {
+          segments: ringSegments(own),
+          own,
+          length: shadowLengthCells(objectHeight(a), sun) * cell,
+        };
+      }),
+    ];
+    drawArea(this.#sunShadow, longShadows(casters, sun.direction));
+    this.#sunMesh ??= this.#makeSunMesh();
+    if (colorChanged) {
+      this.#sunUniforms.uniforms.uColor = new Float32Array(rgb(sun.color, sun.intensity));
+      this.#sunUniforms.update();
+    }
+    return true;
+  }
+
+  #makeSunMesh(): Mesh<MeshGeometry, Shader> {
+    this.#sunShader = Shader.from({
+      gl: { vertex: lightVertex, fragment: sunFragment, name: 'lumencarta-sun' },
+      resources: { sunUniforms: this.#sunUniforms, uMask: this.#sunTarget.source },
+    });
+    return new Mesh<MeshGeometry, Shader>({
+      geometry: new MeshGeometry({
+        positions: new Float32Array(8),
+        uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+        indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+      }),
+      shader: this.#sunShader,
+      blendMode: 'add',
+      label: 'sun',
+    });
   }
 
   #mesh(light: LightElement, cellSizePx: number): Mesh<MeshGeometry, Shader> {
@@ -516,13 +656,20 @@ export class LightMap {
    * part (alpha ≥ 50 %), placed like the object is drawn (centred, mirrored, rotated, scaled).
    */
   #assetBlockers(asset: AssetElement, cellSizePx: number): Segment[] {
+    return ringSegments(this.#placedOutline(asset, cellSizePx));
+  }
+
+  /** The opaque outline of an object in map pixels (empty until its image is loaded). */
+  #placedOutline(asset: AssetElement, cellSizePx: number): Ring[] {
     const ref = { pack: asset.pack, path: asset.path };
     const key = textureKey(ref);
     if (!this.#outlines.has(key)) {
       this.#outlines.set(key, null);
       void this.textures.alphaMask(ref).then((mask) => {
         if (!mask) {
-          console.warn(`Object ${asset.id}: no image to take its light-blocking outline from.`);
+          console.warn(
+            `Object ${asset.id}: no image to take its outline from (light blocking, long shadows).`,
+          );
           return;
         }
         this.#outlines.set(key, outlineOf(mask));
@@ -545,9 +692,7 @@ export class LightMap {
       const y = p.y * f;
       return { x: asset.x + cos * x - sin * y, y: asset.y + sin * x + cos * y };
     };
-    return rings.flatMap((ring) =>
-      ring.map((p, i) => ({ a: place(p), b: place(ring[(i + 1) % ring.length] ?? p) })),
-    );
+    return rings.map((ring) => ring.map(place));
   }
 
   async #texture(light: LightElement): Promise<Texture | null> {

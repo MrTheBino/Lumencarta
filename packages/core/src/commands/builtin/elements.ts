@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OBJECT_HEIGHT_LIMITS } from '../../model/sun';
 import { assetFields, assetStyleFields } from '../../elements/asset';
 import { findLayer, insertAt, isIdInUse, removeAt, replaceAt } from '../../model/queries';
 import { elementSchema, idSchema } from '../../model/schema';
@@ -42,7 +43,7 @@ export const placeAsset = defineCommand({
     'Places an asset (an image from a DungeonDraft pack, found with search_assets) on a layer. ' +
     'x and y are the centre in map pixels (cell size × cells; with 256 px per cell, the centre of cell (2, 3) is x 640, y 896). ' +
     'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint multiplies it with a colour ("rrggbb"), ' +
-    'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values; blocksLight makes it cast light shadows by its outline. Without index the asset goes on top of the layer.',
+    'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values; blocksLight makes it cast light shadows by its outline; height (cells) is how long a shadow it throws in moon or sun light (default by kind, see set_sun). Without index the asset goes on top of the layer.',
   params: z
     .object({
       id: idSchema,
@@ -54,6 +55,7 @@ export const placeAsset = defineCommand({
       tint: assetStyleFields.tint.default(null),
       shadow: assetStyleFields.shadow.default('default'),
       blocksLight: z.boolean().default(false),
+      height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
       index: indexSchema.optional(),
     })
     .strict(),
@@ -82,6 +84,7 @@ export const placeAsset = defineCommand({
       tint: p.tint,
       shadow: p.shadow,
       ...(p.blocksLight && { blocksLight: true }),
+      ...(p.height !== undefined && { height: p.height }),
     };
     const next = withElements(state, p.layerId, (elements) =>
       insertAt(elements, p.index ?? elements.length, element),

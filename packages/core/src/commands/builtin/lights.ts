@@ -132,8 +132,8 @@ export const setLighting = defineCommand({
   description:
     'Changes the lighting of the whole map (one undo step). ambient: the light everything starts from, "rrggbb" ("ffffff" leaves the map as drawn, ' +
     '"4d4d4d" is night at 30 %); lights add to it. baked: whether the light is baked into the map image. foundry: how lights go to Foundry, ' +
-    '"vision" (weak vision light, the default, so the baked light is not doubled) or "full". Leave out what stays the same.',
-  params: lightingSchema.partial().strict(),
+    '"vision" (weak vision light, the default, so the baked light is not doubled) or "full". Leave out what stays the same. Moon or sun light is set with set_sun.',
+  params: lightingSchema.omit({ sun: true }).partial().strict(),
   example: { ambient: '4d4d4d' },
   apply(state, p) {
     const lighting: Lighting = {
@@ -142,6 +142,10 @@ export const setLighting = defineCommand({
     };
     if (JSON.stringify(lighting) === JSON.stringify(state.lighting))
       return fail('no_change', 'Nothing changed: the lighting already looks like this.');
-    return succeed({ ...state, lighting }, { type: 'map.setLighting', params: state.lighting });
+    const { ambient, baked, foundry } = state.lighting;
+    return succeed(
+      { ...state, lighting },
+      { type: 'map.setLighting', params: { ambient, baked, foundry } },
+    );
   },
 });
