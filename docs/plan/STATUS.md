@@ -9,6 +9,7 @@ States: `todo` · `claimed` · `in-progress` · `review` · `done` · `blocked`
 
 **Phase 10 – User interface** (Q-070) · implementation plan: [phase-10-ui.md](phase-10-ui.md) ·
 plan state: items approved one by one while the maintainer builds maps by hand; the list grows.
+UI-1 to UI-7 accepted (2026-12-10); the phase stays open for more items.
 
 Mode: solo, Linux-first (Q-010). See CONTRIBUTING.md.
 
