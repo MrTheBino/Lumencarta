@@ -22,9 +22,11 @@ export class SplatRaster {
     heightCells: number,
     readonly slots: number,
     private readonly source: Readonly<Record<string, string>>,
+    /** Raster pixels per cell edge: terrain 4 (Q-032), the mood brush 8 (Q-090). */
+    readonly perCell: number = SPLAT_PER_CELL,
   ) {
-    this.width = widthCells * SPLAT_PER_CELL;
-    this.height = heightCells * SPLAT_PER_CELL;
+    this.width = widthCells * perCell;
+    this.height = heightCells * perCell;
   }
 
   /** The bytes of a tile (decoded or default). */

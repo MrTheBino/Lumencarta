@@ -1,4 +1,5 @@
 import { connectionElementSchema, openingElementSchema } from '../elements/floors';
+import { paintElementSchema } from '../elements/paint';
 import { BUILTIN_COMMANDS } from '../commands/builtin';
 import { assetElementSchema } from '../elements/asset';
 import { portalElementSchema } from '../elements/portal';
@@ -39,6 +40,7 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
     title: 'Floor opening',
     schema: openingElementSchema,
   });
+  registry.elementKinds.register({ id: 'paint', title: 'Mood paint', schema: paintElementSchema });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

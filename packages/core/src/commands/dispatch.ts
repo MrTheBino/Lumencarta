@@ -33,7 +33,10 @@ export function applyInvocation(
   }
   const outcome = command.apply(state, parsed.data);
   if (outcome.ok) {
-    const problems = [...checkInvariants(outcome.state), ...checkElements(outcome.state, registry)];
+    const problems = [
+      ...checkInvariants(outcome.state),
+      ...checkElements(outcome.state, registry, state),
+    ];
     if (problems.length > 0) {
       // A command produced an inconsistent map: a bug in the command, never the caller's fault.
       return fail(

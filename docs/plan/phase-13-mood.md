@@ -102,6 +102,26 @@ Additional exit checks derived from CLAUDE.md:
 - MCP tools `set_look`, `paint_mood`, `fill_mood`, `update_mood`; the skill `dungeon-design` gets a
   "Mood" section (which preset for which place, gloom along walls and in corners, glow at fires).
 
+### Notes from the implementation (P13-01, P13-02, P13-05)
+
+- ADR-0021 written. `model/look.ts`: `lookSchema`, the presets (data), `presetOf`, `gradeColor`
+  (the one definition of the grading, tested in Node: neutral look changes nothing, presets stay
+  in 0…1, exposure, contrast, saturation, split toning, vignette). `colorSchema` moved to
+  `model/color.ts` so `look.ts` and `schema.ts` do not import each other.
+- `map.setLook` derives the preset name from the values (a preset whose values were changed has
+  none) and removes the look when it is neutral; its inverse is the internal `map.restoreLook`,
+  which puts back the old look exactly. Lights take `glow` in `add_light` and `update_lights`.
+- Mood paint: one `paint` element per mode and colour on a layer; strokes and fills of that mode
+  and colour go into it, erasing works on all paint of the layer and removes emptied elements.
+  The raster is the terrain splat with two weights per pixel (none, paint) at 8 per cell: the
+  terrain raster and brush now take the resolution as a parameter (terrain stays 4).
+- The example map has the "gloom" look, light `id-15` with glow 1.5 and the paint `id-18`.
+- Found on the way: after every command all elements of the map were validated again, decoding
+  every terrain and paint tile. Now only elements that are not the same objects as before the
+  command are checked (the model is immutable). The random-script property tests had begun to hit
+  their 5 s limit under the full parallel run with coverage; they now run in about half the time
+  of before this change, without fewer runs or a longer limit.
+
 ## Tasks
 
 | ID     | Task                                                                          | Depends on |

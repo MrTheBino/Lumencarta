@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { colorSchema } from './color';
+import { lookSchema } from './look';
 import { LIMITS } from './types';
 
 /** Validation schemas for the model. Used by commands and by the file loader. */
@@ -39,9 +41,7 @@ export const floorSchema = z.object({
   layers: z.array(layerSchema).min(1, 'A floor needs at least one layer'),
 });
 
-export const colorSchema = z
-  .string()
-  .regex(/^[0-9a-f]{6}$/, 'Colours are six lowercase hex digits, e.g. "3aa19a"');
+export { colorSchema } from './color';
 
 export const objectShadowSchema = z
   .object({
@@ -82,4 +82,5 @@ export const mapSchema = z.object({
   lighting: lightingSchema,
   packs: z.array(z.string().min(1)).optional(),
   storyHeightCells: z.number().int().min(1).max(100).optional(),
+  look: lookSchema.optional(),
 });

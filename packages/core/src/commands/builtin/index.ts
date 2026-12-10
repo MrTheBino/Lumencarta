@@ -32,12 +32,19 @@ import {
   setStoryHeight,
   updateConnection,
 } from './floor-features';
+import { restoreLook, setLook } from './look';
+import { fillMood, paintMood, updateMood } from './mood';
 
 /** All built-in commands. They register through the extension registry like plugins (rule 7). */
 export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   setMapProperties,
   setMapPacks,
   setStoryHeight,
+  setLook,
+  restoreLook,
+  paintMood,
+  fillMood,
+  updateMood,
   addConnection,
   updateConnection,
   addOpening,

@@ -12,6 +12,17 @@ _None._
 
 ## Resolved
 
+### Q-093 · Phase 13 · Reference file of format 15
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase13/`:
+`v15-example.lumencarta`. Against `v14-example.lumencarta` it differs only in the version (15),
+the map's `look` (the "gloom" preset), `glow: 1.5` on light `id-15` and the mood paint `id-18`
+(darken, a soft stroke along the room's top wall).
+
+Options: (a) approve – **recommended**; (b) change something first (say what).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-10):** (a) approved.
+
 ### Q-092 · Phases 12 and 13 · Work on phase 13 while phase 12 waits
 
 Phase 12 waits for the Foundry V14 measurement (P12-01); its editor part is done. Options: (a)

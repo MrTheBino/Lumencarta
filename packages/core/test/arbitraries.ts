@@ -62,7 +62,16 @@ export type Intent =
       readonly w: number;
       readonly h: number;
     }
-  | { readonly op: 'updateConnection'; readonly pick: number; readonly to: number };
+  | { readonly op: 'updateConnection'; readonly pick: number; readonly to: number }
+  | { readonly op: 'setLook'; readonly preset: string; readonly exposure: number | null }
+  | {
+      readonly op: 'paintMood';
+      readonly pick: number;
+      readonly x: number;
+      readonly y: number;
+      readonly mode: 'darken' | 'tint' | 'lighten';
+      readonly erase: boolean;
+    };
 
 const name = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s.trim().length > 0);
 const small = fc.nat({ max: 20 });
@@ -136,6 +145,19 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
     h: fc.integer({ min: 1, max: 4 }),
   }),
   fc.record({ op: fc.constant('updateConnection' as const), pick: small, to: small }),
+  fc.record({
+    op: fc.constant('setLook' as const),
+    preset: fc.constantFrom('none', 'gloom', 'night', 'warm', 'day'),
+    exposure: fc.option(fc.integer({ min: -4, max: 4 }).map((v) => v / 2)),
+  }),
+  fc.record({
+    op: fc.constant('paintMood' as const),
+    pick: small,
+    x: fc.integer({ min: 0, max: 10 }),
+    y: fc.integer({ min: 0, max: 10 }),
+    mode: fc.constantFrom('darken' as const, 'tint' as const, 'lighten' as const),
+    erase: fc.boolean(),
+  }),
 );
 
 /** Turns an intent into an invocation against `state`. `nextId` supplies fresh IDs. */
@@ -312,6 +334,29 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
           id: nextId(),
           layerId: layerAt(intent.pick)?.id,
           shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
+        },
+      };
+    case 'setLook':
+      return {
+        type: 'map.setLook',
+        params: {
+          preset: intent.preset,
+          ...(intent.exposure !== null && { exposure: intent.exposure }),
+        },
+      };
+    case 'paintMood':
+      return {
+        type: 'paint.stroke',
+        params: {
+          id: nextId(),
+          layerId: layerAt(intent.pick)?.id,
+          points: [
+            { x: intent.x, y: intent.y },
+            { x: intent.x + 2, y: intent.y + 1 },
+          ],
+          mode: intent.mode,
+          erase: intent.erase,
+          size: 1, // small strokes keep the random scripts fast (a stroke costs per pixel)
         },
       };
     case 'closeOpening':

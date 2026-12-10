@@ -28,3 +28,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0017](0017-rendering-without-the-editor.md)            | Rendering without the editor: hidden render mode     | Accepted |
 | [0018](0018-lumencarta-pack-format.md)                  | Lumencarta pack format: stored zip, directory index  | Accepted |
 | [0019](0019-plugins.md)                                 | Plugins: API, sandbox and permissions                | Accepted |
+| [0021](0021-mood.md)                                    | Mood: colour grading, glow of lights, mood brush     | Accepted |

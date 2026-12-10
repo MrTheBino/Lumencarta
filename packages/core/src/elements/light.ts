@@ -58,12 +58,20 @@ export const lightFields = {
   export: z.boolean(),
 };
 
+/** How strongly a light glows with the map's glow (ADR-0021): 0 … 2; absent = 1. */
+export const lightGlowSchema = z.number().min(0).max(2);
+
 /**
  * A light (ADR-0016): a grey light texture, scaled to 2 × range cells and centred on (x, y),
  * multiplied with colour and intensity and added to the map's light map.
  */
 export const lightElementSchema = z
-  .object({ id: idSchema, kind: z.literal('light'), ...lightFields })
+  .object({
+    id: idSchema,
+    kind: z.literal('light'),
+    ...lightFields,
+    glow: lightGlowSchema.optional(),
+  })
   .strict();
 
 export type LightElement = z.infer<typeof lightElementSchema> & Element;

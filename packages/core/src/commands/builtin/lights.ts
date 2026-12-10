@@ -3,6 +3,7 @@ import {
   DEFAULT_LIGHT,
   isLightElement,
   lightFields,
+  lightGlowSchema,
   type LightElement,
 } from '../../elements/light';
 import { findLayer, isIdInUse } from '../../model/queries';
@@ -22,7 +23,8 @@ export const addLight = defineCommand({
     'range is the radius in cells (default 5), intensity scales the light (default 1; 2 is twice as bright), color is "rrggbb" (default warm white "ffe6b4"). ' +
     'texture is the light\'s shape: {"builtin": "light-soft"} (default, fades linearly to the edge) or a pack light texture {"pack": id, "path": "textures/lights/…"}; ' +
     'it covers 2 × range cells, rotated by rotation (degrees clockwise). shadows: walls, closed doors and light-blocking objects stop it (default true; windows let it through). ' +
-    'bake: part of the baked map image (default true); export: written to dd2vtt for Foundry (default true). The ambient light is set with set_lighting.',
+    'bake: part of the baked map image (default true); export: written to dd2vtt for Foundry (default true). ' +
+    "glow: how strongly it glows with the map's glow (set_look; 0 none, 1 normal, 2 twice). The ambient light is set with set_lighting.",
   params: z
     .object({
       id: idSchema,
@@ -37,6 +39,7 @@ export const addLight = defineCommand({
       shadows: lightFields.shadows.default(DEFAULT_LIGHT.shadows),
       bake: lightFields.bake.default(DEFAULT_LIGHT.bake),
       export: lightFields.export.default(DEFAULT_LIGHT.export),
+      glow: lightGlowSchema.optional(),
     })
     .strict(),
   generatedIds: ['id'],
@@ -50,8 +53,12 @@ export const addLight = defineCommand({
       );
     if (isIdInUse(state, p.id))
       return fail('conflict', `ID "${p.id}" is already used in this map.`);
-    const { layerId, ...fields } = p;
-    const light: LightElement = { ...fields, kind: 'light' };
+    const { layerId, glow, ...fields } = p;
+    const light: LightElement = {
+      ...fields,
+      kind: 'light',
+      ...(glow !== undefined && { glow }),
+    };
     return setLayerElements(state, layerId, [...found.layer.elements, light]);
   },
 });
@@ -72,6 +79,7 @@ const lightChangeSchema = z
     shadows: lightFields.shadows.optional(),
     bake: lightFields.bake.optional(),
     export: lightFields.export.optional(),
+    glow: lightGlowSchema.optional(),
   })
   .strict();
 
@@ -81,7 +89,7 @@ export const updateLights = defineCommand({
   title: 'Change lights',
   description:
     'Changes one or several lights in one undo step: position (x, y in map pixels, or dx, dy to move by), range (cells), intensity, color ("rrggbb"), ' +
-    'texture, rotation, shadows, bake, export (as in add_light). Leave out what stays the same. Delete a light with delete_element.',
+    'texture, rotation, shadows, bake, export, glow (as in add_light). Leave out what stays the same. Delete a light with delete_element.',
   params: z.object({ lights: z.array(lightChangeSchema).min(1) }).strict(),
   example: { lights: [{ id: 'id-15', intensity: 1.5, color: 'ff9040' }] },
   apply(state, p) {

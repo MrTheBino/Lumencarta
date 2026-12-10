@@ -58,9 +58,11 @@ export interface FormatSpec {
  * - v14 (phase 12): optional `storyHeightCells` on the map, elements `connection` (stairs, ladder,
  *   trapdoor to another floor) and `opening` (floor cut away). The migration does not change data:
  *   older maps have the default height and neither element.
+ * - v15 (phase 13, ADR-0021): optional `look` on the map (grading, vignette, glow), optional
+ *   `glow` on lights, element `paint` (mood brush); nothing to migrate (absent means off).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 14,
+  currentVersion: 15,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -75,6 +77,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 11, migrate: (map) => map },
     { from: 12, migrate: (map) => map },
     { from: 13, migrate: (map) => map },
+    { from: 14, migrate: (map) => map },
   ],
 };
 

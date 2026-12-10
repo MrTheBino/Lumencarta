@@ -37,11 +37,11 @@ plan state: **approved** (2026-12-10).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P13-01 | ADR-0021 look pipeline, format 15 | approval | in-progress | agent:claude | main | 2026-12-10 |
-| P13-02 | Core: map.look, presets, setLook, light.glow, format 15 | P13-01 | todo | – | – | 2026-12-10 |
+| P13-01 | ADR-0021 look pipeline, format 15 | approval | done | agent:claude | main | 2026-12-10 |
+| P13-02 | Core: map.look, presets, setLook, light.glow, format 15 | P13-01 | done | agent:claude | main | 2026-12-10 |
 | P13-03 | Render: grading and vignette | P13-02 | todo | – | – | 2026-12-10 |
 | P13-04 | Render: glow of lights, tile margin | P13-02 | todo | – | – | 2026-12-10 |
-| P13-05 | Core: paint element, stroke/fill/update | P13-02 | todo | – | – | 2026-12-10 |
+| P13-05 | Core: paint element, stroke/fill/update | P13-02 | done | agent:claude | main | 2026-12-10 |
 | P13-06 | Render: paint element with blend modes | P13-05 | todo | – | – | 2026-12-10 |
 | P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | todo | – | – | 2026-12-10 |
 | P13-08 | MCP tools and skill section | P13-02, P13-05 | todo | – | – | 2026-12-10 |

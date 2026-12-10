@@ -1,3 +1,4 @@
+import type { Look } from './look';
 /** Stable identifier of a map, floor, layer or element. Never reused within a map. */
 export type Id = string;
 
@@ -27,6 +28,8 @@ export interface MapState {
    * (i + 1) × height in Foundry. Absent: 4 (maps before format 14).
    */
   readonly storyHeightCells?: number | undefined;
+  /** Colour grading, vignette and glow (ADR-0021); absent: none. */
+  readonly look?: Look | undefined;
 }
 
 /** Light settings of the whole map. */

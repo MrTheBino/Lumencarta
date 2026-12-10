@@ -1,5 +1,4 @@
 import { nearestOnPolyline, pointInArea, type Area, type Point } from '@lumencarta/geometry';
-import { SPLAT_PER_CELL } from './codec';
 import type { SplatRaster } from './raster';
 
 /** One brush stroke in map pixels (ADR-0014). */
@@ -65,9 +64,9 @@ export function mixPixel(weights: Uint8Array, slot: number, strength: number): n
 }
 
 /** Centre of splat pixel (x, y) in map pixels. */
-const centre = (x: number, y: number, cellSizePx: number): Point => ({
-  x: ((x + 0.5) * cellSizePx) / SPLAT_PER_CELL,
-  y: ((y + 0.5) * cellSizePx) / SPLAT_PER_CELL,
+const centre = (x: number, y: number, cellSizePx: number, perCell: number): Point => ({
+  x: ((x + 0.5) * cellSizePx) / perCell,
+  y: ((y + 0.5) * cellSizePx) / perCell,
 });
 
 /** Splat pixel range covering a box of map pixels, clipped to the raster. */
@@ -76,7 +75,7 @@ function pixelRange(
   cellSizePx: number,
   box: { minX: number; minY: number; maxX: number; maxY: number },
 ): { x0: number; y0: number; x1: number; y1: number } {
-  const k = SPLAT_PER_CELL / cellSizePx;
+  const k = raster.perCell / cellSizePx;
   return {
     x0: Math.max(0, Math.floor(box.minX * k)),
     y0: Math.max(0, Math.floor(box.minY * k)),
@@ -155,7 +154,7 @@ export class StrokePainter {
     if (range.x0 > range.x1 || range.y0 > range.y1) return null;
     for (let y = range.y0; y <= range.y1; y++) {
       for (let x = range.x0; x <= range.x1; x++) {
-        const c = centre(x, y, this.cellSizePx);
+        const c = centre(x, y, this.cellSizePx, this.raster.perCell);
         const coverage = coverageAt(this.brush, c, segmentDistance(c, a, b));
         const key = y * this.raster.width + x;
         if (coverage <= (this.#cover.get(key) ?? 0)) continue;
@@ -217,7 +216,7 @@ export function fillArea(
   let changed = 0;
   for (let y = range.y0; y <= range.y1; y++) {
     for (let x = range.x0; x <= range.x1; x++) {
-      const c = centre(x, y, cellSizePx);
+      const c = centre(x, y, cellSizePx, raster.perCell);
       if (!pointInArea(area, c)) continue;
       let coverage = 1;
       if (softPx > 0) {

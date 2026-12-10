@@ -3,6 +3,8 @@ import type { MapState } from '../model/types';
 import { DEFAULT_TERRAIN_SLOTS } from '../elements/terrain';
 import { paintStroke } from '../terrain/brush';
 import { SplatRaster } from '../terrain/raster';
+import { PAINT_PER_CELL } from '../elements/paint';
+import { LOOK_PRESETS } from '../model/look';
 
 /**
  * The map every command `example` refers to. Shown to MCP clients so the examples make sense.
@@ -21,6 +23,8 @@ import { SplatRaster } from '../terrain/raster';
  * - `id-15` light on layer `id-3` (soft, warm, range 3 cells, in the room's centre)
  * - `id-16` stairs on layer `id-3` (1 × 2 cells at cell 3,3, in the room) leading to floor `id-5`
  * - `id-17` opening on layer `id-6` (1 × 2 cells at cell 3,3, the stairwell above the stairs)
+ * - `id-18` mood paint on layer `id-3` (darken: gloom along the room's top wall, cells 2–6 × 2)
+ * - the map has the "gloom" look, and light `id-15` glows a little more (glow 1.5)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -144,6 +148,28 @@ export function createExampleMap(): MapState {
     shadows: true,
     bake: true,
     export: true,
+    glow: 1.5,
+  };
+  const gloomRaster = new SplatRaster(30, 20, 2, {}, PAINT_PER_CELL);
+  paintStroke(gloomRaster, 256, {
+    points: [
+      { x: 512, y: 576 },
+      { x: 1536, y: 576 },
+    ],
+    radius: 128,
+    softness: 0.8,
+    opacity: 0.6,
+    fray: 0,
+    seed: 1,
+    slot: 1,
+  });
+  const gloom = {
+    id: 'id-18',
+    kind: 'paint',
+    mode: 'darken',
+    color: '0e1018',
+    opacity: 1,
+    tiles: gloomRaster.toTiles(),
   };
   const stairs = {
     id: 'id-16',
@@ -173,7 +199,7 @@ export function createExampleMap(): MapState {
   };
   const ground = createFloor('id-2', 'Ground floor', {
     ...main,
-    elements: [terrain, water, pattern, room, door, wall, path, light, stairs],
+    elements: [terrain, water, pattern, room, door, wall, path, light, stairs, gloom],
   });
   return {
     id: 'id-1',
@@ -183,6 +209,7 @@ export function createExampleMap(): MapState {
     cellSizePx: 256,
     shadows: DEFAULT_SHADOWS,
     lighting: DEFAULT_LIGHTING,
+    look: { preset: 'gloom', ...LOOK_PRESETS.gloom },
     floors: [
       {
         ...ground,
