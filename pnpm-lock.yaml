@@ -370,7 +370,17 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
-  packages/plugin-api: {}
+  packages/plugin-api:
+    dependencies:
+      '@lumencarta/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lumencarta/geometry':
+        specifier: workspace:*
+        version: link:../geometry
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/render:
     dependencies:

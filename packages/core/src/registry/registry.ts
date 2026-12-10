@@ -1,5 +1,9 @@
 import type { z } from 'zod';
 import type { CommandDefinition } from '../commands/types';
+import type {
+  PluginCommandDefinition,
+  PluginExporterDefinition,
+} from '../plugin-commands/definitions';
 
 /** Something that can be registered under a unique ID. */
 interface Registrable {
@@ -33,6 +37,11 @@ export class RegistrySlot<T> {
 
   list(): T[] {
     return [...this.#entries.values()];
+  }
+
+  /** Removes every entry for which `test` is true. */
+  removeWhere(test: (entry: T) => boolean): void {
+    for (const [id, entry] of this.#entries) if (test(entry)) this.#entries.delete(id);
   }
 }
 
@@ -76,15 +85,53 @@ export class ExtensionRegistry {
   readonly generators = new RegistrySlot<GeneratorDefinition>('Generator', (g) => g.id);
   readonly importers = new RegistrySlot<ImporterDefinition>('Importer', (i) => i.id);
   readonly exporters = new RegistrySlot<ExporterDefinition>('Exporter', (e) => e.id);
+  /** Commands of plugins (ADR-0019): asynchronous, run in a sandbox. */
+  readonly pluginCommands = new RegistrySlot<PluginCommandDefinition>(
+    'Plugin command',
+    (c) => c.type,
+  );
+  readonly pluginExporters = new RegistrySlot<PluginExporterDefinition>(
+    'Plugin exporter',
+    (e) => e.type,
+  );
 
-  /** Registers a command; its MCP tool name must also be unique. */
+  /** Registers a command; its type and MCP tool name must also be unique. */
   registerCommand(command: CommandDefinition): void {
-    const clash = this.commands.list().find((c) => c.mcpName === command.mcpName);
+    this.#checkUnique(command.type, command.mcpName);
+    this.commands.register(command);
+  }
+
+  /** Registers a plugin command; its type and MCP tool name must be unique among all commands. */
+  registerPluginCommand(command: PluginCommandDefinition): void {
+    this.#checkUnique(command.type, command.mcpName);
+    this.pluginCommands.register(command);
+  }
+
+  /** Registers a plugin exporter; its type and MCP tool name must be unique among all commands. */
+  registerPluginExporter(exporter: PluginExporterDefinition): void {
+    this.#checkUnique(exporter.type, exporter.mcpName);
+    this.pluginExporters.register(exporter);
+  }
+
+  /** Removes everything a plugin registered (when it is reloaded or turned off). */
+  unregisterPlugin(pluginId: string): void {
+    this.pluginCommands.removeWhere((c) => c.pluginId === pluginId);
+    this.pluginExporters.removeWhere((e) => e.pluginId === pluginId);
+  }
+
+  #checkUnique(type: string, mcpName: string): void {
+    const all = [
+      ...this.commands.list(),
+      ...this.pluginCommands.list(),
+      ...this.pluginExporters.list(),
+    ];
+    const clash = all.find((c) => c.mcpName === mcpName);
     if (clash) {
       throw new Error(
-        `MCP tool name "${command.mcpName}" of command "${command.type}" is already used by "${clash.type}".`,
+        `MCP tool name "${mcpName}" of command "${type}" is already used by "${clash.type}".`,
       );
     }
-    this.commands.register(command);
+    if (all.some((c) => c.type === type))
+      throw new Error(`Command "${type}" is already registered. IDs must be unique.`);
   }
 }

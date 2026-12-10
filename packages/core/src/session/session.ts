@@ -9,6 +9,8 @@ import { checkElements } from '../elements/validate';
 import { checkInvariants } from '../model/invariants';
 import type { MapState } from '../model/types';
 import type { ExtensionRegistry } from '../registry/registry';
+import type { PluginError } from '../plugin-commands/definitions';
+import { pluginResultPatch } from '../plugin-commands/result-patch';
 
 /** Reads and writes text files. The desktop app uses Tauri, the MCP server uses Node's `fs`. */
 export interface FileAccess {
@@ -23,7 +25,8 @@ export type SessionErrorCode =
   | 'file_error'
   | 'invalid_options'
   | 'invalid_map'
-  | 'command_failed';
+  | 'command_failed'
+  | PluginError['code'];
 
 export interface SessionError {
   readonly code: SessionErrorCode | CommandErrorCode | FileErrorCode;
@@ -120,6 +123,61 @@ export class EditorSession {
     return { ok: true, ...this.snapshot() };
   }
 
+  /**
+   * Runs a plugin command (ADR-0019): the plugin gets a copy of the map and returns a new one,
+   * which becomes one undo step labelled with the command's title. Refused if the map changed
+   * while the plugin ran.
+   */
+  async runPluginCommand(invocation: Invocation): Promise<SessionResult<SessionSnapshot>> {
+    const registry = this.options.registry;
+    const command = registry.pluginCommands.get(invocation.type);
+    if (!command) return fail('unknown_command', `Unknown command "${invocation.type}".`);
+    const parsed = command.params.safeParse(invocation.params ?? {});
+    if (!parsed.success) {
+      return fail(
+        'invalid_params',
+        `Invalid parameters for "${command.type}": ${parsed.error.issues.map((i) => `${i.path.join('.') || '(params)'}: ${i.message}`).join('; ')}`,
+      );
+    }
+    const before = this.document.state;
+    const result = await command.run(before, parsed.data);
+    if (!result.ok) return { ok: false, error: result.error };
+    if (this.document.state !== before) {
+      return fail(
+        'conflict',
+        `The map changed while "${command.title}" ran; nothing was applied. Run it again.`,
+      );
+    }
+    const patch = pluginResultPatch(before, result.value, registry);
+    if (!patch.ok) return fail(patch.code, `${command.title}: ${patch.message}`);
+    const applied = this.document.transaction(command.title, () =>
+      this.document.dispatch({ type: 'layers.patchMany', params: { patches: patch.patches } }),
+    );
+    if (!applied.ok) return { ok: false, error: applied.error };
+    return { ok: true, ...this.snapshot() };
+  }
+
+  /** Runs a plugin exporter on the open map; returns the text of the file. */
+  async runPluginExport(
+    type: string,
+    params: unknown,
+  ): Promise<SessionResult<{ readonly text: string; readonly fileExtension: string }>> {
+    const exporter = this.options.registry.pluginExporters.get(type);
+    if (!exporter) return fail('unknown_command', `Unknown exporter "${type}".`);
+    const parsed = exporter.params.safeParse(params ?? {});
+    if (!parsed.success) {
+      return fail(
+        'invalid_params',
+        `Invalid parameters for "${exporter.type}": ${parsed.error.issues.map((i) => `${i.path.join('.') || '(params)'}: ${i.message}`).join('; ')}`,
+      );
+    }
+    const result = await exporter.run(this.document.state, parsed.data);
+    if (!result.ok) return { ok: false, error: result.error };
+    if (typeof result.value !== 'string')
+      return fail('invalid_result', `${exporter.title}: the plugin did not return text.`);
+    return { ok: true, text: result.value, fileExtension: exporter.fileExtension };
+  }
+
   undo(steps = 1): SessionResult<{ readonly undone: readonly string[] } & SessionSnapshot> {
     return { ok: true, undone: this.document.undo(steps), ...this.snapshot() };
   }
@@ -189,7 +247,7 @@ export class EditorSession {
   }
 }
 
-function fail(code: SessionErrorCode, message: string): { ok: false; error: SessionError } {
+function fail(code: SessionError['code'], message: string): { ok: false; error: SessionError } {
   return { ok: false, error: { code, message } };
 }
 

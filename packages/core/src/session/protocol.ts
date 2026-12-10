@@ -25,6 +25,13 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
     op: z.literal('dispatch'),
     invocation: z.object({ type: z.string(), params: z.unknown() }),
   }),
+  z.object({
+    op: z.literal('pluginExport'),
+    /** The exporter's type, `<plugin id>.<name>`. */
+    type: z.string(),
+    params: z.unknown(),
+    path: z.string().min(1),
+  }),
   z.object({ op: z.literal('undo'), steps: z.number().int().min(1).default(1) }),
   z.object({ op: z.literal('redo'), steps: z.number().int().min(1).default(1) }),
   z.object({ op: z.literal('open'), path: z.string().min(1), force: z.boolean().default(false) }),
@@ -96,6 +103,8 @@ export interface SessionHostHandlers {
    * `{ ok, width, height, image: { mimeType, data (base64) } }`.
    */
   readonly preview?: (request: PreviewSessionRequest) => Promise<unknown>;
+  /** Writes the text of a plugin export (the host decides which files it may write). */
+  readonly writeExport?: (path: string, text: string) => Promise<void>;
   /** Reads and imports a `.dungeondraft_map` (the importer lives outside core). */
   readonly importDungeondraft?: (request: ImportSessionRequest) => Promise<unknown>;
 }
@@ -133,7 +142,41 @@ export async function handleSessionRequest(
       );
     }
     case 'dispatch':
-      return session.dispatch(r.invocation);
+      return session.document.registry.pluginCommands.has(r.invocation.type)
+        ? session.runPluginCommand(r.invocation)
+        : session.dispatch(r.invocation);
+    case 'pluginExport': {
+      const result = await session.runPluginExport(r.type, r.params);
+      if (!result.ok) return result;
+      const extension = `.${result.fileExtension}`;
+      if (!r.path.toLowerCase().endsWith(extension)) {
+        return {
+          ok: false,
+          error: {
+            code: 'wrong_extension',
+            message: `The file must end in ${extension}: "${r.path}"`,
+          },
+        };
+      }
+      if (!handlers.writeExport) {
+        return {
+          ok: false,
+          error: { code: 'file_error', message: 'This host cannot write export files.' },
+        };
+      }
+      try {
+        await handlers.writeExport(r.path, result.text);
+      } catch (error) {
+        return {
+          ok: false,
+          error: {
+            code: 'file_error',
+            message: `Cannot write "${r.path}": ${error instanceof Error ? error.message : String(error)}`,
+          },
+        };
+      }
+      return { ok: true, path: r.path, characters: result.text.length };
+    }
     case 'undo':
       return session.undo(r.steps);
     case 'redo':

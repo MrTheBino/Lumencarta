@@ -61,6 +61,13 @@ export {
   type ToolDefinition,
 } from './registry/registry';
 export { createBuiltinRegistry, registerBuiltins } from './registry/builtins';
+export type {
+  PluginCommandDefinition,
+  PluginError,
+  PluginExporterDefinition,
+  PluginRunResult,
+} from './plugin-commands/definitions';
+export { deepEqual, pluginResultPatch, type ResultPatch } from './plugin-commands/result-patch';
 
 export {
   CURRENT_FORMAT,
