@@ -99,6 +99,34 @@ app, map, steps}`).
   replayed one.
 - **Bug reports:** the contributing guide asks for a recording with each bug report.
 
+### Notes from the implementation (P16-02 to P16-05)
+
+- **Frame trace:**
+  - `FrameTracer` is clock-free (the caller passes the times), so its statistics are
+    unit-tested. `stats()` moved into a pure module for that.
+  - Gestures start at pointer down on the map (button 0 or 1) and end at pointer up. A scripted
+    stroke also returns its commit time; that was missing in the first measurement.
+- **Measurement** (`docs/behavior/perf-brushes.md`, through `pnpm live-check`):
+  - Both brushes keep 60 fps on 100 × 100 maps with under 1 ms of work per frame.
+  - Releasing a very long mood stroke costs 290 ms once (763 points), because the command paints
+    the stroke again.
+  - The machine was busy during the runs (load average 10–30).
+- **Accessible names:**
+  - The E2E walk visits every tool, every top-bar panel, the selection panel of every kind of
+    element and the pack editor.
+  - It found the four colour and strength fields of the look panel's shadow and light tones
+    without a name; they now have `aria-label`.
+  - The tool bar's symbol buttons are named by their `title`.
+- **E2E helpers:**
+  - `mapPoint(page, x, y)` (cells) fails with the covering element's name. Six tests use it
+    instead of their own `at`; a test checks the failure.
+  - `control(page, role, name)` finds controls by name.
+  - The tests that compute map points differently (tools, portal tools, floor, wall junctions)
+    keep their own helpers for now.
+- **Found on the way:** the settings dialog does not close with Escape (its backdrop blocks the
+  map until it is closed by its button). This is noted, not changed: a UI decision for the
+  maintainer.
+
 ## Tasks
 
 | ID     | Task                                                                        | Depends on |

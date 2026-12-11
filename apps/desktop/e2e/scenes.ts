@@ -92,3 +92,51 @@ export async function canvasImage(page: Page): Promise<Buffer> {
 }
 
 const SCREENSHOT_CSS = readFileSync(join(import.meta.dirname, 'screenshot.css'), 'utf8');
+
+/**
+ * The screen point of a map point in cells, for mouse actions on the map (P16-05). Fails with a
+ * clear message when a panel or bar lies over that point, instead of a silent miss (the roof
+ * tool test once dragged under the tool bar).
+ */
+export async function mapPoint(
+  page: Page,
+  cx: number,
+  cy: number,
+): Promise<{ x: number; y: number }> {
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('mapPoint: the map canvas is not on screen');
+  const p = await page.evaluate(
+    ([x, y]) => {
+      const c = window.__lumencarta?.controller;
+      const cell = c?.session.document.state.cellSizePx ?? 256;
+      return c?.toScreen({ x: x * cell, y: y * cell }) ?? { x: 0, y: 0 };
+    },
+    [cx, cy] as const,
+  );
+  const at = { x: box.x + p.x, y: box.y + p.y };
+  const covering = await page.evaluate(
+    ([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return 'nothing (outside the window)';
+      if (el.tagName === 'CANVAS') return null;
+      const named = el.closest('[aria-label], [data-testid], [title]');
+      return (
+        named?.getAttribute('aria-label') ??
+        named?.getAttribute('data-testid') ??
+        named?.getAttribute('title') ??
+        el.tagName.toLowerCase()
+      );
+    },
+    [at.x, at.y] as const,
+  );
+  if (covering !== null)
+    throw new Error(
+      `mapPoint: the map point (${String(cx)}, ${String(cy)}) is covered by "${covering}"; move the scene or the camera`,
+    );
+  return at;
+}
+
+/** A control by its role and accessible name (P16-05). */
+export function control(page: Page, role: Parameters<Page['getByRole']>[0], name: string | RegExp) {
+  return page.getByRole(role, { name });
+}

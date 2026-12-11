@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, openEditor, settled, mapPoint } from './scenes';
 
 // Phase 10, UI-8: a corridor drawn from door to door keeps the doors.
 
@@ -29,15 +29,7 @@ async function twoRooms(page: Page): Promise<void> {
 }
 
 /** Screen position (page coordinates) of a map point given in cells. */
-const at = async (page: Page, cx: number, cy: number) => {
-  const box = await page.locator('canvas').boundingBox();
-  const p = await page.evaluate(
-    ([x, y]) =>
-      window.__lumencarta?.controller?.toScreen({ x: x * 256, y: y * 256 }) ?? { x: 0, y: 0 },
-    [cx, cy] as const,
-  );
-  return { x: (box?.x ?? 0) + p.x, y: (box?.y ?? 0) + p.y };
-};
+const at = mapPoint;
 
 async function drawCorridor(page: Page): Promise<void> {
   await page.keyboard.press('r');

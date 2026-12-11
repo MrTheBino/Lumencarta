@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, openEditor, settled, mapPoint } from './scenes';
 
 // UI-12: posts at wall corners.
 
@@ -14,15 +14,7 @@ async function command(page: Page, type: string, params: Record<string, unknown>
   );
 }
 
-const at = async (page: Page, cx: number, cy: number) => {
-  const box = await page.locator('canvas').boundingBox();
-  const p = await page.evaluate(
-    ([x, y]) =>
-      window.__lumencarta?.controller?.toScreen({ x: x * 256, y: y * 256 }) ?? { x: 0, y: 0 },
-    [cx, cy] as const,
-  );
-  return { x: (box?.x ?? 0) + p.x, y: (box?.y ?? 0) + p.y };
-};
+const at = mapPoint;
 
 /** A room with wooden posts and a free wall with stone posts that turns twice. */
 async function scene(page: Page): Promise<void> {

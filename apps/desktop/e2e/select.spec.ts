@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTexture, dispatch, openEditor, settled } from './scenes';
+import { chooseTexture, dispatch, openEditor, settled, mapPoint } from './scenes';
 
 const crate = { pack: 'mini0001', path: 'textures/objects/crate_1x1.png' };
 
@@ -27,15 +27,7 @@ async function scene(page: Page) {
   await page.getByTestId('tool-select').click();
 }
 
-const at = async (page: Page, cx: number, cy: number) => {
-  const box = await page.locator('canvas').boundingBox();
-  const p = await page.evaluate(
-    ([x, y]) =>
-      window.__lumencarta?.controller?.toScreen({ x: x * 256, y: y * 256 }) ?? { x: 0, y: 0 },
-    [cx, cy] as const,
-  );
-  return { x: (box?.x ?? 0) + p.x, y: (box?.y ?? 0) + p.y };
-};
+const at = mapPoint;
 const element = (page: Page, id: string) =>
   page.evaluate(
     (i) =>

@@ -84,6 +84,7 @@
     <span>Shadows</span>
     <input
       type="color"
+      aria-label="Shadow colour"
       value={`#${look.shadows.color}`}
       onchange={(e) => {
         set({ shadows: { color: hex(e) } });
@@ -94,6 +95,7 @@
       min="0"
       max="1"
       step="0.05"
+      aria-label="Shadow strength"
       value={look.shadows.strength}
       onchange={(e) => {
         set({ shadows: { strength: num(e) } });
@@ -104,6 +106,7 @@
     <span>Lights</span>
     <input
       type="color"
+      aria-label="Light colour"
       value={`#${look.highlights.color}`}
       onchange={(e) => {
         set({ highlights: { color: hex(e) } });
@@ -114,6 +117,7 @@
       min="0"
       max="1"
       step="0.05"
+      aria-label="Light strength"
       value={look.highlights.strength}
       onchange={(e) => {
         set({ highlights: { strength: num(e) } });

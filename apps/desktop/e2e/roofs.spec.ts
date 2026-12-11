@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, openEditor, settled, mapPoint } from './scenes';
 
 // Phase 15 (ADR-0024): roofs – hip roofs for any outline, gable roofs for rectangles.
 
@@ -71,15 +71,7 @@ test('roofs in moonlight: their slopes lit by the moon, their shadows on the gro
   await expect(page.locator('canvas')).toHaveScreenshot('roofs-moon.png');
 });
 
-const at = async (page: Page, cx: number, cy: number) => {
-  const box = await page.locator('canvas').boundingBox();
-  const p = await page.evaluate(
-    ([x, y]) =>
-      window.__lumencarta?.controller?.toScreen({ x: x * 256, y: y * 256 }) ?? { x: 0, y: 0 },
-    [cx, cy] as const,
-  );
-  return { x: (box?.x ?? 0) + p.x, y: (box?.y ?? 0) + p.y };
-};
+const at = mapPoint;
 const roofOf = (page: Page) =>
   page.evaluate(() =>
     window.__lumencarta?.controller?.session.document.state.floors[0]?.layers[0]?.elements.find(
