@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { growRing } from '../src/boolean';
+import { signedArea } from '../src/measure';
 import { isRectangle, roofGeometry } from '../src/roof';
 import type { Point } from '../src/types';
 
@@ -90,5 +92,15 @@ describe('roofGeometry (ADR-0024)', () => {
     expect(roofGeometry([p(0, 0), p(0, 100), p(300, 100), p(300, 0)], 'gable').faces).toHaveLength(
       2,
     );
+  });
+});
+
+describe('growRing (roof overhang)', () => {
+  it('grows a rectangle with sharp corners; 0 keeps it', () => {
+    const grown = growRing(rect(0, 0, 300, 100), 10);
+    expect(Math.abs(signedArea(grown))).toBeCloseTo(320 * 120, 3);
+    const xs = grown.map((q) => q.x);
+    expect(Math.min(...xs)).toBeCloseTo(-10, 6);
+    expect(growRing(rect(0, 0, 3, 2), 0)).toEqual(rect(0, 0, 3, 2));
   });
 });

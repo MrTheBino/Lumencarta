@@ -1,4 +1,5 @@
 import {
+  BUILTIN_TEXTURES,
   createBuiltinRegistry,
   EditorSession,
   fitToViewport,
@@ -27,6 +28,7 @@ import {
   type PathElement,
   isAssetElement,
   isWaterElement,
+  isRoofElement,
   assetPixelScale,
   type AssetElement,
   applyInvocation,
@@ -48,7 +50,7 @@ import {
 } from '@lumencarta/core';
 import { invoke } from '@tauri-apps/api/core';
 import { ask, open } from '@tauri-apps/plugin-dialog';
-import { readImageSize, type PackFile } from '@lumencarta/ddpack';
+import { readImageSize, roofStyles, type PackFile } from '@lumencarta/ddpack';
 import {
   curveTolerancePx,
   ringsOf as ringsOfArea,
@@ -227,6 +229,34 @@ export class EditorController {
         { x: this.app.screen.width / 2, y: this.app.screen.height / 2 },
         zoomFactor,
       );
+    this.#sync();
+  }
+
+  /**
+   * Roof styles to choose from (ADR-0024): the built-in ones, then each complete style (all four
+   * parts) of the loaded packs, as `roof.add` takes them.
+   */
+  roofStyleChoices(): { title: string; style: Record<string, unknown> }[] {
+    const out: { title: string; style: Record<string, unknown> }[] = BUILTIN_TEXTURES.filter(
+      (t) => t.kind === 'roof',
+    ).map((t) => ({ title: t.title, style: { builtin: t.id } }));
+    for (const s of this.packs.statuses) {
+      if (s.status !== 'loaded') continue;
+      for (const r of roofStyles(s.pack.textures)) {
+        const { tiles, edge, ridge, hip } = r.parts;
+        if (!tiles || !edge || !ridge || !hip) continue;
+        out.push({
+          title: `${r.name} (${s.pack.info.name})`,
+          style: { pack: s.pack.info.id, folder: r.folder, parts: { tiles, edge, ridge, hip } },
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Roofs in full or as outlines only (ADR-0024: the inside stays editable). */
+  toggleRoofs(): void {
+    this.ui.showRoofs = !this.ui.showRoofs;
     this.#sync();
   }
 
@@ -939,6 +969,7 @@ export class EditorController {
       floorTexture: this.ui.patternStyle,
       floorErase: this.ui.floorErase,
       openingClose: this.ui.openingClose,
+      roof: { form: this.ui.roofForm, style: this.ui.roofStyle, pitch: this.ui.roofPitch },
       connection: {
         type: this.ui.connectionType,
         toFloor: this.connectionTarget(),
@@ -1373,6 +1404,12 @@ export class EditorController {
       (e) =>
         isLightElement(e) &&
         Math.hypot(p.x - e.x, p.y - e.y) <= Math.max(0.2 * map.cellSizePx, 10 / this.#camera.zoom),
+      // Roofs lie above everything else; as outlines only their edge is picked (ADR-0024).
+      (e) =>
+        isRoofElement(e) &&
+        (this.ui.showRoofs
+          ? pointInArea([{ outer: e.outline, holes: [] }], p)
+          : nearestOnPolyline(e.outline, true, p).offset <= near),
       (e) => isAssetElement(e) && this.#onAsset(e, p),
       (e) => {
         if (!isPortalElement(e)) return false;
@@ -1768,6 +1805,8 @@ export class EditorController {
         g.poly(corners.flat()).stroke({ color, width });
       } else if (isLightElement(e)) {
         this.#lightOutline(g, e, map.cellSizePx, color, width);
+      } else if (isRoofElement(e)) {
+        g.poly(e.outline.flatMap((q) => [q.x, q.y])).stroke({ color, width });
       } else if (isRoomElement(e) || isWaterElement(e) || isPatternElement(e)) {
         for (const ring of ringsOfArea(e.polygons))
           g.poly(ring.flatMap((q) => [q.x, q.y])).stroke({ color, width });
@@ -2431,6 +2470,7 @@ export class EditorController {
       floorId: this.activeLayer()?.floorId ?? null,
       lightMarkers: this.ui.tool === 'light' || this.ui.tool === 'select',
       floorBelow: this.ui.settings.floorBelow ? FLOOR_BELOW_ALPHA : 0,
+      roofs: this.ui.showRoofs ? 'full' : 'outline',
     });
     this.ui.map = map;
     this.ui.path = this.session.path;

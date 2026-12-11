@@ -89,17 +89,31 @@ export function catalogTools(
       name: 'list_roof_styles',
       title: 'List roof styles',
       description:
-        'Lists the roof styles of the packs the open map uses: each pack folder textures/roofs/<name>/ with the images it holds. ' +
-        'A DungeonDraft roof style has four parts – tiles, edge, ridge, hip; missing names parts the folder lacks, other lists further images.\n\nExample: {}',
+        'Lists the roof styles for add_roof and update_roof: the built-in ones, then the roof style folders (textures/roofs/<name>/) of the packs the open map uses. ' +
+        'Each has style – pass it unchanged as "style" – and for pack styles the parts found (tiles, edge, ridge, hip); a style with missing parts cannot be used.\n\nExample: {}',
       inputSchema: z.object({}),
       run: async () => {
+        const builtin = BUILTIN_TEXTURES.filter((t) => t.kind === 'roof').map((t) => ({
+          title: t.title,
+          style: { builtin: t.id },
+        }));
         try {
-          return { ok: true, roofs: await service.roofStyles(await mapPacks()) };
+          const packs = (await service.roofStyles(await mapPacks())).map((r) => {
+            const { tiles, edge, ridge, hip } = r.parts;
+            const complete = tiles && edge && ridge && hip;
+            return {
+              ...r,
+              ...(complete && {
+                style: { pack: r.pack, folder: r.folder, parts: { tiles, edge, ridge, hip } },
+              }),
+            };
+          });
+          return { ok: true, roofs: [...builtin, ...packs] };
         } catch (error) {
           return {
             ok: true,
-            roofs: [],
-            note: `No pack roof styles: ${error instanceof Error ? error.message : String(error)}`,
+            roofs: builtin,
+            note: `Only built-in roof styles: ${error instanceof Error ? error.message : String(error)}`,
           };
         }
       },

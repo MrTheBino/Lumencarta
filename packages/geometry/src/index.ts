@@ -21,6 +21,7 @@ export {
 export {
   areasConnect,
   CLIPPER_SCALE,
+  growRing,
   intersectAreas,
   normalizeArea,
   offsetArea,
@@ -58,7 +59,7 @@ export {
 } from './polyline';
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
-export { longShadows, ringSegments, type ShadowCaster } from './long-shadows';
+export { longShadows, ringSegments, type ShadowCaster, type SlopedSegment } from './long-shadows';
 export {
   isRectangle,
   roofGeometry,

@@ -197,6 +197,20 @@ export {
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
 export {
+  DEFAULT_ROOF,
+  isRoofElement,
+  ROOF_FORMS,
+  ROOF_LIMITS,
+  ROOF_PARTS,
+  roofElementSchema,
+  roofPartRef,
+  roofStyleSchema,
+  type RoofElement,
+  type RoofPart,
+  type RoofStyle,
+} from './elements/roof';
+export { roofProblem } from './commands/builtin/roofs';
+export {
   defaultObjectHeight,
   dropShadowFactor,
   objectHeight,

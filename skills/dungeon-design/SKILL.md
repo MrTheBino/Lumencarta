@@ -88,6 +88,17 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   lit patch or mist. Keep it subtle: strength 0.3–0.6, and check with `render_preview`.
 - Mood paint lies on its layer's floors and walls, under the objects of that layer.
 
+## Roofs
+
+- `add_roof` over each building that players see from outside (villages, farms, a keep's
+  towers): its shape is the building's outline (like `add_room`). `form` "hip" fits any outline;
+  "gable" (two slopes, a ridge along the longer side) suits halls and barns and needs a
+  rectangle. `list_roof_styles` gives the styles (built-in red tiles, slate, thatch, and pack
+  styles); pass a style's `style` unchanged.
+- Roofs hide the inside: in the Foundry scene until a token enters, and in PNG and dd2vtt only
+  when the export asks for roofs. With `set_sun`, roofs throw long shadows and their houses are
+  dark inside, so light the inside with `add_light` (hearth, candles).
+
 ## 5. Buildings with several floors
 
 - Towers, inns with an upper storey, cellars: one map, several floors. Floors are ordered bottom to

@@ -64,9 +64,10 @@ export interface FormatSpec {
  *   nothing to migrate (absent means hard, as before).
  * - v17 (phase 15, ADR-0023): optional `lighting.sun` (moon or sun light) and optional asset
  *   `height`; nothing to migrate (absent means no sun and the default height).
+ * - v18 (phase 15, ADR-0024): element `roof`; nothing to migrate (older maps have no roofs).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 17,
+  currentVersion: 18,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -84,6 +85,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 14, migrate: (map) => map },
     { from: 15, migrate: (map) => map },
     { from: 16, migrate: (map) => map },
+    { from: 17, migrate: (map) => map },
   ],
 };
 

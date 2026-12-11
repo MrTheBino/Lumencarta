@@ -201,3 +201,31 @@ export function offsetArea(area: Area, delta: number): Area {
   booleanOpWithPolyTree(ClipType.Union, paths, [], tree, FillRule.NonZero);
   return fromTree(tree);
 }
+
+/**
+ * A ring grown by `delta` map pixels with mitred (sharp) corners, as a roof's eaves reach past
+ * its walls (ADR-0024). Very sharp corners are cut off at four times `delta`. Returns the largest
+ * outer ring of the result; `delta` 0 returns the ring as it is.
+ */
+export function growRing(ring: Ring, delta: number): Ring {
+  if (delta === 0) return ring;
+  const paths = inflatePaths(
+    toPaths(normalizeArea([{ outer: ring, holes: [] }])),
+    delta * CLIPPER_SCALE,
+    JoinType.Miter,
+    EndType.Polygon,
+    4,
+  );
+  const tree = new PolyTree64();
+  booleanOpWithPolyTree(ClipType.Union, paths, [], tree, FillRule.NonZero);
+  let best: Ring = ring;
+  let bestArea = -1;
+  for (const polygon of fromTree(tree)) {
+    const a = Math.abs(signedArea(polygon.outer));
+    if (a > bestArea) {
+      bestArea = a;
+      best = polygon.outer;
+    }
+  }
+  return best;
+}

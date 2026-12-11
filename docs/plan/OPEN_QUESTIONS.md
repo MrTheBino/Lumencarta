@@ -12,6 +12,29 @@ _None._
 
 ## Resolved
 
+### Q-119 · Phase 15 · Reference files of the roofs (P15-05, P15-07, P15-09)
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:
+
+- `v18-example.lumencarta` (new): format 18; it differs from v17 only by the hip roof `id-19`
+  over room `id-8` on the upper floor.
+- `roofs.png` (new), a village corner on grass:
+  - an L-shaped house with a hip roof (built-in red tiles): its slopes lit by their direction,
+    hips over the corners, a valley over the inner corner;
+  - a hall with a gable roof (slate): two slopes and a ridge;
+  - a round tower with a pointed thatch roof.
+- `roofs-moon.png` (new): the same in moonlight. The slopes are lit by the moon and the houses
+  throw long shadows, the roofs' height included.
+- `roofs-outline.png` (new): "Roofs" off. The roof is an orange outline, and a click inside
+  selects the room.
+
+The look is Lumencarta's own (Q-110): the built-in styles, the tile scale (pack images at 256
+pixels per cell) and the shading are first proposals. Options: (a) approve all four –
+**recommended**, and tune the look later on real buildings; (b) change something first (say
+what, e.g. shading, tile size, or a style's colours).
+Raised by: agent, 2026-12-10.
+**Decision (maintainer, 2026-12-11):** (a) all four approved.
+
 ### Q-118 · Phase 15 · Which roof shapes Lumencarta offers
 
 Q-110 changed to Lumencarta's own roof layout, so the shapes are ours to choose. In every case the

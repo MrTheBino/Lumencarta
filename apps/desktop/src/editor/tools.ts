@@ -17,7 +17,8 @@ export type ToolKind =
   | 'light'
   | 'opening'
   | 'connection'
-  | 'mood';
+  | 'mood'
+  | 'roof';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -67,6 +68,12 @@ export interface ToolContext {
     readonly type: 'stairs' | 'ladder' | 'trapdoor';
     readonly toFloor: string | null;
     readonly texture: TextureRef | null;
+  };
+  /** Roof tool (ADR-0024): form, style and pitch of new roofs. */
+  readonly roof?: {
+    readonly form: 'hip' | 'gable';
+    readonly style: Record<string, unknown>;
+    readonly pitch: number;
   };
   /** Distance in map pixels within which a click on the first point closes a shape. */
   readonly closeDistance: number;
@@ -260,6 +267,16 @@ export class ToolState {
       return ctx.openingClose
         ? { type: 'opening.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } }
         : { type: 'opening.add', params: { layerId: ctx.layerId, unit: 'px', shape } };
+    if (ctx.tool === 'roof')
+      return {
+        type: 'roof.add',
+        params: {
+          layerId: ctx.layerId,
+          unit: 'px',
+          shape,
+          ...(ctx.roof && { form: ctx.roof.form, style: ctx.roof.style, pitch: ctx.roof.pitch }),
+        },
+      };
     if (ctx.tool === 'subtract')
       return { type: 'room.subtract', params: { layerId: ctx.layerId, unit: 'px', shape } };
     if (ctx.tool === 'floor')

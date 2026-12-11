@@ -5,7 +5,7 @@
  */
 export interface BuiltinTexture {
   readonly id: string;
-  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path' | 'light';
+  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path' | 'light' | 'roof' | 'roof-part';
   readonly title: string;
   readonly width: number;
   readonly height: number;
@@ -44,6 +44,100 @@ export const BUILTIN_TEXTURES: readonly BuiltinTexture[] = [
   { id: 'path-cobble', kind: 'path', title: 'Cobblestone path (built-in)', width: 512, height: 96 },
   // DungeonDraft's `soft` light as measured: linear falloff from the centre to the edge.
   { id: 'light-soft', kind: 'light', title: 'Soft light (built-in)', width: 512, height: 512 },
+  // Roof styles (ADR-0024): a style and its four parts (tiles, edge, ridge, hip), Lumencarta's own.
+  {
+    id: 'roof-red-tiles',
+    kind: 'roof',
+    title: 'Red tiles roof (built-in)',
+    width: 512,
+    height: 512,
+  },
+  {
+    id: 'roof-red-tiles-tiles',
+    kind: 'roof-part',
+    title: 'Red tiles roof tiles (built-in)',
+    width: 512,
+    height: 512,
+  },
+  {
+    id: 'roof-red-tiles-edge',
+    kind: 'roof-part',
+    title: 'Red tiles roof edge (built-in)',
+    width: 512,
+    height: 48,
+  },
+  {
+    id: 'roof-red-tiles-ridge',
+    kind: 'roof-part',
+    title: 'Red tiles roof ridge (built-in)',
+    width: 512,
+    height: 64,
+  },
+  {
+    id: 'roof-red-tiles-hip',
+    kind: 'roof-part',
+    title: 'Red tiles roof hip (built-in)',
+    width: 512,
+    height: 40,
+  },
+  { id: 'roof-slate', kind: 'roof', title: 'Slate roof (built-in)', width: 512, height: 512 },
+  {
+    id: 'roof-slate-tiles',
+    kind: 'roof-part',
+    title: 'Slate roof tiles (built-in)',
+    width: 512,
+    height: 512,
+  },
+  {
+    id: 'roof-slate-edge',
+    kind: 'roof-part',
+    title: 'Slate roof edge (built-in)',
+    width: 512,
+    height: 48,
+  },
+  {
+    id: 'roof-slate-ridge',
+    kind: 'roof-part',
+    title: 'Slate roof ridge (built-in)',
+    width: 512,
+    height: 64,
+  },
+  {
+    id: 'roof-slate-hip',
+    kind: 'roof-part',
+    title: 'Slate roof hip (built-in)',
+    width: 512,
+    height: 40,
+  },
+  { id: 'roof-thatch', kind: 'roof', title: 'Thatch roof (built-in)', width: 512, height: 512 },
+  {
+    id: 'roof-thatch-tiles',
+    kind: 'roof-part',
+    title: 'Thatch roof tiles (built-in)',
+    width: 512,
+    height: 512,
+  },
+  {
+    id: 'roof-thatch-edge',
+    kind: 'roof-part',
+    title: 'Thatch roof edge (built-in)',
+    width: 512,
+    height: 48,
+  },
+  {
+    id: 'roof-thatch-ridge',
+    kind: 'roof-part',
+    title: 'Thatch roof ridge (built-in)',
+    width: 512,
+    height: 64,
+  },
+  {
+    id: 'roof-thatch-hip',
+    kind: 'roof-part',
+    title: 'Thatch roof hip (built-in)',
+    width: 512,
+    height: 40,
+  },
 ];
 
 /** File name of a built-in texture or end cap in the `builtin/` folder. */

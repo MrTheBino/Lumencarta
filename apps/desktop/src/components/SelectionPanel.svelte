@@ -8,6 +8,7 @@
     isWallElement,
     isWaterElement,
     isLightElement,
+    isRoofElement,
     objectHeight,
     type Element,
   } from '@lumencarta/core';
@@ -275,6 +276,63 @@
     {:else if lights.length > 0 && lights[0]}
       <h2>{lights.length > 1 ? `${String(lights.length)} lights` : 'Light'}</h2>
       <LightFields {ui} packs={controller.packs} values={lights[0]} onchange={changeLights} />
+    {:else if isRoofElement(first)}
+      {@const roof = first}
+      <h2>Roof</h2>
+      <label>
+        Form
+        <select
+          value={roof.form}
+          onchange={(e) => {
+            controller.dispatchQuiet({
+              type: 'roof.update',
+              params: { id: roof.id, form: e.currentTarget.value },
+            });
+          }}
+          data-testid="roof-panel-form"
+        >
+          <option value="hip">Hip roof</option>
+          <option value="gable">Gable roof (rectangles)</option>
+        </select>
+      </label>
+      <label>
+        Style
+        <select
+          value={JSON.stringify(roof.style)}
+          onchange={(e) => {
+            controller.dispatchQuiet({
+              type: 'roof.update',
+              params: { id: roof.id, style: JSON.parse(e.currentTarget.value) as unknown },
+            });
+          }}
+          data-testid="roof-panel-style"
+        >
+          {#each controller.roofStyleChoices() as r (JSON.stringify(r.style))}
+            <option value={JSON.stringify(r.style)}>{r.title}</option>
+          {/each}
+        </select>
+      </label>
+      {#each [{ key: 'pitch', title: 'Pitch °', min: 15, max: 60, step: 5 }, { key: 'overhang', title: 'Overhang (cells)', min: 0, max: 1, step: 0.05 }, { key: 'shade', title: 'Shading', min: 0, max: 1, step: 0.05 }] as f (f.key)}
+        <label>
+          {f.title}
+          <input
+            type="number"
+            min={f.min}
+            max={f.max}
+            step={f.step}
+            value={roof[f.key as 'pitch' | 'overhang' | 'shade']}
+            onchange={(e) => {
+              const v = num(e.currentTarget.value);
+              if (v !== undefined)
+                controller.dispatchQuiet({
+                  type: 'roof.update',
+                  params: { id: roof.id, [f.key]: v },
+                });
+            }}
+            data-testid="roof-panel-{f.key}"
+          />
+        </label>
+      {/each}
     {:else if isRoomElement(first)}
       <h2>Room</h2>
       <label>

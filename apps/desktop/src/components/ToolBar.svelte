@@ -85,7 +85,15 @@
       label: '☰',
       title: 'Stairs: drag a rectangle for stairs, a ladder or a trapdoor to another floor',
     },
+    {
+      id: 'roof',
+      label: '⌂',
+      title:
+        'Roof: draw the outline of a building (shapes like rooms); hip roofs fit any outline, gable roofs need a rectangle',
+    },
   ];
+  const roofStyles = $derived(ui.tool === 'roof' ? controller.roofStyleChoices() : []);
+  const roofStyleKey = $derived(JSON.stringify(ui.roofStyle));
   const shapes: { id: ShapeKind; label: string; title: string }[] = [
     { id: 'rectangle', label: '▭', title: 'Rectangle: drag' },
     { id: 'ellipse', label: '◯', title: 'Ellipse: drag (Shift: circle)' },
@@ -168,7 +176,7 @@
       {t.label}
     </button>
   {/each}
-  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor' || ui.tool === 'opening'}
+  {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor' || ui.tool === 'opening' || ui.tool === 'roof'}
     <hr />
     {#each shapes as s (s.id)}
       <button
@@ -235,6 +243,57 @@
     <label title="Erase painted floor instead of painting">
       <input type="checkbox" bind:checked={ui.floorErase} data-testid="floor-erase" />
       Erase
+    </label>
+  {/if}
+  {#if ui.tool === 'roof'}
+    <hr />
+    <select
+      title="Hip roofs slope up from every side and fit any outline; gable roofs have two slopes and need a rectangle"
+      value={ui.roofForm}
+      onchange={(e) => {
+        ui.roofForm = e.currentTarget.value as 'hip' | 'gable';
+      }}
+      data-testid="roof-form"
+    >
+      <option value="hip">Hip roof</option>
+      <option value="gable">Gable roof</option>
+    </select>
+    <select
+      title="Roof style: built-in or from a loaded pack (a folder with tiles, edge, ridge and hip)"
+      value={roofStyleKey}
+      onchange={(e) => {
+        const chosen = roofStyles.find((r) => JSON.stringify(r.style) === e.currentTarget.value);
+        if (chosen) ui.roofStyle = chosen.style;
+      }}
+      data-testid="roof-style"
+    >
+      {#each roofStyles as r (JSON.stringify(r.style))}
+        <option value={JSON.stringify(r.style)}>{r.title}</option>
+      {/each}
+    </select>
+    <label title="Slope of new roofs in degrees">
+      Pitch
+      <input
+        type="number"
+        min="15"
+        max="60"
+        step="5"
+        bind:value={ui.roofPitch}
+        data-testid="roof-pitch"
+      />°
+    </label>
+  {/if}
+  {#if ui.tool === 'roof' || ui.tool === 'select'}
+    <label title="Show roofs in full, or only their outlines so the inside stays editable">
+      <input
+        type="checkbox"
+        checked={ui.showRoofs}
+        onchange={() => {
+          controller.toggleRoofs();
+        }}
+        data-testid="show-roofs"
+      />
+      Roofs
     </label>
   {/if}
   {#if ui.tool === 'opening'}

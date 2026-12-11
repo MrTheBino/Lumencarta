@@ -31,8 +31,11 @@ What is measured and used:
      ellipse, like rooms; no holes).
    - `form`: `"hip"` (default) or `"gable"`. Gable is accepted only for a rectangle (four corners
      at right angles); its ridge runs along the longer side.
-   - `style`: a roof style, `{pack, path}` with the style's folder (e.g.
-     `textures/roofs/thatched`), or a built-in `{builtin: id}`.
+   - `style`: a built-in `{builtin: id}`, or a pack style
+     `{pack, folder, parts: {tiles, edge, ridge, hip}}` with the folder (e.g.
+     `textures/roofs/thatched`) and the paths of its four images. The core does not read packs,
+     so it cannot know whether a part is PNG or WebP; `list_roof_styles` and the editor give the
+     object as it is stored.
    - `pitch`: 15–60°, default 35°.
    - `overhang`: in cells, 0–1, default 0.2. The outline is grown by it (mitred) before the roof
      is built, so the eaves reach past the walls.
@@ -69,8 +72,8 @@ What is measured and used:
 5. **Editor:**
    - **Roof tool:** draws like the room tool. It offers the shapes rectangle, polygon and ellipse,
      a hip/gable choice, a style, pitch and overhang.
-   - **Show roofs:** a toggle in the floor bar. When it is off, roofs are drawn as outlines only,
-     so the inside stays editable.
+   - **Show roofs:** a toggle in the tool bar (roof and select tools). When it is off, roofs are
+     drawn as outlines only, so the inside stays editable.
    - **Selection:** selecting a roof shows its panel (form, style, pitch, overhang, shade).
 6. **Built-in roof styles:** Lumencarta's own, CC0, generated like the other built-in textures
    (`scripts/make-builtin-textures.mjs`) as the same four images. The styles are "Red tiles",

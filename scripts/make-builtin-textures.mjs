@@ -1,4 +1,4 @@
-// Generates Lumencarta's built-in default wall, floor, portal, terrain, path and light textures (Q-021). Self-made, procedural,
+// Generates Lumencarta's built-in default wall, floor, portal, terrain, path, light and roof textures (Q-021). Self-made, procedural,
 // released under CC0 with the project. Deterministic: rerunning produces identical files.
 // Run: node scripts/make-builtin-textures.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -335,6 +335,117 @@ files['floor-cave.png'] = [
   512,
   terrain({ base: [112, 100, 86], dark: [62, 56, 50], seed: 21, speckle: 700 }),
 ];
+
+// Roof styles (ADR-0024): Lumencarta's own layout of four images per style. `tiles` repeats over a
+// slope with its bottom towards the eave; `edge` runs along the eave (its bottom at the eave),
+// `ridge` and `hip` are centred on their lines. All seamless along x (and y for tiles), 256 px per
+// cell like pack images.
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+/** Rows of overlapping tiles or slates: each row's lower part darker where the next row overlaps. */
+function roofTiles({ rowHeight, tileWidth, base, dark, seed, round = false }) {
+  const n = noise(seed, 4);
+  const r = rng(seed + 1);
+  const shades = Array.from({ length: 512 }, () => 0.85 + 0.3 * r());
+  return (x, y) => {
+    const row = Math.floor(y / rowHeight);
+    const offset = row % 2 === 0 ? 0 : tileWidth / 2;
+    const col = Math.floor((x + offset) / tileWidth);
+    const u = ((x + offset) % tileWidth) / tileWidth; // 0 … 1 across a tile
+    const v = (y % rowHeight) / rowHeight; // 0 at the top of a row, 1 at its bottom edge
+    const shade = shades[(row * 37 + col * 11) % shades.length];
+    // Round tiles bulge: lighter in the middle; flat slates are even.
+    const bulge = round ? 0.75 + 0.35 * Math.sin(Math.PI * u) : 1;
+    // The lower edge of each row is the visible end of the tile, with a dark shadow line below it.
+    const edgeShadow = v > 0.88 ? 0.45 : v > 0.8 ? 0.8 : 1;
+    const gap = u < 0.03 || u > 0.97 ? 0.6 : 1;
+    const t = clamp01(0.35 * n(x, y));
+    const [cr, cg, cb] = mix(base, dark, t);
+    const k = shade * bulge * edgeShadow * gap;
+    return [cr * k, cg * k, cb * k, 255];
+  };
+}
+
+/** Straw: many fine vertical strokes in layers, each layer's lower end darker. */
+function thatch({ base, dark, seed }) {
+  const n = noise(seed, 4);
+  const r = rng(seed + 2);
+  const strands = Array.from({ length: 512 }, () => r());
+  return (x, y) => {
+    const layer = 64;
+    const v = (y % layer) / layer;
+    const strand = strands[(x + Math.floor(y / layer) * 131) % 512];
+    const streak = 0.8 + 0.35 * strand;
+    const end = v > 0.85 ? 0.55 : 1;
+    const t = clamp01(0.5 * n(x, y) + 0.3 * strand);
+    const [cr, cg, cb] = mix(base, dark, t);
+    const k = streak * end;
+    return [cr * k, cg * k, cb * k, 255];
+  };
+}
+
+/** A strip along a line: opaque in the band (from `from` to `to`, 0 … 1 of the height), with a darker border. */
+function roofStrip({ height, from, to, base, dark, seed, segment = 0 }) {
+  const n = noise(seed, 4);
+  return (x, y) => {
+    const v = (y + 0.5) / height;
+    if (v < from || v > to) return [0, 0, 0, 0];
+    const w = (v - from) / (to - from);
+    const border = w < 0.12 || w > 0.88 ? 0.55 : 1;
+    // Ridge and hip caps are laid in pieces along the line.
+    const joint = segment > 0 && x % segment < 3 ? 0.6 : 1;
+    const t = clamp01(0.4 * n(x, y));
+    const [cr, cg, cb] = mix(base, dark, t);
+    const k = border * joint * (0.85 + 0.25 * Math.sin(Math.PI * w));
+    // Soft alpha at the band's edges.
+    const a = 255 * clamp01(Math.min(v - from, to - v) * height * 0.5);
+    return [cr * k, cg * k, cb * k, a];
+  };
+}
+
+const ROOFS = {
+  'roof-red-tiles': {
+    tiles: roofTiles({
+      rowHeight: 32,
+      tileWidth: 32,
+      base: [170, 72, 48],
+      dark: [110, 44, 30],
+      seed: 31,
+      round: true,
+    }),
+    strip: { base: [140, 58, 40], dark: [90, 36, 26], seed: 32 },
+  },
+  'roof-slate': {
+    tiles: roofTiles({
+      rowHeight: 24,
+      tileWidth: 40,
+      base: [92, 100, 112],
+      dark: [58, 62, 72],
+      seed: 33,
+    }),
+    strip: { base: [78, 84, 94], dark: [48, 52, 60], seed: 34 },
+  },
+  'roof-thatch': {
+    tiles: thatch({ base: [196, 160, 96], dark: [140, 108, 60], seed: 35 }),
+    strip: { base: [168, 132, 78], dark: [116, 88, 50], seed: 36 },
+  },
+};
+for (const [id, style] of Object.entries(ROOFS)) {
+  files[`${id}-tiles.png`] = [512, 512, style.tiles];
+  // The eave: a band along the bottom (the eave line), fading above.
+  files[`${id}-edge.png`] = [512, 48, roofStrip({ height: 48, from: 0.45, to: 1, ...style.strip })];
+  files[`${id}-ridge.png`] = [
+    512,
+    64,
+    roofStrip({ height: 64, from: 0.2, to: 0.8, segment: 64, ...style.strip }),
+  ];
+  files[`${id}-hip.png`] = [
+    512,
+    40,
+    roofStrip({ height: 40, from: 0.2, to: 0.8, segment: 48, ...style.strip }),
+  ];
+}
 
 for (const [name, [w, h, pixel]] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), png(w, h, pixel));

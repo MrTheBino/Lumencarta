@@ -7,6 +7,7 @@ import { LightMap } from './light-map';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
 import { MAP_BACKGROUND } from './map-view';
+import { RoofView } from './roof-view';
 import type { TextureCache } from './textures';
 
 export interface MapImageOptions {
@@ -34,6 +35,11 @@ export interface MapImageOptions {
    * (ADR-0020).
    */
   readonly transparentBackground?: boolean;
+  /**
+   * Roofs (ADR-0024): left out (default: players need to see inside, Q-114), drawn on top
+   * ("with"), or drawn alone on a transparent image ("only": a Foundry level's foreground).
+   */
+  readonly roofs?: 'none' | 'with' | 'only';
   /** Only this part of the map, in cells (previews of a region). Default: the whole map. */
   readonly region?: {
     readonly x: number;
@@ -85,6 +91,13 @@ export async function renderMapImage(
   if (options.transparentBackground !== true) world.addChild(background);
   const content = new FloorContent(textures);
   world.addChild(content.root);
+  const roofMode = options.roofs ?? 'none';
+  const roofs = roofMode === 'none' ? null : new RoofView(textures);
+  if (roofs) {
+    roofs.root.scale.set(scale);
+    scene.addChild(roofs.root);
+  }
+  if (roofMode === 'only') world.visible = false;
   const light = new LightMap(textures);
   if (options.grid) {
     world.addChild(
@@ -99,7 +112,9 @@ export async function renderMapImage(
     content.setZoom(scale);
     // The floor's own image is transparent in its openings (phase 12): the level below shows there.
     const transparent =
-      options.transparentOpenings === true || options.transparentBackground === true;
+      options.transparentOpenings === true ||
+      options.transparentBackground === true ||
+      roofMode === 'only';
     if (transparent && content.openings.length > 0) {
       const holes = openingsGraphics(content.openings);
       background.addChild(holes);
@@ -111,6 +126,7 @@ export async function renderMapImage(
         : { ...map, lighting: { ...map.lighting, ambient: options.ambient } },
       options.floorId,
     );
+    roofs?.update(map, options.floorId);
     await settle(textures);
     // The light acts on the finished image, grid included (dungeondraft-lights.md); then the
     // look grades it (ADR-0021).
@@ -160,6 +176,7 @@ export async function renderMapImage(
         for (const tile of band.tiles) {
           const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
           world.position.set(pad - tile.x - ox, pad - tile.y - oy);
+          roofs?.root.position.copyFrom(world.position);
           if (lit)
             light.render(
               renderer,
@@ -196,6 +213,7 @@ export async function renderMapImage(
     world.filters = [];
     background.mask = null;
     light.destroy();
+    roofs?.destroy();
     content.destroy();
     scene.destroy({ children: true });
   }

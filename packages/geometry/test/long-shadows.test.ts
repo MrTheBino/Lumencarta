@@ -125,3 +125,27 @@ describe('longShadows (ADR-0023)', () => {
     );
   });
 });
+
+describe('longShadows with sloped segments and covered areas (ADR-0024)', () => {
+  it('a segment with different lengths at its ends throws a trapezoid; covered areas are in shadow', () => {
+    // Shadows fall down (90°): 20 px at x = 0, 60 px at x = 100.
+    const area = longShadows(
+      [{ segments: [{ a: p(0, 0), b: p(100, 0), la: 20, lb: 60 }], length: 0 }],
+      90,
+    );
+    expect(areaOf(area)).toBeCloseTo((100 * (20 + 60)) / 2, 1);
+    expect(pointInArea(area, p(90, 50))).toBe(true);
+    expect(pointInArea(area, p(10, 50))).toBe(false);
+    const covered = longShadows(
+      [
+        {
+          segments: [],
+          length: 0,
+          covered: [[p(0, 0), p(0, 10), p(10, 10), p(10, 0)]],
+        },
+      ],
+      0,
+    );
+    expect(areaOf(covered)).toBeCloseTo(100, 3);
+  });
+});

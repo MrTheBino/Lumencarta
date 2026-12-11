@@ -119,6 +119,11 @@ export class EditorUiState {
     color: DEFAULT_LIGHT.color,
     texture: DEFAULT_LIGHT.texture,
   });
+  /** Roof tool (ADR-0024): form, style and pitch of new roofs; roofs shown in full or as outlines. */
+  roofForm = $state<'hip' | 'gable'>('hip');
+  roofStyle = $state<Record<string, unknown>>({ builtin: 'roof-red-tiles' });
+  roofPitch = $state(35);
+  showRoofs = $state(true);
   /** Whether the map's lighting panel is open. */
   lightingOpen = $state(false);
   /** Whether the map's shadow settings panel is open. */

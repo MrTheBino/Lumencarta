@@ -3,17 +3,25 @@ import { signedArea } from './measure';
 import type { Area, Point, Polygon, Ring } from './types';
 import type { Segment } from './visibility';
 
+/** A caster edge whose ends stand at different heights: the shadow is la long at a, lb at b. */
+export interface SlopedSegment extends Segment {
+  readonly la: number;
+  readonly lb: number;
+}
+
 /** Something that throws a long shadow in moon or sun light (ADR-0023). */
 export interface ShadowCaster {
   /** The edges that throw the shadow: wall pieces, or the edges of an object's outline. */
-  readonly segments: readonly Segment[];
+  readonly segments: readonly (Segment | SlopedSegment)[];
   /**
    * The caster's own outline: it is lit from above, so it is not in its own shadow (an object's
    * opaque part). Other casters' shadows still fall on it.
    */
   readonly own?: readonly Ring[];
-  /** Length of the shadow in map pixels. */
+  /** Length of the shadow in map pixels (segments with own lengths keep theirs). */
   readonly length: number;
+  /** Areas in shadow anyway, e.g. the ground under a roof (ADR-0024). */
+  readonly covered?: readonly Ring[];
 }
 
 /** Shadow edges shorter than this (map pixels) are left out: they would add slivers only. */
@@ -31,16 +39,25 @@ export function longShadows(casters: readonly ShadowCaster[], direction: number)
   const uy = Math.sin(rad);
   let result: Area = [];
   for (const caster of casters) {
-    if (!(caster.length > 0)) continue;
-    const vx = ux * caster.length;
-    const vy = uy * caster.length;
     const quads: Polygon[] = [];
-    for (const { a, b } of caster.segments) {
-      const ring: Point[] = [a, b, { x: b.x + vx, y: b.y + vy }, { x: a.x + vx, y: a.y + vy }];
+    for (const segment of caster.segments) {
+      const { a, b } = segment;
+      const la = 'la' in segment ? segment.la : caster.length;
+      const lb = 'lb' in segment ? segment.lb : caster.length;
+      if (!(la > 0) && !(lb > 0)) continue;
+      const ring: Point[] = [
+        a,
+        b,
+        { x: b.x + ux * lb, y: b.y + uy * lb },
+        { x: a.x + ux * la, y: a.y + uy * la },
+      ];
       const area = signedArea(ring);
       if (Math.abs(area) < MIN_AREA) continue; // parallel to the light: no area
       quads.push({ outer: area > 0 ? ring : ring.reverse(), holes: [] });
     }
+    for (const ring of caster.covered ?? [])
+      if (ring.length >= 3)
+        quads.push({ outer: signedArea(ring) > 0 ? ring : [...ring].reverse(), holes: [] });
     if (quads.length === 0) continue;
     let shadow = normalizeArea(quads);
     const own = (caster.own ?? []).filter((r) => r.length >= 3);

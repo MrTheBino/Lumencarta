@@ -28,6 +28,7 @@ import { SUN_PRESETS } from '../model/sun';
  * - `id-18` mood paint on layer `id-3` (darken: gloom along the room's top wall, cells 2–6 × 2)
  * - the map has the "gloom" look, and light `id-15` glows a little more (glow 1.5)
  * - the map has the moon light's values, switched off (`lighting.sun`, ADR-0023)
+ * - `id-19` hip roof on layer `id-6` over the outline of room `id-8` (built-in red tiles, ADR-0024)
  */
 export function createExampleMap(): MapState {
   const main = createLayer('id-3', 'Main');
@@ -187,6 +188,16 @@ export function createExampleMap(): MapState {
     toFloor: 'id-5',
     texture: null,
   };
+  const roof = {
+    id: 'id-19',
+    kind: 'roof',
+    outline: room.polygons[0]?.outer ?? [],
+    form: 'hip',
+    style: { builtin: 'roof-red-tiles' },
+    pitch: 35,
+    overhang: 0.2,
+    shade: 0.5,
+  };
   const stairwell = {
     id: 'id-17',
     kind: 'opening',
@@ -243,7 +254,7 @@ export function createExampleMap(): MapState {
       },
       createFloor('id-5', 'Upper floor', {
         ...createLayer('id-6', 'Main'),
-        elements: [stairwell],
+        elements: [stairwell, roof],
       }),
     ],
   };

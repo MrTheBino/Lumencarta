@@ -4,6 +4,7 @@ import { FloorContent, openingsGraphics } from './floor-content';
 import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
+import { RoofView, type RoofMode } from './roof-view';
 import type { TextureCache } from './textures';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
@@ -20,6 +21,8 @@ export interface ViewState {
    * editor only). In openings it always shows fully. Default 0.
    */
   readonly floorBelow?: number;
+  /** Roofs drawn in full (default) or as outlines only, so the inside stays editable (ADR-0024). */
+  readonly roofs?: RoofMode;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -47,6 +50,8 @@ export class MapView {
   readonly overlay = new Container({ label: 'overlay' });
   readonly #background = new Graphics({ label: 'map-background' });
   readonly #content: FloorContent | undefined;
+  /** Roofs above the lit map (ADR-0024). */
+  readonly #roofs: RoofView | undefined;
   /** The floor below this one (phase 12), under a veil of the background colour. */
   readonly #below: FloorContent | undefined;
   readonly #veil = new Container({ label: 'floor-below-veil' });
@@ -81,7 +86,13 @@ export class MapView {
         this.#lit.addChild(this.#light.sprite);
       }
     }
-    this.#world.addChild(this.#lit, this.#markers.root, this.overlay);
+    if (textures) this.#roofs = new RoofView(textures);
+    this.#world.addChild(
+      this.#lit,
+      ...(this.#roofs ? [this.#roofs.root] : []),
+      this.#markers.root,
+      this.overlay,
+    );
     this.root.addChild(this.#world);
   }
 
@@ -104,6 +115,7 @@ export class MapView {
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
+    this.#roofs?.update(map, view.floorId, view.roofs ?? 'full');
     this.#updateBelow(map, view, width, height);
     this.#markers.update(map, view.floorId, view.lightMarkers ?? false);
     this.#content?.setZoom(view.camera.zoom);
@@ -184,6 +196,7 @@ export class MapView {
 
   destroy(): void {
     this.#light?.destroy();
+    this.#roofs?.destroy();
     this.#veil.mask = null;
     this.#below?.destroy();
     this.root.destroy({ children: true });

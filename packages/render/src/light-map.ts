@@ -4,6 +4,7 @@ import {
   isAssetElement,
   isLightElement,
   isPortalElement,
+  isRoofElement,
   isRoomElement,
   isWallElement,
   lightBlockers,
@@ -15,15 +16,19 @@ import {
   type LightElement,
   type Lighting,
   type MapState,
+  type RoofElement,
   type Sun,
 } from '@lumencarta/core';
 import {
+  growRing,
   longShadows,
+  roofGeometry,
   maskOutline,
   ringSegments,
   visibilityPolygon,
   type Area,
   type ShadowCaster,
+  type SlopedSegment,
   type Point,
   type Ring,
   type Segment,
@@ -204,6 +209,51 @@ const rgb = (hex: string, scale = 1): [number, number, number] => {
     ((n & 255) / 255) * scale,
   ];
 };
+
+/**
+ * A roof's long shadow (ADR-0024): its eaves stand at the story height, its faces rise from there;
+ * the ground under it is in shadow too (a roofed house is dark inside, Q-112).
+ */
+function roofCaster(
+  roof: RoofElement,
+  cell: number,
+  storyPx: number,
+  sun: Sun,
+): ShadowCaster | null {
+  const outline = growRing(roof.outline, roof.overhang * cell);
+  let faces;
+  try {
+    faces = roofGeometry(outline, roof.form).faces;
+  } catch {
+    return null; // drawn as a warning by the roof view
+  }
+  const rise = Math.tan((roof.pitch * Math.PI) / 180);
+  const per = 1 / Math.tan((sun.elevation * Math.PI) / 180);
+  const rad = (sun.direction * Math.PI) / 180;
+  const u = { x: Math.cos(rad), y: Math.sin(rad) };
+  const len = (h: number) => (storyPx + h * rise) * per;
+  const segments: SlopedSegment[] = [];
+  const covered: Ring[] = [outline];
+  for (const face of faces) {
+    const n = face.ring.length;
+    face.ring.forEach((a, i) => {
+      const b = face.ring[(i + 1) % n] ?? a;
+      segments.push({
+        a,
+        b,
+        la: len(face.heights[i] ?? 0),
+        lb: len(face.heights[(i + 1) % n] ?? 0),
+      });
+    });
+    covered.push(
+      face.ring.map((p, i) => ({
+        x: p.x + u.x * len(face.heights[i] ?? 0),
+        y: p.y + u.y * len(face.heights[i] ?? 0),
+      })),
+    );
+  }
+  return { segments, covered, length: 0 };
+}
 
 /** Draws an area black into a graphics object (holes cut out), replacing what it held. */
 function drawArea(g: Graphics, area: Area): void {
@@ -489,7 +539,10 @@ export class LightMap {
       .filter((l) => l.visible)
       .flatMap((l) => l.elements.filter(isAssetElement))
       .filter((a) => objectHeight(a) > 0);
-    const sources = [sun, cell, story, this.#blockerSources, ...assets];
+    const roofs = (floor?.layers ?? [])
+      .filter((l) => l.visible)
+      .flatMap((l) => l.elements.filter(isRoofElement));
+    const sources = [sun, cell, story, this.#blockerSources, ...assets, ...roofs];
     if (sun === this.#sun && sameList(sources, this.#sunSources) && !this.#outlinesLoaded)
       return false;
     const colorChanged = sun.color !== this.#sun?.color || sun.intensity !== this.#sun.intensity;
@@ -509,6 +562,10 @@ export class LightMap {
         };
       }),
     ];
+    for (const roof of roofs) {
+      const caster = roofCaster(roof, cell, story * cell, sun);
+      if (caster) casters.push(caster);
+    }
     drawArea(this.#sunShadow, longShadows(casters, sun.direction));
     this.#sunMesh ??= this.#makeSunMesh();
     if (colorChanged) {

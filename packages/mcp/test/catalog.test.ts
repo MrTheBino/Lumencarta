@@ -257,6 +257,9 @@ describe('list_roof_styles (phase 15)', () => {
       mode: 'headless',
       ok: true,
       roofs: [
+        { title: 'Red tiles roof (built-in)', style: { builtin: 'roof-red-tiles' } },
+        { title: 'Slate roof (built-in)', style: { builtin: 'roof-slate' } },
+        { title: 'Thatch roof (built-in)', style: { builtin: 'roof-thatch' } },
         {
           pack: 'roofs001',
           packName: 'Roofs',
