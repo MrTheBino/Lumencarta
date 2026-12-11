@@ -251,7 +251,7 @@ export class EditorController {
     readonly size?: number | undefined;
     readonly slot?: number | undefined;
   }): Promise<
-    | { ok: true; trace: GestureTrace | null }
+    | { ok: true; trace: GestureTrace | null; commitMs: number }
     | { ok: false; error: { code: string; message: string } }
   > {
     if (!this.activeLayer())
@@ -287,7 +287,7 @@ export class EditorController {
         });
       });
     const [first, ...rest] = path;
-    if (!first) return { ok: true, trace: null };
+    if (!first) return { ok: true, trace: null, commitMs: 0 };
     this.#tracer.begin(request.tool, this.#mapSize());
     await nextFrame();
     this.beginStrokeAt(screen(first));
@@ -296,8 +296,11 @@ export class EditorController {
       this.extendStrokeAt(screen(p));
     }
     await nextFrame();
+    const trace = this.#tracer.end();
+    // Releasing commits the stroke as one command (it paints the stroke again from its points).
+    const before = performance.now();
     this.endStroke();
-    return { ok: true, trace: this.#tracer.end() };
+    return { ok: true, trace, commitMs: Number((performance.now() - before).toFixed(1)) };
   }
 
   // --- view -------------------------------------------------------------------------------

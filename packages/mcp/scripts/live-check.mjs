@@ -221,6 +221,41 @@ try {
   // The same map is exported again without the editor below; both images must be equal.
   await call('save_map', { path: join(shared, 'lit.lumencarta') });
   await call('export_png', { path: join(shared, 'lit-live.png'), pixelsPerGrid: 48 });
+
+  // Frame traces (phase 16, ADR-0025): scripted strokes on a small and a large map, through the
+  // same stroke code as the mouse. The numbers go into docs/behavior/perf-brushes.md.
+  const measured = [];
+  for (const size of [40, 100]) {
+    await call('create_map', {
+      name: `Brushes ${size}`,
+      widthCells: size,
+      heightCells: size,
+      force: true,
+    });
+    const across = [
+      { x: 2, y: 2 },
+      { x: size - 2, y: size * 0.6 },
+      { x: size * 0.3, y: size - 2 },
+    ];
+    for (const tool of ['terrain', 'mood']) {
+      const result = await call('measure_stroke', {
+        tool,
+        points: across,
+        size: 3,
+        ...(tool === 'terrain' && { slot: 2 }),
+      });
+      if (!result.trace || result.trace.frames < 100)
+        throw new Error(`measure_stroke ${tool} gave no trace: ${JSON.stringify(result)}`);
+      measured.push({ ...result.trace, commitMs: result.commitMs });
+    }
+  }
+  const traces = await call('get_frame_trace', { clear: true });
+  if (traces.gestures.length < 4) throw new Error('get_frame_trace kept fewer than 4 gestures');
+  for (const t of measured)
+    console.log(
+      `✓ frame trace ${t.tool} ${t.map}: ${t.frames} frames, interval mean ${t.interval.meanMs} / p95 ${t.interval.p95Ms} / worst ${t.interval.worstMs} ms, ` +
+        `work mean ${t.work.meanMs} / p95 ${t.work.p95Ms} / worst ${t.work.worstMs} ms, commit ${t.commitMs} ms`,
+    );
   await client.close();
 
   if (process.stdin.isTTY && !process.env.CI) {
