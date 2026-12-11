@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-127 · Roadmap · What next after phase 16?
 
 Phase 16 is done (P16-08 accepted). Phases 13 and 14 wait only for their acceptance (P13-09,
@@ -25,8 +29,7 @@ then:
 - **(c)** Something else (say what).
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (a) recommendation accepted: UI-13, a faster stroke commit (own ADR), the PixiJS warning.
 
 ### Q-126 · Phase 16 · What a recording holds
 
