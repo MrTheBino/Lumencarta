@@ -318,6 +318,12 @@ was reported per band of rows (up to 64 MB, often only 2 or 3 per image).
 **Decided (maintainer, 2026-12-11):** after saving, a note at the bottom says where the map was
 saved; it goes by itself after a few seconds.
 
+### UI-23 · A classic menu bar
+
+**Decided (maintainer, 2026-12-11, Q-136):** a menu bar drawn by the app (1a) above the top
+bar: File, Edit, View, Map, Settings, Help. First the top bar's buttons were to stay (2a); then,
+seeing the menu: what is in the menu goes from the top bar.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -627,3 +633,34 @@ drawn by the same code as before.
   - `save` and `saveAs` show "Saved to <path>." in the message banner at the bottom on success.
   - The note goes after 3 s unless another message replaced it.
   - E2E `save-note.spec.ts`: Ctrl+S shows the note at the bottom, and it is gone within 6 s.
+
+## Implementation (UI-23)
+
+- `apps/desktop/src/editor/menu.ts`: the menus as data. An entry runs a shortcut's action by
+  its ID (`controller.runShortcutAction`), so menu, button and key do the same; the shortcut is
+  shown next to it. Switches (grid, snap, floor below, roofs, layer bar, asset browser, the map
+  panels, recording) show a check mark. Quit closes the window (and asks about unsaved changes);
+  About shows the version and licences.
+- `MenuBar.svelte`: `role="menubar"` with menus and (checkbox) menu items. Click opens; with a
+  menu open, pointing at another title switches. Alt + the underlined letter opens a menu and
+  focuses its first entry; arrows move and switch menus, Enter or Space runs, Escape or a click
+  beside closes. While a menu is open, keys go to it alone (not also editor shortcuts: Enter,
+  Escape, "E", …).
+- The bar sits above `.layout`, which is 26 px shorter: the panels inside keep their places and
+  sizes. The screenshot tests' viewport is 26 px taller (1280 × 746), so the editor area below
+  the bar keeps the size the references were made with. Without that, the layer and floor bars
+  covered the bottom of the test map (clicks missed) and the pack editor's image was shorter.
+- The top bar keeps what the menu has not: the Map / Pack editor switch, the history list and
+  the status. New, Open, Save, Save as, Export, Undo, Redo, Assets, Packs, Plugins, Settings,
+  Rec, "?", Map…, Shadows…, Lighting…, Look…, Grid, Floor below, Snap and Fit are gone from it.
+  While actions are recorded, "● Recording" shows there (the menu shows it only when open).
+  Undo and Redo name their step in the menu ("Undo Place asset"), as the buttons' tooltips did.
+  UI-14's highlighted Map… button became the check mark of Map → Map properties….
+- The E2E tests that clicked those buttons run the menu entries now (`menu(page, id)` in
+  `e2e/scenes.ts`).
+- The check mark (✓) was not in the shipped fonts; the font test (Q-129) caught it and
+  `ui-fonts.py` added it.
+- Tests: `test/menu.test.ts` (menus, Alt letters, unique entries, shown shortcuts exist); E2E
+  `menu-bar.spec.ts` (click, switches, disabled Undo, click beside; Alt+V, arrows, Enter;
+  Escape does not reach the editor) and the screenshots `menu-file.png` (Q-137) and
+  `top-bar.png` (Q-138).

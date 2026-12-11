@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openEditor } from './scenes';
+import { menu, openEditor } from './scenes';
 
 // UI-13: Escape closes the modal dialogs (settings, shortcuts) and nothing else.
 
@@ -8,11 +8,11 @@ test('Escape closes the settings and the shortcuts dialog; the tool stays', asyn
   await page.evaluate(() => {
     window.__lumencarta?.controller?.setTool('room');
   });
-  for (const [button, dialog] of [
-    ['settings-button', 'settings-dialog'],
-    ['shortcuts-button', 'shortcuts-dialog'],
+  for (const [item, dialog] of [
+    ['panel.settings', 'settings-dialog'],
+    ['panel.shortcuts', 'shortcuts-dialog'],
   ] as const) {
-    await page.getByTestId(button).click();
+    await menu(page, item);
     await expect(page.getByTestId(dialog)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId(dialog)).toBeHidden();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, mapPoint, openEditor, settled } from './scenes';
+import { dispatch, mapPoint, menu, openEditor, settled } from './scenes';
 
 // Phase 16 (P16-04): every control of the editor has an accessible name, so tests and assistive
 // technology find it by name. The name is computed as browsers do, simplified: aria-label,
@@ -123,18 +123,18 @@ test('every visible control has an accessible name, in the main views and panels
     }, tool);
     await check(`tool ${tool}`);
   }
-  for (const button of [
-    'lighting-button',
-    'look-button',
-    'shadows-button',
-    'export-button',
-    'settings-button',
-    'shortcuts-button',
-    'plugins-button',
-    'packs-button',
+  for (const item of [
+    'map.lighting',
+    'map.look',
+    'map.shadows',
+    'file.export',
+    'panel.settings',
+    'panel.shortcuts',
+    'panel.plugins',
+    'panel.packs',
   ]) {
-    await page.getByTestId(button).click({ timeout: 5000 });
-    await check(button);
+    await menu(page, item);
+    await check(item);
     // Dialogs close with their own button; panels with Escape.
     const dialog = page.getByRole('dialog');
     if (await dialog.count()) await dialog.getByRole('button', { name: 'Close' }).first().click();

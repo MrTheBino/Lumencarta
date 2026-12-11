@@ -2961,6 +2961,19 @@ export class EditorController {
     return Object.keys(this.#shortcutActions());
   }
 
+  /** Runs what a shortcut does (the menu bar, UI-23). Returns false for an unknown ID. */
+  runShortcutAction(id: string): boolean {
+    const action = this.#shortcutActions()[id];
+    if (!action) return false;
+    action();
+    return true;
+  }
+
+  /** Shows a short note at the bottom (the menu's "About", UI-23). */
+  info(text: string): void {
+    this.#info(text);
+  }
+
   /** What each shortcut does (the keys are in `shortcuts.ts`, P11-01). */
   #shortcutActions(): Record<string, () => void> {
     const ui = this.ui;

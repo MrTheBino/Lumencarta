@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithExamples } from './example-plugins';
-import { dispatch, settled } from './scenes';
+import { dispatch, menu, settled } from './scenes';
 
 // Phase 9 (P9-13): the example plugins in plugins/, bundled like `pnpm build:plugins`, in the app.
 
@@ -19,7 +19,7 @@ test('random traps from the Plugins panel land on free floor cells of the room',
   await dispatch(page, 'room.add', {
     shape: { type: 'rectangle', x: 2, y: 2, width: 6, height: 4 },
   });
-  await page.getByTestId('plugins-button').click();
+  await menu(page, 'panel.plugins');
   const panel = page.getByTestId('plugins-panel');
   await expect(panel.getByTestId('plugin-random-traps')).toContainText('Random traps');
   await expect(panel.getByTestId('plugin-export-json')).toContainText('Export map as JSON');
@@ -48,7 +48,7 @@ test('random traps from the Plugins panel land on free floor cells of the room',
 
 test('the Plugins panel lists the example plugins with their forms', async ({ page }) => {
   await openWithExamples(page);
-  await page.getByTestId('plugins-button').click();
+  await menu(page, 'panel.plugins');
   const panel = page.getByTestId('plugins-panel');
   await expect(panel.getByTestId('plugin-random-traps')).toContainText('Random traps');
   await panel.getByTestId('plugin-entry-random-traps.scatter').locator('summary').click();

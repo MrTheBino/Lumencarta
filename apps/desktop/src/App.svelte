@@ -28,6 +28,9 @@
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
+  import MenuBar from './components/MenuBar.svelte';
+  import { APP_VERSION } from './editor/pack-editor.svelte';
+  import type { MenuHost } from './editor/menu';
   import type { EditorController } from './editor/controller';
   import { confirmDiscard } from './editor/files';
   import { EditorUiState } from './editor/ui-state.svelte';
@@ -91,6 +94,31 @@
 
   const isEditor = $derived(scene === 'editor' || scene === 'editor-fixture');
 
+  const host = $derived(controller ? menuHost(controller) : null);
+
+  /** What the menu bar runs (UI-23): the same actions as the buttons and shortcuts. */
+  function menuHost(c: EditorController): MenuHost {
+    return {
+      ui,
+      runShortcutAction: (id) => c.runShortcutAction(id),
+      toggleFloorBelow: () => c.toggleFloorBelow(),
+      toggleRoofs: () => {
+        c.toggleRoofs();
+      },
+      // Closing asks about unsaved changes (onCloseRequested above).
+      quit: isTauri() ? () => void getCurrentWindow().close() : null,
+      about: () => {
+        c.info(
+          `Lumencarta ${APP_VERSION} – an open-source battle map editor (MIT licence). UI fonts: Noto, SIL Open Font License.`,
+        );
+      },
+      startOrStopRecording: () => {
+        if (ui.recording) void c.stopRecording();
+        else c.startRecording();
+      },
+    };
+  }
+
   // Files dropped from the system onto the pack editor become images of the kind shown.
   onMount(() => {
     if (!isTauri()) return;
@@ -142,9 +170,11 @@
   }
 </script>
 
-<div class="layout" class:editor={isEditor}>
+<!-- The menu bar sits above the layout (UI-23): the panels inside keep their places. -->
+{#if host && isEditor}<MenuBar {host} />{/if}
+<div class="layout" class:editor={isEditor} class:with-menu={host !== null && isEditor}>
   {#if controller && isEditor}
-    <TopBar {controller} {ui} />
+    <TopBar {ui} />
   {/if}
   <div class="main">
     {#if isEditor && ui.area === 'packs'}
@@ -226,6 +256,9 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+  }
+  .layout.with-menu {
+    height: calc(100% - 26px); /* the menu bar above (UI-23) */
   }
   .main {
     position: relative;

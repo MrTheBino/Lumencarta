@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildPortalScene, dispatch, openEditor, settled } from './scenes';
+import { buildPortalScene, dispatch, menu, openEditor, settled } from './scenes';
 
 // Phase 15 (ADR-0023): moon or sun light from one direction with long shadows.
 
@@ -195,7 +195,7 @@ test('Lighting panel: Moon turns on the moon in one undo step; its values are se
   page,
 }) => {
   await openEditor(page);
-  await page.getByTestId('lighting-button').click();
+  await menu(page, 'map.lighting');
   await page.getByTestId('sun-moon').click();
   const lighting = () =>
     page.evaluate(() => window.__lumencarta?.controller?.session.document.state.lighting);
@@ -209,8 +209,8 @@ test('Lighting panel: Moon turns on the moon in one undo step; its values are se
   await expect(page.getByTestId('lighting-panel')).toHaveScreenshot('lighting-sun-panel.png', {
     stylePath: './e2e/panel-screenshot.css',
   });
-  await page.getByTestId('undo').click();
-  await page.getByTestId('undo').click();
+  await menu(page, 'edit.undo');
+  await menu(page, 'edit.undo');
   expect(await lighting()).toEqual({ ambient: 'ffffff', baked: true, foundry: 'vision' });
 });
 

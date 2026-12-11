@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { openEditor } from './scenes';
+import { menu, openEditor } from './scenes';
 
 test('export panel shows the image size and refuses WebP beyond its limit', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('export-button').click();
+  await menu(page, 'file.export');
   const panel = page.getByTestId('export-panel');
   await expect(panel).toBeVisible();
   // The fixture map is 30 × 20 cells. The panel starts at 4096 px for the longest side (UI-20):
@@ -29,7 +29,7 @@ test('export panel shows the image size and refuses WebP beyond its limit', asyn
 
 test('the export panel shows the progress while the image is made (UI-21)', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('export-button').click();
+  await menu(page, 'file.export');
   await expect(page.getByTestId('export-panel')).toBeVisible();
   // What the panel's progress bar shows in each drawn frame during an export.
   const shown = await page.evaluate(async () => {

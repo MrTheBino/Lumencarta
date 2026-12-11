@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
-import { openEditor } from './scenes';
+import { menu, openEditor } from './scenes';
 
 // Phase 11, P11-05: install (permissions confirmed on install), switch off and on, update, remove.
 
@@ -58,7 +58,7 @@ test('install with confirmed permissions, switch off and on, update and remove',
   expect(questions.at(-1)).toContain('It asks for no permissions');
   expect(await commands(page)).toEqual(['lanterns.add-lantern', 'lanterns.lantern-from-file']);
 
-  await page.getByTestId('plugins-button').click();
+  await menu(page, 'panel.plugins');
   const row = page.getByTestId('plugin-lanterns');
   await row.getByTestId('plugin-enabled').uncheck();
   await expect(row).toContainText('Switched off');

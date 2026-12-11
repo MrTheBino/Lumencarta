@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu, menuItem } from './scenes';
 
 async function openEditor(page: Page): Promise<void> {
   await page.goto('/?fixture=editor');
@@ -48,19 +49,24 @@ test.describe('history', () => {
     page,
   }) => {
     await openEditor(page);
-    await expect(page.getByTestId('undo')).toBeDisabled();
+    const undo = await menuItem(page, 'edit.undo');
+    await expect(undo).toBeDisabled();
+    await page.keyboard.press('Escape');
 
     await dispatchLikeMcp(page, 'map.setProperties', { name: 'Crypt' });
-    await expect(page.getByTestId('undo')).toBeEnabled();
-    await expect(page.getByTestId('undo')).toHaveAttribute('title', /Undo Change map properties/);
+    await menuItem(page, 'edit.undo');
+    await expect(undo).toBeEnabled();
+    await expect(undo).toContainText('Undo Change map properties');
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('status')).toContainText('• Crypt');
 
     await page.getByTestId('history-toggle').click();
     await expect(page.getByTestId('history-list')).toContainText('Change map properties');
 
-    await page.getByTestId('undo').click();
+    await menu(page, 'edit.undo');
     await expect(page.getByTestId('status')).toContainText('Untitled map');
-    await expect(page.getByTestId('redo')).toBeEnabled();
+    await expect(await menuItem(page, 'edit.redo')).toBeEnabled();
+    await page.keyboard.press('Escape');
 
     await page.keyboard.press('Control+Shift+Z');
     await expect(page.getByTestId('status')).toContainText('• Crypt');
@@ -68,7 +74,7 @@ test.describe('history', () => {
 
   test('map properties from the UI are one undo step and change the canvas', async ({ page }) => {
     await openEditor(page);
-    await page.getByRole('button', { name: 'Map…' }).click();
+    await menu(page, 'map.properties');
     const panel = page.getByTestId('map-properties');
     await panel.getByLabel('Width (cells)').fill('10');
     await panel.getByLabel('Height (cells)').fill('10');

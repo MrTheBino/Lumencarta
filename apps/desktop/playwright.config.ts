@@ -38,6 +38,9 @@ export default defineConfig({
       name: 'chromium-swiftshader',
       use: {
         ...devices['Desktop Chrome'],
+        // 1280 × 720 plus the menu bar (26 px, UI-23): the editor area below it keeps the size the
+        // references were made with.
+        viewport: { width: 1280, height: 746 },
         deviceScaleFactor: 1,
         launchOptions: {
           args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

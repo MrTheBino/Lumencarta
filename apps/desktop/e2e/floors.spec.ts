@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, menu, openEditor, settled } from './scenes';
 
 // Phase 12 (P12-04): the floor below shows through, openings cut a floor, stairs, ladders and
 // trapdoors in Lumencarta's own look.
@@ -73,7 +73,7 @@ test('the floor below shows faintly; openings show it fully', async ({ page }) =
 test('with "Floor below" off, only the openings show the floor below', async ({ page }) => {
   await openEditor(page);
   await towerScene(page);
-  await page.getByTestId('floor-below-button').click();
+  await menu(page, 'view.floorBelow');
   await settled(page);
   const stored = await page.evaluate(() => {
     const c = window.__lumencarta?.controller as unknown as {

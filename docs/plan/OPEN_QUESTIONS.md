@@ -12,6 +12,24 @@ _None._
 
 ## Resolved
 
+### Q-138 · Phase 10 · Reference image of the top bar without the menu's buttons (UI-23)
+
+What is in the menu went from the top bar (maintainer, 2026-12-11). New reference
+`apps/desktop/e2e/__reference__/top-bar.png`: the top bar while actions are recorded (Map /
+Pack editor, History, "● Recording", zoom, map name). Candidate:
+`~/Daten/tmp/lumencarta_abnahme_ui23/top-bar.png`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as the reference.
+
+### Q-137 · Phase 10 · Reference image of the open File menu (UI-23)
+
+New reference `apps/desktop/e2e/__reference__/menu-file.png`: the File menu opened from the new
+menu bar. Candidate: `~/Daten/tmp/lumencarta_abnahme_ui23/menu-file.png`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as the reference.
+
 ### Q-134 · MCP · `paint_floor` accepts a texture path that does not exist in the pack
 
 While building a map over MCP, `paint_floor` was called with
@@ -87,7 +105,7 @@ Options:
      button; Undo/Redo, Rec and the panel buttons stay.
 
 Raised by: agent, 2026-12-11.
-**Decision (maintainer, 2026-12-11):** 1 (a) a menu drawn by the app; 2 (a) the top bar buttons stay for now.
+**Decision (maintainer, 2026-12-11):** 1 (a) a menu drawn by the app; 2 (a) the top bar buttons stay for now. Changed the same day after seeing the menu: what is in the menu goes from the top bar (UI-23).
 
 ### Q-133 · Geometry · A long-shadow property test checks a point closer to an edge than Clipper's precision
 

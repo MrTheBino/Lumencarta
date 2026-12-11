@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, mapPoint, openEditor } from './scenes';
+import { dispatch, mapPoint, menuItem, openEditor } from './scenes';
 
 // UI-15: extend a path beyond its ends; UI-14: the Map… button shows when its panel is open;
 // UI-17: a path selected with the select tool is edited right away.
@@ -150,12 +150,13 @@ test('a path selected with the select tool shows its points to edit right away (
   ).toEqual(['trail']);
 });
 
-test('the Map… button shows when the map panel is open (UI-14)', async ({ page }) => {
+test('Map → Map properties… shows when the map panel is open (UI-14, now in the menu, UI-23)', async ({
+  page,
+}) => {
   await openEditor(page);
-  const button = page.getByTestId('map-button');
-  await expect(button).not.toHaveClass(/active/);
-  await button.click();
-  await expect(button).toHaveClass(/active/);
-  await button.click();
-  await expect(button).not.toHaveClass(/active/);
+  await expect(await menuItem(page, 'map.properties')).toHaveAttribute('aria-checked', 'false');
+  await page.getByTestId('menu-item-map.properties').click();
+  await expect(await menuItem(page, 'map.properties')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('menu-item-map.properties').click();
+  await expect(await menuItem(page, 'map.properties')).toHaveAttribute('aria-checked', 'false');
 });

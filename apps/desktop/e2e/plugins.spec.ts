@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
-import { openEditor, settled } from './scenes';
+import { menu, openEditor, settled } from './scenes';
 
 // Phase 9 (ADR-0019): plugins run in a Web Worker in the app; their commands are run from the
 // Plugins panel as one undo step; file access needs the user's permission.
@@ -57,7 +57,7 @@ async function openWithPlugins(page: Page): Promise<void> {
     window.__lumencartaTestPlugins = list;
   }, plugins);
   await openEditor(page);
-  await page.getByTestId('plugins-button').click();
+  await menu(page, 'panel.plugins');
 }
 
 const elements = (page: Page) =>
@@ -182,7 +182,7 @@ test('broken plugins are listed with the reason', async ({ page }) => {
   });
   await openEditor(page);
   await expect(page.getByTestId('message')).toContainText('3 plugin(s) could not be loaded');
-  await page.getByTestId('plugins-button').click();
+  await menu(page, 'panel.plugins');
   const panel = page.getByTestId('plugins-panel');
   await expect(panel.getByTestId('plugin-no-manifest')).toContainText('No plugin.json');
   await expect(panel.getByTestId('plugin-future')).toContainText('needs plugin API 9');

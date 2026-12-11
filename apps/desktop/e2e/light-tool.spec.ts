@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled, mapPoint } from './scenes';
+import { dispatch, mapPoint, menu, openEditor, settled } from './scenes';
 
 async function scene(page: Page) {
   await openEditor(page);
@@ -89,10 +89,10 @@ test('lighting panel: night and day set the ambient light; the export offers lig
   page,
 }) => {
   await scene(page);
-  await page.getByTestId('export-button').click();
+  await menu(page, 'file.export');
   await expect(page.getByTestId('export-light')).toHaveCount(0); // no light in the map
-  await page.getByTestId('export-button').click();
-  await page.getByTestId('lighting-button').click();
+  await menu(page, 'file.export');
+  await menu(page, 'map.lighting');
   await page.getByTestId('lighting-night').click();
   const lighting = () =>
     page.evaluate(() => window.__lumencarta?.controller?.session.document.state.lighting);
@@ -102,7 +102,7 @@ test('lighting panel: night and day set the ambient light; the export offers lig
   await page.getByTestId('lighting-day').click();
   expect(await lighting()).toMatchObject({ ambient: 'ffffff' });
   await dispatch(page, 'light.add', { x: 1024, y: 768 });
-  await page.getByTestId('export-button').click();
+  await menu(page, 'file.export');
   await expect(page.getByTestId('export-light')).toBeVisible();
 });
 

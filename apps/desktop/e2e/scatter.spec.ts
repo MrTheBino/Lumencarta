@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { canvasImage, openEditor, settled } from './scenes';
+import { canvasImage, menu, openEditor, settled } from './scenes';
 
 test('scatter brush: assets chosen in the browser, live preview equals the result, one undo step', async ({
   page,
@@ -45,7 +45,7 @@ test('scatter brush: assets chosen in the browser, live preview equals the resul
 
 test('shadow panel: every change of the map shadows is one undo step', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('shadows-button').click();
+  await menu(page, 'map.shadows');
   const panel = page.getByTestId('shadow-panel');
   await expect(panel).toBeVisible();
   await panel.getByTestId('shadow-strength').fill('0.8');

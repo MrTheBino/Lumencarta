@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { openEditor } from './scenes';
+import { menu, openEditor } from './scenes';
 
 // Phase 11, P11-02: one Settings dialog; the settings survive a restart (here: a reload).
 
 test('settings are saved, survive a restart and apply', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('settings-button').click();
+  await menu(page, 'panel.settings');
   const dialog = page.getByTestId('settings-dialog');
   await dialog.getByTestId('settings-autosave-minutes').fill('5');
   await dialog.getByTestId('settings-autosave-minutes').dispatchEvent('change');
@@ -45,11 +45,11 @@ test('settings are saved, survive a restart and apply', async ({ page }) => {
 
 test('switching autosave off and Cancel keeping the old values', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('settings-button').click();
+  await menu(page, 'panel.settings');
   const dialog = page.getByTestId('settings-dialog');
   await dialog.getByTestId('settings-autosave').uncheck();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByTestId('settings-button').click();
+  await menu(page, 'panel.settings');
   await expect(dialog.getByTestId('settings-autosave')).toBeChecked();
   await dialog.getByTestId('settings-autosave').uncheck();
   await dialog.getByTestId('settings-save').click();
@@ -66,7 +66,7 @@ test('switching autosave off and Cancel keeping the old values', async ({ page }
 
 test('the Settings dialog', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('settings-button').click();
+  await menu(page, 'panel.settings');
   // Approved as reference in Q-080.
   await expect(page.getByTestId('settings-dialog')).toHaveScreenshot('settings-dialog.png');
 });

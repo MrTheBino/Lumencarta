@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { MENUS } from '../src/editor/menu';
 
 /** Runs a command like MCP would; `layerId` defaults to the active layer for commands that take one. */
 export async function dispatch(
@@ -139,4 +140,20 @@ export async function mapPoint(
 /** A control by its role and accessible name (P16-05). */
 export function control(page: Page, role: Parameters<Page['getByRole']>[0], name: string | RegExp) {
   return page.getByRole(role, { name });
+}
+
+/** Runs a menu entry by its ID (UI-23): opens its menu, then clicks the entry. */
+export async function menu(page: Page, item: string): Promise<void> {
+  const owner = MENUS.find((m) => m.items.some((i) => i?.id === item));
+  if (!owner) throw new Error(`No menu entry "${item}".`);
+  await page.getByTestId(`menu-${owner.id}`).click();
+  await page.getByTestId(`menu-item-${item}`).click();
+}
+
+/** A menu entry by its ID with its menu opened (to read its state). */
+export async function menuItem(page: Page, item: string) {
+  const owner = MENUS.find((m) => m.items.some((i) => i?.id === item));
+  if (!owner) throw new Error(`No menu entry "${item}".`);
+  await page.getByTestId(`menu-${owner.id}`).click();
+  return page.getByTestId(`menu-item-${item}`);
 }

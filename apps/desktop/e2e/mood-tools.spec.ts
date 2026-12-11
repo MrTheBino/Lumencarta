@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasImage, dispatch, openEditor, settled } from './scenes';
+import { canvasImage, dispatch, menu, openEditor, settled } from './scenes';
 
 // Phase 13 (P13-07): the mood brush tool and the Look panel.
 
@@ -70,7 +70,7 @@ test('mood brush: a mouse stroke is one undo step and matches its preview; erase
 
 test('Look panel: a preset and a slider are one undo step each', async ({ page }) => {
   await openEditor(page);
-  await page.getByTestId('look-button').click();
+  await menu(page, 'map.look');
   await page.getByTestId('look-gloom').click();
   await expect(page.getByTestId('look-gloom')).toHaveClass(/active/);
   await page.getByTestId('look-vignette').fill('0.2');

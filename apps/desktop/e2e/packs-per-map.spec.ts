@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTexture, dispatch, openEditor, settled } from './scenes';
+import { chooseTexture, dispatch, menu, openEditor, settled } from './scenes';
 
 // Phase 10: UI-3 packs per map, UI-4 patterns as room floors, UI-5 room tool with a pattern fill.
 
@@ -12,7 +12,7 @@ test('the map chooses its packs in the Packs panel; switched off packs leave the
 }) => {
   await openEditor(page, '&patternpack');
   await expect(page.getByTestId('asset-count')).toContainText('4 assets'); // 3 mini + 1 urn
-  await page.getByTestId('packs-button').click();
+  await menu(page, 'panel.packs');
   const panel = page.getByTestId('packs-panel');
   await expect(panel.getByTestId('packs-summary')).toContainText('This map uses 2 of 2 packs');
   const rows = panel.getByTestId('pack-row');
@@ -88,7 +88,7 @@ test('the Packs panel with the packs of the map', async ({ page }) => {
     y: 512,
   });
   await page.evaluate(() => window.__lumencarta?.controller?.choosePacks(['mini0001']));
-  await page.getByTestId('packs-button').click();
+  await menu(page, 'panel.packs');
   const panel = page.getByTestId('packs-panel');
   await expect(panel.getByTestId('packs-off')).toBeVisible();
   await expect(panel).toHaveScreenshot('packs-panel.png');

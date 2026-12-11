@@ -1,17 +1,13 @@
 <script lang="ts">
-  import type { EditorController } from '../editor/controller';
-  import { keysOf } from '../editor/shortcuts';
   import type { EditorUiState } from '../editor/ui-state.svelte';
 
+  // The commands are in the menu bar (UI-23); the top bar keeps what the menu does not have.
   interface Props {
-    controller: EditorController;
     ui: EditorUiState;
   }
-  let { controller, ui }: Props = $props();
+  let { ui }: Props = $props();
 
   let historyOpen = $state(false);
-  const mac = navigator.platform.toLowerCase().includes('mac');
-  const keys = (id: string) => keysOf(id, mac);
 </script>
 
 <header class="bar" data-testid="top-bar">
@@ -37,49 +33,6 @@
     </button>
   </div>
   <div class="group">
-    <button onclick={() => void controller.newMap()} title="New map ({keys('file.new')})">
-      New
-    </button>
-    <button onclick={() => void controller.open()} title="Open… ({keys('file.open')})">Open</button>
-    <button onclick={() => void controller.save()} title="Save ({keys('file.save')})">Save</button>
-    <button onclick={() => void controller.saveAs()} title="Save as… ({keys('file.saveAs')})">
-      Save as
-    </button>
-    <button
-      class:active={ui.exportOpen}
-      onclick={() => (ui.exportOpen = !ui.exportOpen)}
-      title="Export as image or Universal VTT (.dd2vtt) for Foundry"
-      data-testid="export-button"
-    >
-      Export…
-    </button>
-  </div>
-
-  <div class="group">
-    <button
-      data-testid="undo"
-      disabled={!ui.history.canUndo}
-      onclick={() => {
-        controller.undo();
-      }}
-      title={ui.history.undoLabel
-        ? `Undo ${ui.history.undoLabel} (${keys('edit.undo')})`
-        : 'Nothing to undo'}
-    >
-      ↶ Undo
-    </button>
-    <button
-      data-testid="redo"
-      disabled={!ui.history.canRedo}
-      onclick={() => {
-        controller.redo();
-      }}
-      title={ui.history.redoLabel
-        ? `Redo ${ui.history.redoLabel} (${keys('edit.redo')})`
-        : 'Nothing to redo'}
-    >
-      ↷ Redo
-    </button>
     <div class="history">
       <button
         data-testid="history-toggle"
@@ -102,129 +55,16 @@
     </div>
   </div>
 
-  <div class="group">
-    <button
-      class:active={ui.browserOpen}
-      onclick={() => (ui.browserOpen = !ui.browserOpen)}
-      title="Show or hide the asset browser"
-    >
-      Assets
-    </button>
-    <button
-      onclick={() => (ui.packsOpen = !ui.packsOpen)}
-      title="Pack folder and loaded packs"
-      data-testid="packs-button"
-    >
-      Packs…
-    </button>
-    <button
-      onclick={() => (ui.pluginsOpen = !ui.pluginsOpen)}
-      title="Installed plugins, their commands and permissions"
-      data-testid="plugins-button"
-    >
-      Plugins…
-    </button>
-    <button
-      onclick={() => (ui.settingsOpen = true)}
-      title="Folders, autosave, new map size, grid and snap at start"
-      data-testid="settings-button"
-    >
-      Settings…
-    </button>
-    <button
-      class:recording={ui.recording}
-      onclick={() => {
-        if (ui.recording) void controller.stopRecording();
-        else controller.startRecording();
-      }}
-      title={ui.recording
-        ? 'Stop recording and save the .lcrec file'
-        : 'Record actions for a bug report: the map now and every change, saved as a .lcrec file that replays exactly'}
-      data-testid="recording-button"
-    >
-      {ui.recording ? '■ Stop' : '● Rec'}
-    </button>
-    <button
-      onclick={() => (ui.shortcutsOpen = true)}
-      title="Keyboard shortcuts ({keys('panel.shortcuts')})"
-      data-testid="shortcuts-button"
-    >
-      ?
-    </button>
-  </div>
-
-  <div class="group">
-    <button
-      class:active={ui.propertiesOpen}
-      onclick={() => (ui.propertiesOpen = !ui.propertiesOpen)}
-      title="Map name, size and grid"
-      data-testid="map-button"
-    >
-      Map…
-    </button>
-    <button
-      class:active={ui.shadowsOpen}
-      onclick={() => (ui.shadowsOpen = !ui.shadowsOpen)}
-      title="Object and wall shadows of the map"
-      data-testid="shadows-button"
-    >
-      Shadows…
-    </button>
-    <button
-      class:active={ui.lightingOpen}
-      onclick={() => (ui.lightingOpen = !ui.lightingOpen)}
-      title="Ambient light, baking and how lights go to Foundry"
-      data-testid="lighting-button"
-    >
-      Lighting…
-    </button>
-    <button
-      class:active={ui.lookOpen}
-      onclick={() => (ui.lookOpen = !ui.lookOpen)}
-      title="Mood of the map: colour grading, darker edges, glow of lights"
-      data-testid="look-button"
-    >
-      Look…
-    </button>
-    <button
-      class:active={ui.gridVisible}
-      onclick={() => {
-        controller.toggleGrid();
-      }}
-      title="Show or hide the grid (G)"
-    >
-      Grid
-    </button>
-    <button
-      class:active={ui.settings.floorBelow}
-      onclick={() => {
-        void controller.toggleFloorBelow();
-      }}
-      title="Show the floor below faintly under this floor (editor only)"
-      data-testid="floor-below-button"
-    >
-      Floor below
-    </button>
-    <button
-      class:active={ui.snap}
-      onclick={() => {
-        controller.toggleSnap();
-      }}
-      title="Snap to grid (S)"
-    >
-      Snap
-    </button>
-    <button
-      onclick={() => {
-        controller.fit();
-      }}
-      title="Fit map to window (F)"
-    >
-      Fit
-    </button>
-  </div>
-
   <div class="spacer"></div>
+  {#if ui.recording}
+    <span
+      class="recording"
+      data-testid="recording-indicator"
+      title="Stop it in File → Record actions"
+    >
+      ● Recording
+    </span>
+  {/if}
   <div class="status" data-testid="status">
     <span>{Math.round(ui.zoom * 100)} %</span>
     {#if ui.cursor}<span>cell {ui.cursor}</span>{/if}
@@ -233,8 +73,7 @@
 </header>
 
 <style>
-  button.recording {
-    border-color: #e06060;
+  .recording {
     color: #ff9090;
   }
   .bar {

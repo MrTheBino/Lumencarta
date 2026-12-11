@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu, menuItem } from './scenes';
 
 async function openEditor(page: Page): Promise<void> {
   await page.goto('/?fixture=editor');
@@ -48,7 +49,7 @@ test.describe('asset browser', () => {
 
   test('the packs panel reports the loaded pack', async ({ page }) => {
     await openEditor(page);
-    await page.getByTestId('packs-button').click();
+    await menu(page, 'panel.packs');
     await expect(page.getByTestId('packs-panel')).toContainText('Mini Pack');
     await expect(page.getByTestId('packs-panel')).toContainText('This map uses 1 of 1 packs');
   });
@@ -66,7 +67,8 @@ test.describe('placing assets', () => {
       .dragTo(page.getByTestId('map-canvas'), {
         targetPosition: { x: box.width / 2, y: box.height / 2 },
       });
-    await expect(page.getByTestId('undo')).toHaveAttribute('title', /Undo Place asset/);
+    await expect(await menuItem(page, 'edit.undo')).toContainText('Undo Place asset');
+    await page.keyboard.press('Escape');
     const placed = await page.evaluate(
       () => window.__lumencarta?.controller?.session.document.state.floors[0]?.layers[0]?.elements,
     );
@@ -80,7 +82,7 @@ test.describe('placing assets', () => {
     await settled(page);
     await expect(canvas(page)).toHaveScreenshot('assets-dropped-crate.png');
 
-    await page.getByTestId('undo').click();
+    await menu(page, 'edit.undo');
     await settled(page);
     await expect(canvas(page)).toHaveScreenshot('editor-new-map.png');
   });

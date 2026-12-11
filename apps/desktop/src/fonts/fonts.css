@@ -46,7 +46,7 @@
   font-weight: 400;
   font-style: normal;
   font-display: block;
-  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
+  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2713, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
 }
 @font-face {
   font-family: 'Lumencarta Sans';
@@ -54,7 +54,7 @@
   font-weight: 700;
   font-style: normal;
   font-display: block;
-  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
+  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2713, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
 }
 @font-face {
   font-family: 'Lumencarta Sans';
@@ -94,7 +94,7 @@
   font-weight: 400;
   font-style: normal;
   font-display: block;
-  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
+  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2713, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
 }
 @font-face {
   font-family: 'Lumencarta Mono';
@@ -102,7 +102,7 @@
   font-weight: 700;
   font-style: normal;
   font-display: block;
-  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
+  unicode-range: U+2318, U+25A0, U+25A3, U+25A6, U+25AD, U+25AF, U+25B2, U+25B8, U+25BC, U+25BE, U+25CD, U+25CF, U+25D0, U+25EF, U+2600, U+2630, U+26A0, U+2713, U+2716, U+2725, U+2B1A, U+2B20, U+1F441, U+1F512, U+1F513;
 }
 @font-face {
   font-family: 'Lumencarta Mono';
