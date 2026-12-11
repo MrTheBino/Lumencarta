@@ -620,6 +620,12 @@
           }}
         /> Closed loop
       </label>
+      {#if selected.length === 1}
+        <p class="hint" data-testid="select-path-hint">
+          Drag a point to move it, double-click the line to add a point, right-click a point to
+          remove it. Click an end point to extend the path; Enter finishes.
+        </p>
+      {/if}
     {:else if isPatternElement(first)}
       <h2>Floor</h2>
       <label>
@@ -756,6 +762,10 @@
     border-radius: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .hint {
+    margin: 0;
+    color: #6c7484;
   }
   .drop small {
     color: #7c8594;

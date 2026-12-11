@@ -1995,7 +1995,7 @@ export class EditorController {
 
   /** Index of the selected path's control point under the screen point. */
   #handleAt(screen: Point): number | null {
-    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
+    const path = this.#floorPaths().find((q) => q.id === this.#editedPathId());
     if (!path) return null;
     const i = path.points.findIndex((q) => {
       const s = this.toScreen(q);
@@ -2006,7 +2006,7 @@ export class EditorController {
 
   /** Where a double click on the selected path's control polygon inserts a point. */
   #segmentAt(screen: Point): { index: number; at: Point } | null {
-    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
+    const path = this.#floorPaths().find((q) => q.id === this.#editedPathId());
     if (!path) return null;
     const pts = path.points.map((q) => this.toScreen(q));
     const count = path.closed ? pts.length : pts.length - 1;
@@ -2028,10 +2028,11 @@ export class EditorController {
     fadeEnd?: number;
     softEdge?: number;
   }): void {
-    if (!this.#pathSel) return;
+    const id = this.#editedPathId();
+    if (!id) return;
     const result = this.#run({
       type: 'path.update',
-      params: { id: this.#pathSel, unit: 'px', ...change },
+      params: { id, unit: 'px', ...change },
     });
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
   }
@@ -2041,43 +2042,24 @@ export class EditorController {
     return this.#pathSel;
   }
 
+  /**
+   * The path whose points are being edited: the path tool's selected path, or a single path
+   * selected with the select tool (UI-17: selecting a path starts editing it).
+   */
+  #editedPathId(): string | null {
+    if (this.ui.tool === 'path') return this.#pathSel;
+    if (this.ui.tool !== 'select' || this.#selection.length !== 1) return null;
+    const [only] = this.selected();
+    return only && isPathElement(only) ? only.id : null;
+  }
+
   /** Path tool pointer down. Returns true when it handled the click (editing, not drawing). */
   #pathDown(screen: Point, button: number, clicks: number): boolean {
     if (this.#tools.busy) return false;
-    // Extending beyond an end (UI-15): clicks add points, a double click or Enter finishes.
-    if (this.#pathExtend) {
-      if (button === 2) this.cancelPathExtend();
-      else if (button === 0) {
-        if (clicks >= 2) this.finishPathExtend();
-        else this.#pathExtend.points.push(this.#toolPoint(screen));
-      }
-      this.#drawPreview();
-      return true;
-    }
-    const handle = this.#handleAt(screen);
-    const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
-    if (path && handle !== null) {
-      if (button === 2) {
-        const points = path.points.filter((_, i) => i !== handle);
-        if (points.length >= (path.closed ? 3 : 2)) this.updateSelectedPath({ points });
-        else this.#info('A path needs at least ' + (path.closed ? 'three' : 'two') + ' points.');
-      } else {
-        this.#pathDrag = { id: path.id, index: handle, points: [...path.points] };
-      }
-      this.#drawPreview();
-      return true;
-    }
+    if (this.#pathEditDown(screen, button, clicks)) return true;
     if (button !== 0) return false;
-    const segment = path ? this.#segmentAt(screen) : null;
-    if (path && segment) {
-      if (clicks >= 2) {
-        const points = [...path.points];
-        points.splice(segment.index, 0, segment.at);
-        this.updateSelectedPath({ points });
-      }
-      this.#drawPreview();
-      return true;
-    }
+    // A single click on the selected path's control polygon keeps it selected.
+    if (this.#pathSel && this.#segmentAt(screen)) return true;
     const hit = this.#pathAt(screen);
     if (hit) {
       this.#pathSel = hit.id;
@@ -2092,6 +2074,45 @@ export class EditorController {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Editing the points of the edited path (path tool, or a path selected with the select tool):
+   * extending beyond an end, dragging or removing a point, a double click inserting one. Returns
+   * true when the click was such an edit.
+   */
+  #pathEditDown(screen: Point, button: number, clicks: number): boolean {
+    // Extending beyond an end (UI-15): clicks add points, a double click or Enter finishes.
+    if (this.#pathExtend) {
+      if (button === 2) this.cancelPathExtend();
+      else if (button === 0) {
+        if (clicks >= 2) this.finishPathExtend();
+        else this.#pathExtend.points.push(this.#toolPoint(screen));
+      }
+      this.#drawPreview();
+      return true;
+    }
+    const handle = this.#handleAt(screen);
+    const path = this.#floorPaths().find((q) => q.id === this.#editedPathId());
+    if (path && handle !== null) {
+      if (button === 2) {
+        const points = path.points.filter((_, i) => i !== handle);
+        if (points.length >= (path.closed ? 3 : 2)) this.updateSelectedPath({ points });
+        else this.#info('A path needs at least ' + (path.closed ? 'three' : 'two') + ' points.');
+      } else {
+        this.#pathDrag = { id: path.id, index: handle, points: [...path.points] };
+      }
+      this.#drawPreview();
+      return true;
+    }
+    if (button !== 0 || clicks < 2 || !path) return false;
+    const segment = this.#segmentAt(screen);
+    if (!segment) return false;
+    const points = [...path.points];
+    points.splice(segment.index, 0, segment.at);
+    this.updateSelectedPath({ points });
+    this.#drawPreview();
+    return true;
   }
 
   /** Moves the dragged control point and shows the path live. */
@@ -2328,13 +2349,14 @@ export class EditorController {
     const g = this.#preview;
     g.clear();
     if (this.ui.tool === 'select') this.#drawSelection(g);
-    if (this.ui.tool === 'path' && this.#pathSel) {
+    const editedPath = this.#editedPathId();
+    if (editedPath) {
       const path = this.#pathDrag
         ? {
             points: this.#pathDrag.points,
-            closed: this.#floorPaths().find((q) => q.id === this.#pathSel)?.closed ?? false,
+            closed: this.#floorPaths().find((q) => q.id === editedPath)?.closed ?? false,
           }
-        : this.#floorPaths().find((q) => q.id === this.#pathSel);
+        : this.#floorPaths().find((q) => q.id === editedPath);
       if (path) {
         const [first, ...rest] = path.points;
         if (first) {
@@ -2741,6 +2763,14 @@ export class EditorController {
         this.#lastClick = { time: now, at: screen };
       }
       if (this.ui.tool === 'path' && this.#pathDown(screen, e.button, clicks)) return;
+      // A path selected with the select tool is edited right away (UI-17).
+      if (
+        this.ui.tool === 'select' &&
+        !this.#tools.busy &&
+        this.#editedPathId() !== null &&
+        this.#pathEditDown(screen, e.button, clicks)
+      )
+        return;
       if (this.ui.tool === 'scatter' && e.button === 0) {
         this.#scatterStart(screenToWorld(this.#camera, screen));
         return;
@@ -2885,7 +2915,8 @@ export class EditorController {
       // The pack editor has its own controls; map shortcuts would act on the hidden map.
       if (isTyping(e) || this.ui.area === 'packs') return;
       const selecting = this.ui.tool === 'select' && this.#selection.length > 0;
-      const shortcut = shortcutFor(e, { selecting, drawing: this.#tools.busy });
+      const drawing = this.#tools.busy || this.#pathExtend !== null;
+      const shortcut = shortcutFor(e, { selecting: selecting && !drawing, drawing });
       const action = shortcut ? this.#shortcutActions()[shortcut.id] : undefined;
       const handled = action !== undefined && run(action);
       if (handled) e.preventDefault();

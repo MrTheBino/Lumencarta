@@ -254,6 +254,16 @@ mushrooms, the app stopped responding. Every `render_preview` ran into the 30 s 
 3. Coarser outlines for shadows.
 4. Outlines that finish loading together give one update.
 
+### UI-17 · A selected path is edited right away
+
+**Problem (maintainer, 2026-12-11):** selecting a path should show what can be done with it.
+Editing its points needed the path tool; the select tool showed only texture, width and
+"Closed loop".
+
+**Decided (maintainer, 2026-12-11):** a path selected with the select tool (alone) is in edit
+mode at once: its points show and can be dragged, removed (right click), inserted (double click
+on the line) and extended at the ends, as with the path tool (UI-15). The panel says how.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -497,3 +507,20 @@ drawn by the same code as before.
     - adding or moving one of 41 objects computes one shadow;
     - three outlines that load together draw the mask once;
     - the export shows the shadow of an object whose image was loaded only then.
+
+## Implementation (UI-17)
+
+- **Edited path:** the path tool's selected path, or the only selected element of the select
+  tool when it is a path (`#editedPathId`). Handles, point hits, the preview and
+  `updateSelectedPath` use it.
+- **Clicks:** `#pathEditDown` holds the editing part of the path tool's click (extending, a
+  point's drag or removal, a double click inserting a point). The path tool keeps selecting and
+  deselecting paths around it. In the select tool it runs first when a single path is selected;
+  a single click or drag on the line still selects and moves as before.
+- **Keys:** while a path is extended, keys count as drawing: Backspace removes the last new point
+  and no longer deletes the selected path, Enter finishes.
+- **Panel:** the Path section of the selection panel shows the editing hint
+  (`select-path-hint`).
+- **Test:** E2E `path-extend.spec.ts` selects a path with the select tool, then drags a point,
+  inserts and removes one, and extends the end (Backspace, Enter); each is one undo step and the
+  path stays selected.
