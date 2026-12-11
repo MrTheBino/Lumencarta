@@ -94,8 +94,8 @@ describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
     expect(ground?.visibility.levels).toEqual([upper?._id]);
     expect(scene.initialLevel).toBe(ground?._id);
     expect(images).toEqual([
-      { floorId: 'id-2', path: 'levels/0.webp', transparent: false },
-      { floorId: 'up', path: 'levels/1.webp', transparent: true },
+      { floorId: 'id-2', path: 'levels/0.webp', transparent: false, layer: 'background' },
+      { floorId: 'up', path: 'levels/1.webp', transparent: true, layer: 'background' },
     ]);
     const tall = toFoundryScene(run(house(), 'map.setStoryHeight', { cells: 3 }), {
       gridDistance: 10,
@@ -257,5 +257,48 @@ describe('toFoundryScene: edge cases', () => {
     expect(scene.regions[0]?.shapes).toEqual([
       { type: 'polygon', points: expect.arrayContaining([0, 512]) as unknown, hole: false },
     ]);
+  });
+
+  it('roofs: the floor gets a foreground image of its roofs and a ceiling per roof (ADR-0024)', () => {
+    let m = house();
+    m = run(m, 'roof.add', { id: 'roof', layerId: 'up-main', shape: rect(1, 1, 8, 5) });
+    const { file, images } = toFoundryScene(m, { pixelsPerGrid: 100 });
+    const scene = file.scene as {
+      levels: { _id: string; foreground: { src: string | null } }[];
+      regions: {
+        _id: string;
+        name: string;
+        elevation: unknown;
+        levels: string[];
+        shapes: { points: number[] }[];
+        behaviors: { system: Record<string, unknown> }[];
+      }[];
+    };
+    expect(scene.levels.map((l) => l.foreground.src)).toEqual([null, 'levels/1-roofs.webp']);
+    expect(images).toEqual([
+      { floorId: 'id-2', path: 'levels/0.webp', transparent: false, layer: 'background' },
+      { floorId: 'up', path: 'levels/1.webp', transparent: true, layer: 'background' },
+      { floorId: 'up', path: 'levels/1-roofs.webp', transparent: true, layer: 'foreground' },
+    ]);
+    const ceiling = scene.regions.find((r) => r._id === foundryId('ceiling:roof'));
+    expect(ceiling).toMatchObject({
+      name: 'Upper floor roof',
+      elevation: { bottom: 20, top: 40, topInclusive: false },
+      levels: scene.levels.map((l) => l._id),
+    });
+    // The roof's outline as drawn (the building), not its eaves; in scene pixels.
+    expect([...(ceiling?.shapes[0]?.points ?? [])].sort((a, b) => a - b)).toEqual(
+      [100, 100, 100, 600, 900, 100, 900, 600].sort((a, b) => a - b),
+    );
+    expect(ceiling?.behaviors[0]?.system).toEqual({
+      placement: 'top',
+      light: false,
+      move: false,
+      sight: false,
+      sound: false,
+      occlusion: true,
+      exposure: false,
+      culling: false,
+    });
   });
 });

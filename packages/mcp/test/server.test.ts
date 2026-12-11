@@ -272,6 +272,7 @@ describe('MCP tools', () => {
         floorId: 'id-5',
         light: false,
         ambient: '4d4d4d',
+        roofs: true,
       },
     });
     expect(requests).toEqual([
@@ -284,6 +285,7 @@ describe('MCP tools', () => {
         floorId: null,
         light: true,
         ambient: null,
+        roofs: false,
       },
       {
         op: 'export',
@@ -294,6 +296,7 @@ describe('MCP tools', () => {
         floorId: 'id-5',
         light: false,
         ambient: '4d4d4d',
+        roofs: true,
       },
     ]);
     await other.close();

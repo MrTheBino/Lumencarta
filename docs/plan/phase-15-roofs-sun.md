@@ -273,6 +273,25 @@ Additional exit checks derived from CLAUDE.md:
 - **E2E test pitfall:** the first roof tool test dragged under the tool bar, which grows with the
   roof options. `document.elementFromPoint` showed it; the test scene now lies further right.
 
+### Notes from the implementation (P15-10)
+
+- **PNG, WebP and dd2vtt:** the `roofs` option of the export request, the session protocol and
+  the MCP export tools; off by default (Q-114). The export panel shows "Draw the roofs" only for
+  maps with roofs, so the panel's reference image is unchanged.
+- **`.lcscene`:**
+  - every floor with roofs gets `levels/<n>-roofs.webp`, its roofs alone on a transparent image,
+    as the level's `foreground`;
+  - every roof gets a ceiling region as in the demo: placement `top`, occlusion only, the roof's
+    outline as drawn (the building, not the eaves), from the floor's bottom to its top, all
+    levels;
+  - the level's own image has no roofs. The E2E test checks that it equals the PNG without roofs
+    pixel for pixel.
+- **Still open:** whether Foundry hides the foreground over a ceiling while a token is inside is
+  P15-02, and the acceptance (P15-13) shows it.
+- **Found on the way:** the roof layer carried the look's grading filter even when it was empty,
+  which costs a full-map filter pass per frame. A mood test that has a look ran into its time
+  limit under load. The filter is now set only when the floor has roofs.
+
 ## Tasks
 
 | ID     | Task                                                                             | Depends on   |

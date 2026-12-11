@@ -25,6 +25,8 @@ export interface ExportRequest {
   readonly ambient?: string;
   /** Tests: smaller tiles than the GPU allows, to exercise stitching. */
   readonly maxTile?: number;
+  /** Draw the roofs on top (default off: players need to see inside, Q-114). */
+  readonly roofs?: boolean;
 }
 
 export interface ExportResult {
@@ -257,6 +259,7 @@ export async function exportMap(
         maxBandBytes: MAX_BAND_BYTES,
         ...(request.light !== undefined && { light: request.light }),
         ...(request.ambient !== undefined && { ambient: request.ambient }),
+        ...(request.roofs === true && { roofs: 'with' as const }),
       },
       async (rows) => {
         await sink.rows(id, rows.rgba);
@@ -325,7 +328,7 @@ export async function exportFoundryScene(
   ];
   const total = scene.images.length;
   for (const [i, image] of scene.images.entries()) {
-    const tmp = `${request.path}.level-${String(i)}.webp`;
+    const tmp = `${request.path}.image-${String(i)}.webp`;
     const id = await sink.begin(
       tmp,
       image.transparent ? 'webp-alpha' : 'webp',
@@ -345,6 +348,8 @@ export async function exportFoundryScene(
           maxTile: request.maxTile ?? maxTileSize(renderer),
           maxBandBytes: MAX_BAND_BYTES,
           transparentBackground: image.transparent,
+          // A level's foreground holds its roofs alone (ADR-0024); the background has none.
+          roofs: image.layer === 'foreground' ? 'only' : 'none',
           ...(request.light !== undefined && { light: request.light }),
         },
         async (rows) => {

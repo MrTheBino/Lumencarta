@@ -55,6 +55,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
       .regex(/^[0-9a-f]{6}$/)
       .nullable()
       .default(null),
+    /** Draw the roofs into PNG, WebP and dd2vtt (lcscene always has them as foregrounds). */
+    roofs: z.boolean().default(false),
   }),
   z.object({
     op: z.literal('preview'),

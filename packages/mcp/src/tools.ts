@@ -389,8 +389,12 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
         .describe(
           'Ambient light "rrggbb" for this image instead of the map\'s, e.g. "ffffff" day, "4d4d4d" night',
         ),
+      roofs: z
+        .boolean()
+        .optional()
+        .describe('Draw the roofs on top (default false: players need to see inside)'),
     }),
-    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient }) => ({
+    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient, roofs }) => ({
       op: 'export',
       path: resolvePath(String(path)),
       format,
@@ -399,6 +403,7 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
       floorId: typeof floorId === 'string' ? floorId : null,
       light: light !== false,
       ambient: typeof ambient === 'string' ? ambient : null,
+      roofs: roofs === true,
     }),
   });
 }

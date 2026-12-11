@@ -9,6 +9,7 @@ import {
   isConnectionElement,
   isLightElement,
   isOpeningElement,
+  isRoofElement,
   isPatternElement,
   isPortalElement,
   isRoomElement,
@@ -35,7 +36,16 @@ export interface FoundrySceneImage {
   readonly path: string;
   /** Floors above the lowest are transparent where they have no content and in openings. */
   readonly transparent: boolean;
+  /**
+   * "background": the floor as drawn (without roofs). "foreground": the floor's roofs alone, on a
+   * transparent image – the level's foreground, which Foundry draws over tokens (ADR-0024).
+   */
+  readonly layer: 'background' | 'foreground';
 }
+
+/** The visible roofs of a floor. */
+const roofsOf = (floor: Floor) =>
+  floor.layers.filter((l) => l.visible).flatMap((l) => l.elements.filter(isRoofElement));
 
 export interface FoundrySceneExport {
   /** The content of `scene.json`. */
@@ -107,7 +117,12 @@ export function toFoundryScene(
     name: f.name,
     elevation: { bottom: bottomOf(i), top: bottomOf(i + 1) },
     background: { src: `levels/${String(i)}.webp`, tint: '#ffffff', alphaThreshold: 0.75 },
-    foreground: { src: null, tint: '#ffffff', alphaThreshold: 0.75 },
+    // Roofs go into the level's foreground (ADR-0024), as in the measured demo.
+    foreground: {
+      src: roofsOf(f).length > 0 ? `levels/${String(i)}-roofs.webp` : null,
+      tint: '#ffffff',
+      alphaThreshold: 0.75,
+    },
     fog: { src: null },
     textures: {
       anchorX: 0.5,
@@ -236,6 +251,41 @@ export function toFoundryScene(
         }
       }
     }
+    // A ceiling per roof, as the demo has one per room: occlusion only, from the floor's bottom to
+    // its top – Foundry hides the roof (the foreground) over it while a token is inside
+    // (docs/behavior/foundry-levels.md, P15-02).
+    for (const roof of roofsOf(floor))
+      regions.push({
+        _id: foundryId(`ceiling:${roof.id}`),
+        name: `${floor.name} roof`,
+        color: '#c128cc',
+        shapes: [
+          { type: 'polygon', points: roof.outline.flatMap((p) => [px(p.x), px(p.y)]), hole: false },
+        ],
+        elevation: { bottom: bottomOf(i), top: bottomOf(i + 1), topInclusive: false },
+        levels: allLevels,
+        restriction: { enabled: false, type: 'move', priority: 0 },
+        visibility: 4,
+        highlightMode: 'shapes',
+        behaviors: [
+          {
+            _id: foundryId(`ceiling-surface:${roof.id}`),
+            name: 'Define Surface',
+            type: 'defineSurface',
+            system: {
+              placement: 'top',
+              light: false,
+              move: false,
+              sight: false,
+              sound: false,
+              occlusion: true,
+              exposure: false,
+              culling: false,
+            },
+            disabled: false,
+          },
+        ],
+      });
     if (i > 0) {
       const area = floorArea(floor);
       if (area.length > 0)
@@ -296,11 +346,24 @@ export function toFoundryScene(
         regions,
       },
     },
-    images: map.floors.map((f, i) => ({
-      floorId: f.id,
-      path: `levels/${String(i)}.webp`,
-      transparent: i > 0,
-    })),
+    images: map.floors.flatMap((f, i) => [
+      {
+        floorId: f.id,
+        path: `levels/${String(i)}.webp`,
+        transparent: i > 0,
+        layer: 'background' as const,
+      },
+      ...(roofsOf(f).length > 0
+        ? [
+            {
+              floorId: f.id,
+              path: `levels/${String(i)}-roofs.webp`,
+              transparent: true,
+              layer: 'foreground' as const,
+            },
+          ]
+        : []),
+    ]),
     warnings,
   };
 }

@@ -32,6 +32,13 @@
         ui.map.floors.some((f) => f.layers.some((l) => l.elements.some(isLightElement)))),
   );
 
+  /** Roofs (ADR-0024): off by default, players need to see inside (Q-114). */
+  let roofs = $state(false);
+  const hasRoofs = $derived(
+    ui.map?.floors.some((f) => f.layers.some((l) => l.elements.some((e) => e.kind === 'roof'))) ??
+      false,
+  );
+
   const size = $derived(
     ui.map && pixelsPerGrid > 0 ? exportImageSize(ui.map, pixelsPerGrid) : { width: 0, height: 0 },
   );
@@ -53,6 +60,7 @@
       pixelsPerGrid,
       grid,
       floorId: floorId === '' ? null : floorId,
+      ...(roofs && hasRoofs && { roofs: true }),
       ...(light === 'none' && { light: false }),
       ...(light !== 'none' &&
         light !== 'map' && {
@@ -91,6 +99,14 @@
   {#if !scene}
     <label class="check">
       <input type="checkbox" bind:checked={grid} /> Draw the grid into the image
+    </label>
+  {/if}
+  {#if hasRoofs && !scene}
+    <label
+      class="check"
+      title="Off: players see into the buildings. The Foundry scene always has the roofs and hides them when a token enters"
+    >
+      <input type="checkbox" bind:checked={roofs} data-testid="export-roofs" /> Draw the roofs
     </label>
   {/if}
   {#if hasLight}

@@ -250,7 +250,15 @@ describe('handleSessionRequest', () => {
     });
     expect(result).toEqual({ ok: true, path: '/x/map.dd2vtt' });
     expect(seen).toEqual([
-      { ...request, grid: false, floorId: null, light: true, ambient: null, gridDistance: 5 },
+      {
+        ...request,
+        grid: false,
+        floorId: null,
+        light: true,
+        ambient: null,
+        gridDistance: 5,
+        roofs: false,
+      },
     ]);
     expect(await handleSessionRequest(session, { ...request, pixelsPerGrid: 5000 })).toMatchObject({
       ok: false,

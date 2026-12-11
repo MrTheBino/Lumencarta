@@ -127,3 +127,92 @@ test('roof tool (Q): drag a rectangle for a hip roof; select it, make it a gable
   await settled(page);
   await expect(page.locator('canvas')).toHaveScreenshot('roofs-outline.png');
 });
+
+test('export: roofs only on request in PNG; in the Foundry scene as the level foreground with a ceiling', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.evaluate(() =>
+    window.__lumencarta?.controller?.session.dispatch({
+      type: 'map.setProperties',
+      params: { widthCells: 12, heightCells: 8 },
+    }),
+  );
+  const hall = { type: 'rectangle', x: 2, y: 2, width: 6, height: 4 };
+  await dispatch(page, 'room.add', { shape: hall });
+  await dispatch(page, 'roof.add', { id: 'roof', shape: hall, overhang: 0 });
+  await settled(page);
+  const result = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const sink = c.exportSink as unknown as {
+      last: { width: number; rgba: Uint8Array } | null;
+      packages: Map<
+        string,
+        {
+          plan: { path: string; bytes?: Uint8Array }[];
+          images: Map<string, { format: string; width: number; rgba: Uint8Array }>;
+        }
+      >;
+    };
+    // The centre of cell (3, 3), inside the hall, near the roof's eave.
+    const pixel = (img: { width: number; rgba: Uint8Array }, cx: number, cy: number) =>
+      Array.from(
+        img.rgba.slice(
+          ((cy * 32 + 16) * img.width + (cx * 32 + 16)) * 4,
+          ((cy * 32 + 16) * img.width + (cx * 32 + 16)) * 4 + 4,
+        ),
+      );
+    const png = async (roofs: boolean) => {
+      await c.exportMap({
+        path: 'a.png',
+        format: 'png',
+        pixelsPerGrid: 32,
+        grid: false,
+        floorId: null,
+        roofs,
+      });
+      if (!sink.last) throw new Error('no export');
+      return pixel(sink.last, 3, 3);
+    };
+    const without = await png(false);
+    const withRoofs = await png(true);
+    const done = await c.exportFoundryScene({ path: 'house.lcscene', pixelsPerGrid: 32 });
+    const pkg = sink.packages.get('house.lcscene');
+    if (!done || !pkg) throw new Error('no package');
+    const scene = JSON.parse(new TextDecoder().decode(pkg.plan[0]?.bytes)) as {
+      scene: {
+        levels: { foreground: { src: string | null } }[];
+        regions: {
+          name: string;
+          behaviors: { system: { placement: string; occlusion: boolean } }[];
+        }[];
+      };
+    };
+    const fg = pkg.images.get('levels/0-roofs.webp');
+    const bg = pkg.images.get('levels/0.webp');
+    return {
+      without,
+      withRoofs,
+      paths: pkg.plan.map((f) => f.path),
+      foreground: scene.scene.levels[0]?.foreground.src,
+      ceiling: scene.scene.regions.map((r) => [
+        r.name,
+        r.behaviors[0]?.system.placement,
+        r.behaviors[0]?.system.occlusion,
+      ]),
+      fgFormat: fg?.format,
+      fgAlpha: fg ? [pixel(fg, 3, 3)[3], pixel(fg, 10, 6)[3]] : null,
+      bgInside: bg ? pixel(bg, 3, 3) : null,
+    };
+  });
+  // Without roofs the hall's floor shows; with them, the roof.
+  expect(result.withRoofs).not.toEqual(result.without);
+  expect(result.paths).toEqual(['scene.json', 'levels/0.webp', 'levels/0-roofs.webp']);
+  expect(result.foreground).toBe('levels/0-roofs.webp');
+  expect(result.ceiling).toEqual([['Ground floor roof', 'top', true]]);
+  expect(result.fgFormat).toBe('webp-alpha');
+  expect(result.fgAlpha).toEqual([255, 0]); // the roof opaque, elsewhere transparent
+  // The level's own image is the floor without the roof.
+  expect(result.bgInside).toEqual(result.without);
+});

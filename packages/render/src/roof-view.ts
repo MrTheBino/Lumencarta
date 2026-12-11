@@ -43,6 +43,8 @@ export class RoofView {
   readonly #content = new Container({ label: 'roof-content' });
   readonly #grading = new GradingFilter();
   readonly #built = new Map<string, Built>();
+  /** Whether the grading filter is set (kept here: `filters` may read back as null). */
+  #graded = false;
   /** Called when a roof's images finished loading (draw again). */
   onChange: (() => void) | undefined;
 
@@ -63,8 +65,15 @@ export class RoofView {
     const width = map.widthCells * map.cellSizePx;
     const height = map.heightCells * map.cellSizePx;
     this.#grading.update(map.look, width, height);
-    this.root.filters = this.#grading.active ? [this.#grading] : [];
-    this.root.filterArea = new Rectangle(0, 0, width, height);
+    // Only with roofs: an empty layer with a filter would still cost a full-map pass per frame.
+    const grade = roofs.length > 0 && this.#grading.active;
+    if (grade !== this.#graded) {
+      this.#graded = grade;
+      this.root.filters = grade ? [this.#grading] : [];
+    }
+    const area = this.root.filterArea;
+    if (area?.width !== width || area.height !== height)
+      this.root.filterArea = new Rectangle(0, 0, width, height);
     const light = roofLight(map);
     const seen = new Set<string>();
     const order: Graphics[] = [];
