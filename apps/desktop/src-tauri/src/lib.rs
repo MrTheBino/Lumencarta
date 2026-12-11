@@ -459,10 +459,12 @@ pub fn run() {
             let discovery_dir = discovery_dir.clone();
             move |app| {
                 // The window is created hidden (tauri.conf.json) and shown except in render mode, so
-                // the render mode never flashes a window.
+                // the render mode never flashes a window. The editor always starts maximized
+                // (UI-19); maximized before it is shown, so it does not jump.
                 if !is_render_service() {
                     use tauri::Manager;
                     if let Some(window) = app.get_webview_window("main") {
+                        window.maximize()?;
                         window.show()?;
                     }
                 }

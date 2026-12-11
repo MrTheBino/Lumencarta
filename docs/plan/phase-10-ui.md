@@ -275,6 +275,11 @@ to nothing.
 **Decided (maintainer, 2026-12-11):** the search keeps at least 8 em; the pack list takes at
 most 45 % of the row and shortens long names.
 
+### UI-19 · The app always starts maximized
+
+**Decided (maintainer, 2026-12-11):** the editor window always opens maximized (not full
+screen: the title bar and the desktop's panels stay).
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -543,3 +548,11 @@ drawn by the same code as before.
 - **Test:** E2E `texture-picker.spec.ts` adds a long pack name to the list. The search then stays
   at least as wide as the list, and the list at most 45 % of the picker. Before the fix the search
   was 14 px wide. The picker's reference image is unchanged (the test pack's name is short).
+
+## Implementation (UI-19)
+
+- `src-tauri/src/lib.rs`: the hidden main window is maximized, then shown (no jump from the
+  default size). The render mode stays hidden and is not maximized.
+- **Checked by hand** on KDE Plasma (XWayland, `xdotool getwindowgeometry`): 1280 × 800 before,
+  2784 × 1525 (the screen's work area) after. No automated test: the CI smoke test runs under
+  Xvfb without a window manager, where nothing is ever maximized.
