@@ -203,6 +203,35 @@ nothing is saved) and the shortcuts dialog. The editor does not also react to th
 that do not block the map (lighting, look, shadows, export) keep Escape for the editor, where it
 cancels drawing, clears the selection or goes back to Navigate.
 
+### UI-14 · The Map… button shows when its panel is open
+
+**Problem (maintainer, 2026-12-11):** "Map…" is not highlighted while its panel is open, unlike
+"Shadows…" and "Lighting…".
+
+**Decided (maintainer, 2026-12-11):** it shows as active like the other panel buttons.
+
+### UI-15 · Editing paths: found easily, extended at their ends
+
+**Problem (maintainer, 2026-12-11):** paths should get an edit mode to move, delete and add
+points.
+
+**Found:** the path tool has edited paths since phase 6. Click a path, then:
+
+- drag a point to move it;
+- double-click the line to insert a point;
+- right-click a point to remove it.
+
+Nothing told the user about it, and a path could not be extended beyond its ends.
+
+**Decided (maintainer, 2026-12-11):**
+
+- **Hint:** the path panel says how editing works while a path is selected.
+- **Extending:** a click on an end point (without moving it) starts adding points beyond that
+  end, as free walls continue (UI-7).
+  - Each click adds a point.
+  - Enter or a double click finishes, as one undo step.
+  - Backspace removes the last new point; Escape or a right click cancels.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -400,3 +429,21 @@ drawn by the same code as before.
 - E2E `dialog-escape.spec.ts` checks that both close and that the active tool stays.
 - `shortcuts.spec.ts` pressed Escape and then clicked "Close", relying on Escape not closing the
   dialog; it now expects Escape to close it (the decided behaviour).
+
+## Implementation (UI-14, UI-15)
+
+- **UI-14:** `class:active` on the Map… button, which has a test id now (`map-button`).
+- **UI-15:**
+  - **Starting:** a click without movement on an end handle of an open, selected path starts
+    `#pathExtend`. Before, such a click sent an unchanged `path.update`, which failed quietly.
+  - **Drawing:** clicks add points; the preview draws them and the line to the pointer.
+  - **Keys:** Enter (`drawing.finish`), a double click, Backspace (`drawing.undoPoint`), and
+    Escape or a right click.
+  - **Result:** extending at the start puts the new points before the first one, in path order.
+  - **Hint:** the path panel shows the editing hint while a path is selected.
+- **Tests:** E2E `path-extend.spec.ts`:
+  - it extends at the end (Enter) and at the start (double click), each one undo step, and
+    Escape changes nothing;
+  - it checks the Map… button's state.
+  - The scene lies to the right of the path panel: `mapPoint` caught the first placement under
+    the panel.

@@ -157,6 +157,9 @@ export class EditorController {
   /** Path tool: the selected path, and a control point being dragged. */
   #pathSel: string | null = null;
   #pathDrag: { id: string; index: number; points: Point[] } | null = null;
+  /** Extending the selected path beyond one of its ends (UI-15): the new points so far. */
+  #pathExtend: { id: string; atStart: boolean; points: Point[] } | null = null;
+  #pathCursor: Point | null = null;
   /** Scatter brush: the stroke so far and its fixed seed (preview and result are identical). */
   #scatter: { layerId: string; points: Point[]; seed: number } | null = null;
   /** Select tool: selected element IDs (several only for objects) and a drag in progress. */
@@ -1060,6 +1063,7 @@ export class EditorController {
     this.#pointer = null;
     this.#pathSel = null;
     this.#pathDrag = null;
+    this.#pathExtend = null;
     this.ui.selectedPath = null;
     this.#selection = [];
     this.#selectDrag = null;
@@ -2035,6 +2039,16 @@ export class EditorController {
   /** Path tool pointer down. Returns true when it handled the click (editing, not drawing). */
   #pathDown(screen: Point, button: number, clicks: number): boolean {
     if (this.#tools.busy) return false;
+    // Extending beyond an end (UI-15): clicks add points, a double click or Enter finishes.
+    if (this.#pathExtend) {
+      if (button === 2) this.cancelPathExtend();
+      else if (button === 0) {
+        if (clicks >= 2) this.finishPathExtend();
+        else this.#pathExtend.points.push(this.#toolPoint(screen));
+      }
+      this.#drawPreview();
+      return true;
+    }
     const handle = this.#handleAt(screen);
     const path = this.#floorPaths().find((q) => q.id === this.#pathSel);
     if (path && handle !== null) {
@@ -2101,8 +2115,45 @@ export class EditorController {
     const drag = this.#pathDrag;
     this.#pathDrag = null;
     this.#shown = null;
-    if (drag) this.updateSelectedPath({ points: drag.points });
+    if (drag) {
+      const path = this.#floorPaths().find((q) => q.id === drag.id);
+      const moved = !path || JSON.stringify(drag.points) !== JSON.stringify(path.points);
+      if (moved) this.updateSelectedPath({ points: drag.points });
+      else if (!path.closed && (drag.index === 0 || drag.index === path.points.length - 1)) {
+        // A click on an end point without moving it: extend the path from there (UI-15).
+        this.#pathExtend = { id: path.id, atStart: drag.index === 0, points: [] };
+        this.#info(
+          'Click to add points beyond this end; Enter or a double click finishes, Backspace removes the last point, Escape cancels.',
+        );
+      }
+    }
     this.#sync();
+    this.#drawPreview();
+  }
+
+  /** Whether the selected path is being extended (UI-15). */
+  get extendingPath(): boolean {
+    return this.#pathExtend !== null;
+  }
+
+  /** Ends extending the selected path: the new points become one undo step. */
+  finishPathExtend(): void {
+    const ext = this.#pathExtend;
+    this.#pathExtend = null;
+    this.#pathCursor = null;
+    const path = this.#floorPaths().find((q) => q.id === ext?.id);
+    if (ext && path && ext.points.length > 0)
+      this.updateSelectedPath({
+        points: ext.atStart
+          ? [...[...ext.points].reverse(), ...path.points]
+          : [...path.points, ...ext.points],
+      });
+    this.#drawPreview();
+  }
+
+  cancelPathExtend(): void {
+    this.#pathExtend = null;
+    this.#pathCursor = null;
     this.#drawPreview();
   }
 
@@ -2291,6 +2342,20 @@ export class EditorController {
           g.circle(q.x, q.y, 6 / this.#camera.zoom)
             .fill({ color: 0x12151b })
             .stroke({ color: 0xf0c46a, width: 2 / this.#camera.zoom });
+        // Extending beyond an end (UI-15): the new points and the line to the pointer.
+        const ext = this.#pathExtend;
+        const end = ext ? (ext.atStart ? path.points[0] : path.points.at(-1)) : undefined;
+        if (ext && end) {
+          const line = [end, ...ext.points, ...(this.#pathCursor ? [this.#pathCursor] : [])];
+          const [a, ...more] = line;
+          if (a && more.length > 0) {
+            g.moveTo(a.x, a.y);
+            for (const q of more) g.lineTo(q.x, q.y);
+            g.stroke({ color: 0xf0c46a, width: 2 / this.#camera.zoom, alpha: 0.9 });
+          }
+          for (const q of ext.points)
+            g.circle(q.x, q.y, 5 / this.#camera.zoom).fill({ color: 0xf0c46a });
+        }
       }
     }
     if (this.ui.tool === 'scatter' && this.#pointer) {
@@ -2724,6 +2789,11 @@ export class EditorController {
         this.#pathMove(screen);
         return;
       }
+      if (this.#pathExtend) {
+        this.#pathCursor = this.#toolPoint(screen);
+        this.#drawPreview();
+        return;
+      }
       if (this.#selectDrag || this.#transform || this.#box) {
         this.#selectMove(screen, e.shiftKey);
         return;
@@ -2867,14 +2937,17 @@ export class EditorController {
         this.updateSelectedAssets({}, { order: 'backward' });
       },
       'drawing.finish': () => {
-        this.finishShape();
+        if (this.#pathExtend) this.finishPathExtend();
+        else this.finishShape();
       },
       'drawing.undoPoint': () => {
-        this.#tools.undoPoint();
+        if (this.#pathExtend) this.#pathExtend.points.pop();
+        else this.#tools.undoPoint();
         this.#drawPreview();
       },
       'drawing.cancel': () => {
-        if (this.#tools.busy) this.#tools.cancel();
+        if (this.#pathExtend) this.cancelPathExtend();
+        else if (this.#tools.busy) this.#tools.cancel();
         else if (this.#selection.length > 0) this.select([]);
         else if (this.#pathSel) {
           this.#pathSel = null;

@@ -78,6 +78,12 @@
     />
   </label>
   <p class="hint">0 keeps an end hard, e.g. where a path meets a door.</p>
+  {#if selected}
+    <p class="hint" data-testid="path-edit-hint">
+      Drag a point to move it, double-click the line to add a point, right-click a point to remove
+      it. Click an end point to extend the path; Enter finishes.
+    </p>
+  {/if}
 </div>
 
 <style>

@@ -155,8 +155,10 @@
 
   <div class="group">
     <button
+      class:active={ui.propertiesOpen}
       onclick={() => (ui.propertiesOpen = !ui.propertiesOpen)}
       title="Map name, size and grid"
+      data-testid="map-button"
     >
       Map…
     </button>
