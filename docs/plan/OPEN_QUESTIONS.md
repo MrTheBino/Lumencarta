@@ -8,7 +8,21 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-123 · Roadmap · What next after UI-12?
+
+Phases 12 and 15 are done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08);
+phase 10 stays open for UI items; installers and updates are paused. The rest of Q-121:
+
+- **(a) The live bridge ideas (Q-094)** as a phase – **recommended**: they make the editor
+  measurably smooth and the E2E tests sturdier. The phase would cover:
+  - a frame trace per brush stroke (are the terrain and mood brushes smooth on large maps?);
+  - finding controls by name for tests and agents (tests break less when a panel grows, as the
+    roof tool test did);
+  - recorded actions for bug reports.
+- **(b) Installers and updates** (phase 11's paused part), when you want to release.
+- **(c)** UI items from your own map building (say which).
+
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 
