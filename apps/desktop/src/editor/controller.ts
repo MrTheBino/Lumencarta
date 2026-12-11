@@ -62,6 +62,7 @@ import {
 import { MapView, TextureCache } from '@lumencarta/render';
 import {
   Graphics,
+  UPDATE_PRIORITY,
   type Application,
   type FederatedPointerEvent,
   type FederatedWheelEvent,
@@ -98,6 +99,7 @@ import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { installQuestion, previewInstall, type PluginFile } from './plugin-install';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
+import { FrameTracer, type GestureTrace } from './frame-tracer';
 import type { EditorUiState } from './ui-state.svelte';
 
 /** Zoom factor per wheel notch. */
@@ -206,7 +208,96 @@ export class EditorController {
       }),
     );
     this.#bindInput();
+    // Frame traces (ADR-0025): the first and the last callback of every frame; the application
+    // renders between them (at LOW priority).
+    const frameStart = () => {
+      this.#tracer.frameStart(performance.now());
+    };
+    const frameEnd = () => {
+      this.#tracer.frameEnd(performance.now());
+    };
+    app.ticker.add(frameStart, undefined, UPDATE_PRIORITY.INTERACTION);
+    app.ticker.add(frameEnd, undefined, UPDATE_PRIORITY.UTILITY);
+    this.#cleanup.push(() => {
+      app.ticker.remove(frameStart);
+      app.ticker.remove(frameEnd);
+    });
     this.fit();
+  }
+
+  readonly #tracer = new FrameTracer();
+
+  /** Map size for frame traces, e.g. "100x100". */
+  #mapSize(): string {
+    const map = this.session.document.state;
+    return `${String(map.widthCells)}x${String(map.heightCells)}`;
+  }
+
+  /** The frame traces of the last gestures (ADR-0025); `clear` empties the list afterwards. */
+  frameTraces(clear = false): { ok: true; gestures: readonly GestureTrace[] } {
+    const gestures = this.#tracer.gestures();
+    if (clear) this.#tracer.clear();
+    return { ok: true, gestures };
+  }
+
+  /**
+   * A scripted brush stroke (ADR-0025, Q-124): along the points (cells), one new point per frame
+   * every quarter cell, through the same stroke code as the mouse; committed as one undo step.
+   * Returns the stroke's frame trace.
+   */
+  async scriptedStroke(request: {
+    readonly tool: 'terrain' | 'mood';
+    readonly points: readonly Point[];
+    readonly size?: number | undefined;
+    readonly slot?: number | undefined;
+  }): Promise<
+    | { ok: true; trace: GestureTrace | null }
+    | { ok: false; error: { code: string; message: string } }
+  > {
+    if (!this.activeLayer())
+      return {
+        ok: false,
+        error: { code: 'no_layer', message: 'The map has no layer to paint on.' },
+      };
+    this.setTool(request.tool);
+    if (request.tool === 'terrain') {
+      if (request.size !== undefined) this.ui.brushSize = request.size;
+      if (request.slot !== undefined) this.ui.terrainSlot = request.slot;
+    } else if (request.size !== undefined) this.ui.moodSize = request.size;
+    const cell = this.session.document.state.cellSizePx;
+    const path: Point[] = [];
+    request.points.forEach((p, i) => {
+      const prev = request.points[i - 1];
+      if (!prev) {
+        path.push(p);
+        return;
+      }
+      const steps = Math.max(1, Math.ceil(Math.hypot(p.x - prev.x, p.y - prev.y) / 0.25));
+      for (let k = 1; k <= steps; k++)
+        path.push({
+          x: prev.x + ((p.x - prev.x) * k) / steps,
+          y: prev.y + ((p.y - prev.y) * k) / steps,
+        });
+    });
+    const screen = (p: Point) => this.toScreen({ x: p.x * cell, y: p.y * cell });
+    const nextFrame = () =>
+      new Promise<void>((resolve) => {
+        this.app.ticker.addOnce(() => {
+          resolve();
+        });
+      });
+    const [first, ...rest] = path;
+    if (!first) return { ok: true, trace: null };
+    this.#tracer.begin(request.tool, this.#mapSize());
+    await nextFrame();
+    this.beginStrokeAt(screen(first));
+    for (const p of rest) {
+      await nextFrame();
+      this.extendStrokeAt(screen(p));
+    }
+    await nextFrame();
+    this.endStroke();
+    return { ok: true, trace: this.#tracer.end() };
   }
 
   // --- view -------------------------------------------------------------------------------
@@ -2514,6 +2605,12 @@ export class EditorController {
       this.#sync();
     });
     stage.on('pointerdown', (e: FederatedPointerEvent) => {
+      // A gesture is traced from pointer down to pointer up (ADR-0025).
+      if (e.button === 0 || e.button === 1)
+        this.#tracer.begin(
+          this.#spaceDown || e.button === 1 ? 'pan' : this.ui.tool,
+          this.#mapSize(),
+        );
       if (e.button === 1 || (e.button === 0 && (this.#spaceDown || this.ui.tool === 'navigate'))) {
         this.#panning = { last: { x: e.global.x, y: e.global.y } };
         return;
@@ -2627,6 +2724,7 @@ export class EditorController {
     });
     const stopPan = (e?: FederatedPointerEvent): void => {
       this.#panning = null;
+      if (this.#tracer.active) this.#tracer.end();
       if (this.#stroke) {
         this.#finishStroke();
         return;

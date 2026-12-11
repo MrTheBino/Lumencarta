@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMap, serializeMap } from '../../src/file/format';
 import { sequentialIdGenerator } from '../../src/model/ids';
 import { handleSessionRequest } from '../../src/session/protocol';
+import { Recorder, serializeRecording } from '../../src/session/recording';
 import { EditorSession, type FileAccess } from '../../src/session/session';
 import { freshMap, registry } from '../helpers';
 
@@ -359,5 +360,105 @@ describe('restoring unsaved work (P11-03)', () => {
     session.dispatch({ type: 'floor.add', params: { name: 'Upper' } });
     session.undo();
     expect(session.document.history.isDirty).toBe(true);
+  });
+});
+
+describe('replay and the live-only operations (ADR-0025)', () => {
+  it('replay opens a recording as the map; refuses unsaved work, bad files and failing steps', async () => {
+    const files = new MemoryFiles();
+    const recorded = newSession(files);
+    const recorder = new Recorder(recorded.document, 'test');
+    recorded.dispatch({
+      type: 'room.add',
+      params: { layerId: 'id-3', shape: { type: 'rectangle', x: 1, y: 1, width: 3, height: 2 } },
+    });
+    files.files.set('/bug.lcrec', serializeRecording(recorder.stop()));
+
+    const s = newSession(files);
+    s.dispatch({ type: 'map.setProperties', params: { name: 'Unsaved' } });
+    expect(await handleSessionRequest(s, { op: 'replay', path: '/bug.lcrec' })).toMatchObject({
+      ok: false,
+      error: { code: 'unsaved_changes' },
+    });
+    const done = await handleSessionRequest(s, { op: 'replay', path: '/bug.lcrec', force: true });
+    expect(done).toMatchObject({ ok: true, steps: 1, matches: true, path: null });
+    expect(s.document.state).toEqual(recorded.document.state);
+    expect(s.document.history.canUndo).toBe(false);
+
+    files.files.set('/map.lcrec', serializeMap(freshMap()));
+    expect(await handleSessionRequest(s, { op: 'replay', path: '/map.lcrec' })).toMatchObject({
+      ok: false,
+      error: {
+        code: 'invalid_recording',
+        message: expect.stringContaining('not a Lumencarta recording') as unknown,
+      },
+    });
+    expect(await handleSessionRequest(s, { op: 'replay', path: '/none.lcrec' })).toMatchObject({
+      ok: false,
+      error: { code: 'file_error' },
+    });
+    const broken = JSON.parse(files.files.get('/bug.lcrec') ?? '{}') as { steps: unknown[] };
+    broken.steps.push({ undo: 5 });
+    files.files.set('/broken.lcrec', JSON.stringify(broken));
+    expect(await handleSessionRequest(s, { op: 'replay', path: '/broken.lcrec' })).toMatchObject({
+      ok: false,
+      error: { code: 'replay_failed', message: expect.stringContaining('Step 2') as unknown },
+    });
+  });
+
+  it('frame traces and scripted strokes need the app; with handlers they reach them', async () => {
+    const s = newSession();
+    for (const request of [
+      { op: 'frameTrace' },
+      {
+        op: 'stroke',
+        tool: 'terrain',
+        points: [
+          { x: 1, y: 1 },
+          { x: 5, y: 5 },
+        ],
+      },
+    ])
+      expect(await handleSessionRequest(s, request)).toMatchObject({
+        ok: false,
+        error: { code: 'needs_app' },
+      });
+    const seen: unknown[] = [];
+    const handlers = {
+      frameTrace: (r: unknown) => {
+        seen.push(r);
+        return Promise.resolve({ ok: true, gestures: [] });
+      },
+      stroke: (r: unknown) => {
+        seen.push(r);
+        return Promise.resolve({ ok: true });
+      },
+    };
+    await handleSessionRequest(s, { op: 'frameTrace', clear: true }, handlers);
+    await handleSessionRequest(
+      s,
+      {
+        op: 'stroke',
+        tool: 'mood',
+        points: [
+          { x: 1, y: 1 },
+          { x: 2, y: 2 },
+        ],
+        size: 3,
+      },
+      handlers,
+    );
+    expect(seen).toEqual([
+      { op: 'frameTrace', clear: true },
+      {
+        op: 'stroke',
+        tool: 'mood',
+        points: [
+          { x: 1, y: 1 },
+          { x: 2, y: 2 },
+        ],
+        size: 3,
+      },
+    ]);
   });
 });

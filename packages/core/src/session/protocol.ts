@@ -81,6 +81,24 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
       .nullable()
       .default(null),
   }),
+  /** The frame traces of the last gestures in the editor (ADR-0025); live mode only. */
+  z.object({ op: z.literal('frameTrace'), clear: z.boolean().default(false) }),
+  /**
+   * Paints a scripted stroke in the editor, one point per frame through the same code as the
+   * mouse, and returns its frame trace (ADR-0025, Q-124); live mode only.
+   */
+  z.object({
+    op: z.literal('stroke'),
+    tool: z.enum(['terrain', 'mood']),
+    /** Points in cells. */
+    points: z.array(z.object({ x: z.number(), y: z.number() }).strict()).min(2),
+    /** Brush size in cells; default: the editor's. */
+    size: z.number().positive().max(50).optional(),
+    /** Terrain slot (1–8); default: the editor's. */
+    slot: z.number().int().min(1).max(8).optional(),
+  }),
+  /** Replays a recording (.lcrec, ADR-0025) into the open map. */
+  z.object({ op: z.literal('replay'), path: z.string().min(1), force: z.boolean().default(false) }),
 ]);
 
 export type SessionRequest = z.input<typeof sessionRequestSchema>;
@@ -90,7 +108,17 @@ export type PreviewSessionRequest = Extract<
   { op: 'preview' }
 >;
 
+export type FrameTraceSessionRequest = Extract<
+  z.output<typeof sessionRequestSchema>,
+  { op: 'frameTrace' }
+>;
+export type StrokeSessionRequest = Extract<z.output<typeof sessionRequestSchema>, { op: 'stroke' }>;
+
 export interface SessionHostHandlers {
+  /** The editor's frame traces (live mode). */
+  readonly frameTrace?: (request: FrameTraceSessionRequest) => Promise<unknown>;
+  /** A scripted brush stroke with its frame trace (live mode). */
+  readonly stroke?: (request: StrokeSessionRequest) => Promise<unknown>;
   readonly export?: (request: ExportSessionRequest) => Promise<unknown>;
   /**
    * Renders a small image of the map (with baked light) and returns
@@ -189,6 +217,22 @@ export async function handleSessionRequest(
         };
       }
       return handlers.export(r);
+    case 'replay':
+      return session.replay(r.path, r.force);
+    case 'frameTrace':
+    case 'stroke': {
+      const handler = r.op === 'frameTrace' ? handlers.frameTrace : handlers.stroke;
+      if (!handler)
+        return {
+          ok: false,
+          error: {
+            code: 'needs_app',
+            message:
+              'Frame traces measure the running editor: start the Lumencarta app (the MCP server connects to it automatically) and open the map there.',
+          },
+        };
+      return r.op === 'frameTrace' ? handlers.frameTrace?.(r) : handlers.stroke?.(r);
+    }
     case 'preview':
       if (!handlers.preview) {
         return {

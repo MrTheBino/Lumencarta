@@ -1,4 +1,5 @@
 import { fillGeneratedIds } from '../commands/dispatch';
+import { parseRecording, replayRecording } from './recording';
 import type { CommandErrorCode, Invocation } from '../commands/types';
 import { MapDocument, type HistorySummary } from '../document/document';
 import type { HistoryLimits } from '../document/history';
@@ -26,6 +27,8 @@ export type SessionErrorCode =
   | 'invalid_options'
   | 'invalid_map'
   | 'command_failed'
+  | 'invalid_recording'
+  | 'replay_failed'
   | PluginError['code'];
 
 export interface SessionError {
@@ -242,6 +245,34 @@ export class EditorSession {
     this.document.replace(parsed.map);
     this.#path = path;
     return { ok: true, migratedFrom: parsed.migratedFrom, ...this.snapshot() };
+  }
+
+  /**
+   * Replays a recording (ADR-0025): its start map and steps in a fresh document; the result
+   * becomes the open map, like an opened file without history. Refuses to discard unsaved
+   * changes unless `force` is set. Says whether the result equals the recorded end exactly.
+   */
+  async replay(
+    path: string,
+    force = false,
+  ): Promise<
+    SessionResult<SessionSnapshot & { readonly steps: number; readonly matches: boolean }>
+  > {
+    const guard = this.#guardUnsaved(force);
+    if (guard) return guard;
+    let text: string;
+    try {
+      text = await this.options.files.read(path);
+    } catch (error) {
+      return fail('file_error', `Cannot read "${path}": ${messageOf(error)}`);
+    }
+    const parsed = parseRecording(text);
+    if (!parsed.ok) return fail('invalid_recording', `${path}: ${parsed.message}`);
+    const result = replayRecording(this.options.registry, parsed.recording);
+    if (!result.ok) return fail('replay_failed', `${path}: ${result.message}`);
+    this.document.replace(result.map);
+    this.#path = null;
+    return { ok: true, steps: result.steps, matches: result.matches, ...this.snapshot() };
   }
 
   /** Saves to `path`, or to the current path when omitted. */

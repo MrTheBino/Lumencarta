@@ -310,6 +310,59 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       shape: shortSessionResult,
     }),
     sessionTool({
+      name: 'replay_recording',
+      title: 'Replay recording',
+      description:
+        'Replays a recorded session (.lcrec, made in the app with Help → Record actions): its start map and every command, undo and redo, in order. ' +
+        'The result becomes the open map (without history). Answers matches: whether the result equals the map when the recording stopped – false points to a bug. ' +
+        'A failing step is named with its number and message. Refuses if the open map has unsaved changes, unless force is true.\n\nExample: {"path":"bugs/door-vanishes.lcrec"}',
+      inputSchema: z.object({
+        path: z.string().min(1).describe('Path to a .lcrec file'),
+        force: z.boolean().optional().describe('Discard unsaved changes of the open map'),
+      }),
+      toRequest: ({ path, force }) => ({
+        op: 'replay',
+        path: resolvePath(String(path)),
+        force: force === true,
+      }),
+      shape: shortSessionResult,
+    }),
+    sessionTool({
+      name: 'get_frame_trace',
+      title: 'Get frame traces',
+      description:
+        'Frame traces of the last gestures in the running editor (brush strokes, drags; up to 20): tool, map size, frames, and the frame interval and work time per frame ' +
+        '(mean, p50, p95, p99, worst in ms; 60 fps is 16.7 ms per frame). Needs the Lumencarta app. clear empties the list after reading.\n\nExample: {"clear":true}',
+      inputSchema: z.object({
+        clear: z.boolean().optional().describe('Empty the list after reading'),
+      }),
+      toRequest: ({ clear }) => ({ op: 'frameTrace', clear: clear === true }),
+    }),
+    sessionTool({
+      name: 'measure_stroke',
+      title: 'Measure a brush stroke',
+      description:
+        'Paints a brush stroke in the running editor along points (cells), one new point every quarter cell per frame, through the same code as the mouse, ' +
+        'and returns its frame trace (see get_frame_trace). tool "terrain" (with size in cells and slot 1–8) or "mood" (size in cells; the mood brush settings of the editor). ' +
+        'The stroke changes the map (one undo step; undo it after measuring). Needs the Lumencarta app.\n\nExample: {"tool":"terrain","points":[{"x":2,"y":2},{"x":90,"y":60}],"size":3,"slot":2}',
+      inputSchema: z.object({
+        tool: z.enum(['terrain', 'mood']),
+        points: z
+          .array(z.object({ x: z.number(), y: z.number() }))
+          .min(2)
+          .describe('The stroke in cells'),
+        size: z.number().positive().max(50).optional().describe('Brush size in cells'),
+        slot: z.number().int().min(1).max(8).optional().describe('Terrain slot'),
+      }),
+      toRequest: ({ tool, points, size, slot }) => ({
+        op: 'stroke',
+        tool: tool === 'mood' ? 'mood' : 'terrain',
+        points: Array.isArray(points) ? (points as { x: number; y: number }[]) : [],
+        ...(typeof size === 'number' && { size }),
+        ...(typeof slot === 'number' && { slot }),
+      }),
+    }),
+    sessionTool({
       name: 'save_map',
       title: 'Save map',
       description:

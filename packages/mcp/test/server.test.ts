@@ -73,6 +73,9 @@ describe('MCP tools', () => {
         'export_foundry_scene',
         'bake_preview',
         'render_preview',
+        'replay_recording',
+        'get_frame_trace',
+        'measure_stroke',
         // Pack tools (phase 14): work on a pack draft, not on the map.
         'create_pack',
         'open_pack',

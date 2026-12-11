@@ -87,8 +87,8 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P16-01 | ADR-0025 frame trace, recording format, session operations | approval | done | agent:claude | main | 2026-12-11 |
-| P16-02 | Desktop: FrameTracer, session operations frameTrace and stroke | P16-01 | todo | – | – | 2026-12-11 |
-| P16-03 | MCP get_frame_trace, measure_stroke; measurement in docs/behavior | P16-02 | todo | – | – | 2026-12-11 |
+| P16-02 | Desktop: FrameTracer, session operations frameTrace and stroke | P16-01 | done | agent:claude | main | 2026-12-11 |
+| P16-03 | MCP get_frame_trace, measure_stroke; measurement in docs/behavior | P16-02 | in-progress: tools done; measurement waits | agent:claude | main | 2026-12-11 |
 | P16-04 | Accessible names for every control; E2E name test | approval | todo | – | – | 2026-12-11 |
 | P16-05 | E2E helpers mapPoint, control; map-dragging tests moved | P16-04 | todo | – | – | 2026-12-11 |
 | P16-06 | Core: recording format; app: record, stop and save | P16-01 | in-progress: core (format, recorder, replay) done; app waits | agent:claude | main | 2026-12-11 |
