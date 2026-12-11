@@ -249,6 +249,22 @@ try {
       measured.push({ ...result.trace, commitMs: result.commitMs });
     }
   }
+  // A recording (ADR-0025) replays in the live app: the file goes through read_map_file.
+  const saved = JSON.parse(readFileSync(join(shared, 'lit.lumencarta'), 'utf8'));
+  const recording = {
+    format: 'lumencarta-recording',
+    version: 1,
+    app: 'live-check',
+    started: new Date().toISOString(),
+    map: saved,
+    steps: [{ do: { type: 'map.setProperties', params: { name: 'Replayed' } } }],
+    end: { ...saved, map: { ...saved.map, name: 'Replayed' } },
+  };
+  writeFileSync(join(dir, 'bug.lcrec'), JSON.stringify(recording));
+  const replayed = await call('replay_recording', { path: join(dir, 'bug.lcrec'), force: true });
+  if (replayed.steps !== 1 || replayed.matches !== true)
+    throw new Error(`replay_recording: ${JSON.stringify(replayed)}`);
+  console.log('✓ replay_recording in the live app: 1 step, the same map as recorded');
   const traces = await call('get_frame_trace', { clear: true });
   if (traces.gestures.length < 4) throw new Error('get_frame_trace kept fewer than 4 gestures');
   for (const t of measured)
