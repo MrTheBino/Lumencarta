@@ -12,6 +12,15 @@ _None._
 
 ## Resolved
 
+### Q-148 · Phase 11 · Reference image of the Settings dialog with "Claude (MCP)" (R-04)
+
+`apps/desktop/e2e/__reference__/settings-dialog.png` changes: a new section "Claude (MCP)" at
+the bottom. The screenshot test runs in the browser build, so it shows the note that the line
+for Claude is in the desktop app. Candidate: `~/Daten/tmp/lumencarta_abnahme_r04/settings-dialog.png`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as the reference.
+
 ### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
 
 The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and

@@ -4,16 +4,16 @@
   "version": "0.16.0",
   "identifier": "org.lumencarta.desktop",
   "build": {
-    "beforeDevCommand": "pnpm vite:dev",
+    "beforeDevCommand": "pnpm --dir ../.. build:mcp && pnpm vite:dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm vite:build",
+    "beforeBuildCommand": "pnpm vite:build && pnpm --dir ../.. build:mcp",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Lumencarta",
+        "title": "Lumencarta 0.16.0",
         "width": 1280,
         "height": 800,
         "dragDropEnabled": false,
@@ -41,6 +41,9 @@
     },
     "macOS": {
       "signingIdentity": "-"
+    },
+    "resources": {
+      "../../../packages/mcp/dist/server.js": "mcp/server.js"
     }
   }
 }

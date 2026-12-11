@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { isTauri } from '@tauri-apps/api/core';
+  import { invoke, isTauri } from '@tauri-apps/api/core';
+  import { claudeConfig, type McpServerInfo } from '../editor/mcp-config';
   import { untrack } from 'svelte';
   import type { EditorController } from '../editor/controller';
   import type { AppSettings } from '../editor/settings';
@@ -10,6 +11,21 @@
     ui: EditorUiState;
   }
   let { controller, ui }: Props = $props();
+
+  /** Where the app installed the MCP server for Claude (R-04); null until known. */
+  let mcp = $state<McpServerInfo | null>(null);
+  $effect(() => {
+    if (!isTauri()) return;
+    void invoke<McpServerInfo>('mcp_server_info').then((info) => {
+      mcp = info;
+    });
+  });
+  const claude = $derived(mcp?.server ? claudeConfig(mcp.server) : null);
+  let copied = $state<string | null>(null);
+  async function copy(what: string, text: string): Promise<void> {
+    await navigator.clipboard.writeText(text);
+    copied = what;
+  }
 
   /** The values being edited: a copy taken when the dialog opens, saved only with "Save". */
   const initial = untrack(() => $state.snapshot(ui.settings));
@@ -144,6 +160,37 @@
       Snap to the grid
     </label>
 
+    <h3>Claude (MCP)</h3>
+    {#if !isTauri()}
+      <p class="hint" data-testid="settings-mcp">
+        In the desktop app: the line that connects Claude to Lumencarta.
+      </p>
+    {:else if claude}
+      <p class="hint" data-testid="settings-mcp">
+        Lets Claude build maps in this app. Needs Node.js 22 or newer. Claude Code: run this in a
+        terminal. Claude Desktop: add the entry to <code>claude_desktop_config.json</code>.
+      </p>
+      <div class="row code">
+        <span>Code</span>
+        <span class="path">{claude.claudeCode}</span>
+        <button onclick={() => void copy('code', claude.claudeCode)} data-testid="copy-claude-code">
+          {copied === 'code' ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <div class="row code">
+        <span>Desktop</span>
+        <pre class="path">{claude.claudeDesktop}</pre>
+        <button
+          onclick={() => void copy('desktop', claude.claudeDesktop)}
+          data-testid="copy-claude-desktop"
+        >
+          {copied === 'desktop' ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+    {:else if mcp}
+      <p class="hint" data-testid="settings-mcp">{mcp.problem}</p>
+    {/if}
+
     <footer>
       <button onclick={() => (ui.settingsOpen = false)}>Cancel</button>
       <button class="primary" onclick={() => void save()} data-testid="settings-save">Save</button>
@@ -204,6 +251,14 @@
   .path {
     font-family: 'Lumencarta Mono', monospace;
     word-break: break-all;
+  }
+  pre.path {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 11px;
+  }
+  .row.code {
+    align-items: start;
   }
   .hint {
     margin: 4px 0;

@@ -26,7 +26,7 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm test:unit && pnpm test:rust && pnpm test:e2e",
     "test:unit": "vitest run --coverage",
-    "test:rust": "cargo test --quiet --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "test:rust": "pnpm build:mcp && cargo test --quiet --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "test:watch": "vitest",
     "test:e2e": "pnpm --filter @lumencarta/desktop test:e2e",
     "test:packs": "node scripts/test-packs.mjs",

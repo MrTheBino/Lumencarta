@@ -303,6 +303,24 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   AppImage started on the maintainer's Linux in smoke mode: it loaded the packs, placed an asset
   and a door, and rendered its first frame. **R-03 done**; whether the DMG and the installer
   start on a Mac and on Windows is the fresh-install check (R-06, Q-145).
+- **R-04 (the MCP server for release users, Q-144 a):**
+  - The build makes `packages/mcp/dist/server.js` (`beforeBuildCommand`; `beforeDevCommand` and
+    `pnpm test:rust` too, since Tauri checks at compile time that a resource exists) and ships
+    it as the resource `mcp/server.js`.
+  - At start the app copies it to `~/.config/lumencarta/mcp/server.js` when it differs (an
+    AppImage is mounted at another place on every start, so the resource's own path would not
+    last) and writes `app.json` there: the app's file (`$APPIMAGE` for an AppImage). The server
+    finds the app through it for rendering without the running app (`findApp`: environment,
+    repository build, `app.json`, PATH). Rust `mcp_install.rs`, tests for copying and a missing
+    resource; MCP test for `app.json`.
+  - Settings → "Claude (MCP)": the Claude Code command (`claude mcp add lumencarta -- node
+"<path>"`) and the Claude Desktop entry, each with Copy; or why there is no server. Pure
+    `claudeConfig` with tests (spaces, Windows backslashes). `code`, `kbd`, `pre` and `samp` use
+    the shipped mono font everywhere (`index.html`).
+  - Checked with `pnpm smoke`: the release build copied the server and wrote `app.json`; started
+    from there over stdio, it answered as `lumencarta` 0.16.0 with 93 tools.
+  - The Settings dialog's reference changes (Q-148): in the browser build the section says it
+    is in the desktop app.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

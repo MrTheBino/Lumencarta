@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { expectPanelScreenshot, menu, openEditor } from './scenes';
 
@@ -90,4 +92,12 @@ test('Help → About Lumencarta opens a dialog with the version and licences (UI
   await expectPanelScreenshot(dialog, 'about-dialog.png');
   await dialog.getByTestId('about-close').click();
   await expect(dialog).toBeHidden();
+});
+
+test('the window title names the version next to Lumencarta (UI-27)', async ({ page }) => {
+  await openEditor(page);
+  const { version } = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { version: string };
+  await expect(page).toHaveTitle(`Untitled map – Lumencarta ${version}`);
 });

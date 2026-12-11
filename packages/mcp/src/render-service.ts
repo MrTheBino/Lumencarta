@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -90,8 +90,9 @@ export class RenderService {
 }
 
 /**
- * Where the Lumencarta app is: `LUMENCARTA_APP`, else the build next to this server in the
- * repository, else `lumencarta-desktop` on the PATH (installed app).
+ * Where the Lumencarta app is: `LUMENCARTA_APP`; else the build next to this server in the
+ * repository; else the app that installed this server (`app.json` next to it, R-04); else
+ * `lumencarta-desktop` on the PATH.
  */
 export function findApp(
   env: NodeJS.ProcessEnv = process.env,
@@ -101,7 +102,16 @@ export function findApp(
   if (explicit) return explicit;
   const exe = process.platform === 'win32' ? 'lumencarta-desktop.exe' : 'lumencarta-desktop';
   const repoBuild = resolve(here, '../../../apps/desktop/src-tauri/target/release', exe);
-  return existsSync(repoBuild) ? repoBuild : exe;
+  if (existsSync(repoBuild)) return repoBuild;
+  try {
+    const installed = (
+      JSON.parse(readFileSync(join(here, 'app.json'), 'utf8')) as { app?: unknown }
+    ).app;
+    if (typeof installed === 'string' && existsSync(installed)) return installed;
+  } catch {
+    // no app.json: not installed by the app
+  }
+  return exe;
 }
 
 /** Starts the app binary in render mode with a private discovery folder and connects to it. */

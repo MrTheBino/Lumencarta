@@ -16,6 +16,9 @@ describe("Lumencarta's version (R-01)", () => {
       core: LUMENCARTA_VERSION,
       desktop: jsonVersion('apps/desktop/package.json'),
       tauri: jsonVersion('apps/desktop/src-tauri/tauri.conf.json'),
+      windowTitle: /"title": "Lumencarta ([^"]*)"/.exec(
+        read('apps/desktop/src-tauri/tauri.conf.json'),
+      )?.[1],
       cargo: /^version = "([^"]*)"/m.exec(read('apps/desktop/src-tauri/Cargo.toml'))?.[1],
       cargoLock: /name = "lumencarta-desktop"\nversion = "([^"]*)"/.exec(
         read('apps/desktop/src-tauri/Cargo.lock'),
@@ -30,6 +33,7 @@ describe("Lumencarta's version (R-01)", () => {
       core: version,
       desktop: version,
       tauri: version,
+      windowTitle: version,
       cargo: version,
       cargoLock: version,
       foundryModule: version,

@@ -1,3 +1,5 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createHeadlessCall } from '../src/headless';
@@ -89,6 +91,22 @@ describe('findApp', () => {
     // Only where the app is built (local); in CI it falls back to the installed name.
     const found = findApp({}, join(import.meta.dirname, '../dist'));
     expect([repoBuild, exe]).toContain(found);
+  });
+
+  it('finds the app that installed this server from app.json next to it (R-04)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lc-find-app-'));
+    try {
+      const app = join(dir, 'Lumencarta.AppImage');
+      await writeFile(app, '');
+      await writeFile(join(dir, 'app.json'), JSON.stringify({ app }));
+      expect(findApp({}, dir)).toBe(app);
+      // An app that is gone (moved or removed): the name on the PATH instead.
+      await rm(app);
+      const exe = process.platform === 'win32' ? 'lumencarta-desktop.exe' : 'lumencarta-desktop';
+      expect(findApp({}, dir)).toBe(exe);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

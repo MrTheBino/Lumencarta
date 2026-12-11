@@ -27,6 +27,8 @@ json('apps/desktop/package.json');
 json('apps/desktop/src-tauri/tauri.conf.json');
 json('foundry/lumencarta-importer/package.json');
 json('foundry/lumencarta-importer/module.json');
+// The window's first title, before the map's name is shown (UI-27).
+replace('apps/desktop/src-tauri/tauri.conf.json', /("title": "Lumencarta )[^"]*"/, `$1${version}"`);
 // Foundry installs the module from the release of this version (R-03).
 replace(
   'foundry/lumencarta-importer/module.json',

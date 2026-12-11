@@ -351,6 +351,11 @@ the batched outline update); when they finished they updated and redrew the dest
 
 **Fixed:** a destroyed light map ignores those callbacks and drops its `onChange`.
 
+### UI-27 · The version in the window title
+
+**Decided (maintainer, 2026-12-11):** the window title shows the version next to "Lumencarta",
+e.g. "Untitled map – Lumencarta 0.16.0".
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -731,3 +736,9 @@ drawn by the same code as before.
 - E2E `sun.spec.ts`: with the moon on, three objects with images not loaded yet and a light are
   placed, then the view is rebuilt at once (`packsChanged`); no page error may follow. Before the
   fix: "Cannot read properties of null (reading 'clear')".
+
+## Implementation (UI-27)
+
+- `ui.title` adds `LUMENCARTA_VERSION`; the window's first title in `tauri.conf.json` too, set by
+  `pnpm version:set` and checked by the version test. E2E `menu-bar.spec.ts` reads the version
+  from the root `package.json` and expects it in the page title.

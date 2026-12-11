@@ -1,6 +1,7 @@
 import type { Grants, PluginStatus } from './plugins';
 import type { PackOff, PackSummary } from './packs';
 import { DEFAULT_SETTINGS, type AppSettings } from './settings';
+import { LUMENCARTA_VERSION } from '@lumencarta/core';
 import { z } from 'zod';
 import { rememberRecent, TEXTURE_KINDS, type TextureKind } from './texture-options';
 import {
@@ -176,7 +177,8 @@ export class EditorUiState {
 
   get title(): string {
     const name = this.map?.name ?? 'Lumencarta';
-    return `${this.history.isDirty ? '• ' : ''}${name} – Lumencarta`;
+    // The version next to the name (UI-27).
+    return `${this.history.isDirty ? '• ' : ''}${name} – Lumencarta ${LUMENCARTA_VERSION}`;
   }
 }
 

@@ -16,6 +16,7 @@
 mod bridge;
 mod export;
 mod crashlog;
+mod mcp_install;
 mod pack_write;
 mod packs;
 mod plugins;
@@ -53,6 +54,12 @@ fn is_render_service() -> bool {
 }
 
 /// Prints a diagnostic line from the frontend to stdout (smoke self-test) and logs it.
+/// Where the MCP server for Claude is installed (R-04), for the Settings dialog.
+#[tauri::command]
+fn mcp_server_info(info: tauri::State<'_, mcp_install::McpServerInfo>) -> mcp_install::McpServerInfo {
+    info.inner().clone()
+}
+
 #[tauri::command]
 fn log_info(log: tauri::State<'_, Arc<crashlog::CrashLog>>, message: String) {
     println!("{message}");
@@ -461,8 +468,17 @@ pub fn run() {
                 // The window is created hidden (tauri.conf.json) and shown except in render mode, so
                 // the render mode never flashes a window. The editor always starts maximized
                 // (UI-19); maximized before it is shown, so it does not jump.
+                use tauri::Manager;
+                // The MCP server for Claude, copied to a fixed place (R-04); not in render mode.
+                let mcp = if is_render_service() {
+                    mcp_install::McpServerInfo { server: None, problem: Some("render mode".into()) }
+                } else {
+                    let resource =
+                        app.path().resolve("mcp/server.js", tauri::path::BaseDirectory::Resource).ok();
+                    mcp_install::install_from(resource)
+                };
+                app.manage(mcp);
                 if !is_render_service() {
-                    use tauri::Manager;
                     if let Some(window) = app.get_webview_window("main") {
                         window.maximize()?;
                         window.show()?;
@@ -496,6 +512,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             launch_options,
+            mcp_server_info,
             log_frontend_error,
             read_map_file,
             write_map_file,
