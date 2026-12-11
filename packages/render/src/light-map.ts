@@ -341,6 +341,8 @@ export class LightMap {
   readonly #wallCaster = {};
   /** An outline finished loading since the blockers were made. */
   #outlinesLoaded = false;
+  /** Destroyed (the view was rebuilt): callbacks of loads still in flight do nothing. */
+  #destroyed = false;
   /** Outlines finished loading: the light map is updated once the textures in flight are done. */
   #outlineRefresh: Promise<void> | undefined;
   /**
@@ -525,6 +527,9 @@ export class LightMap {
   }
 
   destroy(): void {
+    // Textures and outlines may still be loading: their callbacks do nothing from now on.
+    this.#destroyed = true;
+    this.onChange = undefined;
     for (const built of this.#built.values()) {
       built.mesh.destroy();
       built.glow?.destroy();
@@ -778,6 +783,7 @@ export class LightMap {
     if (!this.#outlines.has(key)) {
       this.#outlines.set(key, null);
       void this.textures.alphaMask(ref).then((mask) => {
+        if (this.#destroyed) return;
         if (!mask) {
           console.warn(
             `Object ${asset.id}: no image to take its outline from (light blocking, long shadows).`,
@@ -805,6 +811,7 @@ export class LightMap {
       .then(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
       .then(() => {
         this.#outlineRefresh = undefined;
+        if (this.#destroyed) return;
         if (this.#last) {
           this.#floor = undefined; // update() runs again with the outlines
           this.update(this.#last.map, this.#last.floorId);

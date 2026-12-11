@@ -340,6 +340,17 @@ and the fonts' licence; Close, Escape or a click beside closes it.
 fades with it (1a); long shadows and light blocking stay as they are (2a); tint and opacity are
 independent (3a).
 
+### UI-26 · Bug: errors at start from a destroyed light map
+
+**Problem (maintainer, 2026-12-11, log):** at start the dev app logged "null is not an object"
+errors from the light map (`this.sprite`, `this.effects`, `this.context`).
+
+**Found:** when the packs are loaded the app rebuilds its view (`packsChanged`) and destroys the
+old one. Its light map still had light textures and object outlines loading (and, since UI-16,
+the batched outline update); when they finished they updated and redrew the destroyed objects.
+
+**Fixed:** a destroyed light map ignores those callbacks and drops its `onChange`.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -711,3 +722,12 @@ drawn by the same code as before.
     its shadow is half as dark as the opaque crate's; over its own shadow it mixes with that.
   - The screenshot `opacity.png` shows objects at 100, 50 and 20 %.
   - The object panel's two screenshots show the new slider (Q-141).
+
+## Implementation (UI-26)
+
+- `LightMap`: `#destroyed`, set in `destroy()` together with `onChange = undefined`; the outline
+  load and the batched outline update return early when it is set (a light texture already
+  checked its mesh, its `onChange` is gone now).
+- E2E `sun.spec.ts`: with the moon on, three objects with images not loaded yet and a light are
+  placed, then the view is rebuilt at once (`packsChanged`); no page error may follow. Before the
+  fix: "Cannot read properties of null (reading 'clear')".

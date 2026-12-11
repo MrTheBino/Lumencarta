@@ -369,3 +369,33 @@ test('outlines that finish loading together update the long shadows once (UI-16)
     'past the shadow',
   );
 });
+
+test('a light map destroyed while its textures and outlines load does not throw (start-up)', async ({
+  page,
+}) => {
+  // At start the app rebuilds its view when the packs are loaded; the old view's light map still
+  // had textures and outlines loading, which then touched destroyed objects (reported 2026-12-11).
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openEditor(page);
+  await mapCommand(page, 'map.setSun', { preset: 'moon' });
+  await page.evaluate(() => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const layerId = c.activeLayer()?.layerId;
+    for (const [i, path] of [
+      'textures/objects/crate_1x1.png',
+      'textures/objects/table_2x1.png',
+      'textures/objects/Barrel.WEBP',
+    ].entries())
+      c.session.dispatch({
+        type: 'asset.place',
+        params: { layerId, pack: 'mini0001', path, x: 512 + i * 512, y: 512 },
+      });
+    c.session.dispatch({ type: 'light.add', params: { layerId, x: 1024, y: 1024 } });
+    c.packsChanged(); // the view with the loading light map is destroyed now
+  });
+  await settled(page);
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
