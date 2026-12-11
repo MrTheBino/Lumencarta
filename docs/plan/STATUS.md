@@ -22,10 +22,10 @@ maintainer starts them). Phase 10 stays open for UI items.
 plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in Foundry V14).
 
 **Phase 13 – Mood** · implementation plan: [phase-13-mood.md](phase-13-mood.md) · plan state:
-**approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092).
+**approved** (2026-12-10); worked on while phase 12 waits for P12-01 (Q-092). **Done** 2026-12-11 (P13-09 accepted).
 
 **Phase 14 – Pack editor** · implementation plan: [phase-14-pack-editor.md](phase-14-pack-editor.md)
-· plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
+· plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102). **Done** 2026-12-11 (P14-08 accepted).
 
 **Phase 16 – Live bridge** (Q-123) · implementation plan:
 [phase-16-live-bridge.md](phase-16-live-bridge.md) · plan state: **approved** (2026-12-11; Q-124 to Q-126 decided). **Done** 2026-12-11 (P16-08 accepted).
@@ -55,7 +55,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P13-06 | Render: paint element with blend modes | P13-05 | done | agent:claude | main | 2026-12-10 |
 | P13-07 | Desktop: Look panel, mood brush tool | P13-03–06 | done | agent:claude | main | 2026-12-10 |
 | P13-08 | MCP tools and skill section | P13-02, P13-05 | done | agent:claude | main | 2026-12-10 |
-| P13-09 | Acceptance: night tavern mood, in Foundry | all | todo | maintainer | – | 2026-12-10 |
+| P13-09 | Acceptance: night tavern mood, in Foundry | all | done: accepted 2026-12-11 | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P14-05 | Desktop: the pack editor area | P14-02 | done | agent:claude | main | 2026-12-10 |
 | P14-06 | Desktop: check, diff, save, version, use on the map, add pack | P14-04, P14-05 | done | agent:claude | main | 2026-12-10 |
 | P14-07 | MCP tools and skill make-a-pack | P14-02, P14-06 | done | agent:claude | main | 2026-12-10 |
-| P14-08 | Acceptance: an artist's pack made, shared, loaded elsewhere | all | todo | maintainer | – | 2026-12-10 |
+| P14-08 | Acceptance: an artist's pack made, shared, loaded elsewhere | all | done: accepted 2026-12-11 | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

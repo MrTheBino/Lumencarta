@@ -264,6 +264,8 @@ How it is built:
 
 ### Phase 8 – Lights and baked light
 
+_Done 2026-12-10 (accepted in Foundry V14; phase-08-lights.md)._
+
 **Goal:** Light is baked into the map image and also exported to Foundry as light sources.
 
 - Light sources: colour, bright and dim radius, intensity, light texture from the pack
@@ -279,15 +281,17 @@ How it is built:
 
 **Done when:**
 
-- [ ] A tavern with a fireplace and windows looks the same in Foundry as in the editor, without
+- [x] A tavern with a fireplace and windows looks the same in Foundry as in the editor, without
       double brightness.
-- [ ] Light visibly passes through a window, but not through a closed door.
+- [x] Light visibly passes through a window, but not through a closed door.
 
 ---
 
 ## Phases 9–12: Claude integration, user interface, release and floors
 
 ### Phase 9 – Complete MCP and skills
+
+_Done 2026-12-10 (crypt accepted in Lumencarta and Foundry; phase-09-mcp-skills.md)._
 
 **Goal:** Claude builds a finished, lit map from a description and checks it itself.
 
@@ -311,9 +315,9 @@ How it is built:
 
 **Done when:**
 
-- [ ] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
+- [x] From "crypt with 5 rooms, a trap and a water basin" Claude creates a map, checks it via
       preview and exports it as dd2vtt.
-- [ ] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
+- [x] A Lumencarta-format pack with at least 10,000 assets loads, is searchable in the asset
       browser and its assets can be placed.
 
 ### Phase 10 – User interface
@@ -383,8 +387,8 @@ the image, so Foundry shows the same.
 
 **Done when:**
 
-- [ ] A night tavern built in Lumencarta has the reference's kind of mood, in the editor and in
-      Foundry.
+- [x] A night tavern built in Lumencarta has the reference's kind of mood, in the editor and in
+      Foundry. (accepted by the maintainer, 2026-12-11)
 
 ---
 
@@ -404,7 +408,8 @@ them.
 
 **Done when:**
 
-- [ ] An artist's pack made in the app loads in another Lumencarta with every asset usable.
+- [x] An artist's pack made in the app loads in another Lumencarta with every asset usable.
+      (accepted by the maintainer, 2026-12-11)
 
 ---
 

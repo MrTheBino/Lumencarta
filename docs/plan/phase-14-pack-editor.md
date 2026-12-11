@@ -15,24 +15,31 @@ area** of the app, beside the map editor.
 
 ## Done when
 
-- [ ] An artist makes a pack in the app from a folder of images – objects, a wall with its end cap,
+- [x] An artist makes a pack in the app from a folder of images – objects, a wall with its end cap,
       a floor pattern, tags and sets, author, licence, cover – saves it, and the pack loads in
       another Lumencarta (another machine or a clean profile) with every asset in the browser and
       usable on a map (maintainer).
-- [ ] An existing pack opened, changed (assets added, renamed, removed, retagged) and saved as a
+- [x] An existing pack opened, changed (assets added, renamed, removed, retagged) and saved as a
       new version keeps every unchanged image byte for byte; maps made with the old version still
       find every asset that was not removed, and the editor named the removed ones before saving.
-- [ ] A pack of 10,000 images opens in the editor in a few seconds and saves without holding all
+- [x] A pack of 10,000 images opens in the editor in a few seconds and saves without holding all
       images in memory.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] DungeonDraft packs cannot be opened in the editor, and nothing from them can be copied into a
+- [x] DungeonDraft packs cannot be opened in the editor, and nothing from them can be copied into a
       Lumencarta pack (CLAUDE.md: packs are read-only, never converted).
-- [ ] Every new command: execute and undo tests; MCP tools as decided in Q-101; screenshot tests
+- [x] Every new command: execute and undo tests; MCP tools as decided in Q-101; screenshot tests
       for the editor's views.
-- [ ] Coverage of at least 90 % in `ddpack`; the zip writer and the pack model have property tests
+- [x] Coverage of at least 90 % in `ddpack`; the zip writer and the pack model have property tests
       (written packs read back to the same content).
+
+**Checked at the acceptance (2026-12-11):**
+
+- The 10,000-image pack was measured then: it opens in the pack editor and shows its first grid
+  page in 321 ms. The E2E test in `pack-editor.spec.ts` stays, with 5 s as "a few seconds".
+- Saving copies each image in chunks from the opened file (`pack_write.rs`) and never holds all
+  images.
 
 ## What is known
 

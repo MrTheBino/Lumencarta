@@ -16,17 +16,17 @@ corners (6) stay for later.
 
 ## Done when
 
-- [ ] A night tavern built in Lumencarta has the reference's kind of mood: cool, desaturated
+- [x] A night tavern built in Lumencarta has the reference's kind of mood: cool, desaturated
       surroundings, warm lit rooms, glowing candles and fireplace, darker edges, painted gloom
       (judged by the maintainer on screenshots and in the app).
-- [ ] The same map in Foundry (dd2vtt) shows the same image as the editor's export.
-- [ ] Claude can set the mood through MCP ("make it gloomy") and paint with the mood brush.
+- [x] The same map in Foundry (dd2vtt) shows the same image as the editor's export.
+- [x] Claude can set the mood through MCP ("make it gloomy") and paint with the mood brush.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests, an MCP tool with a description and an example;
+- [x] Every new command: execute and undo tests, an MCP tool with a description and an example;
       screenshot tests for what changes the view (zoomed ones for small details such as one glow).
-- [ ] Tiled export gives the same image as a one-pass export (glow reaches across tile edges).
+- [x] Tiled export gives the same image as a one-pass export (glow reaches across tile edges).
 
 ## What is known
 

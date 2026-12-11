@@ -1,4 +1,4 @@
-import { miniLcpack, testImage } from '@lumencarta/ddpack/testing';
+import { largeLcpack, miniLcpack, testImage } from '@lumencarta/ddpack/testing';
 import { expect, test, type Page } from '@playwright/test';
 import { openEditor } from './scenes';
 
@@ -251,4 +251,19 @@ test('roof styles: a folder with tiles, edge, ridge and hip becomes one style; a
     'textures/roofs/red/hip.png',
     'textures/roofs/slate/tiles.png',
   ]);
+});
+
+test('a pack of 10,000 images opens in the editor in a few seconds; the grid shows a page', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByTestId('area-packs').click();
+  await prepare(page, { '/packs/large.lcpack': largeLcpack(10_000) }, ['/packs/large.lcpack']);
+  const started = Date.now();
+  await page.getByTestId('pack-open').click();
+  await expect(page.getByTestId('pack-kind-all')).toContainText('10000');
+  await expect(page.getByTestId('pack-item')).toHaveCount(200); // one page of the grid
+  const ms = Date.now() - started;
+  console.log(`pack editor: 10,000 images open and shown in ${String(ms)} ms`);
+  expect(ms).toBeLessThan(5000); // "a few seconds" (phase 14, Done when)
 });
