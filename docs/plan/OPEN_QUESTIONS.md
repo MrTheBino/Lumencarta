@@ -12,6 +12,55 @@ _None._
 
 ## Resolved
 
+### Q-130 · CI · New panel references with the shipped fonts (Q-129)
+
+With the UI's own fonts (ADR-0026) the 18 screenshots that show panels change:
+
+- plugins-panel, floor-bar, export-panel, layer-bar, look-panel, mood-tool, pack-confirm,
+  pack-editor, packs-panel, roofs-outline, shadow-panel, select-object-panel, select-handles,
+  settings-dialog, shortcuts-dialog, lighting-sun-panel, terrain-tool, texture-picker.
+
+Most change slightly: the shipped Noto Sans is hinted differently from the system's, so lines
+wrap a little differently (the export panel is 18 px shorter). Visible: the layer bar's eye and
+locks are one-colour symbols now, not colour emoji.
+
+The same images came out pixel for pixel with the machine's fonts and with DejaVu only (as on
+the CI runner). Candidates: `~/Daten/tmp/lumencarta_abnahme_q129/neu`; old | new side by side
+in `vergleich`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as references.
+
+### Q-129 · CI · CI on GitHub has failed since 2026-12-09
+
+The last green CI run was on 2026-12-09, at the end of phase 4. Since then every push has failed
+in the screenshot tests; `pnpm check` is green locally. The run of UI-16 (`066b9e2`) has
+19 failures in two groups:
+
+- **16 panel screenshots** (export, layer bar, floor bar, settings, shortcuts, pack editor and
+  others) differ in size: on CI they are 8 to 42 px shorter. They were the first screenshots of
+  DOM panels. The UI uses the system's default sans font: locally that is Noto Sans; the Ubuntu
+  runner has DejaVu Sans, which has other metrics. Map screenshots hide the DOM controls (their
+  fonts differ between systems), so they are not affected.
+- **3 timeouts** (tiled export with moonlight, terrain brush stroke, mood brush stroke). The
+  runner has 4 cores, but Playwright runs 6 workers with software WebGL. Before UI-16 there were
+  6 timeouts; the long-shadow fix removed three.
+
+Options for the fonts:
+
+- **(a) Ship a UI font with the app** (Noto Sans, SIL Open Font License, about 0.5 MB): the UI
+  looks the same on Linux, Windows and macOS, and CI renders like the local machine. The local
+  references should stay as they are, since the local machine already uses Noto Sans; to be
+  checked. **Recommended.**
+- **(b) Install Noto Sans only on CI** and make it the default font there: the app is unchanged;
+  other systems still differ.
+
+For the timeouts: **(a)** on CI as many workers as the runner has cores; locally 6 as now
+(**recommended**); or **(b)** longer timeouts on CI.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) ship the UI fonts (ADR-0026); (a) on CI one Playwright worker per core.
+
 ### Q-128 · Roadmap · What next, with every phase but 10 and 11 done?
 
 Phases 0–9 and 12–16 are done and accepted. Phase 10 stays open for UI items from the

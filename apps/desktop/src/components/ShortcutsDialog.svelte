@@ -99,7 +99,7 @@
     border-radius: 6px;
     color: #d6dae2;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
   }
   header {
@@ -139,7 +139,7 @@
     width: 200px;
   }
   kbd {
-    font-family: monospace;
+    font-family: 'Lumencarta Mono', monospace;
     background: #222832;
     border: 1px solid #343b47;
     border-radius: 3px;

@@ -247,7 +247,7 @@
     border-bottom: 1px solid #2c323d;
     color: #d6dae2;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
   }
   .group {

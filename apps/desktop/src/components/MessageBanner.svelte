@@ -28,7 +28,7 @@
     padding: 8px 12px;
     border-radius: 6px;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
     color: #fff;
   }

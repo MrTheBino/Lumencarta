@@ -141,7 +141,7 @@
     border-radius: 6px;
     color: #d6dae2;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
   }
   header {
@@ -153,7 +153,7 @@
     font-size: 14px;
   }
   .path {
-    font-family: monospace;
+    font-family: 'Lumencarta Mono', monospace;
     word-break: break-all;
   }
   .hint,

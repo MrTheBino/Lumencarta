@@ -531,7 +531,7 @@
     background: #161a21;
     color: #d6dae2;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
   }
   header {

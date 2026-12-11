@@ -82,7 +82,7 @@
     border-radius: 6px;
     color: #d6dae2;
     font:
-      13px system-ui,
+      13px 'Lumencarta Sans',
       sans-serif;
   }
   h2 {

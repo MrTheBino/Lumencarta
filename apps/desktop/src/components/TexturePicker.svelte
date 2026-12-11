@@ -261,7 +261,7 @@
     box-shadow: 0 8px 24px #000a;
     color: #d6dae2;
     font:
-      12px system-ui,
+      12px 'Lumencarta Sans',
       sans-serif;
   }
   header {

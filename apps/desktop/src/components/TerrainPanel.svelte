@@ -106,7 +106,7 @@
     border-radius: 6px;
     color: #d6dae2;
     font:
-      12px system-ui,
+      12px 'Lumencarta Sans',
       sans-serif;
   }
   h2 {

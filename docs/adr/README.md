@@ -34,3 +34,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0023](0023-directional-light.md)                       | Directional light: moon and sun with long shadows    | Accepted |
 | [0024](0024-roofs.md)                                   | Roofs: hip and gable roofs, own layout, format 18    | Accepted |
 | [0025](0025-live-bridge-traces-recordings.md)           | Frame traces and recorded actions                    | Accepted |
+| [0026](0026-ui-fonts.md)                                | The UI ships its own fonts                           | Accepted |
