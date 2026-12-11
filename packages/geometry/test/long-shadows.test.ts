@@ -83,6 +83,12 @@ describe('longShadows (ADR-0023)', () => {
             const cross = Math.abs((b.x - a.x) * Math.sin(rad) - (b.y - a.y) * Math.cos(rad));
             bound += cross * length;
             if (cross * length < 50) continue; // too thin to test a point inside reliably
+            // A point closer to an edge than Clipper's precision may fall on either side (Q-133):
+            // its distance to the parallelogram's edges is sin(angle) × the shortest way along.
+            const wall = Math.hypot(b.x - a.x, b.y - a.y);
+            const sin = cross / wall;
+            const toEdge = sin * Math.min(t * length, (1 - t) * length, s * wall, (1 - s) * wall);
+            if (toEdge < 2 / CLIPPER_SCALE) continue;
             // A point inside this wall's parallelogram, away from its edges.
             const q = {
               x: a.x + (b.x - a.x) * s + Math.cos(rad) * length * t,

@@ -12,6 +12,31 @@ _None._
 
 ## Resolved
 
+### Q-133 · Geometry · A long-shadow property test checks a point closer to an edge than Clipper's precision
+
+The property test "every point swept from a wall within its length is in shadow" in
+`packages/geometry/test/long-shadows.test.ts` failed once in `pnpm check` (seed -216284326):
+a wall almost along the light (2.9° apart), 3 px shadow length. Its parallelogram is 0.15 px
+wide; the test point lay 0.0076 px from its edge. Clipper rounds to 0.01 px (CLIPPER_SCALE), so
+the point can fall outside. The code is not at fault: the version before UI-16 gives the same
+result. The test skips thin parallelograms by their area (`cross × length < 50`), not by how far
+the point is from an edge.
+
+Options: **(a)** skip test points closer than 2 Clipper steps (0.02 px) to an edge of the
+parallelogram, besides the area rule; the precision the test already uses for the area bound
+(**recommended**); **(b)** leave the test as it is (it fails now and then).
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a). With the failing seed the test failed before the change and passes after it.
+
+### Q-132 · Phase 10 · Reference image of the export panel with the image size (UI-20)
+
+`apps/desktop/e2e/__reference__/export-panel.png` changes: the panel has the new field "Image
+size (longest side)". Candidate: `~/Daten/tmp/lumencarta_abnahme_ui20/export-panel.png`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as the reference.
+
 ### Q-131 · CI · Timeouts on a slow runner
 
 After Q-129 the panel screenshots match on CI. The next run (`ba5f98c`) had 9 timeouts in heavy
