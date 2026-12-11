@@ -147,6 +147,23 @@ app, map, steps}`).
   the file into a fresh map: 5 steps, exactly the same map.
 - **Bug template:** it asks for a recording.
 
+### After the phase (Q-127, 2026-12-11)
+
+- **UI-13:** Escape closes the settings and shortcuts dialogs (`phase-10-ui.md`).
+- **Faster stroke commit:** `paintStroke` mixes each pixel once at its highest coverage, with the
+  same result as the live preview. It needed no format change and no new ADR: the command still
+  paints from its parameters (ADR-0014). Releasing a 763-point mood stroke went from 290 to
+  115 ms (`docs/behavior/perf-brushes.md`).
+- **The PixiJS warning** "[BindGroup] a 'textureSource' was destroyed while still bound":
+  - It came from `apply_style "cave"`, not `generate_rooms`; the generator tests run in
+    parallel, which made it look like the other test.
+  - A stack trace showed the cause: `floor-content` destroys an element's own field texture (wall
+    shade, water) when the element is rebuilt. PixiJS's batcher keeps a bind group for every set of
+    textures it ever drew (`getTextureBatchBindGroup`, never evicted), and that group warns when one
+    of them is destroyed. It then drops the texture, so the warning is harmless.
+  - Destroying is right: it frees the GPU memory. Not destroying to silence the warning would
+    leak. The reason is now written at both places in the code.
+
 ## Tasks
 
 | ID     | Task                                                                        | Depends on |

@@ -565,6 +565,10 @@ export class FloorContent {
       main.addChild(shore);
     }
     main.on('destroyed', () => {
+      // Frees the GPU memory. PixiJS warns "[BindGroup] a 'textureSource' was destroyed while still
+      // bound": its batcher caches a bind group per set of textures it ever drew
+      // (getTextureBatchBindGroup, never evicted) and that group notices the destroy. Harmless –
+      // the group drops the texture – and not destroying would leak (phase 16, Q-127).
       texture.destroy(true);
     });
     return { element, cellSizePx, portals: [], main };
@@ -1017,6 +1021,10 @@ function fieldFill(field: WaterField, area: RoomElement['polygons'] | null): Gra
     g.fill({ texture, textureSpace: 'global', matrix });
   }
   g.on('destroyed', () => {
+    // Frees the GPU memory. PixiJS warns "[BindGroup] a 'textureSource' was destroyed while still
+    // bound": its batcher caches a bind group per set of textures it ever drew
+    // (getTextureBatchBindGroup, never evicted) and that group notices the destroy. Harmless –
+    // the group drops the texture – and not destroying would leak (phase 16, Q-127).
     texture.destroy(true);
   });
   return g;
