@@ -26,6 +26,7 @@ export {
   normalizeArea,
   offsetArea,
   subtractArea,
+  unionAll,
   unionAreas,
 } from './boolean';
 export {
@@ -60,7 +61,13 @@ export {
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
 export { wallCorners, type WallCorner } from './wall-corners';
-export { longShadows, ringSegments, type ShadowCaster, type SlopedSegment } from './long-shadows';
+export {
+  casterShadow,
+  longShadows,
+  ringSegments,
+  type ShadowCaster,
+  type SlopedSegment,
+} from './long-shadows';
 export {
   isRectangle,
   roofGeometry,

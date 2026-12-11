@@ -275,6 +275,11 @@ export class EditorController {
     return `${String(map.widthCells)}x${String(map.heightCells)}`;
   }
 
+  /** Work the editor's light map did for the moon or sun light (tests and diagnosis). */
+  sunStats(): { readonly shadows: number; readonly masks: number } | null {
+    return this.#view.sunStats;
+  }
+
   /** The frame traces of the last gestures (ADR-0025); `clear` empties the list afterwards. */
   frameTraces(clear = false): { ok: true; gestures: readonly GestureTrace[] } {
     const gestures = this.#tracer.gestures();

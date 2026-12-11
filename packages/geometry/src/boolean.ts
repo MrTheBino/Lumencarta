@@ -168,6 +168,14 @@ export function intersectAreas(a: Area, b: Area): Area {
   return run(ClipType.Intersection, a, b);
 }
 
+/**
+ * Union of many areas in one pass (as Clipper's own output: outers and holes wound opposite).
+ * One sweep over all edges instead of one union per area, which grows with the result each time.
+ */
+export function unionAll(areas: readonly Area[]): Area {
+  return run(ClipType.Union, areas.flat(), []);
+}
+
 /** Normalises an area drawn by a user (any orientation, possibly self-overlapping) into polygons. */
 export function normalizeArea(area: Area): Area {
   return run(ClipType.Union, area, []);

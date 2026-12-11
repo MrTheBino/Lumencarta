@@ -244,3 +244,121 @@ test('the height of an object: set in its panel, back to the default for its kin
   expect(await crate()).not.toHaveProperty('height');
   await expect(height).toHaveValue('0.75');
 });
+
+/** The light map's work for the moon or sun light so far. */
+async function sunStats(page: Page): Promise<{ shadows: number; masks: number }> {
+  const stats = await page.evaluate(() => window.__lumencarta?.controller?.sunStats());
+  if (!stats) throw new Error('no light map');
+  return stats;
+}
+
+const IMAGES = [
+  'textures/objects/crate_1x1.png',
+  'textures/objects/table_2x1.png',
+  'textures/objects/Barrel.WEBP',
+];
+
+test('a change computes the long shadows of the changed objects only (UI-16)', async ({ page }) => {
+  await openEditor(page);
+  await mapCommand(page, 'map.setProperties', { widthCells: 30, heightCells: 20 });
+  await mapCommand(page, 'map.setSun', { preset: 'moon' });
+  // 40 objects in moonlight, as a forest map has them.
+  await page.evaluate((images) => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    for (let i = 0; i < 40; i++) {
+      const r = c.session.dispatch({
+        type: 'asset.place',
+        params: {
+          layerId: c.activeLayer()?.layerId,
+          id: `o${String(i)}`,
+          pack: 'mini0001',
+          path: images[i % images.length] ?? '',
+          x: (2 + (i % 8) * 3.5) * 256,
+          y: (2 + Math.floor(i / 8) * 3.5) * 256,
+          height: 1 + (i % 4),
+        },
+      });
+      if (!r.ok) throw new Error(r.error.message);
+    }
+  }, IMAGES);
+  await settled(page);
+  const before = await sunStats(page);
+  await dispatch(page, 'asset.place', {
+    pack: 'mini0001',
+    path: IMAGES[0],
+    x: 15 * 256,
+    y: 18 * 256,
+    height: 2,
+  });
+  await settled(page);
+  const placed = await sunStats(page);
+  // Before the fix every change computed the shadows of all 41 objects and the walls again.
+  expect(placed.shadows - before.shadows).toBe(1);
+  expect(placed.masks - before.masks).toBe(1);
+  await mapCommand(page, 'asset.update', { assets: [{ id: 'o7', x: 20 * 256 }] });
+  await settled(page);
+  const moved = await sunStats(page);
+  expect(moved.shadows - placed.shadows).toBe(1);
+});
+
+test('outlines that finish loading together update the long shadows once (UI-16)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await mapCommand(page, 'map.setProperties', { widthCells: 16, heightCells: 10 });
+  await mapCommand(page, 'map.setShadowStyle', {
+    objects: { enabled: false },
+    walls: { enabled: false },
+  });
+  await mapCommand(page, 'map.setSun', {
+    preset: 'moon',
+    direction: 0,
+    elevation: 45,
+    softness: 0,
+  });
+  // Three images not loaded yet, placed at once: their outlines load together.
+  const before = await page.evaluate((images) => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    images.forEach((path, i) => {
+      const r = c.session.dispatch({
+        type: 'asset.place',
+        params: {
+          layerId: c.activeLayer()?.layerId,
+          pack: 'mini0001',
+          path,
+          x: 3 * 256,
+          y: (2 + i * 3) * 256,
+          height: 2,
+        },
+      });
+      if (!r.ok) throw new Error(r.error.message);
+    });
+    return c.sunStats();
+  }, IMAGES);
+  if (!before) throw new Error('no light map');
+  await settled(page);
+  const after = await sunStats(page);
+  expect(after.shadows - before.shadows).toBe(3);
+  // One mask for the three outlines (before the fix: one update of the light map per outline).
+  expect(after.masks - before.masks).toBe(1);
+  // The export (its own light map, outlines loaded anew) has the crate's shadow: 2 cells long at
+  // 45°, to the right of the crate at (3, 2).
+  const [shade, lit] = await exportCells(page, [
+    [4.8, 2], // in the shadow, next to the crate
+    [6.5, 2], // past its end
+  ]);
+  const ambient = channels('303848');
+  const moon = channels('a0b0d8', 0.55);
+  expectNear(
+    shade,
+    BG.map((c, k) => c * (ambient[k] ?? 0)),
+    'in the crate shadow',
+  );
+  expectNear(
+    lit,
+    BG.map((c, k) => c * ((ambient[k] ?? 0) + (moon[k] ?? 0))),
+    'past the shadow',
+  );
+});

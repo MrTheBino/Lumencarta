@@ -1,4 +1,4 @@
-import { normalizeArea, subtractArea, unionAreas } from './boolean';
+import { normalizeArea, subtractArea, unionAll } from './boolean';
 import { signedArea } from './measure';
 import type { Area, Point, Polygon, Ring } from './types';
 import type { Segment } from './visibility';
@@ -34,43 +34,45 @@ const MIN_AREA = 1e-6;
  * over all casters. Pure; the same input gives the same area.
  */
 export function longShadows(casters: readonly ShadowCaster[], direction: number): Area {
+  return unionAll(casters.map((caster) => casterShadow(caster, direction)));
+}
+
+/**
+ * The shadow of one caster (see `longShadows`): the union of its parallelograms and covered
+ * areas, without its own outline. Its area as Clipper gives it, so the shadows of several
+ * casters can be joined in one pass, or drawn one over the other.
+ */
+export function casterShadow(caster: ShadowCaster, direction: number): Area {
   const rad = (direction * Math.PI) / 180;
   const ux = Math.cos(rad);
   const uy = Math.sin(rad);
-  let result: Area = [];
-  for (const caster of casters) {
-    const quads: Polygon[] = [];
-    for (const segment of caster.segments) {
-      const { a, b } = segment;
-      const la = 'la' in segment ? segment.la : caster.length;
-      const lb = 'lb' in segment ? segment.lb : caster.length;
-      if (!(la > 0) && !(lb > 0)) continue;
-      const ring: Point[] = [
-        a,
-        b,
-        { x: b.x + ux * lb, y: b.y + uy * lb },
-        { x: a.x + ux * la, y: a.y + uy * la },
-      ];
-      const area = signedArea(ring);
-      if (Math.abs(area) < MIN_AREA) continue; // parallel to the light: no area
-      quads.push({ outer: area > 0 ? ring : ring.reverse(), holes: [] });
-    }
-    for (const ring of caster.covered ?? [])
-      if (ring.length >= 3)
-        quads.push({ outer: signedArea(ring) > 0 ? ring : [...ring].reverse(), holes: [] });
-    if (quads.length === 0) continue;
-    let shadow = normalizeArea(quads);
-    const own = (caster.own ?? []).filter((r) => r.length >= 3);
-    if (own.length > 0)
-      shadow = subtractArea(
-        shadow,
-        normalizeArea(
-          own.map((r) => ({ outer: signedArea(r) > 0 ? r : [...r].reverse(), holes: [] })),
-        ),
-      );
-    result = result.length === 0 ? shadow : unionAreas(result, shadow);
+  const quads: Polygon[] = [];
+  for (const segment of caster.segments) {
+    const { a, b } = segment;
+    const la = 'la' in segment ? segment.la : caster.length;
+    const lb = 'lb' in segment ? segment.lb : caster.length;
+    if (!(la > 0) && !(lb > 0)) continue;
+    const ring: Point[] = [
+      a,
+      b,
+      { x: b.x + ux * lb, y: b.y + uy * lb },
+      { x: a.x + ux * la, y: a.y + uy * la },
+    ];
+    const area = signedArea(ring);
+    if (Math.abs(area) < MIN_AREA) continue; // parallel to the light: no area
+    quads.push({ outer: area > 0 ? ring : ring.reverse(), holes: [] });
   }
-  return result;
+  for (const ring of caster.covered ?? [])
+    if (ring.length >= 3)
+      quads.push({ outer: signedArea(ring) > 0 ? ring : [...ring].reverse(), holes: [] });
+  if (quads.length === 0) return [];
+  const shadow = normalizeArea(quads);
+  const own = (caster.own ?? []).filter((r) => r.length >= 3);
+  if (own.length === 0) return shadow;
+  return subtractArea(
+    shadow,
+    normalizeArea(own.map((r) => ({ outer: signedArea(r) > 0 ? r : [...r].reverse(), holes: [] }))),
+  );
 }
 
 /** The edges of closed rings as segments (an object's outline as a shadow caster). */

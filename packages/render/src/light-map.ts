@@ -20,8 +20,8 @@ import {
   type Sun,
 } from '@lumencarta/core';
 import {
+  casterShadow,
   growRing,
-  longShadows,
   roofGeometry,
   maskOutline,
   ringSegments,
@@ -255,13 +255,23 @@ function roofCaster(
   return { segments, covered, length: 0 };
 }
 
-/** Draws an area black into a graphics object (holes cut out), replacing what it held. */
-function drawArea(g: Graphics, area: Area): void {
+/**
+ * Draws areas black into a graphics object (holes cut out), replacing what it held. Overlapping
+ * areas give the same mask as their union, without computing it.
+ */
+function drawAreas(g: Graphics, areas: readonly Area[]): void {
   g.clear();
-  for (const polygon of area) {
-    g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0x000000 });
-    for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
-  }
+  for (const area of areas)
+    for (const polygon of area) {
+      g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0x000000 });
+      for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
+    }
+}
+
+/** A caster's shadow area and what it was made from (same values = same area). */
+interface CachedShadow {
+  readonly key: readonly unknown[];
+  readonly area: Area;
 }
 
 /** Outline rings of a mask in image pixels, centred on the image (simplified by 1 mask pixel). */
@@ -321,10 +331,23 @@ export class LightMap {
   });
   #sunShader: Shader | undefined;
   #sun: Sun | undefined;
-  /** What the shadow area was made from (same objects = same area). */
-  #sunSources: readonly unknown[] = [];
+  /** The shadow areas in the mask, one per caster (the same areas = the same mask). */
+  #sunAreas: readonly Area[] = [];
+  /**
+   * The shadow of each caster (an object or roof element, or `#wallCaster` for the walls), kept
+   * while the caster and the sun stay the same: a change computes the shadows that changed only.
+   */
+  readonly #shadows = new WeakMap<object, CachedShadow>();
+  readonly #wallCaster = {};
   /** An outline finished loading since the blockers were made. */
   #outlinesLoaded = false;
+  /** Outlines finished loading: the light map is updated once the textures in flight are done. */
+  #outlineRefresh: Promise<void> | undefined;
+  /**
+   * Work done for the moon or sun light (tests and diagnosis): caster shadows computed, and how
+   * often the shadow mask was drawn anew.
+   */
+  readonly sunStats = { shadows: 0, masks: 0 };
   /** Called when a light texture or an object outline finished loading (draw the light map again). */
   onChange: (() => void) | undefined;
 
@@ -532,49 +555,76 @@ export class LightMap {
     if (!sun) {
       const was = this.#sun !== undefined;
       this.#sun = undefined;
-      this.#sunSources = [];
+      this.#sunAreas = [];
       return was;
     }
     const cell = map.cellSizePx;
     const story = map.storyHeightCells ?? DEFAULT_STORY_HEIGHT_CELLS;
-    const assets = (floor?.layers ?? [])
-      .filter((l) => l.visible)
-      .flatMap((l) => l.elements.filter(isAssetElement))
-      .filter((a) => objectHeight(a) > 0);
-    const roofs = (floor?.layers ?? [])
-      .filter((l) => l.visible)
-      .flatMap((l) => l.elements.filter(isRoofElement));
-    const sources = [sun, cell, story, this.#blockerSources, ...assets, ...roofs];
-    if (sun === this.#sun && sameList(sources, this.#sunSources) && !this.#outlinesLoaded)
-      return false;
+    const layers = (floor?.layers ?? []).filter((l) => l.visible);
+    const walls = layers.flatMap((l) =>
+      l.elements.filter((e) => isRoomElement(e) || isWallElement(e) || isPortalElement(e)),
+    );
+    const wallLength = shadowLengthCells(story, sun) * cell;
+    const areas: Area[] = [
+      this.#shadow(this.#wallCaster, sun.direction, [wallLength, ...walls], () => ({
+        segments: floor ? lightBlockers(floor) : [],
+        length: wallLength,
+      })),
+    ];
+    for (const layer of layers)
+      for (const e of layer.elements) {
+        if (isAssetElement(e)) {
+          const height = objectHeight(e);
+          if (!(height > 0)) continue;
+          const length = shadowLengthCells(height, sun) * cell;
+          const rings = this.#outlineRings(e);
+          areas.push(
+            this.#shadow(e, sun.direction, [length, cell, rings], () => {
+              const own = this.#placedOutline(e, cell);
+              return { segments: ringSegments(own), own, length };
+            }),
+          );
+        } else if (isRoofElement(e)) {
+          areas.push(
+            this.#shadow(e, sun.direction, [sun.elevation, cell, story], () =>
+              roofCaster(e, cell, story * cell, sun),
+            ),
+          );
+        }
+      }
+    if (sun === this.#sun && sameList(areas, this.#sunAreas)) return false;
     const colorChanged = sun.color !== this.#sun?.color || sun.intensity !== this.#sun.intensity;
     this.#sun = sun;
-    this.#sunSources = sources;
-    const casters: ShadowCaster[] = [
-      {
-        segments: floor ? lightBlockers(floor) : [],
-        length: shadowLengthCells(story, sun) * cell,
-      },
-      ...assets.map((a) => {
-        const own = this.#placedOutline(a, cell);
-        return {
-          segments: ringSegments(own),
-          own,
-          length: shadowLengthCells(objectHeight(a), sun) * cell,
-        };
-      }),
-    ];
-    for (const roof of roofs) {
-      const caster = roofCaster(roof, cell, story * cell, sun);
-      if (caster) casters.push(caster);
+    if (!sameList(areas, this.#sunAreas)) {
+      drawAreas(this.#sunShadow, areas);
+      this.sunStats.masks++;
     }
-    drawArea(this.#sunShadow, longShadows(casters, sun.direction));
+    this.#sunAreas = areas;
     this.#sunMesh ??= this.#makeSunMesh();
     if (colorChanged) {
       this.#sunUniforms.uniforms.uColor = new Float32Array(rgb(sun.color, sun.intensity));
       this.#sunUniforms.update();
     }
     return true;
+  }
+
+  /**
+   * The long shadow of one caster in light from `direction`, from the cache while `key` (which
+   * holds everything else the shadow depends on) stays the same.
+   */
+  #shadow(
+    owner: object,
+    direction: number,
+    key: readonly unknown[],
+    caster: () => ShadowCaster | null,
+  ): Area {
+    const cached = this.#shadows.get(owner);
+    if (cached && sameList(cached.key, [direction, ...key])) return cached.area;
+    const made = caster();
+    const area = made ? casterShadow(made, direction) : [];
+    if (made) this.sunStats.shadows++;
+    this.#shadows.set(owner, { key: [direction, ...key], area });
+    return area;
   }
 
   #makeSunMesh(): Mesh<MeshGeometry, Shader> {
@@ -718,8 +768,11 @@ export class LightMap {
     return ringSegments(this.#placedOutline(asset, cellSizePx));
   }
 
-  /** The opaque outline of an object in map pixels (empty until its image is loaded). */
-  #placedOutline(asset: AssetElement, cellSizePx: number): Ring[] {
+  /**
+   * The opaque outline of an object's image, centred on the image (null until it is loaded; the
+   * first call starts loading it). The same image gives the same rings.
+   */
+  #outlineRings(asset: AssetElement): readonly Ring[] | null {
     const ref = { pack: asset.pack, path: asset.path };
     const key = textureKey(ref);
     if (!this.#outlines.has(key)) {
@@ -733,14 +786,36 @@ export class LightMap {
         }
         this.#outlines.set(key, outlineOf(mask));
         this.#outlinesLoaded = true;
+        this.#refreshOutlines();
+      });
+    }
+    return this.#outlines.get(key) ?? null;
+  }
+
+  /**
+   * Updates the light map with the outlines that finished loading, once no texture is loading any
+   * more: the outlines of many new images give one update, not one each.
+   */
+  #refreshOutlines(): void {
+    if (this.#outlineRefresh) return;
+    // A mask's outline is kept in a callback that runs after the texture cache became idle; one
+    // task later every such callback has run, so the last outlines are not left for a second update.
+    this.#outlineRefresh = this.textures
+      .whenIdle()
+      .then(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+      .then(() => {
+        this.#outlineRefresh = undefined;
         if (this.#last) {
-          this.#floor = undefined; // update() runs again with the outline
+          this.#floor = undefined; // update() runs again with the outlines
           this.update(this.#last.map, this.#last.floorId);
         }
         this.onChange?.();
       });
-    }
-    const rings = this.#outlines.get(key);
+  }
+
+  /** The opaque outline of an object in map pixels (empty until its image is loaded). */
+  #placedOutline(asset: AssetElement, cellSizePx: number): Ring[] {
+    const rings = this.#outlineRings(asset);
     if (!rings) return [];
     const f = assetPixelScale(cellSizePx, asset.scale);
     const theta = (asset.rotation * Math.PI) / 180;

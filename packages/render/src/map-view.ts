@@ -189,6 +189,11 @@ export class MapView {
     return this.#textures;
   }
 
+  /** Work done for the moon or sun light (see `LightMap.sunStats`); null without a light map. */
+  get sunStats(): { readonly shadows: number; readonly masks: number } | null {
+    return this.#light ? { ...this.#light.sunStats } : null;
+  }
+
   /** Resolves when no asset texture is loading. */
   whenIdle(): Promise<void> {
     return this.#textures?.whenIdle() ?? Promise.resolve();

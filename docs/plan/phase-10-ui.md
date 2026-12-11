@@ -232,6 +232,28 @@ Nothing told the user about it, and a path could not be extended beyond its ends
   - Enter or a double click finishes, as one undo step.
   - Backspace removes the last new point; Escape or a right click cancels.
 
+### UI-16 · Bug: the app froze on a forest map in moonlight
+
+**Problem (maintainer, 2026-12-11):** a Claude session built a forest map through MCP in the
+running dev app, with the sun on. After about 40 large tree tops and many bushes, ferns and
+mushrooms, the app stopped responding. Every `render_preview` ran into the 30 s timeout.
+
+**Found:**
+
+- On every change the light map computed the long shadows of all objects with a height, and
+  joined them to the result one by one. The cost grows about with the square of the number of
+  objects. Measured on a similar scene: 13.7 s per change, on the app's main thread.
+- Each image whose outline finished loading started another full update. Each preview and export
+  makes a light map of its own, so it paid this once per image as well.
+
+**Decided (maintainer, 2026-12-11):**
+
+1. Keep the shadow of each object; a change computes the shadows of the changed objects only.
+2. No union one by one: the shadows are drawn into the mask one over the other. Where one area
+   is needed, it is one union of all.
+3. Coarser outlines for shadows.
+4. Outlines that finish loading together give one update.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -447,3 +469,31 @@ drawn by the same code as before.
   - it checks the Map… button's state.
   - The scene lies to the right of the path panel: `mapPoint` caught the first placement under
     the panel.
+
+## Implementation (UI-16)
+
+- **Geometry:** `casterShadow` is the shadow of one caster. `longShadows` joins all of them in one
+  Clipper pass (`unionAll`) instead of one union per caster. The test scene (40 tree tops, 150
+  small plants) went from 13.7 s to about 0.7 s.
+- **Light map:** a cache of shadows per caster (object or roof element, and one entry for the
+  walls), keyed by what the shadow depends on: the element itself, the light's direction, the
+  shadow length, the cell size and the outline. The mask draws the cached areas one over the
+  other, which gives the same pixels as their union. All screenshot tests stayed unchanged.
+- **Outlines:** a finished outline schedules one update for when no texture is loading. It waits
+  one more task, because a mask's outline is stored in a callback that runs after the texture
+  cache reported idle; without that task the last outline started a second update.
+- **Point 3 was not needed:** an outline comes from the image's alpha at 64 pixels at most and is
+  already simplified by one mask pixel, about 20 map pixels for a tree of 5 cells. Simplifying
+  more would only change how the shadows look.
+- **Side effect fixed:** before, an outline that loaded after the first update reset the flag
+  the sun relied on, so the long shadow of a new image could be missing until the next change.
+  The cache is keyed by the outline itself now.
+- **Tests:**
+  - Geometry: a property test (one union equals joining one by one), and a timing test on a
+    smaller forest scene: one union must be at least 4 times faster than joining one by one,
+    measured in the same run (about 30 times). A fixed time limit failed under the coverage run
+    on a busy machine (5.4 s against 0.7 s alone), so the test compares instead.
+  - E2E `sun.spec.ts` uses counters of the light map (`sunStats`):
+    - adding or moving one of 41 objects computes one shadow;
+    - three outlines that load together draw the mask once;
+    - the export shows the shadow of an object whose image was loaded only then.
