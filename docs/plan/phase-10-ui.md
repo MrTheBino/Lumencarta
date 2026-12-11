@@ -280,6 +280,44 @@ most 45 % of the row and shortens long names.
 **Decided (maintainer, 2026-12-11):** the editor window always opens maximized (not full
 screen: the title bar and the desktop's panels stay).
 
+### UI-20 · Export: choose the image size
+
+**Problem (maintainer, 2026-12-11):** the exported image is too large for Foundry, and only the
+pixels per grid cell set its size.
+
+**Decided (maintainer, 2026-12-11):** the export panel offers the longest side of the image,
+with the maintainer's table of how Foundry copes with scene sizes:
+
+| Size     | Performance                                 |
+| -------- | ------------------------------------------- |
+| 2048 px  | very good                                   |
+| 4096 px  | good, also on weaker computers (default)    |
+| 6144 px  | good on modern hardware                     |
+| 8192 px  | sensible limit for large maps               |
+| 12288 px | depends on the hardware, possibly a problem |
+| 16384 px | very demanding, not recommended in general  |
+
+The pixels per grid cell follow from it, as whole pixels so the grid stays exact in Foundry;
+they can still be typed ("Own"). WebP export was already there (and the `.lcscene` images are
+WebP).
+
+### UI-21 · Bug: the export's progress bar did not show
+
+**Problem (maintainer, 2026-12-11):** the export panel shows no progress while it exports.
+
+**Found (measured):** the export rendered tile after tile without giving the window a chance to
+draw. A 1.2 s export in the test browser drew 2 frames, both with the progress at 0. Progress
+was reported per band of rows (up to 64 MB, often only 2 or 3 per image).
+
+**Decided (maintainer, 2026-12-11):** the progress shows during the export.
+
+### UI-22 · A note after saving
+
+**Problem (maintainer, 2026-12-11):** saving gives no sign that it worked.
+
+**Decided (maintainer, 2026-12-11):** after saving, a note at the bottom says where the map was
+saved; it goes by itself after a few seconds.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -556,3 +594,36 @@ drawn by the same code as before.
 - **Checked by hand** on KDE Plasma (XWayland, `xdotool getwindowgeometry`): 1280 × 800 before,
   2784 × 1525 (the screen's work area) after. No automated test: the CI smoke test runs under
   Xvfb without a window manager, where nothing is ever maximized.
+
+## Implementation (UI-20)
+
+- `apps/desktop/src/editor/export-size.ts`: `IMAGE_SIZES`, `DEFAULT_MAX_SIDE` (4096) and
+  `pixelsPerGridFor(map, maxSide)`: the most whole pixels per cell whose image fits, within the
+  field's limits (16 to 1024). Unit and property tests in `test/export-size.test.ts`.
+- `ExportPanel.svelte`: "Image size (longest side)" above "Pixels per grid cell". Choosing a
+  size sets the pixels per cell; typing them switches the size to "Own". The panel starts at
+  4096 px for every format.
+- E2E `import-export-ui.spec.ts`: starts at 136 px per cell (4080 × 2720 for 30 × 20 cells),
+  8192 px gives 8190 × 5460, typing switches to "Own". Before, the test expected the old start
+  value of 256 px per cell (7680 × 5120); the decided start value is 4096 px.
+- New reference `export-panel.png` (the panel has one more field): Q-132.
+
+## Implementation (UI-21, UI-22)
+
+- **UI-21:**
+  - `renderMapImage` takes `onTile`, called and awaited after each tile with the share of tiles
+    done.
+  - The export (image and `.lcscene`) reports its progress there. At most every 100 ms it then
+    waits one task (a `MessageChannel` message; hidden windows throttle timers, not messages),
+    so the window draws the bar.
+  - Each pause costs the editor a frame. With a pause after every tile, the tiled moonlight
+    export test (many 70 px tiles) took 9.2 s instead of 4.4 s and timed out under load; with
+    at most one pause per 100 ms 4.8 s, still timing out in the full parallel run.
+  - So the map view's ticker stops while an export runs (the window draws only the panel):
+    4.2 s, faster than before UI-21.
+  - E2E `import-export-ui.spec.ts` records the panel's progress bar in every drawn frame of an
+    export and expects at least three values between 0 and 1. Before the fix: none.
+- **UI-22:**
+  - `save` and `saveAs` show "Saved to <path>." in the message banner at the bottom on success.
+  - The note goes after 3 s unless another message replaced it.
+  - E2E `save-note.spec.ts`: Ctrl+S shows the note at the bottom, and it is gone within 6 s.

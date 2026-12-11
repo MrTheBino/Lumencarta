@@ -2,6 +2,12 @@
   import { isLightElement } from '@lumencarta/core';
   import { exportImageSize } from '@lumencarta/render';
   import { AMBIENT_PRESETS } from '../editor/light-options';
+  import {
+    DEFAULT_MAX_SIDE,
+    IMAGE_SIZES,
+    PIXELS_PER_GRID,
+    pixelsPerGridFor,
+  } from '../editor/export-size';
   import { untrack } from 'svelte';
   import type { EditorController } from '../editor/controller';
   import type { ExportFormat } from '../editor/exporting';
@@ -20,7 +26,16 @@
   let format = $state<ExportFormat | 'lcscene'>('dd2vtt');
   const scene = $derived(format === 'lcscene');
   // Start values only: the panel keeps the user's choices while it is open.
-  let pixelsPerGrid = $state(untrack(() => ui.map?.cellSizePx ?? 256));
+  /** Longest side of the image (UI-20), or 'own': the pixels per grid cell as typed. */
+  let maxSide = $state<number | 'own'>(DEFAULT_MAX_SIDE);
+  let pixelsPerGrid = $state(
+    untrack(() => (ui.map ? pixelsPerGridFor(ui.map, DEFAULT_MAX_SIDE) : 256)),
+  );
+
+  function chooseSize(value: string): void {
+    maxSide = value === 'own' ? 'own' : Number(value);
+    if (maxSide !== 'own' && ui.map) pixelsPerGrid = pixelsPerGridFor(ui.map, maxSide);
+  }
   let grid = $state(false);
   let floorId = $state(untrack(() => ui.map?.floors[0]?.id ?? ''));
   /** Light in the image: as the map has it, without, or with a day or night ambient light. */
@@ -83,8 +98,30 @@
     </select>
   </label>
   <label>
+    Image size (longest side)
+    <select
+      value={String(maxSide)}
+      onchange={(e) => {
+        chooseSize(e.currentTarget.value);
+      }}
+      data-testid="export-image-size"
+    >
+      {#each IMAGE_SIZES as s (s.maxSide)}<option value={String(s.maxSide)}>
+          {s.title}
+        </option>{/each}
+      <option value="own">Own: pixels per grid cell</option>
+    </select>
+  </label>
+  <label>
     Pixels per grid cell
-    <input type="number" bind:value={pixelsPerGrid} min="16" max="1024" required />
+    <input
+      type="number"
+      bind:value={pixelsPerGrid}
+      min={PIXELS_PER_GRID.min}
+      max={PIXELS_PER_GRID.max}
+      required
+      oninput={() => (maxSide = 'own')}
+    />
   </label>
   {#if (ui.map?.floors.length ?? 0) > 1 && !scene}
     <label>

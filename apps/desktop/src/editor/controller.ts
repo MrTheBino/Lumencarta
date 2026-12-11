@@ -946,6 +946,9 @@ export class EditorController {
       return null;
     }
     this.ui.exportProgress = 0;
+    // The map view is not drawn while the export runs: the export pauses to let the window draw
+    // its progress (UI-21), and each map frame there would only slow it down.
+    this.app.ticker.stop();
     try {
       const result = await exportMap(
         this.app.renderer,
@@ -964,6 +967,7 @@ export class EditorController {
       return null;
     } finally {
       this.ui.exportProgress = null;
+      this.app.ticker.start();
     }
   }
 
@@ -982,6 +986,9 @@ export class EditorController {
       return null;
     }
     this.ui.exportProgress = 0;
+    // The map view is not drawn while the export runs: the export pauses to let the window draw
+    // its progress (UI-21), and each map frame there would only slow it down.
+    this.app.ticker.stop();
     try {
       const result = await exportFoundryScene(
         this.app.renderer,
@@ -1003,6 +1010,7 @@ export class EditorController {
       return null;
     } finally {
       this.ui.exportProgress = null;
+      this.app.ticker.start();
     }
   }
 
@@ -2523,6 +2531,7 @@ export class EditorController {
     }
     const result = await this.session.save();
     if (!result.ok) this.#error(result.error.message);
+    else this.#saved();
   }
 
   async saveAs(): Promise<void> {
@@ -2530,6 +2539,21 @@ export class EditorController {
     if (path === null) return;
     const result = await this.session.save(path);
     if (!result.ok) this.#error(result.error.message);
+    else this.#saved();
+  }
+
+  /** How long the note after saving stays (UI-22). */
+  static readonly SAVED_NOTE_MS = 3000;
+  #savedNotes = 0;
+
+  /** A short note at the bottom after saving (UI-22); it goes by itself unless replaced. */
+  #saved(): void {
+    const text = `Saved to ${this.session.path ?? 'the map file'}.`;
+    this.#info(text);
+    const note = ++this.#savedNotes;
+    setTimeout(() => {
+      if (note === this.#savedNotes && this.ui.message?.text === text) this.ui.message = null;
+    }, EditorController.SAVED_NOTE_MS);
   }
 
   // --- settings (P11-02) -------------------------------------------------------------------

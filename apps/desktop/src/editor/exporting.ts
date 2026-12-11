@@ -163,6 +163,33 @@ export function maxTileSize(renderer: Renderer): number {
 /** One band of rows is at most this large in the webview. */
 const MAX_BAND_BYTES = 64 * 1024 * 1024;
 
+/** At most this often the export pauses to let the window draw its progress (UI-21). */
+const PROGRESS_FRAME_MS = 100;
+
+/**
+ * Reports the export's progress and lets the window draw it (UI-21): one task later, at most
+ * every PROGRESS_FRAME_MS, since each pause costs the editor a frame (many small tiles made an
+ * export twice as slow). A message, not a timer: hidden windows (the render mode) throttle
+ * timers, not messages.
+ */
+function progressReporter(onProgress: (done: number) => void): (done: number) => Promise<void> {
+  let last = performance.now();
+  return async (done) => {
+    onProgress(done);
+    const now = performance.now();
+    if (now - last < PROGRESS_FRAME_MS) return;
+    await new Promise<void>((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        resolve();
+      };
+      channel.port2.postMessage(null);
+    });
+    last = performance.now();
+  };
+}
+
 export interface PreviewOptions {
   readonly floorId: string | null;
   /** Longest side in pixels. */
@@ -260,10 +287,10 @@ export async function exportMap(
         ...(request.light !== undefined && { light: request.light }),
         ...(request.ambient !== undefined && { ambient: request.ambient }),
         ...(request.roofs === true && { roofs: 'with' as const }),
+        onTile: progressReporter(onProgress),
       },
       async (rows) => {
         await sink.rows(id, rows.rgba);
-        onProgress((rows.y + rows.height) / size.height);
       },
     );
     const bytes = await sink.finish(id);
@@ -327,6 +354,7 @@ export async function exportFoundryScene(
     },
   ];
   const total = scene.images.length;
+  const report = progressReporter(onProgress);
   for (const [i, image] of scene.images.entries()) {
     const tmp = `${request.path}.image-${String(i)}.webp`;
     const id = await sink.begin(
@@ -351,10 +379,10 @@ export async function exportFoundryScene(
           // A level's foreground holds its roofs alone (ADR-0024); the background has none.
           roofs: image.layer === 'foreground' ? 'only' : 'none',
           ...(request.light !== undefined && { light: request.light }),
+          onTile: (done) => report((i + done) / total),
         },
         async (rows) => {
           await sink.rows(id, rows.rgba);
-          onProgress((i + (rows.y + rows.height) / size.height) / total);
         },
       );
       await sink.finish(id);

@@ -47,6 +47,11 @@ export interface MapImageOptions {
     readonly width: number;
     readonly height: number;
   };
+  /**
+   * Called after each tile with the share of tiles done (0–1), and awaited: the export panel's
+   * progress, and a pause in which the window can draw it (UI-21).
+   */
+  readonly onTile?: (done: number) => Promise<void>;
 }
 
 /** Whole rows of the image, RGBA, top to bottom. */
@@ -169,7 +174,10 @@ export async function renderMapImage(
     };
     try {
       const inner = Math.max(64, options.maxTile - 2 * pad); // tile plus margin fits the GPU
-      for (const band of planImageBands(size, inner, options.maxBandBytes)) {
+      const bands = [...planImageBands(size, inner, options.maxBandBytes)];
+      const tiles = bands.reduce((sum, b) => sum + b.tiles.length, 0);
+      let tilesDone = 0;
+      for (const band of bands) {
         const rgba = new Uint8Array(size.width * band.height * 4);
         for (const tile of band.tiles) {
           const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
@@ -201,6 +209,8 @@ export async function renderMapImage(
           // The GPU gives premultiplied colours; image files with alpha need straight ones.
           if (transparent) unpremultiply(cropped);
           blitTile(rgba, size.width, tile, band.y, cropped);
+          tilesDone++;
+          if (options.onTile) await options.onTile(tilesDone / tiles);
         }
         await onRows({ y: band.y, width: size.width, height: band.height, rgba });
       }
