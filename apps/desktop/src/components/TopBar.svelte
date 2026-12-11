@@ -132,6 +132,19 @@
       Settings…
     </button>
     <button
+      class:recording={ui.recording}
+      onclick={() => {
+        if (ui.recording) void controller.stopRecording();
+        else controller.startRecording();
+      }}
+      title={ui.recording
+        ? 'Stop recording and save the .lcrec file'
+        : 'Record actions for a bug report: the map now and every change, saved as a .lcrec file that replays exactly'}
+      data-testid="recording-button"
+    >
+      {ui.recording ? '■ Stop' : '● Rec'}
+    </button>
+    <button
       onclick={() => (ui.shortcutsOpen = true)}
       title="Keyboard shortcuts ({keys('panel.shortcuts')})"
       data-testid="shortcuts-button"
@@ -218,6 +231,10 @@
 </header>
 
 <style>
+  button.recording {
+    border-color: #e06060;
+    color: #ff9090;
+  }
   .bar {
     display: flex;
     align-items: center;

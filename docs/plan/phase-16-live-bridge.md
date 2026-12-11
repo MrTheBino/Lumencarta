@@ -127,6 +127,26 @@ app, map, steps}`).
   map until it is closed by its button). This is noted, not changed: a UI decision for the
   maintainer.
 
+### Notes from the implementation (P16-06, P16-07)
+
+- **Core:**
+  - `MapDocument.observeSteps` reports each applied command, each completed transaction (a
+    rolled-back one is not reported), undo and redo with their counts, and replacements.
+  - `Recorder`, `parseRecording` (version check) and `replayRecording` are pure.
+  - The recorded end map is compared with the replay in the file form (sorted keys); a first
+    version compared with `JSON.stringify` and failed on the order of fields.
+  - A property test replays random edits with transactions, undo and redo exactly.
+- **App:**
+  - There is no Help menu, so the top bar has "● Rec", which turns into "■ Stop" while
+    recording; the button's colour shows the recording.
+  - The file is written through the session's file access.
+  - The Rust map file check now also allows `.lcrec`, so `replay_recording` works in the live
+    app (it read through `read_map_file`, which accepted `.lumencarta` only).
+- **Replay:** the session operation `replay` (MCP `replay_recording`) also works headless. The
+  E2E test records a room, a door, a light that is undone again and a brush stroke, then replays
+  the file into a fresh map: 5 steps, exactly the same map.
+- **Bug template:** it asks for a recording.
+
 ## Tasks
 
 | ID     | Task                                                                        | Depends on |

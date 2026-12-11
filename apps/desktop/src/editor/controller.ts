@@ -1,5 +1,7 @@
 import {
   BUILTIN_TEXTURES,
+  Recorder,
+  serializeRecording,
   createBuiltinRegistry,
   EditorSession,
   fitToViewport,
@@ -89,6 +91,7 @@ import {
   confirmDiscard,
   confirmPluginInstall,
   confirmRestore,
+  chooseRecordingPath,
 } from './files';
 import { lockedLayerHit } from './layer-lock';
 import { shortcutFor, TOOL_KEYS } from './shortcuts';
@@ -183,7 +186,7 @@ export class EditorController {
   constructor(
     private readonly app: Application,
     private readonly ui: EditorUiState,
-    files: FileAccess,
+    private readonly files: FileAccess,
     readonly packs: PackService,
     readonly exportSink: ExportSink,
   ) {
@@ -226,6 +229,42 @@ export class EditorController {
   }
 
   readonly #tracer = new FrameTracer();
+  #recorder: Recorder | null = null;
+
+  /** Starts recording actions (ADR-0025): the map now, then every change. */
+  startRecording(): void {
+    if (this.#recorder) return;
+    this.#recorder = new Recorder(this.session.document, APP_VERSION);
+    this.ui.recording = true;
+    this.#info('Recording actions. Reproduce the problem, then stop and save the recording.');
+  }
+
+  /**
+   * Stops recording and asks where to save the `.lcrec`. Returns the path, or null when nothing
+   * was recording or the dialog was cancelled (the recording is then dropped, with a message).
+   */
+  async stopRecording(): Promise<string | null> {
+    const recorder = this.#recorder;
+    if (!recorder) return null;
+    this.#recorder = null;
+    this.ui.recording = false;
+    const recording = recorder.stop();
+    const path = await chooseRecordingPath(`${this.session.document.state.name} recording`);
+    if (path === null) {
+      this.#info('The recording was not saved.');
+      return null;
+    }
+    try {
+      await this.files.write(path, serializeRecording(recording));
+    } catch (error) {
+      this.#error(
+        `Cannot save the recording "${path}": ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+    this.#info(`Recording saved: ${path} (${String(recording.steps.length)} steps).`);
+    return path;
+  }
 
   /** Map size for frame traces, e.g. "100x100". */
   #mapSize(): string {

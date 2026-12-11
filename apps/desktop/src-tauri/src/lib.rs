@@ -97,7 +97,7 @@ fn previous_session(state: tauri::State<'_, PreviousSession>) -> PreviousSession
     state.inner().clone()
 }
 
-/// Reads a map file chosen by the user. Only `.lumencarta` files are accepted.
+/// Reads a map or recording file chosen by the user (`.lumencarta`, `.lcrec`).
 #[tauri::command]
 fn read_map_file(path: String) -> Result<String, String> {
     check_map_path(&path)?;
@@ -252,11 +252,14 @@ fn write_text_file(path: String, contents: String) -> Result<(), String> {
     packs::write_atomic(std::path::Path::new(&path), contents.as_bytes())
 }
 
+/// Maps (`.lumencarta`) and recordings of actions (`.lcrec`, ADR-0025) only.
 fn check_map_path(path: &str) -> Result<(), String> {
-    if path.ends_with(".lumencarta") {
+    if path.ends_with(".lumencarta") || path.ends_with(".lcrec") {
         Ok(())
     } else {
-        Err(format!("Only .lumencarta files can be opened or saved here: {path}"))
+        Err(format!(
+            "Only .lumencarta maps and .lcrec recordings can be opened or saved here: {path}"
+        ))
     }
 }
 
@@ -564,6 +567,8 @@ mod tests {
         assert!(check_map_path("/tmp/a.lumencarta").is_ok());
         assert!(check_map_path("/etc/passwd").is_err());
         assert!(check_map_path("/tmp/a.lumencarta.bak").is_err());
+        assert!(check_map_path("/tmp/bug.lcrec").is_ok());
+        assert!(check_map_path("/tmp/bug.lcrec.json").is_err());
     }
 
     #[test]

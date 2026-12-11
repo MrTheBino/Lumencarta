@@ -3,7 +3,7 @@ import { ask, open, save } from '@tauri-apps/plugin-dialog';
 import type { FileAccess } from '@lumencarta/core';
 import { readLcplugin, type PluginFile } from './plugin-install';
 
-/** File access through the Tauri shell (only `.lumencarta` files, written atomically). */
+/** File access through the Tauri shell (`.lumencarta` maps and `.lcrec` recordings, written atomically). */
 export const tauriFiles: FileAccess = {
   read: (path) => invoke<string>('read_map_file', { path }),
   write: (path, contents) => invoke<undefined>('write_map_file', { path, contents }),
@@ -39,6 +39,20 @@ export async function chooseFileToSave(suggestedName: string): Promise<string | 
   const path = await save({ filters: FILTERS, defaultPath: `${suggestedName}.lumencarta` });
   if (path === null) return null;
   return path.endsWith('.lumencarta') ? path : `${path}.lumencarta`;
+}
+
+/**
+ * Asks where to save a recording of actions (ADR-0025). Outside Tauri (tests) the suggested name
+ * is used. Adds the extension if the user left it out.
+ */
+export async function chooseRecordingPath(suggestedName: string): Promise<string | null> {
+  if (!isTauri()) return `${suggestedName}.lcrec`;
+  const path = await save({
+    filters: [{ name: 'Lumencarta recording', extensions: ['lcrec'] }],
+    defaultPath: `${suggestedName}.lcrec`,
+  });
+  if (path === null) return null;
+  return path.toLowerCase().endsWith('.lcrec') ? path : `${path}.lcrec`;
 }
 
 /** Asks for a folder (e.g. the pack folder). `null` when cancelled or outside Tauri. */

@@ -124,6 +124,8 @@ export class EditorUiState {
   roofStyle = $state<Record<string, unknown>>({ builtin: 'roof-red-tiles' });
   roofPitch = $state(35);
   showRoofs = $state(true);
+  /** Recording actions for a bug report (ADR-0025). */
+  recording = $state(false);
   /** Whether the map's lighting panel is open. */
   lightingOpen = $state(false);
   /** Whether the map's shadow settings panel is open. */
