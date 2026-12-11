@@ -25,10 +25,14 @@ test('the picker shows previews, opens next to the tool bar and remembers recent
   // Every option has a preview image that loaded.
   const tiles = picker.getByTestId('texture-option');
   await expect(tiles.first().locator('img')).toBeVisible();
-  const loaded = await tiles
-    .locator('img')
-    .evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0));
-  expect(loaded).toBe(true);
+  // (They load one after another; a slower machine needs a moment, R-02.)
+  await expect
+    .poll(() =>
+      tiles
+        .locator('img')
+        .evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
   // Search narrows the list; Escape closes it.
   await picker.getByTestId('texture-search').fill('wood');
   expect(await tiles.evaluateAll((t) => t.map((e) => e.getAttribute('data-key')))).toEqual([

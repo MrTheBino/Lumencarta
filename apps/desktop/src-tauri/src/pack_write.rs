@@ -325,7 +325,11 @@ mod tests {
             std::fs::write(d.join(f), b"x").unwrap();
         }
         let files = image_files(&d).unwrap();
-        let names: Vec<String> = files.iter().map(|f| f.rsplit('/').next().unwrap().to_string()).collect();
+        // The system's separator (Windows: backslashes, R-02).
+        let names: Vec<String> = files
+            .iter()
+            .map(|f| std::path::Path::new(f).file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
         assert_eq!(names, vec!["b.PNG", "a.webp"]);
     }
 }

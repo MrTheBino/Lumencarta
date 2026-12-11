@@ -10,7 +10,7 @@ test('scatter brush: assets chosen in the browser, live preview equals the resul
     .getByTestId('asset-thumb')
     .filter({ hasText: 'table' })
     .first()
-    .click({ modifiers: ['Control'] });
+    .click({ modifiers: ['ControlOrMeta'] }); // ⌘ on macOS, where Ctrl+click is a right click
   await page.getByTestId('tool-scatter').click();
   await expect(page.getByTestId('scatter-panel')).toContainText('crate');
   await expect(page.getByTestId('scatter-panel')).toContainText('table');

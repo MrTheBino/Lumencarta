@@ -260,6 +260,12 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   on Windows did not find its own walls and floors (6 of the 9 failures: ddpack drafts, the MCP
   pack tools, roof styles). It splits at `/` and `\` now; pack paths keep `/`. Regression test
   with Windows paths in `draft.test.ts` (fails on Linux too without the fix).
+- **Second all-systems run** (`7dcb3fd`): Linux green. Windows: unit tests pass now; one Rust
+  test failed (it took file names with `rsplit('/')`; it uses `Path::file_name` now), so e2e,
+  build and smoke did not run yet. macOS: 123 of 146 e2e pass, every map canvas screenshot
+  among them; 21 panel screenshots differ (Q-142); the scatter test pressed Ctrl+click, a right
+  click on macOS (now `ControlOrMeta`; the app took ⌘ already, Enter with ⌘ now too); the
+  texture picker test did not wait for its preview images (now polls).
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

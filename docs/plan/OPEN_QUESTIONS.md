@@ -11,10 +11,18 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 ### Q-142 · Phase 11 · Screenshot tests on Windows and macOS
 
 The screenshot references are made on Linux (one reference set, Q-001). Fonts are now the
-same everywhere (ADR-0026), but WebView and software rendering may still differ. When the
-all-systems CI run shows the result: **(a)** on Windows and macOS run the e2e tests without the
-screenshot comparison (the other checks stay) (**recommended if they differ**); **(b)** keep a
-second reference set per system; **(c)** compare everywhere if they match.
+same everywhere (ADR-0026), but WebView and software rendering may still differ.
+
+**Measured on macOS (CI run of 2026-12-11, `7dcb3fd`):** 123 of 146 e2e tests pass, among them
+**every screenshot of the map canvas**. 21 screenshots of panels and dialogs differ: Chrome on
+macOS draws text with CoreText, not FreeType, so the fixed font setup (`e2e/fonts.conf`) has no
+effect there. (Two more failures were test faults, fixed: Ctrl+click is a right click on macOS;
+a check did not wait for preview images.) Windows: not known yet, the run stopped earlier.
+
+Options: **(a)** on Windows and macOS compare the map canvas screenshots, not the panel and
+dialog screenshots (their other checks stay) (**recommended**: the canvas is what Lumencarta
+draws, the panels are the system's text rendering); **(b)** no screenshot comparison at all on
+Windows and macOS; **(c)** a second set of panel references per system.
 
 Raised by: agent, 2026-12-11.
 

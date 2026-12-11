@@ -50,7 +50,7 @@
   aria-pressed={chosen}
   onclick={(e) => onchoose?.(entry, e.ctrlKey || e.metaKey || e.shiftKey)}
   onkeydown={(e) => {
-    if (e.key === 'Enter') onchoose?.(entry, e.ctrlKey || e.shiftKey);
+    if (e.key === 'Enter') onchoose?.(entry, e.ctrlKey || e.metaKey || e.shiftKey);
   }}
   draggable="true"
   ondragstart={dragStart}
