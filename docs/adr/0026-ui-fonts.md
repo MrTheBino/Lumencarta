@@ -23,7 +23,11 @@ would show on Windows and macOS.
    `index.html` sets the sans family for the body and for buttons, fields and lists.
 3. **Generated:** `apps/desktop/scripts/ui-fonts.py` writes the symbol files, `fonts.css` and
    `symbols.json` from the Noto fonts installed on the machine. Run it after adding a symbol.
-4. **Guarded** by `apps/desktop/test/ui-fonts.test.ts`:
+4. **Screenshot tests** run Chromium with `e2e/fonts.conf`: the system's font setup, then fixed
+   rendering settings (antialiasing, subpixel order, LCD filter). Chromium takes these from
+   fontconfig also for web fonts; with the runner's own settings the text of 8 panels still
+   differed on CI.
+5. **Guarded** by `apps/desktop/test/ui-fonts.test.ts`:
    - every character beyond ASCII in the UI and core sources is in a shipped font;
    - no panel names a generic font family without a Lumencarta family first.
 

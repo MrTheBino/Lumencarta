@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -40,6 +41,11 @@ export default defineConfig({
         deviceScaleFactor: 1,
         launchOptions: {
           args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+          // Fixed font setup, the same on every machine (Q-129): see e2e/fonts.conf.
+          env: {
+            ...process.env,
+            FONTCONFIG_FILE: fileURLToPath(new URL('e2e/fonts.conf', import.meta.url)),
+          },
         },
       },
     },
