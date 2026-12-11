@@ -443,10 +443,10 @@ screen coordinates, and sessions can be recorded and replayed for bug reports (Q
 
 **Done when:**
 
-- [ ] A brush stroke on a 100 × 100 map can be measured through MCP, and the result is written
+- [x] A brush stroke on a 100 × 100 map can be measured through MCP, and the result is written
       down.
-- [ ] Every control has an accessible name, checked by a test.
-- [ ] A recorded session replays into the same map, exactly.
+- [x] Every control has an accessible name, checked by a test.
+- [x] A recorded session replays into the same map, exactly. (accepted by the maintainer, 2026-12-11)
 
 ---
 

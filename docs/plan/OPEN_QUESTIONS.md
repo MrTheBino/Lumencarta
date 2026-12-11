@@ -8,7 +8,23 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-127 · Roadmap · What next after phase 16?
+
+Phase 16 is done (P16-08 accepted). Phases 13 and 14 wait only for their acceptance (P13-09,
+P14-08); installers and updates are paused. Phase 16 found three small things, not changed
+then:
+
+- **(a) The three findings as small items – recommended:**
+  - **UI-13:** the settings dialog closes with Escape, like the other panels.
+  - **A faster stroke commit:** releasing a very long mood stroke costs 290–330 ms
+    (`perf-brushes.md`). The command could take the painted raster tiles instead of painting the
+    stroke again, but that is a change to ADR-0014 and needs its own small ADR.
+  - **The PixiJS warning:** "textureSource destroyed while still bound" in the `generate_rooms`
+    test; older than phase 15, cause unknown.
+- **(b) Installers and updates** (phase 11's paused part).
+- **(c)** Something else (say what).
+
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 

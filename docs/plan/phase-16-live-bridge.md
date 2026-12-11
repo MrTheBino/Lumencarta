@@ -18,19 +18,19 @@ bridge (ADR-0004), without a dependency:
 
 ## Done when
 
-- [ ] A brush stroke on a 100 × 100 map can be measured through MCP: frame interval and work time
+- [x] A brush stroke on a 100 × 100 map can be measured through MCP: frame interval and work time
       per gesture (mean, p95, worst), for the terrain and the mood brush. The result is written
       down in `docs/behavior/`.
-- [ ] Every button, field and choice of the editor has an accessible name, checked by a test.
+- [x] Every button, field and choice of the editor has an accessible name, checked by a test.
       E2E tests use a helper that refuses a map point covered by a panel, with a clear message.
-- [ ] A session recorded in the app replays into the same map, exactly. It works as a bug report
+- [x] A session recorded in the app replays into the same map, exactly. It works as a bug report
       file, and through MCP.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] New session operations and MCP tools have descriptions and examples; the recording format is
+- [x] New session operations and MCP tools have descriptions and examples; the recording format is
       versioned, with a test for every version.
-- [ ] No reference image changes, unless an accessible name becomes visible text. The plan does
+- [x] No reference image changes, unless an accessible name becomes visible text. The plan does
       not expect that.
 
 ## What is known
