@@ -509,6 +509,8 @@ export class LightMap {
     this.#built.clear();
     this.#lights.removeChildren(); // the sun mesh is destroyed with its own geometry below
     this.#sunMesh?.destroy();
+    // The sun's shader binds the mask target: destroy it before the target.
+    this.#sunShader?.destroy();
     this.#lights.destroy({ children: true });
     this.#glows.destroy({ children: true });
     this.#sunMask.destroy({ children: true });
