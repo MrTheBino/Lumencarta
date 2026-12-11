@@ -296,6 +296,13 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
     `version:set` writes the version into `download`, the version test checks it.
   - Started by hand, the workflow is a dry run: it builds and keeps the files as workflow
     artifacts for 7 days; nothing is published.
+- **Dry run of the release workflow** (2026-12-11, `c62e986`): all jobs green. Built:
+  `Lumencarta_0.16.0_amd64.AppImage` (86 MB, carries its WebKit), `Lumencarta_0.16.0_amd64.deb`
+  (7.9 MB), `Lumencarta_0.16.0_x64-setup.exe` (6.5 MB), `Lumencarta_0.16.0_universal.dmg`
+  (15 MB), `lumencarta-importer.zip` and `module.json` (version and download 0.16.0). The
+  AppImage started on the maintainer's Linux in smoke mode: it loaded the packs, placed an asset
+  and a door, and rendered its first frame. **R-03 done**; whether the DMG and the installer
+  start on a Mac and on Windows is the fresh-install check (R-06, Q-145).
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.
