@@ -85,3 +85,23 @@ test('the picker window of the room floor', async ({ page }) => {
   await expect(picker.locator('img').first()).toBeVisible();
   await expect(picker).toHaveScreenshot('texture-picker.png');
 });
+
+test('a long pack name does not squeeze the search field (UI-18)', async ({ page }) => {
+  await openEditor(page);
+  await page.getByTestId('tool-room').click();
+  await page.getByTestId('wall-style').click();
+  const picker = page.getByTestId('texture-picker');
+  await expect(picker).toBeVisible();
+  // A pack name as long as real ones get (the test pack's name is short).
+  await picker.locator('select').evaluate((select) => {
+    const option = document.createElement('option');
+    option.textContent = 'Forgotten Adventures – Objects, Flora and Terrain Collection Vol. 35';
+    select.append(option);
+  });
+  const search = await picker.getByTestId('texture-search').boundingBox();
+  const list = await picker.locator('select').boundingBox();
+  const box = await picker.boundingBox();
+  if (!search || !list || !box) throw new Error('picker not laid out');
+  expect(search.width).toBeGreaterThanOrEqual(list.width);
+  expect(list.width).toBeLessThanOrEqual(box.width * 0.45);
+});

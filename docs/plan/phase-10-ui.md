@@ -264,6 +264,17 @@ Editing its points needed the path tool; the select tool showed only texture, wi
 mode at once: its points show and can be dragged, removed (right click), inserted (double click
 on the line) and extended at the ends, as with the path tool (UI-15). The panel says how.
 
+### UI-18 · The texture picker's search field was squeezed
+
+**Problem (maintainer, 2026-12-11, screenshot):** with real packs the search field of the
+texture picker was only a few pixels wide.
+
+**Found:** the pack list is as wide as its longest pack name, and the search field could shrink
+to nothing.
+
+**Decided (maintainer, 2026-12-11):** the search keeps at least 8 em; the pack list takes at
+most 45 % of the row and shortens long names.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -524,3 +535,11 @@ drawn by the same code as before.
 - **Test:** E2E `path-extend.spec.ts` selects a path with the select tool, then drags a point,
   inserts and removes one, and extends the end (Backspace, Enter); each is one undo step and the
   path stays selected.
+
+## Implementation (UI-18)
+
+- CSS in `TexturePicker.svelte`: search `min-width: 8em`; pack list `flex: 0 1 auto`,
+  `max-width: 45%`.
+- **Test:** E2E `texture-picker.spec.ts` adds a long pack name to the list. The search then stays
+  at least as wide as the list, and the list at most 45 % of the picker. Before the fix the search
+  was 14 px wide. The picker's reference image is unchanged (the test pack's name is short).

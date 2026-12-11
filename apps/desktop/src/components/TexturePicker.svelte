@@ -280,9 +280,15 @@
     display: flex;
     gap: 6px;
   }
+  /* Long pack names would make the list as wide as the longest and squeeze the search (UI-18). */
   .filters input {
     flex: 1;
+    min-width: 8em;
+  }
+  .filters select {
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 45%;
   }
   input,
   select {
