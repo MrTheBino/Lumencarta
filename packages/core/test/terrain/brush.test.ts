@@ -178,3 +178,37 @@ describe('fillArea', () => {
     expect(fillArea(soft, 256, [], 2, 1, 0)).toBe(0);
   });
 });
+
+describe('paintStroke equals the live preview (phase 16)', () => {
+  it('property: one mix per pixel at its highest coverage gives exactly the point-by-point result', () => {
+    const point = fc.record({
+      x: fc.integer({ min: -100, max: 1600 }),
+      y: fc.integer({ min: -100, max: 1600 }),
+    });
+    const stroke = fc.record({
+      points: fc.array(point, { minLength: 1, maxLength: 12 }),
+      radius: fc.integer({ min: 0, max: 400 }),
+      softness: fc.double({ min: 0, max: 1, noNaN: true }),
+      opacity: fc.double({ min: 0, max: 1, noNaN: true }),
+      fray: fc.double({ min: 0, max: 1, noNaN: true }),
+      seed: fc.nat(1000),
+      slot: fc.integer({ min: 0, max: 3 }),
+    });
+    fc.assert(
+      fc.property(stroke, stroke, (before, s) => {
+        // Both start from the same painted raster (not only default weights).
+        const start = new SplatRaster(6, 6, 4, {});
+        paintStroke(start, 256, before);
+        const tiles = start.toTiles();
+        const batch = new SplatRaster(6, 6, 4, tiles);
+        const preview = new SplatRaster(6, 6, 4, tiles);
+        const changedBatch = paintStroke(batch, 256, s);
+        const painter = new StrokePainter(preview, 256, s);
+        for (const p of s.points) painter.add(p);
+        expect(batch.toTiles()).toEqual(preview.toTiles());
+        expect(changedBatch).toBe(painter.changed());
+      }),
+      { numRuns: 100 }, // the plain case is also covered by the test above
+    );
+  });
+});

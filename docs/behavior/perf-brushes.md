@@ -55,3 +55,22 @@ ms mean and 38–57 ms worst.
     a few milliseconds.
   - A faster commit, without painting the whole stroke again (ADR-0014), would be a performance
     item of its own if the maintainer wants it.
+
+## After the faster commit (Q-127, 2026-12-11)
+
+`paintStroke` now finds every pixel's highest coverage first and mixes each pixel once. The live
+preview mixed a pixel again whenever its coverage grew. The result is the same: a property test
+compares it with the point-by-point painting, and the example map's reference file is unchanged.
+
+Commit times measured the same way (release build, `pnpm live-check`, load average about 20–35):
+
+| Brush   | Map       | Points | Commit before | Commit after |
+| ------- | --------- | ------ | ------------- | ------------ |
+| terrain | 40 × 40   | 290    | 40 ms         | 23 ms        |
+| mood    | 40 × 40   | 290    | 100 ms        | 53 ms        |
+| terrain | 100 × 100 | 763    | 97 ms         | 45 ms        |
+| mood    | 100 × 100 | 763    | 290 ms        | 115 ms       |
+
+The CPU profile before the change: nearly all of the time was the brush's pixel loop
+(`mixPixel`, the raster writes), not the drawing afterwards. In Node, the command alone took
+102 ms (terrain) and 447 ms (mood) for the 763-point stroke, and 42 ms and 137 ms after it.

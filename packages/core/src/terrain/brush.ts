@@ -123,6 +123,36 @@ export function strokeCoverage(stroke: BrushStroke, p: Point): number {
 }
 
 /**
+ * Calls `visit` with every splat pixel the segment a–b (or the point a) of a brush touches and the
+ * coverage there; returns the pixel range, or null when the brush paints nothing.
+ */
+function segmentCoverage(
+  raster: SplatRaster,
+  cellSizePx: number,
+  brush: Brush,
+  a: Point,
+  b: Point | undefined,
+  visit: (key: number, coverage: number) => void,
+): { x0: number; y0: number; x1: number; y1: number } | null {
+  if (!(brush.radius > 0)) return null;
+  const p = b ?? a;
+  const r = brush.radius * (1 + brush.fray * 0.35);
+  const range = pixelRange(raster, cellSizePx, {
+    minX: Math.min(a.x, p.x) - r,
+    minY: Math.min(a.y, p.y) - r,
+    maxX: Math.max(a.x, p.x) + r,
+    maxY: Math.max(a.y, p.y) + r,
+  });
+  if (range.x0 > range.x1 || range.y0 > range.y1) return null;
+  for (let y = range.y0; y <= range.y1; y++)
+    for (let x = range.x0; x <= range.x1; x++) {
+      const c = centre(x, y, cellSizePx, raster.perCell);
+      visit(y * raster.width + x, coverageAt(brush, c, segmentDistance(c, a, b)));
+    }
+  return range;
+}
+
+/**
  * Paints a stroke point by point (the editor's live preview). Each splat pixel keeps the highest
  * coverage of any segment so far and is mixed once from its original weights, so the result after
  * all points equals painting the whole stroke at once (`paintStroke` uses this class).
@@ -143,35 +173,23 @@ export class StrokePainter {
     const a = this.#last ?? p;
     const b = this.#last ? p : undefined;
     this.#last = p;
-    if (!(this.brush.radius > 0)) return null;
-    const r = this.brush.radius * (1 + this.brush.fray * 0.35);
-    const range = pixelRange(this.raster, this.cellSizePx, {
-      minX: Math.min(a.x, p.x) - r,
-      minY: Math.min(a.y, p.y) - r,
-      maxX: Math.max(a.x, p.x) + r,
-      maxY: Math.max(a.y, p.y) + r,
-    });
-    if (range.x0 > range.x1 || range.y0 > range.y1) return null;
-    for (let y = range.y0; y <= range.y1; y++) {
-      for (let x = range.x0; x <= range.x1; x++) {
-        const c = centre(x, y, this.cellSizePx, this.raster.perCell);
-        const coverage = coverageAt(this.brush, c, segmentDistance(c, a, b));
-        const key = y * this.raster.width + x;
-        if (coverage <= (this.#cover.get(key) ?? 0)) continue;
-        this.#cover.set(key, coverage);
-        let base = this.#base.get(key);
-        if (!base) {
-          base = Uint8Array.from(this.raster.get(x, y));
-          this.#base.set(key, base);
-        }
-        this.raster.set(
-          x,
-          y,
-          mixPixel(base, this.brush.slot, Math.min(1, coverage * this.brush.opacity)),
-        );
+    const width = this.raster.width;
+    return segmentCoverage(this.raster, this.cellSizePx, this.brush, a, b, (key, coverage) => {
+      if (coverage <= (this.#cover.get(key) ?? 0)) return;
+      this.#cover.set(key, coverage);
+      const x = key % width;
+      const y = Math.floor(key / width);
+      let base = this.#base.get(key);
+      if (!base) {
+        base = Uint8Array.from(this.raster.get(x, y));
+        this.#base.set(key, base);
       }
-    }
-    return range;
+      this.raster.set(
+        x,
+        y,
+        mixPixel(base, this.brush.slot, Math.min(1, coverage * this.brush.opacity)),
+      );
+    });
   }
 
   /** Number of splat pixels whose weights differ from before the stroke. */
@@ -185,11 +203,36 @@ export class StrokePainter {
   }
 }
 
-/** Paints one stroke into the raster. Returns the number of splat pixels changed. */
+/**
+ * Paints one stroke into the raster. Returns the number of splat pixels changed.
+ *
+ * The result equals adding the points one by one with `StrokePainter` (the editor's live preview):
+ * there a pixel is mixed again from its original weights whenever its coverage grows, so it ends
+ * as its original weights mixed once with its highest coverage. This computes that directly –
+ * every pixel's highest coverage first, then one mix per pixel – which spares the repeated mixes
+ * of a long stroke (phase 16: 290 ms on releasing a 763-point mood stroke).
+ */
 export function paintStroke(raster: SplatRaster, cellSizePx: number, stroke: BrushStroke): number {
-  const painter = new StrokePainter(raster, cellSizePx, stroke);
-  for (const p of stroke.points) painter.add(p);
-  return painter.changed();
+  const cover = new Map<number, number>();
+  let last: Point | null = null;
+  for (const p of stroke.points) {
+    segmentCoverage(raster, cellSizePx, stroke, last ?? p, last ? p : undefined, (key, c) => {
+      if (c > (cover.get(key) ?? 0)) cover.set(key, c);
+    });
+    last = p;
+  }
+  let changed = 0;
+  for (const [key, coverage] of cover) {
+    const x = key % raster.width;
+    const y = Math.floor(key / raster.width);
+    const base = raster.get(x, y);
+    const mixed = mixPixel(base, stroke.slot, Math.min(1, coverage * stroke.opacity));
+    if (mixed.some((w, k) => w !== base[k])) {
+      raster.set(x, y, mixed);
+      changed++;
+    }
+  }
+  return changed;
 }
 
 /**
