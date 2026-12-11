@@ -8,7 +8,22 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-121 · Roadmap · What comes after phase 15?
+
+Phase 15 is done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08); phase 10
+stays open for UI items; installers and updates are paused. Candidates:
+
+- **(a) Posts at wall corners** as phase 10 item UI-12 (named with the mood reference, Q-109):
+  wooden or stone posts where walls meet, from pack objects or built-in ones, set per wall style.
+  Small, and it finishes the look of buildings – **recommended**.
+- **(b) The live bridge ideas (Q-094)** as a phase:
+  - a frame trace per brush stroke;
+  - finding controls by name for tests and agents;
+  - recorded actions for bug reports.
+- **(c) Installers and updates** (phase 11's paused part), when the maintainer wants to release.
+- **(d)** Something else (say what).
+
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 
