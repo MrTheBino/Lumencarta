@@ -267,3 +267,16 @@ export {
   type LightTexture,
 } from './elements/light';
 export { findStylePreset, STYLE_PRESETS, type StylePreset } from './styles/presets';
+export {
+  parseRecording,
+  Recorder,
+  RECORDING_FORMAT,
+  RECORDING_VERSION,
+  replayRecording,
+  serializeRecording,
+  type Recording,
+  type RecordingResult,
+  type RecordingStep,
+  type ReplayResult,
+} from './session/recording';
+export type { DocumentStep, StepObserver } from './document/document';

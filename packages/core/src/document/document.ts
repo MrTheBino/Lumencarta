@@ -8,6 +8,20 @@ export type ChangeReason = 'dispatch' | 'undo' | 'redo' | 'replace' | 'saved';
 
 export type DocumentListener = (state: MapState, reason: ChangeReason) => void;
 
+/**
+ * A change as it was applied (ADR-0025, recorded actions): a command with the parameters it ran
+ * with, one completed transaction, undo or redo with the number of steps really reverted or
+ * repeated, or a whole new map.
+ */
+export type DocumentStep =
+  | { readonly do: Invocation }
+  | { readonly transaction: string; readonly steps: readonly Invocation[] }
+  | { readonly undo: number }
+  | { readonly redo: number }
+  | { readonly replace: MapState };
+
+export type StepObserver = (step: DocumentStep) => void;
+
 export type DispatchResult =
   | { readonly ok: true; readonly state: MapState; readonly notes?: readonly string[] }
   | { readonly ok: false; readonly error: CommandError };
@@ -45,6 +59,7 @@ export class MapDocument {
   #state: MapState;
   readonly #history: History;
   readonly #listeners = new Set<DocumentListener>();
+  readonly #observers = new Set<StepObserver>();
   #transaction: OpenTransaction | undefined;
 
   constructor(
@@ -72,6 +87,7 @@ export class MapDocument {
     } else {
       const label = this.registry.commands.get(invocation.type)?.title ?? invocation.type;
       this.#history.push(label, [applied], [outcome.inverse]);
+      this.#observe({ do: applied });
     }
     this.#emit('dispatch');
     return { ok: true, state: this.#state, ...(outcome.notes && { notes: outcome.notes }) };
@@ -98,7 +114,10 @@ export class MapDocument {
       throw error;
     }
     this.#transaction = undefined;
-    if (open.forward.length > 0) this.#history.push(label, open.forward, open.inverse);
+    if (open.forward.length > 0) {
+      this.#history.push(label, open.forward, open.inverse);
+      this.#observe({ transaction: label, steps: [...open.forward] });
+    }
     return result;
   }
 
@@ -113,7 +132,10 @@ export class MapDocument {
       this.#history.markUndone();
       labels.push(step.label);
     }
-    if (labels.length > 0) this.#emit('undo');
+    if (labels.length > 0) {
+      this.#observe({ undo: labels.length });
+      this.#emit('undo');
+    }
     return labels;
   }
 
@@ -138,7 +160,10 @@ export class MapDocument {
       this.#history.markRedone(inverse);
       labels.push(step.label);
     }
-    if (labels.length > 0) this.#emit('redo');
+    if (labels.length > 0) {
+      this.#observe({ redo: labels.length });
+      this.#emit('redo');
+    }
     return labels;
   }
 
@@ -151,6 +176,7 @@ export class MapDocument {
     this.#state = state;
     this.#history.clear();
     if (options.unsaved) this.#history.markUnsaved();
+    this.#observe({ replace: state });
     this.#emit('replace');
   }
 
@@ -174,6 +200,21 @@ export class MapDocument {
   }
 
   /** Calls `listener` after every change. Returns a function that unsubscribes. */
+  /**
+   * Observes every change as it is applied (recorded actions, ADR-0025). A rolled-back
+   * transaction is not reported. Returns the function that stops observing.
+   */
+  observeSteps(observer: StepObserver): () => void {
+    this.#observers.add(observer);
+    return () => {
+      this.#observers.delete(observer);
+    };
+  }
+
+  #observe(step: DocumentStep): void {
+    for (const observer of this.#observers) observer(step);
+  }
+
   subscribe(listener: DocumentListener): () => void {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);

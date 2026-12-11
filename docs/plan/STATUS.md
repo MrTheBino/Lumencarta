@@ -91,7 +91,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P16-03 | MCP get_frame_trace, measure_stroke; measurement in docs/behavior | P16-02 | todo | – | – | 2026-12-11 |
 | P16-04 | Accessible names for every control; E2E name test | approval | todo | – | – | 2026-12-11 |
 | P16-05 | E2E helpers mapPoint, control; map-dragging tests moved | P16-04 | todo | – | – | 2026-12-11 |
-| P16-06 | Core: recording format; app: record, stop and save | P16-01 | todo | – | – | 2026-12-11 |
+| P16-06 | Core: recording format; app: record, stop and save | P16-01 | in-progress: core (format, recorder, replay) done; app waits | agent:claude | main | 2026-12-11 |
 | P16-07 | Replay (session, MCP replay_recording); exact-replay test | P16-06 | todo | – | – | 2026-12-11 |
 | P16-08 | Acceptance: replayed recording, brush trace on a large map | all | todo | maintainer | – | 2026-12-11 |
 
