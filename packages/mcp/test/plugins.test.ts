@@ -289,8 +289,9 @@ describe('plugins in the MCP server', () => {
 describe('plugin settings', () => {
   it('finds the plugin folder and reads granted permissions from plugins.json', async () => {
     expect(pluginsDir({ LUMENCARTA_PLUGINS_DIR: '/p' })).toBe('/p');
-    expect(pluginsDir({ XDG_CONFIG_HOME: '/c' })).toBe('/c/lumencarta/plugins');
-    expect(grantsFile({ XDG_CONFIG_HOME: '/c' })).toBe('/c/lumencarta/plugins.json');
+    // Paths with the system's separator (Windows: backslashes, R-02).
+    expect(pluginsDir({ XDG_CONFIG_HOME: '/c' })).toBe(join('/c', 'lumencarta', 'plugins'));
+    expect(grantsFile({ XDG_CONFIG_HOME: '/c' })).toBe(join('/c', 'lumencarta', 'plugins.json'));
     const file = join(dir, 'plugins.json');
     expect(await readGrants(file, 'x')).toEqual([]);
     await writeFile(

@@ -248,3 +248,18 @@ Q-146 first release 0.16.0; Q-142 and Q-145 open). Started by the maintainer on 
 ### Questions
 
 Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
+
+### Notes from the implementation (R-02)
+
+- **All-systems CI run of 2026-12-11** (`ca2caff`): Linux green. Windows failed in the unit
+  tests (9); the later steps (Rust tests, e2e, build, smoke) did not run. macOS was cancelled
+  before it failed anything: a push to `main` cancels a running CI run of the same branch
+  (`concurrency`), so an all-systems run needs a quiet `main` while it runs.
+- **Windows bug in the pack editor:** `baseName` split only at `/`. A user's file
+  `C:\Users\…\stone.png` became the asset `textures/walls/C__Users_…_stone.png`, so a pack made
+  on Windows did not find its own walls and floors (6 of the 9 failures: ddpack drafts, the MCP
+  pack tools, roof styles). It splits at `/` and `\` now; pack paths keep `/`. Regression test
+  with Windows paths in `draft.test.ts` (fails on Linux too without the fix).
+- **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
+  paths, while the code joins with the system's separator. They compare with `join()` now; what
+  they check is unchanged.

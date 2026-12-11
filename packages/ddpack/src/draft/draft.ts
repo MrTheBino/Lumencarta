@@ -84,8 +84,11 @@ export function kindOfPath(path: string): AssetKind | null {
  */
 export const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** A file name's last part (after the last slash). */
-export const baseName = (path: string): string => path.split('/').pop() ?? path;
+/**
+ * A path's last part, after the last slash or backslash: the user's files come with the system's
+ * separator (Windows: `C:\Users\…\stone.png`), pack paths with `/` (R-02).
+ */
+export const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 
 /** `text` as lowercase words with dashes. */
 export function slug(text: string): string {

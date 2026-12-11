@@ -113,22 +113,25 @@ afterEach(async () => {
 describe('discovery', () => {
   it('follows the same directory rules as the app', () => {
     expect(discoveryDir({ LUMENCARTA_DISCOVERY_DIR: '/x' })).toBe('/x');
-    expect(discoveryDir({ XDG_RUNTIME_DIR: '/run/user/1000' })).toBe('/run/user/1000/lumencarta');
+    // Paths with the system's separator (Windows: backslashes, R-02).
+    expect(discoveryDir({ XDG_RUNTIME_DIR: '/run/user/1000' })).toBe(
+      join('/run/user/1000', 'lumencarta'),
+    );
     expect(discoveryDir({ USER: 'ann' })).toMatch(/lumencarta-ann$/);
   });
 
   it('also looks in /run/user/<uid> when XDG_RUNTIME_DIR is missing (reduced client env)', () => {
     expect(discoveryDirs({ USER: 'ann' }, 1000)).toEqual([
       expect.stringMatching(/lumencarta-ann$/), // where an app without XDG_RUNTIME_DIR writes
-      '/run/user/1000/lumencarta', // where an app started from the desktop writes
+      join('/run/user/1000', 'lumencarta'), // where an app started from the desktop writes
     ]);
     expect(discoveryDirs({ XDG_RUNTIME_DIR: '/run/user/1000', USER: 'ann' }, 1000)).toEqual([
-      '/run/user/1000/lumencarta',
+      join('/run/user/1000', 'lumencarta'),
       expect.stringMatching(/lumencarta-ann$/),
     ]);
     // With XDG_RUNTIME_DIR set elsewhere, /run/user/<uid> is not searched.
     expect(discoveryDirs({ XDG_RUNTIME_DIR: '/tmp/xdg', USER: 'ann' }, 1000)).toEqual([
-      '/tmp/xdg/lumencarta',
+      join('/tmp/xdg', 'lumencarta'),
       expect.stringMatching(/lumencarta-ann$/),
     ]);
     expect(discoveryDirs({ LUMENCARTA_DISCOVERY_DIR: '/x' }, 1000)).toEqual(['/x']);

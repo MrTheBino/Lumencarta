@@ -402,6 +402,20 @@ describe('PackDraft edge cases', () => {
     expect(d.assets).toEqual(base().assets);
   });
 
+  it('takes the file name of Windows paths too (R-02: built on Windows, packs had no walls)', () => {
+    expect(cleanName('C:\\Users\\me\\Pictures\\My Rock.png')).toBe('My Rock.png');
+    const d = addFiles(createDraft(meta), [
+      { file: 'C:\\Users\\me\\Pictures\\stone.png', kind: 'walls' },
+    ]).draft;
+    expect(d.assets.map((a) => a.path)).toEqual(['textures/walls/stone.png']);
+    const roof = addRoofStyle(createDraft(meta), 'Slate', [
+      'C:\\roof\\tiles.png',
+      'C:\\roof\\edge.png',
+    ]);
+    if (typeof roof === 'string') throw new Error(roof);
+    expect(roof.paths).toEqual(['textures/roofs/Slate/tiles.png', 'textures/roofs/Slate/edge.png']);
+  });
+
   it('cleans file names and knows the kind of a path', () => {
     expect(cleanName('/x/My Rock (big)!.png')).toBe('My Rock (big)_.png');
     expect(kindOfPath('textures/objects/a.png')).toBe('objects');
