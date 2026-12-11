@@ -14,8 +14,8 @@ export default defineConfig({
   retries: 0,
   // Six browsers at a time: the default (half the cores) overloads the machine with software
   // rendering and single tests time out; six take as long in total (Q-107). The CI runner has
-  // 4 cores: one browser per core there (Q-129).
-  workers: process.env['CI'] ? '100%' : 6,
+  // 4 cores and is at times much slower: two browsers there (Q-129, Q-131).
+  workers: process.env['CI'] ? 2 : 6,
   // A missing reference fails instead of being written: references need the maintainer's approval.
   // Candidates are made on purpose with --update-snapshots=missing (or =all) and moved out.
   updateSnapshots: 'none',

@@ -12,6 +12,17 @@ _None._
 
 ## Resolved
 
+### Q-131 · CI · Timeouts on a slow runner
+
+After Q-129 the panel screenshots match on CI. The next run (`ba5f98c`) had 9 timeouts in heavy
+WebGL tests (sun, roofs, brushes, zoomed walls, floors): the screenshot tests took 8.9 min
+instead of 4.5 min in the run before, which had none with the same setup. Options: **(a)** two
+browsers at a time on CI, locally six as now (**recommended**: the limits stay); **(b)** a longer
+timeout per test on CI (90 s instead of 30 s).
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) two Playwright workers on CI.
+
 ### Q-130 · CI · New panel references with the shipped fonts (Q-129)
 
 With the UI's own fonts (ADR-0026) the 18 screenshots that show panels change:
