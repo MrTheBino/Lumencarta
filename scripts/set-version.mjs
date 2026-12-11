@@ -12,12 +12,6 @@ if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
   process.exit(1);
 }
 
-const json = (file) => {
-  const path = join(root, file);
-  const data = JSON.parse(readFileSync(path, 'utf8'));
-  data.version = version;
-  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
-};
 const replace = (file, pattern, value) => {
   const path = join(root, file);
   const text = readFileSync(path, 'utf8');
@@ -25,11 +19,20 @@ const replace = (file, pattern, value) => {
   writeFileSync(path, text.replace(pattern, value));
 };
 
+// The top-level "version" of a JSON file, replaced in the text so its formatting stays.
+const json = (file) => replace(file, /^(\s{2}"version": )"[^"]*"/m, `$1"${version}"`);
+
 json('package.json');
 json('apps/desktop/package.json');
 json('apps/desktop/src-tauri/tauri.conf.json');
 json('foundry/lumencarta-importer/package.json');
 json('foundry/lumencarta-importer/module.json');
+// Foundry installs the module from the release of this version (R-03).
+replace(
+  'foundry/lumencarta-importer/module.json',
+  /releases\/download\/v[^/]*\//,
+  `releases/download/v${version}/`,
+);
 replace('apps/desktop/src-tauri/Cargo.toml', /^version = "[^"]*"/m, `version = "${version}"`);
 replace(
   'apps/desktop/src-tauri/Cargo.lock',

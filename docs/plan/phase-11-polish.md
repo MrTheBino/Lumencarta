@@ -284,6 +284,18 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   checks that every place agrees. Internal packages (0.0.0, private), the plugin API (1.0.0, its
   own compatibility promise) and the example plugins keep their versions. The About dialog now
   says 0.16.0; its screenshot stays within the tolerance (one digit), the test checks the text.
+- **R-03 (release workflow):** `.github/workflows/release.yml`.
+  - A tag `v<x.y.z>`: the draft job checks that the tag matches `package.json` and creates a
+    draft release with notes generated from the commits.
+  - The app jobs build with `tauri-action` and attach the installers: AppImage and .deb on
+    Ubuntu 22.04 (older glibc, so they run on older systems), NSIS on Windows (installs per user,
+    `installMode: currentUser`), a universal DMG on macOS (`--target universal-apple-darwin`,
+    ad-hoc signed: `signingIdentity: "-"`). `bundle.targets` lists these four.
+  - The Foundry job attaches `lumencarta-importer.zip` and `module.json`. `module.json` has
+    `url`, `manifest` (the latest release's `module.json`) and `download` (this version's zip);
+    `version:set` writes the version into `download`, the version test checks it.
+  - Started by hand, the workflow is a dry run: it builds and keeps the files as workflow
+    artifacts for 7 days; nothing is published.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

@@ -22,6 +22,10 @@ describe("Lumencarta's version (R-01)", () => {
       )?.[1],
       foundryModule: jsonVersion('foundry/lumencarta-importer/module.json'),
       foundryPackage: jsonVersion('foundry/lumencarta-importer/package.json'),
+      // Foundry downloads the module from this version's release (R-03).
+      foundryDownload: /releases\/download\/v([^/]+)\//.exec(
+        read('foundry/lumencarta-importer/module.json'),
+      )?.[1],
     }).toEqual({
       core: version,
       desktop: version,
@@ -30,6 +34,7 @@ describe("Lumencarta's version (R-01)", () => {
       cargoLock: version,
       foundryModule: version,
       foundryPackage: version,
+      foundryDownload: version,
     });
   });
 });
