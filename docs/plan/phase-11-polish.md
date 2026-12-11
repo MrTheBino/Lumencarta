@@ -270,6 +270,9 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   (`roofs-outline`, `select-handles`), go through `expectPanelScreenshot` (`e2e/scenes.ts`):
   compared on Linux, elsewhere only checked to be visible. Map screenshots are compared on every
   system. A new screenshot of a panel or dialog uses `expectPanelScreenshot`.
+- **Third all-systems run** (`a5ae051`): Linux and macOS green (macOS for the first time with
+  build). Windows: unit and Rust tests green; e2e 34 min with 62 timeouts. Q-147 (a): no e2e on
+  Windows in CI.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

@@ -65,10 +65,15 @@ jobs:
       - name: Rust tests (desktop shell)
         run: pnpm test:rust
 
+      # Not on Windows (Q-147): without a GPU, Chromium's software rendering is too slow there
+      # (34 min, 62 timeouts); Linux and macOS test the same frontend, the launch smoke test
+      # and the fresh-install check cover Windows.
       - name: Install Playwright Chromium
+        if: runner.os != 'Windows'
         run: pnpm --filter @lumencarta/desktop exec playwright install --with-deps chromium
 
       - name: Screenshot tests
+        if: runner.os != 'Windows'
         run: pnpm test:e2e
 
       - name: Upload Playwright report

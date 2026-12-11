@@ -19,6 +19,22 @@ Raised by: agent, 2026-12-11.
 
 ## Resolved
 
+### Q-147 · Phase 11 · E2E tests on Windows
+
+All-systems CI run of 2026-12-11 (`a5ae051`): Linux and macOS green. On Windows unit and Rust
+tests pass; the e2e tests took 34 min (Linux: 6) and 62 of 146 failed, nearly all by timeouts
+(the runner has no GPU, Chromium renders in software); 8 map screenshots differed, maybe
+half-drawn under that load. Build and smoke did not run. The e2e tests run in Playwright's
+Chromium, while the app on Windows uses WebView2 with the machine's GPU.
+
+Options: **(a)** no e2e tests on Windows: unit, Rust, build and the launch smoke test; the
+frontend is tested on Linux and macOS, the real Windows look by the fresh-install check (R-06)
+(**recommended**); **(b)** all e2e with one browser and longer limits (over an hour); **(c)** a
+small subset on Windows.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a).
+
 ### Q-142 · Phase 11 · Screenshot tests on Windows and macOS
 
 The screenshot references are made on Linux (one reference set, Q-001). Fonts are now the
