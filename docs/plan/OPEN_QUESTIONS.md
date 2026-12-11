@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-123 · Roadmap · What next after UI-12?
 
 Phases 12 and 15 are done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08);
@@ -23,8 +27,7 @@ phase 10 stays open for UI items; installers and updates are paused. The rest of
 - **(c)** UI items from your own map building (say which).
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (a) recommendation accepted: a phase for the live bridge ideas (Q-094).
 
 ### Q-122 · Phase 10 · Reference files of the posts at wall corners (UI-12)
 
