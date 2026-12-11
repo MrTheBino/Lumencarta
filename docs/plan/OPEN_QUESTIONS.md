@@ -8,7 +8,27 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+Questions Q-124 to Q-126 belong to the phase 16 plan ([phase-16-live-bridge.md](phase-16-live-bridge.md)).
+
+### Q-124 · Phase 16 · How the brushes are measured
+
+Options: (a) a scripted stroke through the session (`measure_stroke`: one point per frame, the
+same path as the mouse) plus the trace of real strokes – **recommended**: Claude can measure on a
+large map without a mouse, repeatably; (b) only the trace of real strokes.
+Raised by: agent, 2026-12-11.
+
+### Q-125 · Phase 16 · MCP tools that click the editor by name
+
+Options: (a) not in this phase; Claude works through the commands, and the names serve the tests
+– **recommended**; (b) include `ui_find` and `ui_click` through the live bridge.
+Raised by: agent, 2026-12-11.
+
+### Q-126 · Phase 16 · What a recording holds
+
+Options: (a) the map at the start and the commands with undo and redo – **recommended**:
+deterministic and small, a replay gives exactly the same map; (b) also mouse and key events (the
+UI is replayed too, but that depends on screen size and layout).
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 

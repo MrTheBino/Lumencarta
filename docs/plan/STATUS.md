@@ -27,6 +27,10 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 **Phase 14 – Pack editor** · implementation plan: [phase-14-pack-editor.md](phase-14-pack-editor.md)
 · plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
+**Phase 16 – Live bridge** (Q-123) · implementation plan:
+[phase-16-live-bridge.md](phase-16-live-bridge.md) · plan state: **proposed** (2026-12-11),
+waiting for approval and Q-124 to Q-126. No code before approval.
+
 **Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
 [phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided). **Done** 2026-12-11 (P15-13 accepted).
 

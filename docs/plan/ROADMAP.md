@@ -430,6 +430,26 @@ by the moon or the sun with long shadows baked into the image (Q-109).
 
 ---
 
+## Phase 16: Live bridge
+
+### Phase 16 – Live bridge: frame traces, controls by name, recorded actions
+
+**Goal:** the editor's smoothness becomes measurable, tests find controls by name instead of
+screen coordinates, and sessions can be recorded and replayed for bug reports (Q-094, Q-123).
+
+- A frame trace per gesture (brush strokes, drags), through MCP
+- Accessible names for every control; E2E helpers that refuse covered map points
+- Recorded actions (start map and commands) that replay exactly, in the app and through MCP
+
+**Done when:**
+
+- [ ] A brush stroke on a 100 × 100 map can be measured through MCP, and the result is written
+      down.
+- [ ] Every control has an accessible name, checked by a test.
+- [ ] A recorded session replays into the same map, exactly.
+
+---
+
 ## Risks and decisions
 
 The biggest risk is graphics performance on Linux. It is therefore measured in phase 0, not at
