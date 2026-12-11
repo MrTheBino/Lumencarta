@@ -242,3 +242,21 @@ Plugin manager (install, enable, update: phase 11), UI panels and render effects
 - Test (`test/catalog.test.ts`): the failing query `"Tables table wood walnut"` next to vegetable
   baskets and crates finds the table alone; "wood" ranks whole words before "WoodenTable". The
   old test's `"b"` matched inside "table" and "objects"; now only "Barrel".
+
+### Q-134 · Command tools refuse unknown asset references
+
+- `createServer` wraps every command tool: before the command runs, `assetReferences` collects
+  each `{pack, path}` in the arguments at any depth (texture, `place_asset`, `scatter_assets`'
+  list, posts, …) and `CatalogService.checkReferences` looks them up in the loaded catalog.
+- An unknown pack or path refuses the call with code `unknown_asset`: the pack folder and the
+  loaded packs, or the closest paths of that pack (same file name first, then shared words; the
+  words every path has, like "textures" and "png", do not count). Nothing is changed.
+- Only the references a tool is given are checked, so a map with packs that are not installed
+  stays editable. Without a pack folder nothing is checked. Built-in textures are not asset
+  references.
+- The check uses the MCP server's catalog (the pack folder from the settings). A pack that is
+  only on the map from the pack editor ("try on the map") is not in it and is refused.
+- Tests (`packages/mcp/test/catalog.test.ts`): `paint_floor` with a path one folder short is
+  refused with the right closest path and the map is unchanged; an unknown pack in `place_asset`
+  and a wrong path inside `scatter_assets`' list are refused; without a pack folder the call
+  goes through.

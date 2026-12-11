@@ -163,6 +163,63 @@ describe('catalog tools', () => {
     });
   });
 
+  it('refuses an asset path the pack does not have, with the closest ones (Q-134)', async () => {
+    const before = (await call('get_map_state')).data;
+    // One folder too few, as in the call that added a floor without texture.
+    const floor = await call('paint_floor', {
+      layerId: 'id-3',
+      shape: { type: 'rectangle', x: 2, y: 2, width: 3, height: 3 },
+      texture: { pack: 'mini0001', path: 'textures/grass.png' },
+    });
+    expect(floor.isError).toBe(true);
+    expect(floor.data).toMatchObject({ ok: false, error: { code: 'unknown_asset' } });
+    expect(floor.text).toContain('is not an asset of pack mini0001 (Mini Pack)');
+    expect(floor.text).toContain('Closest: textures/terrain/grass.png.');
+    // Nothing was added.
+    expect((await call('get_map_state')).data).toEqual(before);
+  });
+
+  it('refuses a pack that is not loaded, and checks references at any depth (Q-134)', async () => {
+    const unknownPack = await call('place_asset', {
+      layerId: 'id-3',
+      pack: 'nope0001',
+      path: 'textures/objects/crate_1x1.png',
+      x: 0,
+      y: 0,
+    });
+    expect(unknownPack.isError).toBe(true);
+    expect(unknownPack.text).toContain('Pack \\"nope0001\\" is not loaded');
+    expect(unknownPack.text).toContain('mini0001 (Mini Pack)');
+    const scatter = await call('scatter_assets', {
+      layerId: 'id-3',
+      assets: [
+        { pack: 'mini0001', path: 'textures/objects/crate_1x1.png' },
+        { pack: 'mini0001', path: 'textures/objects/barrel.webp' },
+      ],
+      points: [
+        { x: 2, y: 2 },
+        { x: 4, y: 3 },
+      ],
+      size: 2,
+    });
+    expect(scatter.isError).toBe(true);
+    expect(scatter.text).toContain('Closest: textures/objects/Barrel.WEBP');
+  });
+
+  it('checks nothing without a pack folder: maps stay editable (Q-134)', async () => {
+    packsDir = null;
+    await client.close();
+    await connect();
+    const placed = await call('place_asset', {
+      layerId: 'id-3',
+      pack: 'other001',
+      path: 'textures/objects/anything.png',
+      x: 0,
+      y: 0,
+    });
+    expect(placed.data).toMatchObject({ ok: true });
+  });
+
   it('the catalog resource summarises packs, kinds, tags and sets', async () => {
     const result = await client.readResource({ uri: 'lumencarta://catalog' });
     const content = result.contents[0];

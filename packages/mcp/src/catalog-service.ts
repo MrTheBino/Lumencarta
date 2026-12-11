@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import {
   Catalog,
   displayName,
+  searchWords,
   roofStyles,
   type RoofPart,
   IMAGE_HEADER_BYTES,
@@ -186,6 +187,43 @@ export class CatalogService {
     return out;
   }
 
+  /**
+   * Checks asset references a tool was given (Q-134): every pack must be loaded and every path
+   * must be one of its assets. Returns the problems, each with the closest assets of that pack;
+   * an empty list when all are known. Without a pack folder nothing can be checked.
+   */
+  async checkReferences(
+    refs: readonly { readonly pack: string; readonly path: string }[],
+  ): Promise<string[]> {
+    let loaded: Loaded;
+    try {
+      loaded = await this.#load(false);
+    } catch (error) {
+      if (error instanceof NoPacksDirError) return [];
+      throw error;
+    }
+    const problems: string[] = [];
+    const packs = loaded.catalog.summary().packs;
+    for (const { pack, path } of refs) {
+      if (loaded.catalog.get(pack, path)) continue;
+      const info = packs.find((p) => p.id === pack);
+      if (!info) {
+        const known = packs.map((p) => `${p.id} (${p.name})`).join(', ') || 'none';
+        problems.push(
+          `Pack "${pack}" is not loaded from the pack folder ${loaded.dir}. Loaded packs: ${known}.`,
+        );
+        continue;
+      }
+      const close = closestPaths(loaded.catalog, pack, path);
+      problems.push(
+        `"${path}" is not an asset of pack ${pack} (${info.name}).` +
+          (close.length > 0 ? ` Closest: ${close.join(', ')}.` : '') +
+          ' search_assets finds assets by name.',
+      );
+    }
+    return problems;
+  }
+
   async summary(): Promise<CatalogSummary> {
     return (await this.#load(false)).catalog.summary();
   }
@@ -285,6 +323,27 @@ export class CatalogService {
       fileByPackId: new Map(packs.map((p) => [p.info.id, p.fileName])),
     };
   }
+}
+
+/**
+ * Up to three paths of the pack that are most like `path`: the same file name first, then the
+ * most words in common.
+ */
+function closestPaths(catalog: Catalog, pack: string, path: string): string[] {
+  const fileName = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
+  // Words every path has say nothing about which asset was meant.
+  const generic = new Set(['textures', 'png', 'webp', 'jpg', 'jpeg']);
+  const words = new Set(searchWords(path).filter((w) => !generic.has(w)));
+  const scored = catalog
+    .searchAll({ packIds: [pack] })
+    .map((e) => {
+      const same = e.path.slice(e.path.lastIndexOf('/') + 1).toLowerCase() === fileName;
+      const shared = searchWords(e.path).filter((w) => words.has(w)).length;
+      return { path: e.path, score: (same ? 1000 : 0) + shared };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
+  return scored.slice(0, 3).map((x) => x.path);
 }
 
 function round2(n: number): number {

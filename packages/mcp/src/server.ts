@@ -27,6 +27,36 @@ async function mapPacksOf(call: SessionCall): Promise<readonly string[] | null> 
   return state.map?.packs ?? null;
 }
 
+type Json = Record<string, unknown>;
+
+/** Every asset reference `{pack, path}` in a tool's arguments, at any depth (Q-134). */
+export function assetReferences(value: unknown): { pack: string; path: string }[] {
+  if (Array.isArray(value)) return value.flatMap(assetReferences);
+  if (typeof value !== 'object' || value === null) return [];
+  const v = value as Json;
+  const own =
+    typeof v['pack'] === 'string' && typeof v['path'] === 'string'
+      ? [{ pack: v['pack'], path: v['path'] }]
+      : [];
+  return [...own, ...Object.values(v).flatMap(assetReferences)];
+}
+
+/**
+ * A command tool that refuses asset references the catalog does not know (Q-134), before the
+ * command runs: a wrong path no longer adds an element that shows only as a placeholder.
+ */
+function checkingReferences(tool: ToolSpec, catalog: CatalogService): ToolSpec {
+  return {
+    ...tool,
+    run: async (args, call) => {
+      const problems = await catalog.checkReferences(assetReferences(args));
+      if (problems.length > 0)
+        return { ok: false, error: { code: 'unknown_asset', message: problems.join('\n') } };
+      return tool.run(args, call);
+    },
+  };
+}
+
 /** Builds the MCP server with one tool per public command plus the session tools. */
 export function createServer(options: ServerOptions): McpServer {
   const server = new McpServer(
@@ -40,7 +70,9 @@ export function createServer(options: ServerOptions): McpServer {
 
   const tools = [
     ...sessionTools(options.resolvePath),
-    ...commandTools(options.registry),
+    ...commandTools(options.registry).map((tool) =>
+      options.catalog ? checkingReferences(tool, options.catalog) : tool,
+    ),
     ...pluginTools(options.registry, options.resolvePath),
     ...(options.catalog ? catalogTools(options.catalog, () => mapPacksOf(options.call)) : []),
     ...packTools(options.resolvePath),

@@ -32,6 +32,7 @@ export {
 export {
   Catalog,
   displayName,
+  searchWords,
   type CatalogEntry,
   type CatalogPage,
   type CatalogQuery,
