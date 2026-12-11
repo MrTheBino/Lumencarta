@@ -1,6 +1,6 @@
 import { largeLcpack, miniLcpack, testImage } from '@lumencarta/ddpack/testing';
 import { expect, test, type Page } from '@playwright/test';
-import { openEditor } from './scenes';
+import { expectPanelScreenshot, openEditor } from './scenes';
 
 // Phase 14 (P14-05): the pack editor area with files held in memory (the browser build).
 
@@ -92,7 +92,7 @@ test('make a pack: add images and a folder, name, tag, move, fill in, save', asy
   // Undo and redo go step by step.
   await page.getByTestId('pack-undo').click();
   await expect(page.getByTestId('pack-problems')).toContainText('The pack has no cover image');
-  await expect(editor).toHaveScreenshot('pack-editor.png', {
+  await expectPanelScreenshot(editor, 'pack-editor.png', {
     stylePath: './e2e/panel-screenshot.css',
   });
   await page.getByTestId('pack-redo').click();
@@ -161,7 +161,7 @@ test('a new version: the editor names removed and renamed assets and asks for a 
   await expect(confirm).toContainText(
     'renamed: textures/objects/crate_1x1.png → textures/objects/box_1x1.png',
   );
-  await expect(confirm).toHaveScreenshot('pack-confirm.png', {
+  await expectPanelScreenshot(confirm, 'pack-confirm.png', {
     stylePath: './e2e/panel-screenshot.css',
   });
   await page.getByTestId('pack-confirm-bump').click();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { menu, openEditor } from './scenes';
+import { expectPanelScreenshot, menu, openEditor } from './scenes';
 
 test('export panel shows the image size and refuses WebP beyond its limit', async ({ page }) => {
   await openEditor(page);
@@ -22,7 +22,7 @@ test('export panel shows the image size and refuses WebP beyond its limit', asyn
   await ppg.fill('1024');
   await expect(page.getByTestId('export-size')).toContainText('WebP allows at most 16383 px');
   await expect(panel.getByRole('button', { name: 'Export…' })).toBeDisabled();
-  await expect(panel).toHaveScreenshot('export-panel.png');
+  await expectPanelScreenshot(panel, 'export-panel.png');
   await panel.getByRole('button', { name: 'Cancel' }).click();
   await expect(panel).toBeHidden();
 });

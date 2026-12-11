@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled, mapPoint } from './scenes';
+import { dispatch, expectPanelScreenshot, mapPoint, openEditor, settled } from './scenes';
 
 // Phase 15 (ADR-0024): roofs – hip roofs for any outline, gable roofs for rectangles.
 
@@ -117,7 +117,7 @@ test('roof tool (Q): drag a rectangle for a hip roof; select it, make it a gable
   await page.mouse.click(mid.x, mid.y);
   await expect(page.getByTestId('selection-panel')).toContainText('Room');
   await settled(page);
-  await expect(page.locator('canvas')).toHaveScreenshot('roofs-outline.png');
+  await expectPanelScreenshot(page.locator('canvas'), 'roofs-outline.png');
 });
 
 test('export: roofs only on request in PNG; in the Foundry scene as the level foreground with a ceiling', async ({

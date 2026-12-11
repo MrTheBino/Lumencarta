@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTexture, dispatch, openEditor, settled, mapPoint } from './scenes';
+import {
+  chooseTexture,
+  dispatch,
+  expectPanelScreenshot,
+  mapPoint,
+  openEditor,
+  settled,
+} from './scenes';
 
 const crate = { pack: 'mini0001', path: 'textures/objects/crate_1x1.png' };
 
@@ -53,7 +60,7 @@ test('select tool: picks objects, doors, rooms and water; their panel changes th
   await page.getByTestId('asset-shadow').selectOption('none');
   expect(await element(page, 'crate')).toMatchObject({ shadow: 'none' });
   await settled(page);
-  await expect(page.getByTestId('selection-panel')).toHaveScreenshot('select-object-panel.png');
+  await expectPanelScreenshot(page.getByTestId('selection-panel'), 'select-object-panel.png');
   // Drag the crate one cell to the right: one undo step.
   const from = await at(page, 5, 3);
   const to = await at(page, 6, 3);
@@ -131,7 +138,7 @@ test('select tool: rotate and scale handles, and a selection box', async ({ page
   let p = await at(page, 5, 3);
   await page.mouse.click(p.x, p.y);
   await settled(page);
-  await expect(page.locator('canvas')).toHaveScreenshot('select-handles.png');
+  await expectPanelScreenshot(page.locator('canvas'), 'select-handles.png');
   // Scale: drag the lower right corner from (5.5, 3.5) to (6, 4): twice the distance from the centre.
   let from = await at(page, 5.5, 3.5);
   let to = await at(page, 6, 4);

@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTexture, dispatch, menu, openEditor, settled } from './scenes';
+import {
+  chooseTexture,
+  dispatch,
+  expectPanelScreenshot,
+  menu,
+  openEditor,
+  settled,
+} from './scenes';
 
 // Phase 10: UI-3 packs per map, UI-4 patterns as room floors, UI-5 room tool with a pattern fill.
 
@@ -91,7 +98,7 @@ test('the Packs panel with the packs of the map', async ({ page }) => {
   await menu(page, 'panel.packs');
   const panel = page.getByTestId('packs-panel');
   await expect(panel.getByTestId('packs-off')).toBeVisible();
-  await expect(panel).toHaveScreenshot('packs-panel.png');
+  await expectPanelScreenshot(panel, 'packs-panel.png');
 });
 
 test('rooms with a pattern floor and with a pattern fill', async ({ page }) => {

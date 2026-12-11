@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { menu, openEditor } from './scenes';
+import { expectPanelScreenshot, menu, openEditor } from './scenes';
 
 // Phase 11, P11-02: one Settings dialog; the settings survive a restart (here: a reload).
 
@@ -68,5 +68,5 @@ test('the Settings dialog', async ({ page }) => {
   await openEditor(page);
   await menu(page, 'panel.settings');
   // Approved as reference in Q-080.
-  await expect(page.getByTestId('settings-dialog')).toHaveScreenshot('settings-dialog.png');
+  await expectPanelScreenshot(page.getByTestId('settings-dialog'), 'settings-dialog.png');
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvasImage, dispatch, menu, openEditor, settled } from './scenes';
+import { canvasImage, dispatch, expectPanelScreenshot, menu, openEditor, settled } from './scenes';
 
 // Phase 13 (P13-07): the mood brush tool and the Look panel.
 
@@ -65,7 +65,7 @@ test('mood brush: a mouse stroke is one undo step and matches its preview; erase
     () => window.__lumencarta?.controller?.session.document.history.undoSteps,
   );
   expect(steps).toEqual(['Add room', 'Paint mood', 'Paint mood', 'Paint mood']);
-  await expect(page.getByTestId('mood-panel')).toHaveScreenshot('mood-tool.png');
+  await expectPanelScreenshot(page.getByTestId('mood-panel'), 'mood-tool.png');
 });
 
 test('Look panel: a preset and a slider are one undo step each', async ({ page }) => {
@@ -88,5 +88,5 @@ test('Look panel: a preset and a slider are one undo step each', async ({ page }
     await page.evaluate(() => window.__lumencarta?.controller?.session.document.state.look),
   ).toBeUndefined();
   await page.getByTestId('look-gloom').click();
-  await expect(page.getByTestId('look-panel')).toHaveScreenshot('look-panel.png');
+  await expectPanelScreenshot(page.getByTestId('look-panel'), 'look-panel.png');
 });

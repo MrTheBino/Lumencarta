@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, expectPanelScreenshot, openEditor, settled } from './scenes';
 
 // Phase 10, UI-2: the layer bar (add, rename, reorder, hide, lock, remove) and locks by hand.
 
@@ -112,5 +112,5 @@ test('the layer bar shows order, the active, a hidden and a locked layer', async
   const rows = bar.getByTestId('layer-row');
   await rows.nth(2).getByTestId('layer-lock').click(); // "Main", at the bottom
   await rows.nth(1).getByTestId('layer-visible').click(); // "Layer 2"
-  await expect(bar).toHaveScreenshot('layer-bar.png', { stylePath: './e2e/panel-screenshot.css' });
+  await expectPanelScreenshot(bar, 'layer-bar.png', { stylePath: './e2e/panel-screenshot.css' });
 });

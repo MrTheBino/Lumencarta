@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type PageAssertionsToHaveScreenshotOptions,
+} from '@playwright/test';
 import { MENUS } from '../src/editor/menu';
 
 /** Runs a command like MCP would; `layerId` defaults to the active layer for commands that take one. */
@@ -156,4 +161,21 @@ export async function menuItem(page: Page, item: string) {
   if (!owner) throw new Error(`No menu entry "${item}".`);
   await page.getByTestId(`menu-${owner.id}`).click();
   return page.getByTestId(`menu-item-${item}`);
+}
+
+/**
+ * The screenshot of a panel or dialog, or of the map with one over it (Q-142): compared on Linux
+ * only. Chrome draws text with the system's renderer (CoreText on macOS, DirectWrite on Windows),
+ * so these images differ there; the map itself matches. Elsewhere the element must be visible.
+ */
+export async function expectPanelScreenshot(
+  target: Locator,
+  name: string,
+  options?: PageAssertionsToHaveScreenshotOptions,
+): Promise<void> {
+  if (process.platform !== 'linux') {
+    await expect(target).toBeVisible();
+    return;
+  }
+  await expect(target).toHaveScreenshot(name, options);
 }

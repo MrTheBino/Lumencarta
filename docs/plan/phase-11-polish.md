@@ -266,6 +266,10 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   among them; 21 panel screenshots differ (Q-142); the scatter test pressed Ctrl+click, a right
   click on macOS (now `ControlOrMeta`; the app took ⌘ already, Enter with ⌘ now too); the
   texture picker test did not wait for its preview images (now polls).
+- **Q-142 (a):** the 21 screenshots of panels and dialogs, and of the map with a panel over it
+  (`roofs-outline`, `select-handles`), go through `expectPanelScreenshot` (`e2e/scenes.ts`):
+  compared on Linux, elsewhere only checked to be visible. Map screenshots are compared on every
+  system. A new screenshot of a panel or dialog uses `expectPanelScreenshot`.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

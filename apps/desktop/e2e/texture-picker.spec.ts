@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseTexture, dispatch, openEditor } from './scenes';
+import { chooseTexture, dispatch, expectPanelScreenshot, openEditor } from './scenes';
 
 // Phase 10, UI-1: textures are chosen from previews; a selected room changes at once.
 
@@ -87,7 +87,7 @@ test('the picker window of the room floor', async ({ page }) => {
   await page.getByTestId('floor-style').click();
   const picker = page.getByTestId('texture-picker');
   await expect(picker.locator('img').first()).toBeVisible();
-  await expect(picker).toHaveScreenshot('texture-picker.png');
+  await expectPanelScreenshot(picker, 'texture-picker.png');
 });
 
 test('a long pack name does not squeeze the search field (UI-18)', async ({ page }) => {

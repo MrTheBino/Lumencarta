@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { menu, openEditor } from './scenes';
+import { expectPanelScreenshot, menu, openEditor } from './scenes';
 
 // UI-23 (Q-136): the menu bar, drawn by the app; each entry runs what its button or shortcut does.
 
@@ -65,7 +65,7 @@ test('the open File menu (UI-23)', async ({ page }) => {
   await page.getByTestId('menu-file').click();
   const menu = page.getByRole('menu', { name: 'File' });
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveScreenshot('menu-file.png');
+  await expectPanelScreenshot(menu, 'menu-file.png');
 });
 
 test('the top bar keeps what the menu has not: areas, history, recording, status (UI-23)', async ({
@@ -75,7 +75,7 @@ test('the top bar keeps what the menu has not: areas, history, recording, status
   await menu(page, 'file.record');
   const bar = page.getByTestId('top-bar');
   await expect(bar.getByTestId('recording-indicator')).toBeVisible();
-  await expect(bar).toHaveScreenshot('top-bar.png');
+  await expectPanelScreenshot(bar, 'top-bar.png');
 });
 
 test('Help → About Lumencarta opens a dialog with the version and licences (UI-24)', async ({
@@ -87,7 +87,7 @@ test('Help → About Lumencarta opens a dialog with the version and licences (UI
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/Version \d+\.\d+\.\d+/);
   await expect(dialog).toContainText('MIT licence');
-  await expect(dialog).toHaveScreenshot('about-dialog.png');
+  await expectPanelScreenshot(dialog, 'about-dialog.png');
   await dialog.getByTestId('about-close').click();
   await expect(dialog).toBeHidden();
 });

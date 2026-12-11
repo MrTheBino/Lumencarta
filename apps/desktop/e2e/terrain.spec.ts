@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { canvasImage, dispatch, menu, openEditor, settled } from './scenes';
+import { canvasImage, dispatch, expectPanelScreenshot, menu, openEditor, settled } from './scenes';
 
 test('terrain: soft and hard strokes across 4 textures, a fill, a room on top', async ({
   page,
@@ -80,7 +80,7 @@ test('terrain tool: a mouse stroke is exactly one undo step and matches its prev
   expect(during).toBe(0);
   expect(history?.undoSteps).toEqual(['Paint terrain']);
   expect(after.equals(preview)).toBe(true); // the command gives exactly the preview
-  await expect(page.getByTestId('terrain-panel')).toHaveScreenshot('terrain-tool.png');
+  await expectPanelScreenshot(page.getByTestId('terrain-panel'), 'terrain-tool.png');
   await menu(page, 'edit.undo');
   await expect
     .poll(() =>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { canvasImage, menu, openEditor, settled } from './scenes';
+import { canvasImage, expectPanelScreenshot, menu, openEditor, settled } from './scenes';
 
 test('scatter brush: assets chosen in the browser, live preview equals the result, one undo step', async ({
   page,
@@ -60,5 +60,5 @@ test('shadow panel: every change of the map shadows is one undo step', async ({ 
   });
   expect(result.shadows).toMatchObject({ strength: 0.8, enabled: false });
   expect(result.steps).toEqual(['Change shadows', 'Change shadows']);
-  await expect(panel).toHaveScreenshot('shadow-panel.png');
+  await expectPanelScreenshot(panel, 'shadow-panel.png');
 });

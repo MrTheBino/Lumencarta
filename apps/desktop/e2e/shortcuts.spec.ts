@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SHORTCUTS } from '../src/editor/shortcuts';
-import { dispatch, openEditor } from './scenes';
+import { dispatch, expectPanelScreenshot, openEditor } from './scenes';
 
 // Phase 11, P11-01: one table of shortcuts drives the keys, the tool tips and the overview.
 
@@ -64,5 +64,5 @@ test('the shortcuts overview', async ({ page }) => {
   await openEditor(page);
   await page.keyboard.press('F1');
   // Approved as reference in Q-080.
-  await expect(page.getByTestId('shortcuts-dialog')).toHaveScreenshot('shortcuts-dialog.png');
+  await expectPanelScreenshot(page.getByTestId('shortcuts-dialog'), 'shortcuts-dialog.png');
 });

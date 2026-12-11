@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openEditor, settled, mapPoint } from './scenes';
+import { expectPanelScreenshot, mapPoint, openEditor, settled } from './scenes';
 
 // Phase 12 (P12-05): the floor list in the layer bar, Page Up / Page Down, and the opening and
 // stairs tools.
@@ -152,5 +152,5 @@ test('the floor bar shows the floors top first with the active one', async ({ pa
   await bar.getByTestId('floor-add-above').click();
   await bar.getByTestId('floor-add-above').click();
   await bar.getByTestId('floor-name').nth(1).click(); // the middle floor
-  await expect(bar).toHaveScreenshot('floor-bar.png', { stylePath: './e2e/panel-screenshot.css' });
+  await expectPanelScreenshot(bar, 'floor-bar.png', { stylePath: './e2e/panel-screenshot.css' });
 });

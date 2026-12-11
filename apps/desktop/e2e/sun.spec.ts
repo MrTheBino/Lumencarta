@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildPortalScene, dispatch, menu, openEditor, settled } from './scenes';
+import {
+  buildPortalScene,
+  dispatch,
+  expectPanelScreenshot,
+  menu,
+  openEditor,
+  settled,
+} from './scenes';
 
 // Phase 15 (ADR-0023): moon or sun light from one direction with long shadows.
 
@@ -206,7 +213,7 @@ test('Lighting panel: Moon turns on the moon in one undo step; its values are se
   await page.getByTestId('sun-elevation').fill('60');
   await page.getByTestId('sun-elevation').dispatchEvent('change');
   expect((await lighting())?.sun?.elevation).toBe(60);
-  await expect(page.getByTestId('lighting-panel')).toHaveScreenshot('lighting-sun-panel.png', {
+  await expectPanelScreenshot(page.getByTestId('lighting-panel'), 'lighting-sun-panel.png', {
     stylePath: './e2e/panel-screenshot.css',
   });
   await menu(page, 'edit.undo');

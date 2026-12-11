@@ -8,6 +8,17 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
+
+The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and
+macOS: **(a)** the maintainer has a machine or VM for each; **(b)** a CI job installs the built
+package and runs the launch smoke test (checks install and start, not building a map by hand),
+plus a manual check later; **(c)** release Linux first, Windows and macOS marked as untested.
+
+Raised by: agent, 2026-12-11.
+
+## Resolved
+
 ### Q-142 · Phase 11 · Screenshot tests on Windows and macOS
 
 The screenshot references are made on Linux (one reference set, Q-001). Fonts are now the
@@ -25,17 +36,7 @@ draws, the panels are the system's text rendering); **(b)** no screenshot compar
 Windows and macOS; **(c)** a second set of panel references per system.
 
 Raised by: agent, 2026-12-11.
-
-### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
-
-The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and
-macOS: **(a)** the maintainer has a machine or VM for each; **(b)** a CI job installs the built
-package and runs the launch smoke test (checks install and start, not building a map by hand),
-plus a manual check later; **(c)** release Linux first, Windows and macOS marked as untested.
-
-Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (a) on Windows and macOS only the map screenshots are compared.
 
 ### Q-143 · Phase 11 · macOS builds: which Macs
 
