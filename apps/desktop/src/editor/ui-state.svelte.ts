@@ -65,6 +65,8 @@ export class EditorUiState {
   settingsOpen = $state(false);
   /** The shortcuts overview (P11-01) and the layer bar (Ctrl+L). */
   shortcutsOpen = $state(false);
+  /** Help → About Lumencarta (UI-24). */
+  aboutOpen = $state(false);
   layersOpen = $state(true);
 
   /** Whether the Plugins panel is open. */

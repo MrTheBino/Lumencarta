@@ -77,3 +77,17 @@ test('the top bar keeps what the menu has not: areas, history, recording, status
   await expect(bar.getByTestId('recording-indicator')).toBeVisible();
   await expect(bar).toHaveScreenshot('top-bar.png');
 });
+
+test('Help → About Lumencarta opens a dialog with the version and licences (UI-24)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await menu(page, 'help.about');
+  const dialog = page.getByTestId('about-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(/Version \d+\.\d+\.\d+/);
+  await expect(dialog).toContainText('MIT licence');
+  await expect(dialog).toHaveScreenshot('about-dialog.png');
+  await dialog.getByTestId('about-close').click();
+  await expect(dialog).toBeHidden();
+});

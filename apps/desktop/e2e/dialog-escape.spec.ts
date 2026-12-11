@@ -11,6 +11,7 @@ test('Escape closes the settings and the shortcuts dialog; the tool stays', asyn
   for (const [item, dialog] of [
     ['panel.settings', 'settings-dialog'],
     ['panel.shortcuts', 'shortcuts-dialog'],
+    ['help.about', 'about-dialog'],
   ] as const) {
     await menu(page, item);
     await expect(page.getByTestId(dialog)).toBeVisible();

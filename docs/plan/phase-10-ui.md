@@ -324,6 +324,19 @@ saved; it goes by itself after a few seconds.
 bar: File, Edit, View, Map, Settings, Help. First the top bar's buttons were to stay (2a); then,
 seeing the menu: what is in the menu goes from the top bar.
 
+### UI-24 · About Lumencarta is a dialog
+
+**Problem (maintainer, 2026-12-11):** Help → About Lumencarta showed a note at the bottom; it
+should be a dialog with text.
+
+**Decided (maintainer, 2026-12-11):** a dialog with the version, what Lumencarta is, the licence
+and the fonts' licence; Close, Escape or a click beside closes it.
+
+### UI-25 · Transparency of objects
+
+**Asked (maintainer, 2026-12-11):** objects should get an alpha value (transparency). Open
+questions: Q-140.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -664,3 +677,12 @@ drawn by the same code as before.
   `menu-bar.spec.ts` (click, switches, disabled Undo, click beside; Alt+V, arrows, Enter;
   Escape does not reach the editor) and the screenshots `menu-file.png` (Q-137) and
   `top-bar.png` (Q-138).
+
+## Implementation (UI-24)
+
+- `AboutDialog.svelte`, opened by Help → About Lumencarta (`ui.aboutOpen`): version
+  (`APP_VERSION`), a short description, the MIT licence and the Noto fonts' SIL Open Font
+  License. Escape closes it without reaching the editor (as UI-13), as do Close and a click
+  beside it.
+- E2E: `menu-bar.spec.ts` opens it from the menu, checks version and licence, takes the
+  screenshot `about-dialog.png` (Q-139) and closes it; `dialog-escape.spec.ts` checks Escape.

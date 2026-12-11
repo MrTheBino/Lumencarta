@@ -12,6 +12,37 @@ _None._
 
 ## Resolved
 
+### Q-139 · Phase 10 · Reference image of the About dialog (UI-24)
+
+New reference `apps/desktop/e2e/__reference__/about-dialog.png`. Candidate:
+`~/Daten/tmp/lumencarta_abnahme_ui24/about-dialog.png`.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as the reference.
+
+### Q-140 · Phase 10 · Transparency of objects (UI-25)
+
+Objects get an opacity from 0 to 100 % (100 % as now). Whether DungeonDraft has this is not
+measured; it is Lumencarta's own setting. It is a new field of the map format: format 20, with a
+migration (old maps: 100 %) and a new hand-written reference `v20-example.lumencarta`.
+
+Where it is set: the selection panel of objects (a slider, for all selected objects in one undo
+step), `update_assets` and `place_asset` (`opacity`, 0–1), and `scatter_assets` (a range like
+scale). Exports bake it into the image like everything else (dd2vtt and the Foundry scene too).
+
+Questions:
+
+1. **Drop shadow** of a transparent object: **(a)** fades with it (shadow strength × opacity),
+   like a pale object that throws a pale shadow (**recommended**); **(b)** stays as strong.
+2. **Long shadow** in sun or moon light and **light blocking** (`blocksLight`): **(a)** stay as
+   they are; the height (0 = no long shadow) and "Blocks light" decide, as now
+   (**recommended**); **(b)** an object below e.g. 50 % casts none.
+3. **Tint and opacity together:** **(a)** independent: tint colours, opacity fades
+   (**recommended**); **(b)** one colour with alpha ("rrggbbaa").
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** 1 (a) the drop shadow fades with the object; 2 (a) long shadows and light blocking stay as they are; 3 (a) tint and opacity are independent.
+
 ### Q-138 · Phase 10 · Reference image of the top bar without the menu's buttons (UI-23)
 
 What is in the menu went from the top bar (maintainer, 2026-12-11). New reference

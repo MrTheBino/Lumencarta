@@ -2969,11 +2969,6 @@ export class EditorController {
     return true;
   }
 
-  /** Shows a short note at the bottom (the menu's "About", UI-23). */
-  info(text: string): void {
-    this.#info(text);
-  }
-
   /** What each shortcut does (the keys are in `shortcuts.ts`, P11-01). */
   #shortcutActions(): Record<string, () => void> {
     const ui = this.ui;

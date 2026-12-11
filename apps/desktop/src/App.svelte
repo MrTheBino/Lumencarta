@@ -29,7 +29,7 @@
   import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
   import MenuBar from './components/MenuBar.svelte';
-  import { APP_VERSION } from './editor/pack-editor.svelte';
+  import AboutDialog from './components/AboutDialog.svelte';
   import type { MenuHost } from './editor/menu';
   import type { EditorController } from './editor/controller';
   import { confirmDiscard } from './editor/files';
@@ -108,9 +108,7 @@
       // Closing asks about unsaved changes (onCloseRequested above).
       quit: isTauri() ? () => void getCurrentWindow().close() : null,
       about: () => {
-        c.info(
-          `Lumencarta ${APP_VERSION} – an open-source battle map editor (MIT licence). UI fonts: Noto, SIL Open Font License.`,
-        );
+        ui.aboutOpen = true;
       },
       startOrStopRecording: () => {
         if (ui.recording) void c.stopRecording();
@@ -245,6 +243,9 @@
   {/if}
   {#if ui.shortcutsOpen}
     <ShortcutsDialog {ui} />
+  {/if}
+  {#if ui.aboutOpen}
+    <AboutDialog {ui} />
   {/if}
   <MessageBanner {ui} />
 </div>
