@@ -26,6 +26,19 @@
     };
     if (await controller.saveSettings(next)) ui.settingsOpen = false;
   }
+  // Escape closes the dialog only (UI-13); the editor must not also react (e.g. change the tool).
+  $effect(() => {
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      ui.settingsOpen = false;
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => {
+      window.removeEventListener('keydown', escape, true);
+    };
+  });
 </script>
 
 <div

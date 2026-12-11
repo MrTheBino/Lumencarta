@@ -14,8 +14,7 @@ test('every shortcut has an action, and the overview lists them all', async ({ p
   await expect(dialog.getByTestId('shortcut-row')).toHaveCount(SHORTCUTS.length);
   await dialog.getByTestId('shortcuts-search').fill('zoom');
   await expect(dialog.getByTestId('shortcut-row')).toHaveCount(2);
-  await page.keyboard.press('Escape');
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.keyboard.press('Escape'); // UI-13: Escape closes the dialog
   await expect(dialog).toBeHidden();
 });
 

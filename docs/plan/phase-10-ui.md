@@ -193,6 +193,16 @@ objects, set per wall style. Lumencarta's own design (no DungeonDraft reference)
 - **Desktop:** the room and wall panels get a "Posts" choice and a size.
 - **Format:** 19.
 
+### UI-13 · Escape closes the modal dialogs
+
+**Problem (found in phase 16):** the settings dialog did not close with Escape. Its backdrop
+blocked the map until it was closed with its button; the shortcuts dialog was the same.
+
+**Decided (maintainer, 2026-12-11, Q-127):** Escape closes the settings dialog (like "Cancel":
+nothing is saved) and the shortcuts dialog. The editor does not also react to the key. Panels
+that do not block the map (lighting, look, shadows, export) keep Escape for the editor, where it
+cancels drawing, clears the selection or goes back to Navigate.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -382,3 +392,11 @@ drawn by the same code as before.
 - **References:** `v19-example.lumencarta` (room `id-8` with wooden posts) and `posts-zoom.png`;
   `roofs-outline.png` changes because the room panel in that image has the new "Posts" row
   (Q-122).
+
+## Implementation (UI-13)
+
+- Both dialogs listen for Escape in the capture phase while open, close themselves and stop the
+  key, as the texture picker does.
+- E2E `dialog-escape.spec.ts` checks that both close and that the active tool stays.
+- `shortcuts.spec.ts` pressed Escape and then clicked "Close", relying on Escape not closing the
+  dialog; it now expects Escape to close it (the decided behaviour).
