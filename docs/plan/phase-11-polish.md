@@ -175,3 +175,76 @@ store or download from the internet, the Foundry module (proposed for phase 12).
   took 5.4 s against the 5 s test limit and was stopped; the next run passed. Not changed or
   loosened. Together with the `water.spec` screenshot seen once in phase 10, a second load-related
   failure: if either repeats, a question goes to the maintainer.
+
+## Part 2: release builds (plan of 2026-12-11)
+
+**Plan state:** draft, waiting for the maintainer's approval. Started by the maintainer on
+2026-12-11.
+
+**Decided (maintainer, 2026-12-11):**
+
+- macOS and Windows builds are **not signed**: nothing is bought for an open-source app (no Apple
+  developer account, no code-signing certificate or service).
+- **No automatic updates.** A new version is downloaded from the releases page by hand. The
+  Tauri updater, its keys and an update check in the app are out of scope.
+
+### Where it stands
+
+- `tauri.conf.json` bundles for all systems already (`bundle.active`, icons for every system);
+  CI builds only on Linux and with `--no-bundle`.
+- Windows and macOS run in CI only when started by hand (`all_systems`); started on 2026-12-11
+  to learn where they stand (results below when known).
+- The version is in four places and they disagree: `tauri.conf.json`, `src-tauri/Cargo.toml` and
+  `apps/desktop/package.json` say 0.0.0, the app shows `APP_VERSION` 0.14.0.
+- The MCP server is a Node script run from the repository (`.mcp.json`:
+  `node packages/mcp/dist/server.js`). A user of a release has no repository.
+- Settings, cache and plugins live in `~/.config/lumencarta` and `~/.cache/lumencarta` on every
+  system, and the MCP server uses the same folders; so app and server agree, also on Windows.
+
+### Design
+
+1. **One version** (R-01): the root `package.json` holds it. A script (`pnpm version:set
+<x.y.z>`) writes it to `tauri.conf.json`, `Cargo.toml`, `apps/desktop/package.json` and the
+   Foundry module's `module.json`; the app reads it at build time instead of the constant
+   `APP_VERSION`. A test checks that all places agree.
+2. **Windows and macOS build and pass** (R-02): fix what the all-systems CI run shows (paths,
+   WebView differences, the Windows smoke test). The screenshot references are Linux-only
+   (decision Q-001: one reference set); on Windows and macOS the e2e tests run without the
+   screenshot comparison unless they match (to be decided when the run shows it, Q-142).
+3. **Release workflow** (R-03): `.github/workflows/release.yml`, started by a tag `v<x.y.z>`:
+   - builds on Linux, Windows and macOS with `tauri-apps/tauri-action`;
+   - Linux: AppImage and .deb; Windows: NSIS installer (installs per user, no admin rights);
+     macOS: DMG for Apple Silicon and Intel (Q-143);
+   - macOS unsigned but ad-hoc signed (`signingIdentity: "-"`), which Apple Silicon needs to
+     start an app at all (to be checked on a Mac);
+   - attaches the Foundry module as a zip (`lumencarta-importer.zip`) with its `module.json`, so
+     Foundry can install it from the release's manifest URL;
+   - creates a **draft** release with notes from the commits since the last tag; the maintainer
+     publishes it.
+4. **MCP server for users of a release** (R-04, Q-144): recommended: built into one file as now
+   (`server.js`, bundled dependencies) and shipped inside the app as a resource; the app's
+   Settings show the line to add to Claude Desktop or Claude Code (`node <path>/server.js`).
+   Needs Node on the user's machine. Alternative: a standalone executable (Node SEA) as a Tauri
+   sidecar, no Node needed, but a larger download and a build per system.
+5. **Install notes** (R-05): `docs/install.md` and the release notes: how to open the unsigned
+   app (macOS: right click → Open, or System Settings → Privacy & Security → Open anyway;
+   Windows: SmartScreen → More info → Run anyway), where the pack folder is set, how to connect
+   Claude.
+6. **Fresh install check** (R-06, the phase's "Done when"): on each system, install from the
+   draft release, set the pack folder, build a map, export it. Linux by the maintainer; Windows
+   and macOS need a machine or a VM (Q-145).
+
+### Tasks
+
+| ID   | Task                                                             | Depends on  |
+| ---- | ---------------------------------------------------------------- | ----------- |
+| R-01 | One version number, set by a script, checked by a test           | Q-146       |
+| R-02 | Windows and macOS build and pass CI                              | CI run      |
+| R-03 | Release workflow: tag → draft release with installers and module | R-01, R-02  |
+| R-04 | MCP server shipped for users of a release                        | Q-144       |
+| R-05 | Install notes (unsigned apps, pack folder, Claude)               | R-03        |
+| R-06 | Fresh install on Linux, Windows and macOS                        | R-03, Q-145 |
+
+### Questions
+
+Q-142 to Q-146 in `OPEN_QUESTIONS.md`.

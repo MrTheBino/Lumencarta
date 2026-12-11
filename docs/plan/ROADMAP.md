@@ -337,9 +337,10 @@ _Done 2026-12-10 (crypt accepted in Lumencarta and Foundry; phase-09-mcp-skills.
 
 **Goal:** Installable versions for all three systems.
 
-- **Paused until the maintainer starts them (2026-12-10):** installers – MSI or NSIS (Windows),
-  DMG signed and notarized (macOS), AppImage and .deb (Linux) – and automatic updates through the
-  Tauri updater. The "fresh install" check below waits with them.
+- Installers – NSIS (Windows), DMG (macOS), AppImage and .deb (Linux) – built by a release
+  workflow. Paused until 2026-12-11; then started by the maintainer with two decisions: the macOS
+  and Windows builds are not signed (nothing is bought for an open-source app), and there are no
+  automatic updates (plan: phase-11-polish.md, part 2).
 - Keyboard shortcuts, settings, crash reports, autosave
 - Optional: own Foundry module or scene JSON as additional export paths
 - Plugin manager: install, enable, disable, update plugins; confirm permissions on install
@@ -469,7 +470,7 @@ the end.
 | Some creators' packs deviate from the standard                   | Test collection with packs from several creators, tolerant reader with clear messages                                                           | Phase 2    |
 | Image preview without a running app needs windowless rendering   | Use a hidden app window or headless Chromium via Playwright                                                                                     | Phase 9    |
 | Third-party plugins can do damage or slow down the editor        | Web Worker without access to internals, permissions only after approval, time limits for plugin calls                                           | Phase 9    |
-| macOS requires signing and notarization                          | Set up an Apple developer account in time                                                                                                       | Phase 11   |
+| macOS requires signing and notarization                          | Decided 2026-12-11: unsigned (ad-hoc) builds with install notes; no Apple developer account                                                     | Phase 11   |
 
 ### Decisions
 

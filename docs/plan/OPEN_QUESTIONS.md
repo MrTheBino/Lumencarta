@@ -8,7 +8,47 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-142 · Phase 11 · Screenshot tests on Windows and macOS
+
+The screenshot references are made on Linux (one reference set, Q-001). Fonts are now the
+same everywhere (ADR-0026), but WebView and software rendering may still differ. When the
+all-systems CI run shows the result: **(a)** on Windows and macOS run the e2e tests without the
+screenshot comparison (the other checks stay) (**recommended if they differ**); **(b)** keep a
+second reference set per system; **(c)** compare everywhere if they match.
+
+Raised by: agent, 2026-12-11.
+
+### Q-143 · Phase 11 · macOS builds: which Macs
+
+**(a)** one universal DMG for Apple Silicon and Intel (one download, twice the build time)
+(**recommended**); **(b)** two DMGs; **(c)** Apple Silicon only.
+
+Raised by: agent, 2026-12-11.
+
+### Q-144 · Phase 11 · How users of a release get the MCP server
+
+**(a)** `server.js` shipped inside the app; Settings show the line for Claude Desktop / Claude
+Code; needs Node (**recommended**: small, one build for all systems); **(b)** a standalone
+executable per system (Node SEA) as a Tauri sidecar: no Node needed, larger download, a build per
+system; **(c)** only from the repository, as now.
+
+Raised by: agent, 2026-12-11.
+
+### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
+
+The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and
+macOS: **(a)** the maintainer has a machine or VM for each; **(b)** a CI job installs the built
+package and runs the launch smoke test (checks install and start, not building a map by hand),
+plus a manual check later; **(c)** release Linux first, Windows and macOS marked as untested.
+
+Raised by: agent, 2026-12-11.
+
+### Q-146 · Phase 11 · The first release's version
+
+The app shows 0.14.0 (one minor version per phase so far); the packages say 0.0.0.
+**(a)** 0.16.0 (phases 0–16 done) (**recommended**); **(b)** 0.1.0; **(c)** 1.0.0.
+
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 
