@@ -2,6 +2,7 @@
  * The pack editor's state (ADR-0022): the draft with its own undo history, the selection, the
  * kind and search filter, thumbnails, and opening, checking and saving through a `PackHost`.
  */
+import { LUMENCARTA_VERSION } from '@lumencarta/core';
 import {
   addFiles,
   addRoofStyle,
@@ -36,7 +37,8 @@ import type { PackFile } from '@lumencarta/ddpack';
 import type { PackHost } from './pack-host';
 
 /** The Lumencarta version written into saved packs. */
-export const APP_VERSION = '0.14.0';
+/** Lumencarta's version (R-01: one number, set by `pnpm version:set`). */
+export const APP_VERSION = LUMENCARTA_VERSION;
 
 const mimeOf = (path: string) =>
   /\.webp$/i.test(path) ? 'image/webp' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : 'image/png';

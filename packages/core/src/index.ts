@@ -5,6 +5,7 @@
  * Must run in Node without a window: no PixiJS, no DOM (enforced by dependency-cruiser and tsconfig).
  */
 export const PACKAGE_NAME = '@lumencarta/core';
+export { LUMENCARTA_VERSION } from './version';
 
 export type {
   Element,

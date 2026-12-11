@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { LUMENCARTA_VERSION } from '../src/version';
+
+// R-01: one version, set by `pnpm version:set`; the root package.json is the source.
+const root = join(import.meta.dirname, '../../..');
+const read = (file: string) => readFileSync(join(root, file), 'utf8');
+const jsonVersion = (file: string) => (JSON.parse(read(file)) as { version?: string }).version;
+
+describe("Lumencarta's version (R-01)", () => {
+  it('is the same everywhere it is written', () => {
+    const version = jsonVersion('package.json');
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect({
+      core: LUMENCARTA_VERSION,
+      desktop: jsonVersion('apps/desktop/package.json'),
+      tauri: jsonVersion('apps/desktop/src-tauri/tauri.conf.json'),
+      cargo: /^version = "([^"]*)"/m.exec(read('apps/desktop/src-tauri/Cargo.toml'))?.[1],
+      cargoLock: /name = "lumencarta-desktop"\nversion = "([^"]*)"/.exec(
+        read('apps/desktop/src-tauri/Cargo.lock'),
+      )?.[1],
+      foundryModule: jsonVersion('foundry/lumencarta-importer/module.json'),
+      foundryPackage: jsonVersion('foundry/lumencarta-importer/package.json'),
+    }).toEqual({
+      core: version,
+      desktop: version,
+      tauri: version,
+      cargo: version,
+      cargoLock: version,
+      foundryModule: version,
+      foundryPackage: version,
+    });
+  });
+});

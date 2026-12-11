@@ -2,7 +2,7 @@
   "id": "lumencarta-importer",
   "title": "Lumencarta Importer",
   "description": "Imports scenes exported from Lumencarta (.lcscene): one level per floor with its image, walls, doors, windows, lights, stairs and floors.",
-  "version": "0.1.0",
+  "version": "0.16.0",
   "authors": [
     {
       "name": "Lumencarta contributors"

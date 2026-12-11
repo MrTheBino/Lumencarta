@@ -1,6 +1,6 @@
 {
   "name": "@lumencarta/foundry-importer",
-  "version": "0.1.0",
+  "version": "0.16.0",
   "private": true,
   "type": "module",
   "description": "Foundry VTT V14 module that imports Lumencarta scene packages (.lcscene).",

@@ -273,6 +273,17 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
 - **Third all-systems run** (`a5ae051`): Linux and macOS green (macOS for the first time with
   build). Windows: unit and Rust tests green; e2e 34 min with 62 timeouts. Q-147 (a): no e2e on
   Windows in CI.
+- **Fourth all-systems run** (`473d802`): green on Linux, macOS and Windows (Windows: unit,
+  Rust, build, launch smoke). **R-02 done.**
+- **R-01 (one version):** the root `package.json` holds it (0.16.0, Q-146).
+  `pnpm version:set <x.y.z>` (`scripts/set-version.mjs`) writes it to `apps/desktop/package.json`,
+  `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, the Foundry module's `module.json` and
+  `package.json`, and `LUMENCARTA_VERSION` in `packages/core/src/version.ts`. The app (About,
+  recordings, Foundry scenes, packs) and the MCP server (its server version, packs) take
+  `LUMENCARTA_VERSION`; the two `'0.14.0'` constants are gone. `packages/core/test/version.test.ts`
+  checks that every place agrees. Internal packages (0.0.0, private), the plugin API (1.0.0, its
+  own compatibility promise) and the example plugins keep their versions. The About dialog now
+  says 0.16.0; its screenshot stays within the tolerance (one digit), the test checks the text.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

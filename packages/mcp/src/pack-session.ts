@@ -4,6 +4,7 @@
  * app's pack editor (save only without errors, confirm removed or renamed assets and an unchanged
  * version, the ID of an opened pack stays).
  */
+import { LUMENCARTA_VERSION } from '@lumencarta/core';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -34,7 +35,7 @@ import {
 import { openFileSource, writePackPlan } from '@lumencarta/ddpack/node';
 
 /** The Lumencarta version written into packs saved by the MCP server. */
-const APP_VERSION = '0.14.0';
+const APP_VERSION = LUMENCARTA_VERSION;
 const IMAGE = /\.(png|webp|jpe?g)$/i;
 
 export type PackResult = { readonly ok: true } & Record<string, unknown>;

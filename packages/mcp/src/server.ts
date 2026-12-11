@@ -1,12 +1,13 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { ExtensionRegistry } from '@lumencarta/core';
+import { LUMENCARTA_VERSION, type ExtensionRegistry } from '@lumencarta/core';
 import type { CatalogService } from './catalog-service';
 import { catalogTools } from './catalog-tools';
 import { packTools } from './pack-tools';
 import { commandTools, pluginTools, sessionTools, type SessionCall, type ToolSpec } from './tools';
 
 export const SERVER_NAME = 'lumencarta';
-export const SERVER_VERSION = '0.1.0';
+/** The MCP server's version is Lumencarta's (R-01). */
+export const SERVER_VERSION = LUMENCARTA_VERSION;
 
 export interface ServerOptions {
   readonly registry: ExtensionRegistry;

@@ -1,6 +1,6 @@
 {
   "name": "@lumencarta/desktop",
-  "version": "0.0.0",
+  "version": "0.16.0",
   "private": true,
   "type": "module",
   "scripts": {
