@@ -14,7 +14,7 @@ import { SUN_PRESETS } from '../model/sun';
  * - `id-2` floor "Ground floor" with layers `id-3` "Main" and `id-4` "Props"
  * - `id-5` floor "Upper floor" with layer `id-6` "Main"
  * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`, 1 cell high for long shadows
- * - `id-8` room (4×3 cells at cell 2,2, default styles) on layer `id-3`
+ * - `id-8` room (4×3 cells at cell 2,2, default styles, wooden posts at its corners) on layer `id-3`
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
@@ -49,6 +49,7 @@ export function createExampleMap(): MapState {
     wall: { builtin: 'wall-stone' },
     floor: { builtin: 'floor-flagstone' },
     join: 'bevel',
+    posts: { texture: { builtin: 'post-wood' }, size: 0.4 },
   };
   const door = {
     id: 'id-9',

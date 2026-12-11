@@ -59,6 +59,7 @@ export {
 } from './polyline';
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
+export { wallCorners, type WallCorner } from './wall-corners';
 export { longShadows, ringSegments, type ShadowCaster, type SlopedSegment } from './long-shadows';
 export {
   isRectangle,

@@ -12,7 +12,7 @@ plan state: items approved one by one while the maintainer builds maps by hand; 
 UI-1 to UI-7 accepted (2026-12-10); the phase stays open for more items. UI-8 (corridor keeps
 the doors): done, reference approved (Q-087). UI-8 correction, UI-9 (merged rooms keep their
 floors), UI-10 (short MCP answers, app discovery): done, reference approved (Q-088). UI-11 (soft path
-ends): done, references approved (Q-103).
+ends): done, references approved (Q-103). UI-12 (posts at wall corners, Q-121): done, references approved (Q-122).
 
 **Phase 11 – Polish** · implementation plan: [phase-11-polish.md](phase-11-polish.md) · plan
 state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates paused until the

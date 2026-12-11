@@ -129,7 +129,10 @@ export {
 export { checkElements } from './elements/validate';
 export {
   DEFAULT_FLOOR,
+  DEFAULT_POSTS,
   DEFAULT_WALL,
+  postsSchema,
+  type Posts,
   isRoomElement,
   isWallElement,
   roomElementSchema,

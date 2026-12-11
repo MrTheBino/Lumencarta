@@ -23,6 +23,16 @@ export type TextureRef = z.infer<typeof textureRefSchema>;
 
 export const wallJoinSchema = z.enum(['bevel', 'mitre']);
 
+/**
+ * Posts at the wall's corners and open ends (UI-12): a built-in post or a pack object image, a
+ * square of `size` cells centred on the corner, turned with the outgoing wall.
+ */
+export const postsSchema = z
+  .object({ texture: textureRefSchema, size: z.number().min(0.1).max(2) })
+  .strict();
+export type Posts = z.infer<typeof postsSchema>;
+export const DEFAULT_POSTS: Posts = { texture: { builtin: 'post-wood' }, size: 0.4 };
+
 /** Default styles (self-made textures shipped with Lumencarta, P3-06). */
 export const DEFAULT_WALL: TextureRef = { builtin: 'wall-stone' };
 export const DEFAULT_FLOOR: TextureRef = { builtin: 'floor-flagstone' };
@@ -41,6 +51,8 @@ export const roomElementSchema = z
     join: wallJoinSchema,
     /** "none" switches the wall shadow off for this room (absent: the map's style, ADR-0015). */
     wallShadow: z.literal('none').optional(),
+    /** Posts at its corners (UI-12); absent: none. */
+    posts: postsSchema.optional(),
   })
   .strict();
 
@@ -55,6 +67,8 @@ export const wallElementSchema = z
     join: wallJoinSchema,
     /** "none" switches the wall shadow off for this wall (absent: the map's style). */
     wallShadow: z.literal('none').optional(),
+    /** Posts at its corners and open ends (UI-12); absent: none. */
+    posts: postsSchema.optional(),
   })
   .strict();
 

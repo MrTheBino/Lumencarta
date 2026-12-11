@@ -6,6 +6,8 @@ import {
   isWallElement,
   textureRefSchema,
   wallJoinSchema,
+  postsSchema,
+  type Posts,
 } from '../../elements/structure';
 import { hexColorSchema, isWaterElement } from '../../elements/water';
 import { idSchema } from '../../model/schema';
@@ -54,6 +56,14 @@ function merged<T extends Element>(e: T, change: Record<string, unknown>): T {
 }
 
 const wallShadowParam = z.enum(['default', 'none']).optional();
+const postsParam = postsSchema.nullable().optional();
+/** null removes the posts; undefined keeps them. */
+function withPosts<T extends Element>(e: T, value: Posts | null | undefined): T {
+  if (value === undefined) return e;
+  const rest: Record<string, unknown> = { ...e };
+  delete rest['posts'];
+  return (value === null ? rest : { ...rest, posts: value }) as T;
+}
 /** "default" removes the field (the map's style applies); "none" switches the shadow off. */
 function withWallShadow<T extends Element>(e: T, value: 'default' | 'none' | undefined): T {
   if (value === undefined) return e;
@@ -68,7 +78,8 @@ export const setRoomStyle = defineCommand({
   title: 'Change room',
   description:
     'Changes the look of a room (one undo step): wall texture, floor texture (null for no floor), corner join ("bevel" or "mitre") ' +
-    'and wallShadow ("default": the map\'s style, "none": no wall shadow in this room). Textures: see list_wall_styles. Leave out what stays the same.',
+    'and wallShadow ("default": the map\'s style, "none": no wall shadow in this room). Textures: see list_wall_styles. ' +
+    'posts: posts at the corners, {"texture": {"builtin": "post-wood"} or "post-stone" or a pack object {"pack", "path"}, "size": cells (0.1 … 2, e.g. 0.4)}; null removes them. Leave out what stays the same.',
   params: z
     .object({
       id: idSchema,
@@ -76,12 +87,16 @@ export const setRoomStyle = defineCommand({
       floor: textureRefSchema.nullable().optional(),
       join: wallJoinSchema.optional(),
       wallShadow: wallShadowParam,
+      posts: postsParam,
     })
     .strict(),
   example: { id: 'id-8', floor: { builtin: 'floor-wood' }, wallShadow: 'none' },
   apply: (state, p) =>
     changeElement(state, p.id, 'room', isRoomElement, (e) =>
-      withWallShadow(merged(e, { wall: p.wall, floor: p.floor, join: p.join }), p.wallShadow),
+      withPosts(
+        withWallShadow(merged(e, { wall: p.wall, floor: p.floor, join: p.join }), p.wallShadow),
+        p.posts,
+      ),
     ),
 });
 
@@ -90,7 +105,8 @@ export const setWallStyle = defineCommand({
   mcpName: 'set_wall_style',
   title: 'Change wall',
   description:
-    'Changes a free wall (one undo step): texture, corner join, closed (true: the last point connects to the first) and wallShadow ("default" or "none"). ' +
+    'Changes a free wall (one undo step): texture, corner join, closed (true: the last point connects to the first), wallShadow ("default" or "none") ' +
+    'and posts at its corners and ends (as in set_room_style; null removes them). ' +
     'Leave out what stays the same.',
   params: z
     .object({
@@ -99,6 +115,7 @@ export const setWallStyle = defineCommand({
       join: wallJoinSchema.optional(),
       closed: z.boolean().optional(),
       wallShadow: wallShadowParam,
+      posts: postsParam,
     })
     .strict(),
   example: { id: 'id-10', wall: { builtin: 'wall-wood' } },
@@ -106,9 +123,9 @@ export const setWallStyle = defineCommand({
     changeElement(state, p.id, 'wall', isWallElement, (e) => {
       if (p.closed === true && isWallElement(e) && e.points.length < 3)
         return 'A closed wall needs at least three points.';
-      return withWallShadow(
-        merged(e, { wall: p.wall, join: p.join, closed: p.closed }),
-        p.wallShadow,
+      return withPosts(
+        withWallShadow(merged(e, { wall: p.wall, join: p.join, closed: p.closed }), p.wallShadow),
+        p.posts,
       );
     }),
 });

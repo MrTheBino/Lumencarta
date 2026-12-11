@@ -23,6 +23,7 @@ import {
   type PatternElement,
   type PortalElement,
   type MapState,
+  type Posts,
   type ShadowStyle,
   type RoomElement,
   type TextureRef,
@@ -39,6 +40,7 @@ import {
   wallDrawOrder,
   wallJunctions,
   type Point,
+  wallCorners,
   type WallEnd,
   type WallEnds,
   type WallLine,
@@ -441,21 +443,27 @@ export class FloorContent {
           );
     if (shade) floor.addChild(fieldFill(shade, element.polygons));
     const rings = ringsOf(element.polygons);
-    void this.#wallTextures(element.wall).then(([texture, end]) => {
-      if (main.destroyed) return;
-      rings.forEach((ring, index) => {
-        this.#drawWallWithPortals(
-          main,
-          ring,
-          true,
-          element.join,
-          texture,
-          end,
-          s,
-          portals.filter((p) => p.host.ring === index),
-        );
-      });
-    });
+    void Promise.all([this.#wallTextures(element.wall), this.#postTexture(element.posts)]).then(
+      ([[texture, end], post]) => {
+        if (main.destroyed) return;
+        rings.forEach((ring, index) => {
+          this.#drawWallWithPortals(
+            main,
+            ring,
+            true,
+            element.join,
+            texture,
+            end,
+            s,
+            portals.filter((p) => p.host.ring === index),
+          );
+        });
+        // Posts over the walls (UI-12).
+        if (element.posts)
+          for (const ring of rings)
+            drawPosts(main, ring, true, element.posts.size * cellSizePx, post);
+      },
+    );
     return { element, cellSizePx, portals, floor, main, shadows };
   }
 
@@ -474,21 +482,33 @@ export class FloorContent {
         ? null
         : wallShade([{ points: element.points, closed: element.closed }], shadows, cellSizePx);
     if (shade) main.addChild(fieldFill(shade, null));
-    void this.#wallTextures(element.wall).then(([texture, end]) => {
-      if (main.destroyed) return;
-      this.#drawWallWithPortals(
-        main,
-        element.points,
-        element.closed,
-        element.join,
-        texture,
-        end,
-        s,
-        portals,
-        ends,
-      );
-    });
+    void Promise.all([this.#wallTextures(element.wall), this.#postTexture(element.posts)]).then(
+      ([[texture, end], post]) => {
+        if (main.destroyed) return;
+        this.#drawWallWithPortals(
+          main,
+          element.points,
+          element.closed,
+          element.join,
+          texture,
+          end,
+          s,
+          portals,
+          ends,
+        );
+        if (element.posts)
+          drawPosts(main, element.points, element.closed, element.posts.size * cellSizePx, post);
+      },
+    );
     return { element, cellSizePx, portals, main, shadows };
+  }
+
+  /** The image of a wall's posts (UI-12), or null when it has none or it cannot be loaded. */
+  async #postTexture(posts: Posts | undefined): Promise<Texture | null> {
+    if (!posts) return null;
+    const texture = await this.textures.get(posts.texture);
+    if (!texture) console.warn(`Post image ${JSON.stringify(posts.texture)} is not available.`);
+    return texture;
   }
 
   /**
@@ -823,6 +843,37 @@ function areaFill(polygons: RoomElement['polygons'], texture: Texture | null, s:
 }
 
 /** The areas of openings as one shape (used as an inverse mask). */
+/**
+ * Posts at a wall line's corners and open ends (UI-12): squares of `size` map pixels centred on
+ * the corner, turned with the outgoing wall; a placeholder square when the image is missing.
+ */
+function drawPosts(
+  parent: Container,
+  points: readonly Point[],
+  closed: boolean,
+  size: number,
+  texture: Texture | null,
+): void {
+  for (const corner of wallCorners(points, closed)) {
+    if (texture) {
+      const sprite = new Sprite(texture);
+      sprite.anchor.set(0.5);
+      sprite.width = size;
+      sprite.height = size;
+      sprite.position.set(corner.x, corner.y);
+      sprite.rotation = corner.angle;
+      parent.addChild(sprite);
+    } else {
+      const g = new Graphics()
+        .rect(-size / 2, -size / 2, size, size)
+        .fill({ color: PLACEHOLDER, alpha: 0.6 });
+      g.position.set(corner.x, corner.y);
+      g.rotation = corner.angle;
+      parent.addChild(g);
+    }
+  }
+}
+
 export function openingsGraphics(polygons: OpeningElement['polygons']): Graphics {
   const g = new Graphics({ label: 'openings' });
   for (const polygon of polygons) {

@@ -175,6 +175,24 @@ running out into the ground; their sides are hard edges.
 hard end, e.g. at a door) and soft sides (0–1 of the width), in the path tool, for a selected path
 and through MCP. A general masking brush for every layer only if it turns out to be needed.
 
+### UI-12 · Posts at wall corners (Lumencarta extension)
+
+**Problem (mood reference, Q-109):** buildings in professionally drawn maps have posts where their
+walls meet; Lumencarta's walls run into each other without them.
+
+**Decided (maintainer, 2026-12-11, Q-121):** posts at wall corners, from built-in images or pack
+objects, set per wall style. Lumencarta's own design (no DungeonDraft reference):
+
+- **Model:** rooms and free walls get an optional `posts: {texture, size}`. The texture is a
+  built-in post (wood, stone) or a pack object image, and the size is in cells. Absent: no posts.
+- **Where:** at every corner where the wall turns by at least 30°, and at the open ends of free
+  walls.
+- **Look:** a square image centred on the corner, turned with the outgoing wall, drawn above the
+  wall.
+- **Commands:** `set_room_style` and `set_wall_style` take `posts` (null removes them).
+- **Desktop:** the room and wall panels get a "Posts" choice and a size.
+- **Format:** 19.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -342,3 +360,25 @@ drawn by the same code as before.
   path, a trail fading at both ends with soft sides, cobbles fading at the end; the panel on a
   selected path). References `v16-example.lumencarta` (the example trail fades over its last two
   cells with soft sides) and `path-soft.png` (Q-103).
+
+## Implementation (UI-12)
+
+- **Geometry:** `wallCorners` (`packages/geometry`) gives the corners of a wall line that turn by
+  at least 30° and the ends of an open line, each with the direction of its outgoing wall.
+- **Model:**
+  - `postsSchema` with `{texture, size}` (0.1–2 cells), optional on rooms and free walls;
+    format 19, nothing to migrate.
+  - `set_room_style` and `set_wall_style` take `posts`; null removes them.
+  - Built-in `post-wood` and `post-stone` are 128 × 128 images, generated and CC0; the existing
+    textures are unchanged.
+- **Render:** posts are drawn in the same step as the wall's textures, after the wall, so they
+  always lie above it. A missing image gives a placeholder square.
+- **Desktop:** the room and wall panels have "Posts" (None, Wooden, Stone; Pack object when one
+  is set) and "Size". An object dragged from the asset browser onto the field becomes the posts.
+- **Tests:**
+  - geometry with a property test;
+  - core commands for set, remove, undo and refusals;
+  - E2E `posts.spec.ts`: a zoomed image of room and free wall posts, and the panel.
+- **References:** `v19-example.lumencarta` (room `id-8` with wooden posts) and `posts-zoom.png`;
+  `roofs-outline.png` changes because the room panel in that image has the new "Posts" row
+  (Q-122).

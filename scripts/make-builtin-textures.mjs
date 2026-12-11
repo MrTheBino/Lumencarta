@@ -447,6 +447,38 @@ for (const [id, style] of Object.entries(ROOFS)) {
   ];
 }
 
+// Posts at wall corners (UI-12): square, seen from above, with a dark rim and a little shading
+// towards the lower right; transparent outside a slightly rounded square.
+function post({ base, dark, seed, grain }) {
+  const n = noise(seed, 4);
+  return (x, y) => {
+    const u = (x + 0.5) / 128;
+    const v = (y + 0.5) / 128;
+    const edge = Math.min(u, v, 1 - u, 1 - v); // 0 at the border, 0.5 in the middle
+    const corner = Math.hypot(Math.max(0, 0.12 - u, u - 0.88), Math.max(0, 0.12 - v, v - 0.88));
+    if (edge < 0.04 || corner > 0.08) return [0, 0, 0, 0];
+    const rim = edge < 0.1 ? 0.55 : 1;
+    const light = 1.1 - 0.25 * (u + v); // lit from the upper left
+    const texture = grain
+      ? 0.85 + 0.25 * Math.sin((x + 6 * n(x, y)) * 0.35) // wood rings and grain
+      : 0.8 + 0.35 * n(x * 2, y * 2); // stone speckle
+    const t = clamp01(0.4 * n(x, y));
+    const [cr, cg, cb] = mix(base, dark, t);
+    const k = rim * light * texture;
+    return [cr * k, cg * k, cb * k, 255];
+  };
+}
+files['post-wood.png'] = [
+  128,
+  128,
+  post({ base: [128, 88, 52], dark: [78, 52, 30], seed: 41, grain: true }),
+];
+files['post-stone.png'] = [
+  128,
+  128,
+  post({ base: [150, 146, 138], dark: [96, 92, 86], seed: 42, grain: false }),
+];
+
 for (const [name, [w, h, pixel]] of Object.entries(files)) {
   writeFileSync(new URL(name, OUT), png(w, h, pixel));
   console.log(`wrote apps/desktop/public/builtin/${name} (${w}×${h})`);

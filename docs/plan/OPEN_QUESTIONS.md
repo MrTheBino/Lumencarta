@@ -12,6 +12,25 @@ _None._
 
 ## Resolved
 
+### Q-122 · Phase 10 · Reference files of the posts at wall corners (UI-12)
+
+Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_ui12/`:
+
+- `v19-example.lumencarta` (new): format 19; it differs from v18 only by wooden posts on room
+  `id-8`.
+- `posts-zoom.png` (new):
+  - wooden posts on a room's two right corners;
+  - stone posts on a free wall at its start, at a right-angled turn and at a slanted turn, turned
+    with the outgoing wall.
+- `roofs-outline.png` (changed): the room panel in this image has the new "Posts" row (None);
+  nothing else changed.
+
+The built-in post images and the default size 0.4 cells are first proposals (Lumencarta's own
+design). Options: (a) approve all three – **recommended**; (b) change something first (say what,
+e.g. size, colours, or no post at the open ends of free walls).
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) all three approved.
+
 ### Q-121 · Roadmap · What comes after phase 15?
 
 Phase 15 is done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08); phase 10

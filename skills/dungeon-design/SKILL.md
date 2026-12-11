@@ -88,6 +88,11 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   lit patch or mist. Keep it subtle: strength 0.3–0.6, and check with `render_preview`.
 - Mood paint lies on its layer's floors and walls, under the objects of that layer.
 
+- Posts at wall corners make buildings look built: `set_room_style` (or `set_wall_style` for
+  free walls) with `posts` – `{"texture": {"builtin": "post-wood"}, "size": 0.4}` for timber
+  houses and fences, `"post-stone"` for stone walls, or a pack object (`{"pack", "path"}`, e.g. a
+  pillar from `search_assets`).
+
 ## Roofs
 
 - `add_roof` over each building that players see from outside (villages, farms, a keep's

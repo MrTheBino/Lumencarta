@@ -5,7 +5,8 @@
  */
 export interface BuiltinTexture {
   readonly id: string;
-  readonly kind: 'wall' | 'floor' | 'portal' | 'terrain' | 'path' | 'light' | 'roof' | 'roof-part';
+  readonly kind:
+    'wall' | 'floor' | 'portal' | 'terrain' | 'path' | 'light' | 'roof' | 'roof-part' | 'post';
   readonly title: string;
   readonly width: number;
   readonly height: number;
@@ -44,6 +45,9 @@ export const BUILTIN_TEXTURES: readonly BuiltinTexture[] = [
   { id: 'path-cobble', kind: 'path', title: 'Cobblestone path (built-in)', width: 512, height: 96 },
   // DungeonDraft's `soft` light as measured: linear falloff from the centre to the edge.
   { id: 'light-soft', kind: 'light', title: 'Soft light (built-in)', width: 512, height: 512 },
+  // Posts at wall corners (UI-12), Lumencarta's own.
+  { id: 'post-wood', kind: 'post', title: 'Wooden post (built-in)', width: 128, height: 128 },
+  { id: 'post-stone', kind: 'post', title: 'Stone post (built-in)', width: 128, height: 128 },
   // Roof styles (ADR-0024): a style and its four parts (tiles, edge, ridge, hip), Lumencarta's own.
   {
     id: 'roof-red-tiles',

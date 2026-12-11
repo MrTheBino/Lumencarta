@@ -10,7 +10,9 @@
     isLightElement,
     isRoofElement,
     objectHeight,
+    DEFAULT_POSTS,
     type Element,
+    type Posts,
   } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
@@ -48,6 +50,27 @@
   const num = (v: string): number | undefined =>
     v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v);
 
+  /** Posts at wall corners (UI-12): built-in, a pack object dropped here, or none. */
+  const POST_CHOICES = [
+    { id: 'none', title: 'None' },
+    { id: 'post-wood', title: 'Wooden posts' },
+    { id: 'post-stone', title: 'Stone posts' },
+  ];
+  function postChoice(posts: Posts | undefined): string {
+    if (!posts) return 'none';
+    return 'builtin' in posts.texture ? posts.texture.builtin : 'pack';
+  }
+  function setPosts(command: string, posts: Posts | null): void {
+    controller.changeSelected(command, { posts });
+  }
+  function dropPost(event: DragEvent, command: string, size: number): void {
+    const data = event.dataTransfer?.getData(ASSET_MIME);
+    if (!data) return;
+    event.preventDefault();
+    const asset = JSON.parse(data) as { pack: string; path: string };
+    setPosts(command, { texture: { pack: asset.pack, path: asset.path }, size });
+  }
+
   function dropAsset(event: DragEvent): void {
     const data = event.dataTransfer?.getData(ASSET_MIME);
     if (!data || !first) return;
@@ -56,6 +79,58 @@
     controller.changeSelected('asset.replace', { pack: asset.pack, path: asset.path });
   }
 </script>
+
+{#snippet postsFields(command: string, posts: Posts | undefined)}
+  <div
+    class="posts"
+    role="region"
+    aria-label="Posts"
+    title="Posts at the corners; drop an object from the asset browser here to use it as posts"
+    ondragover={(e) => {
+      if (e.dataTransfer?.types.includes(ASSET_MIME)) e.preventDefault();
+    }}
+    ondrop={(e) => {
+      dropPost(e, command, posts?.size ?? DEFAULT_POSTS.size);
+    }}
+  >
+    <label>
+      Posts
+      <select
+        value={postChoice(posts)}
+        onchange={(e) => {
+          const v = e.currentTarget.value;
+          setPosts(
+            command,
+            v === 'none'
+              ? null
+              : { texture: { builtin: v }, size: posts?.size ?? DEFAULT_POSTS.size },
+          );
+        }}
+        data-testid="posts-choice"
+      >
+        {#each POST_CHOICES as c (c.id)}<option value={c.id}>{c.title}</option>{/each}
+        {#if postChoice(posts) === 'pack'}<option value="pack">Pack object</option>{/if}
+      </select>
+    </label>
+    {#if posts}
+      <label>
+        Size (cells)
+        <input
+          type="number"
+          min="0.1"
+          max="2"
+          step="0.05"
+          value={posts.size}
+          onchange={(e) => {
+            const v = num(e.currentTarget.value);
+            if (v !== undefined) setPosts(command, { ...posts, size: v });
+          }}
+          data-testid="posts-size"
+        />
+      </label>
+    {/if}
+  </div>
+{/snippet}
 
 {#if first}
   <div class="panel" data-testid="selection-panel">
@@ -387,6 +462,7 @@
           data-testid="room-shadow"
         /> Wall shadow
       </label>
+      {@render postsFields('room.setStyle', first.posts)}
     {:else if isWallElement(first)}
       <h2>Wall</h2>
       <label>
@@ -434,6 +510,7 @@
           }}
         /> Wall shadow
       </label>
+      {@render postsFields('wall.setStyle', first.posts)}
     {:else if isPortalElement(first)}
       <h2>{first.portal === 'window' ? 'Window' : 'Door'}</h2>
       <label>
