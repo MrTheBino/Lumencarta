@@ -216,3 +216,67 @@ test('export: roofs only on request in PNG; in the Foundry scene as the level fo
   // The level's own image is the floor without the roof.
   expect(result.bgInside).toEqual(result.without);
 });
+
+test('zoomed: ridge, hips and the eave strip of a hip roof', async ({ page }) => {
+  await openEditor(page);
+  await village(page);
+  await page.evaluate(() => {
+    const c = window.__lumencarta?.controller;
+    const box = document.querySelector('canvas')?.getBoundingClientRect();
+    if (!c || !box) return;
+    c.fit();
+    // The corner where the L's two wings meet: hips, the valley and the ridges.
+    const p = c.toScreen({ x: 6 * 256, y: 4 * 256 });
+    c.moveCamera(box.width / 2 - p.x, box.height / 2 - p.y, 3);
+  });
+  await settled(page);
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('no canvas');
+  await expect(page).toHaveScreenshot('roofs-zoom.png', {
+    clip: {
+      x: box.x + box.width / 2 - 200,
+      y: box.y + box.height / 2 - 200,
+      width: 400,
+      height: 400,
+    },
+  });
+});
+
+test('tiled export with roofs gives the one-pass image', async ({ page }) => {
+  await openEditor(page);
+  await village(page);
+  await mapCommand(page, 'map.setSun', { preset: 'moon' });
+  await settled(page);
+  const result = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const sink = c.exportSink as unknown as { last: { rgba: Uint8Array } | null };
+    const run = async (maxTile: number) => {
+      const ok = await c.exportMap({
+        path: 'map.png',
+        format: 'png',
+        pixelsPerGrid: 32,
+        grid: false,
+        floorId: null,
+        roofs: true,
+        maxTile,
+      });
+      if (!ok || !sink.last) throw new Error('export failed');
+      return sink.last.rgba;
+    };
+    const single = await run(4096);
+    const tiled = await run(70);
+    let differing = 0;
+    let maxDiff = 0;
+    for (let i = 0; i < single.length; i++) {
+      const d = Math.abs((single[i] ?? 0) - (tiled[i] ?? 0));
+      if (d > 0) differing++;
+      maxDiff = Math.max(maxDiff, d);
+    }
+    return { differing, maxDiff, total: single.length };
+  });
+  // As for the plain image (Q-029): one rounding step at another tile offset; a seam would differ
+  // by far more, on whole lines.
+  expect(result.maxDiff).toBeLessThanOrEqual(1);
+  expect(result.differing).toBeLessThan(result.total * 0.001);
+});

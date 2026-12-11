@@ -423,10 +423,10 @@ by the moon or the sun with long shadows baked into the image (Q-109).
 
 **Done when:**
 
-- [ ] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
-      show the inside when a token enters.
-- [ ] A moonlit map has long shadows of walls, roofs and objects, the same in the editor, the PNG
-      and Foundry.
+- [x] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
+      show the inside when a token enters. (accepted by the maintainer, 2026-12-11)
+- [x] A moonlit map has long shadows of walls, roofs and objects, the same in the editor, the PNG
+      and Foundry. (accepted by the maintainer, 2026-12-11)
 
 ---
 

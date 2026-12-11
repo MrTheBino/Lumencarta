@@ -57,13 +57,24 @@ export class RoofView {
     return this.#built.size === 0;
   }
 
-  update(map: MapState, floorId: string | null, mode: RoofMode = 'full'): void {
+  /**
+   * `scale`: drawing units per map pixel (1 in the editor; the export's output scale, with the
+   * view's root left unscaled). `rounded`: round to 1/16 of a drawing unit (the tiled export).
+   */
+  update(
+    map: MapState,
+    floorId: string | null,
+    mode: RoofMode = 'full',
+    scale = 1,
+    rounded = false,
+  ): void {
     const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
     const roofs = (floor?.layers ?? [])
       .filter((l) => l.visible)
       .flatMap((l) => l.elements.filter(isRoofElement));
-    const width = map.widthCells * map.cellSizePx;
-    const height = map.heightCells * map.cellSizePx;
+    // In drawing units (map pixels × scale), like the roofs themselves.
+    const width = map.widthCells * map.cellSizePx * scale;
+    const height = map.heightCells * map.cellSizePx * scale;
     this.#grading.update(map.look, width, height);
     // Only with roofs: an empty layer with a filter would still cost a full-map pass per frame.
     const grade = roofs.length > 0 && this.#grading.active;
@@ -79,11 +90,14 @@ export class RoofView {
     const order: Graphics[] = [];
     for (const roof of roofs) {
       seen.add(roof.id);
-      const key = JSON.stringify([roof, light, mode, map.cellSizePx]);
+      const key = JSON.stringify([roof, light, mode, map.cellSizePx, scale, rounded]);
       let built = this.#built.get(roof.id);
       if (built?.key !== key) {
         built?.g.destroy();
-        built = { key, g: this.#draw(roof, map.cellSizePx, light, mode) };
+        built = {
+          key,
+          g: this.#draw(roof, map.cellSizePx, light, mode, placeOf(scale, rounded)),
+        };
         this.#built.set(roof.id, built);
       }
       order.push(built.g);
@@ -104,7 +118,8 @@ export class RoofView {
     this.root.destroy({ children: true });
   }
 
-  #draw(roof: RoofElement, cell: number, light: RoofLight, mode: RoofMode): Graphics {
+  #draw(roof: RoofElement, cell: number, light: RoofLight, mode: RoofMode, place: Place): Graphics {
+    const flat = place.flat;
     const g = new Graphics({ label: `roof:${roof.id}` });
     const outline = growRing(roof.outline, roof.overhang * cell);
     if (mode === 'outline') {
@@ -132,7 +147,7 @@ export class RoofView {
         return;
       }
       g.clear();
-      drawRoof(g, roof, geometry, outline, cell, light, { tiles, edge, ridge, hip });
+      drawRoof(g, roof, geometry, outline, cell, light, { tiles, edge, ridge, hip }, place);
       this.onChange?.();
     });
     return g;
@@ -190,7 +205,25 @@ function tintOf(light: RoofLight, tilt: number): number {
   return (byte(c[0] ?? 1) << 16) | (byte(c[1] ?? 1) << 8) | byte(c[2] ?? 1);
 }
 
-const flat = (ring: Ring): number[] => ring.flatMap((q) => [q.x, q.y]);
+/**
+ * Where drawing coordinates go: map pixels × k, rounded to 1/16. The export draws in output
+ * pixels (k = its scale) with whole-pixel tile offsets, so every tile rasterises a roof's edges
+ * the same: x + offset is exact in 32-bit floats (a round tower's edges otherwise fell to the
+ * neighbouring face in some tiles). The editor draws in map pixels (k = 1), not rounded: a
+ * rounded vertex moves the texture's sampling, which changes the look slightly at small zoom.
+ */
+interface Place {
+  readonly flat: (ring: Ring) => number[];
+  readonly matrix: (a: number, b: number, c: number, d: number, tx: number, ty: number) => Matrix;
+}
+
+function placeOf(k: number, rounded: boolean): Place {
+  const snap = rounded ? (v: number) => Math.round(v * k * 16) / 16 : (v: number) => v * k;
+  return {
+    flat: (ring) => ring.flatMap((q) => [snap(q.x), snap(q.y)]),
+    matrix: (a, b, c, d, tx, ty) => new Matrix(a * k, b * k, c * k, d * k, tx * k, ty * k),
+  };
+}
 
 function unit(a: Point, b: Point): Point {
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -198,7 +231,14 @@ function unit(a: Point, b: Point): Point {
 }
 
 /** Fills an area (polygons with holes) with a texture placed by `matrix` (texture px → map px). */
-function fillArea(g: Graphics, area: Area, texture: Texture, matrix: Matrix, color: number): void {
+function fillArea(
+  g: Graphics,
+  area: Area,
+  texture: Texture,
+  matrix: Matrix,
+  color: number,
+  flat: Place['flat'],
+): void {
   for (const polygon of area) {
     g.poly(flat(polygon.outer)).fill({ texture, textureSpace: 'global', matrix, color });
     for (const hole of polygon.holes) g.poly(flat(hole)).cut();
@@ -213,7 +253,9 @@ function drawRoof(
   cell: number,
   light: RoofLight,
   images: { tiles: Texture; edge: Texture; ridge: Texture; hip: Texture },
+  place: Place,
 ): void {
+  const flat = place.flat;
   const s = cell / DD_UNITS_PER_CELL;
   const cos = Math.cos((roof.pitch * Math.PI) / 180);
   const sv = s * cos; // image pixels across a slope, as seen from above
@@ -225,7 +267,7 @@ function drawRoof(
     const n = { x: -d.y, y: d.x }; // inward, uphill
     const h = images.tiles.height;
     const origin = { x: face.eave.a.x + n.x * h * sv, y: face.eave.a.y + n.y * h * sv };
-    const matrix = new Matrix(d.x * s, d.y * s, -n.x * sv, -n.y * sv, origin.x, origin.y);
+    const matrix = place.matrix(d.x * s, d.y * s, -n.x * sv, -n.y * sv, origin.x, origin.y);
     const tint = tintOf(light, faceTilt(face.eave, roof, light));
     g.poly(flat(face.ring)).fill({
       texture: images.tiles,
@@ -250,8 +292,9 @@ function drawRoof(
       g,
       edgeArea,
       images.edge,
-      new Matrix(d.x * s, d.y * s, -n.x * sv, -n.y * sv, edgeOrigin.x, edgeOrigin.y),
+      place.matrix(d.x * s, d.y * s, -n.x * sv, -n.y * sv, edgeOrigin.x, edgeOrigin.y),
       tint,
+      flat,
     );
   }
   // Hips, then ridges on top, centred on their lines.
@@ -271,8 +314,9 @@ function drawRoof(
       g,
       area,
       texture,
-      new Matrix(t.x * s, t.y * s, nn.x * sv, nn.y * sv, origin.x, origin.y),
+      place.matrix(t.x * s, t.y * s, nn.x * sv, nn.y * sv, origin.x, origin.y),
       plain,
+      flat,
     );
   };
   for (const hip of geometry.hips) line(images.hip, hip.a, hip.b);

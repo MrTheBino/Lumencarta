@@ -10,19 +10,19 @@ objects are baked into the image. Both were left for later in phases 12 and 13 (
 
 ## Done when
 
-- [ ] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
+- [x] A village with roofed houses stands in Foundry as one scene: the roofs cover the houses and
       show the inside when a token enters, as Foundry V14 does it in its own demo.
-- [ ] A moonlit map has long shadows of walls, roofs and objects in one direction, the same in the
+- [x] A moonlit map has long shadows of walls, roofs and objects in one direction, the same in the
       editor, in the PNG and in Foundry.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests, an MCP tool with a description and an example;
+- [x] Every new command: execute and undo tests, an MCP tool with a description and an example;
       screenshot tests for what changes the view (zoomed ones for small details such as a roof
       ridge or a hip line).
-- [ ] Tiled export gives the same image as a one-pass export (long shadows reach across tile
+- [x] Tiled export gives the same image as a one-pass export (long shadows reach across tile
       edges).
-- [ ] Format 17 with a migration test; the reference file `v17-example.lumencarta` approved.
+- [x] Format 17 with a migration test; the reference file `v17-example.lumencarta` approved.
 
 ## What is known
 
@@ -291,6 +291,22 @@ Additional exit checks derived from CLAUDE.md:
 - **Found on the way:** the roof layer carried the look's grading filter even when it was empty,
   which costs a full-map filter pass per frame. A mood test that has a look ran into its time
   limit under load. The filter is now set only when the floor has roofs.
+
+### Notes from the acceptance (P15-13, 2026-12-11)
+
+- **Acceptance:** the maintainer accepted the roofed, moonlit village in the editor and in
+  Foundry. It also answers P15-02: Foundry hides a level's foreground (the roofs) over a ceiling
+  region while a token is inside.
+- **Exit checks:**
+  - The zoomed roof test (`roofs-zoom.png`, Q-120) and the tiled roof export test were added for
+    the exit checks.
+  - The tiled test found up to 38 levels of difference along one edge of a round roof. Its
+    corners have irrational coordinates, and x · scale + tile offset rounds differently in
+    32-bit floats per tile, so pixels on the edge fell to the neighbouring face.
+  - The export now draws roofs in output pixels, rounded to 1/16; the result is exact.
+  - The editor does not round: a rounded vertex moves the texture's sampling, which changed the
+    approved images by sampling noise without a visible difference.
+- **Format:** formats 17 and 18 both have migration tests and approved references.
 
 ## Tasks
 

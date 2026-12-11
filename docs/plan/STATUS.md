@@ -28,7 +28,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 · plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
 **Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
-[phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided).
+[phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided). **Done** 2026-12-11 (P15-13 accepted).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P15-01 | Measure DungeonDraft roofs (test map) | approval | dropped: own roof layout (Q-110 changed) | maintainer | – | 2026-12-10 |
-| P15-02 | Measure Foundry V14 roofs (test scene) | approval | review: test scenes ready, waiting for the maintainer's report | agent:claude | main | 2026-12-10 |
+| P15-02 | Measure Foundry V14 roofs (test scene) | approval | done: confirmed by the acceptance (P15-13) with a real export | agent:claude | main | 2026-12-10 |
 | P15-03 | ADR-0023 directional light; roofs ADR after P15-01/02 | P15-01, P15-02 | done: ADR-0023 (light), ADR-0024 (roofs; the export part follows P15-02) | agent:claude | main | 2026-12-10 |
 | P15-04 | Geometry: roof faces, shadow sweep | P15-01 | done: longShadows, straight skeleton, roofGeometry (hip, gable) | agent:claude | main | 2026-12-10 |
 | P15-05 | Core: roof, lighting.sun, object height, format | P15-03 | done: sun, height (format 17), roof element and commands (format 18) | agent:claude | main | 2026-12-10 |
@@ -76,10 +76,10 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 | P15-07 | Render: roofs with slope shading | P15-04–06 | done (Q-119 approved) | agent:claude | main | 2026-12-10 |
 | P15-08 | Render: sun light, long shadows, tile margin | P15-04, P15-05 | done (Q-116 approved) | agent:claude | main | 2026-12-10 |
 | P15-09 | Desktop: roof tool, Sun section, object height | P15-07, P15-08 | done: Sun section, object height, roof tool (Q), roof panel, Roofs toggle | agent:claude | main | 2026-12-10 |
-| P15-10 | Export: roofs in PNG/dd2vtt, .lcscene foreground and ceilings | P15-02, P15-07 | review: built as in the demo; Foundry's behaviour waits for P15-02 | agent:claude | main | 2026-12-10 |
+| P15-10 | Export: roofs in PNG/dd2vtt, .lcscene foreground and ceilings | P15-02, P15-07 | done: Foundry hides the roofs as in the demo (P15-13) | agent:claude | main | 2026-12-10 |
 | P15-11 | Pack editor: Roofs kind | P15-06 | done (Q-117 approved) | agent:claude | main | 2026-12-10 |
 | P15-12 | MCP tools and skill section | P15-05 | done: set_sun, height, add_roof, update_roof, move_roof, list_roof_styles, skill | agent:claude | main | 2026-12-10 |
-| P15-13 | Acceptance: roofed, moonlit village (editor, Foundry) | all | todo | maintainer | – | 2026-12-10 |
+| P15-13 | Acceptance: roofed, moonlit village (editor, Foundry) | all | done: accepted 2026-12-11 | maintainer | – | 2026-12-10 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

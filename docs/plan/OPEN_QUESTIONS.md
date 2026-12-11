@@ -12,6 +12,17 @@ _None._
 
 ## Resolved
 
+### Q-120 · Phase 15 · Reference image of a zoomed roof (exit check)
+
+Candidate (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:
+`roofs-zoom.png` (new). It is the corner where the L-shaped house's two wings meet (red tiles):
+the upper wing's rows of tiles, its ridge across the middle, the valley over the inner corner,
+the turned tiles of the other wing and the eave strip at the inner edge. The plan asks for a
+zoomed test of small roof details, which the 0.1 % screenshot tolerance would miss in the
+overview. Options: (a) approve – **recommended**; (b) another spot or zoom (say which).
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) approved.
+
 ### Q-119 · Phase 15 · Reference files of the roofs (P15-05, P15-07, P15-09)
 
 Candidates (not in the repository) in the maintainer's `tmp/lumencarta_abnahme_phase15/`:

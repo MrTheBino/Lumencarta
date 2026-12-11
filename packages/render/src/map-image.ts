@@ -93,10 +93,8 @@ export async function renderMapImage(
   world.addChild(content.root);
   const roofMode = options.roofs ?? 'none';
   const roofs = roofMode === 'none' ? null : new RoofView(textures);
-  if (roofs) {
-    roofs.root.scale.set(scale);
-    scene.addChild(roofs.root);
-  }
+  // Roofs draw in output pixels themselves (see RoofView), so their root stays unscaled.
+  if (roofs) scene.addChild(roofs.root);
   if (roofMode === 'only') world.visible = false;
   const light = new LightMap(textures);
   if (options.grid) {
@@ -126,7 +124,7 @@ export async function renderMapImage(
         : { ...map, lighting: { ...map.lighting, ambient: options.ambient } },
       options.floorId,
     );
-    roofs?.update(map, options.floorId);
+    roofs?.update(map, options.floorId, 'full', scale, true);
     await settle(textures);
     // The light acts on the finished image, grid included (dungeondraft-lights.md); then the
     // look grades it (ADR-0021).
