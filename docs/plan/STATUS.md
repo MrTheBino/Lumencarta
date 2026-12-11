@@ -28,8 +28,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 · plan state: **approved** (2026-12-10); started while phases 12 and 13 wait (Q-102).
 
 **Phase 16 – Live bridge** (Q-123) · implementation plan:
-[phase-16-live-bridge.md](phase-16-live-bridge.md) · plan state: **proposed** (2026-12-11),
-waiting for approval and Q-124 to Q-126. No code before approval.
+[phase-16-live-bridge.md](phase-16-live-bridge.md) · plan state: **approved** (2026-12-11; Q-124 to Q-126 decided).
 
 **Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
 [phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided). **Done** 2026-12-11 (P15-13 accepted).
@@ -84,6 +83,17 @@ waiting for approval and Q-124 to Q-126. No code before approval.
 | P15-11 | Pack editor: Roofs kind | P15-06 | done (Q-117 approved) | agent:claude | main | 2026-12-10 |
 | P15-12 | MCP tools and skill section | P15-05 | done: set_sun, height, add_roof, update_roof, move_roof, list_roof_styles, skill | agent:claude | main | 2026-12-10 |
 | P15-13 | Acceptance: roofed, moonlit village (editor, Foundry) | all | done: accepted 2026-12-11 | maintainer | – | 2026-12-10 |
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P16-01 | ADR-0025 frame trace, recording format, session operations | approval | todo | – | – | 2026-12-11 |
+| P16-02 | Desktop: FrameTracer, session operations frameTrace and stroke | P16-01 | todo | – | – | 2026-12-11 |
+| P16-03 | MCP get_frame_trace, measure_stroke; measurement in docs/behavior | P16-02 | todo | – | – | 2026-12-11 |
+| P16-04 | Accessible names for every control; E2E name test | approval | todo | – | – | 2026-12-11 |
+| P16-05 | E2E helpers mapPoint, control; map-dragging tests moved | P16-04 | todo | – | – | 2026-12-11 |
+| P16-06 | Core: recording format; app: record, stop and save | P16-01 | todo | – | – | 2026-12-11 |
+| P16-07 | Replay (session, MCP replay_recording); exact-replay test | P16-06 | todo | – | – | 2026-12-11 |
+| P16-08 | Acceptance: replayed recording, brush trace on a large map | all | todo | maintainer | – | 2026-12-11 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

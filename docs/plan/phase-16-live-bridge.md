@@ -1,6 +1,6 @@
 # Phase 16 – Live bridge: frame traces, controls by name, recorded actions: implementation plan
 
-**Plan state:** proposed (2026-12-11), waiting for the maintainer's approval and Q-124 to Q-126.
+**Plan state:** approved (maintainer, 2026-12-11; Q-124 to Q-126: recommendations accepted).
 
 ## Goal
 
