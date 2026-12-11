@@ -3,14 +3,21 @@
 An open-source desktop editor for tabletop battle maps on Windows, Linux and macOS.
 
 - Uses **DungeonDraft asset packs** you own, read-only and in place
-- Rooms of any shape, walls, doors and windows, terrain painting, objects and shadows
-- **Bakes lighting** into the map image
-- Exports PNG/WebP and **Universal VTT (`.dd2vtt`)** for Foundry VTT
-- Can be driven completely by **Claude through MCP**
+- Rooms of any shape, walls, doors and windows, terrain painting, paths, water, objects and
+  shadows
+- Several **floors** per map with stairs and openings, **roofs**, and directional sun or moon light
+- **Bakes lighting** into the map image; colour grading, vignette and mood painting
+- Exports PNG/WebP, **Universal VTT (`.dd2vtt`)**, and a Foundry scene with one level per floor
+  (`.lcscene`, imported by the included Foundry V14 module)
+- A **pack editor** to make and share your own asset packs (`.lcpack`)
+- Can be driven completely by **Claude through MCP**, live in the open editor or without it
 - Extensible through a sandboxed plugin system
 
-> **Status:** early development – phase 0 (project scaffold). Nothing is usable yet.
-> See the [roadmap](docs/plan/ROADMAP.md) and the [status board](docs/plan/STATUS.md).
+> **Status:** usable, built from source. Phases 0–16 are done except two open ends: phase 10
+> (user interface) takes new items while the maintainer builds maps by hand, and the installers
+> and automatic updates of phase 11 are paused. There are no release builds yet. Only Linux is
+> tested for now. See the [roadmap](docs/plan/ROADMAP.md) and the
+> [status board](docs/plan/STATUS.md).
 
 Lumencarta is not affiliated with DungeonDraft or Foundry VTT. It ships no assets; you use
 packs you have bought.
@@ -21,7 +28,7 @@ Start here, in this order:
 
 1. [CLAUDE.md](CLAUDE.md) – binding rules for architecture, verification and code quality
 2. [CONTRIBUTING.md](CONTRIBUTING.md) – how to pick, claim and deliver a task
-3. [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md) – phases 0–11 and their "Done when" criteria
+3. [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md) – phases 0–16 and their "Done when" criteria
 4. [docs/plan/STATUS.md](docs/plan/STATUS.md) – the active phase and its task board
 
 ## Prerequisites
@@ -29,7 +36,7 @@ Start here, in this order:
 Pinned versions: Node in `.nvmrc`, pnpm in `package.json` (`packageManager`), Rust in
 `rust-toolchain.toml`.
 
-- **Node.js** (major version from `.nvmrc`)
+- **Node.js** 26 or later (major version from `.nvmrc`)
 - **pnpm** 12 or later. A newer pnpm switches to the pinned version by itself. Note: Node 25+ no
   longer ships corepack; install pnpm through your package manager or `npm install -g pnpm`.
 - **Rust** via rustup; the toolchain from `rust-toolchain.toml` is installed on first use.
@@ -61,16 +68,22 @@ pnpm lint && pnpm test
 ## Commands
 
 ```bash
-pnpm install      # install dependencies
-pnpm check        # lint + all tests (run before every commit)
-pnpm smoke        # build the app and check that it starts and renders
-pnpm test:watch   # unit tests in watch mode
-pnpm dev          # run the desktop app in dev mode
-pnpm lint         # ESLint + dependency-cruiser + type check
-pnpm test         # unit, property-based and screenshot tests
-pnpm test:packs   # tests against your local packs (needs LUMENCARTA_PACKS_DIR)
-pnpm build        # production build for the current OS
-pnpm test:mutation  # mutation testing (Stryker) for core and geometry; slow
+pnpm install          # install dependencies
+pnpm check            # lint + all tests (run before every commit)
+pnpm smoke            # build the app and check that it starts and renders
+pnpm check:full       # check + smoke
+pnpm test:watch       # unit tests in watch mode
+pnpm dev              # run the desktop app in dev mode
+pnpm lint             # ESLint + dependency-cruiser + type check
+pnpm test             # unit, Rust, property-based and screenshot tests
+pnpm test:packs       # tests against your local packs (needs LUMENCARTA_PACKS_DIR)
+pnpm test:mutation    # mutation testing (Stryker) for core and geometry; slow
+pnpm build            # production build for the current OS
+pnpm build:mcp        # build the MCP server (packages/mcp/dist/server.js)
+pnpm live-check       # real app + MCP server over the live bridge (needs pnpm smoke first)
+pnpm build:plugins    # bundle the example plugins; --install copies them to the plugin folder
+pnpm build:foundry    # build the Foundry module zip (foundry/lumencarta-importer/dist/)
+pnpm lumencarta-pack build <folder> [out.lcpack]   # build an asset pack from a folder
 ```
 
 Diagnostics for the desktop app (environment variables):
@@ -93,10 +106,20 @@ pnpm build:mcp        # builds packages/mcp/dist/server.js
 - **Other clients** (Claude Desktop, Claude Code elsewhere): register the command
   `node <path-to-repo>/packages/mcp/dist/server.js` as a stdio MCP server.
 
+Step-by-step setup for Claude Code and Claude Desktop, pack folder and skills:
+[docs/setup-claude.md](docs/setup-claude.md). The skills are in [skills/](skills/).
+
 Without the app running, the server edits its own map (save it with `save_map`). With the app
 running, Claude edits the map open in the app, and both share one undo history (live mode, see
 [docs/mcp-live-protocol.md](docs/mcp-live-protocol.md)). Every tool result says `"mode": "live"` or
-`"mode": "headless"`. `pnpm live-check` demonstrates live mode with the real app.
+`"mode": "headless"`. Previews and exports in headless mode start the app hidden in the
+background. `pnpm live-check` demonstrates live mode with the real app.
+
+## Foundry VTT
+
+Two export paths: `.dd2vtt` works with any Universal VTT importer; the `.lcscene` package keeps
+floors as Foundry V14 levels and needs the included module. Build and install it as described in
+[foundry/lumencarta-importer/README.md](foundry/lumencarta-importer/README.md).
 
 ## Repository layout
 
@@ -104,15 +127,17 @@ running, Claude edits the map open in the app, and both share one undo history (
 | --------------------- | ------------------------------------------------------------- |
 | `packages/core`       | Map model, commands, undo/redo, save/load, extension registry |
 | `packages/geometry`   | Polygons, curves, walls, Clipper2, visibility polygons        |
-| `packages/ddpack`     | Reader for `.dungeondraft_pack` files, asset catalog          |
-| `packages/export`     | PNG and dd2vtt export                                         |
+| `packages/ddpack`     | DungeonDraft pack reader, `.lcpack` packs, asset catalog      |
+| `packages/export`     | PNG/WebP, dd2vtt and `.lcscene` export                        |
 | `packages/mcp`        | MCP server                                                    |
 | `packages/plugin-api` | Public plugin API                                             |
 | `packages/render`     | PixiJS rendering and shaders                                  |
 | `apps/desktop`        | Tauri app with Svelte UI                                      |
 | `plugins/`            | Example plugins and template                                  |
+| `foundry/`            | Foundry VTT module that imports `.lcscene`                    |
 | `skills/`             | Skills for Claude                                             |
-| `docs/`               | Plan, ADRs, measured behaviour                                |
+| `scripts/`            | Build, smoke and repository check scripts                     |
+| `docs/`               | Plan, ADRs, measured behaviour, MCP and pack format docs      |
 
 ## License
 
