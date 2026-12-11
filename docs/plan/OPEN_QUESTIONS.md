@@ -12,6 +12,83 @@ _None._
 
 ## Resolved
 
+### Q-134 · MCP · `paint_floor` accepts a texture path that does not exist in the pack
+
+While building a map over MCP, `paint_floor` was called with
+`{"pack":"FA35TX01","path":"textures/tilesets/simple/Stone_Square_Tiles_Earthy_A.webp"}`; the
+real path has one more folder (`.../simple/Stone_Square_Tilesets/Stone_Square_Tiles_Earthy_A.webp`).
+The call returned `ok: true` and added the floor element; the mistake only showed in
+`render_preview`. This is a silent failure (CLAUDE.md: "No silent failures"). The command
+validates only the shape of the reference (`textureRefSchema` in
+`packages/core/src/commands/builtin/patterns.ts`), not that the asset exists. Core cannot know
+the pack contents, so the check belongs where the catalog is known (MCP server / editor).
+Not verified yet: whether the other tools that take a pack texture (`add_room`,
+`set_room_style`, `draw_wall`, `place_door`, `place_window`, `place_asset`, `set_terrain_slot`,
+`add_light`, ...) behave the same.
+
+Options: **(a)** the MCP layer checks every `{pack, path}` against the loaded catalog before it
+runs the command and refuses with a clear error (unknown pack / unknown path, with the closest
+matches from the catalog), one shared helper for all tools (**recommended**); **(b)** accept it
+but return a warning in `notes`, so maps with packs that are not installed still open and
+edit; **(c)** leave it as it is.
+With (a), a map that references a pack which is not installed must still be editable: the check
+applies only to newly given references.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a); the check applies to newly given references only.
+
+### Q-135 · MCP · `search_assets` matches words inside other words ("table" finds "Vegetables")
+
+`Catalog.searchAll` in `packages/ddpack/src/catalog/catalog.ts` keeps an entry when every query
+word is a substring of its haystack (`item.haystack.includes(w)`). The query
+`"Tables table wood walnut"` (FA objects) returned 512 hits, the first 30 all
+`Basket_Wood_Walnut_Vegetables_*` and `Crate_Wood_Walnut_Vegetables_*`; the tables only came
+with the query `"Table_Wood_Walnut"`. For an agent this costs many calls and large results.
+
+Options: **(a)** match words at word starts: split name and path into words at `_`, `/`, `-`,
+space and camel case, and let a query word match the start of such a word ("table" matches
+"Tables" and "Table", not "Vegetables"); rank whole-word matches first (**recommended**);
+**(b)** keep substring matching but rank word-start matches before inner matches; **(c)** leave
+it as it is.
+Needs a test with the failing query on the mini pack (an asset named like `Vegetables` next to
+a `Table`).
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a).
+
+### Q-136 · Phase 10 · A classic menu bar (UI-23)
+
+The maintainer asks for a classic menu at the top ("File", "Settings", ...). Today the top bar
+has buttons only (Open, Save, Export, Undo/Redo, Packs, Plugins, Settings, Rec, shortcuts,
+Map…, Shadows…, Lighting…, Look…, floor below).
+
+Proposed menus (every entry runs the same action as its button or shortcut, with the shortcut
+shown next to it):
+
+- **File:** New map, Open…, Save, Save as…, Export…, Record actions, Quit
+- **Edit:** Undo, Redo, History, Duplicate, Delete, Mirror
+- **View:** Grid, Floor below, Roofs, Fit the map
+- **Map:** Map properties…, Lighting…, Shadows…, Look…
+- **Settings:** Settings…, Packs…, Plugins…
+- **Help:** Keyboard shortcuts, About Lumencarta
+
+Options:
+
+1. **Kind of menu:**
+   - **(a)** drawn by the app (HTML) in its dark style, the same on every system, testable with
+     the screenshot tests and opened with Alt+letter (**recommended**);
+   - **(b)** the system's native menu (Tauri): matches the system (on macOS the menu bar at the
+     top of the screen), but light under GTK themes, not visible to the screenshot tests, and
+     the browser build has none.
+2. **The top bar's buttons:**
+   - **(a)** stay for now, the menu is an extra row above them; remove duplicates later if you
+     want (**recommended**);
+   - **(b)** the menu replaces Open, Save, Export, Packs, Plugins, Settings and the shortcuts
+     button; Undo/Redo, Rec and the panel buttons stay.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** 1 (a) a menu drawn by the app; 2 (a) the top bar buttons stay for now.
+
 ### Q-133 · Geometry · A long-shadow property test checks a point closer to an edge than Clipper's precision
 
 The property test "every point swept from a wall within its length is in shadow" in
