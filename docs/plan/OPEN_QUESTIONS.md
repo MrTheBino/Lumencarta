@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-121 · Roadmap · What comes after phase 15?
 
 Phase 15 is done; phases 13 and 14 wait only for their acceptance (P13-09, P14-08); phase 10
@@ -24,8 +28,7 @@ stays open for UI items; installers and updates are paused. Candidates:
 - **(d)** Something else (say what).
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (a) recommendation accepted: UI-12 posts at wall corners.
 
 ### Q-120 · Phase 15 · Reference image of a zoomed roof (exit check)
 
