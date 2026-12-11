@@ -8,7 +8,24 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-128 · Roadmap · What next, with every phase but 10 and 11 done?
+
+Phases 0–9 and 12–16 are done and accepted. Phase 10 stays open for UI items from the
+maintainer's map building; phase 11's installers and updates are paused. Options:
+
+- **(a) Installers and updates** (phase 11's paused part):
+  - signed builds for Linux, Windows and macOS;
+  - an update check;
+  - the "fresh install on each system" acceptance.
+
+  **Recommended** if a release is wanted soon: it is the last open "Done when" of the roadmap
+  outside phase 10.
+
+- **(b) A new phase from the maintainer's wishes** (say which; e.g. more map tools, Foundry
+  features, sharing).
+- **(c) Pause new work** and collect UI items while building maps (phase 10).
+
+Raised by: agent, 2026-12-11.
 
 ## Resolved
 
