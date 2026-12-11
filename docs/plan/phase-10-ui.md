@@ -334,8 +334,11 @@ and the fonts' licence; Close, Escape or a click beside closes it.
 
 ### UI-25 · Transparency of objects
 
-**Asked (maintainer, 2026-12-11):** objects should get an alpha value (transparency). Open
-questions: Q-140.
+**Asked (maintainer, 2026-12-11):** objects should get an alpha value (transparency).
+
+**Decided (maintainer, 2026-12-11, Q-140):** an opacity of 0–100 % per object. Its drop shadow
+fades with it (1a); long shadows and light blocking stay as they are (2a); tint and opacity are
+independent (3a).
 
 _(More items follow.)_
 
@@ -686,3 +689,25 @@ drawn by the same code as before.
   beside it.
 - E2E: `menu-bar.spec.ts` opens it from the menu, checks version and licence, takes the
   screenshot `about-dialog.png` (Q-139) and closes it; `dialog-escape.spec.ts` checks Escape.
+
+## Implementation (UI-25)
+
+- **Model, format 20:** optional asset `opacity` (0–1; absent = opaque, commands never write 1).
+  Migration 19 → 20 changes nothing. New reference `v20-example.lumencarta`: the example crate
+  at 80 % (Q-141).
+- **Commands:**
+  - `place_asset` and `update_assets` take `opacity` (1 removes it);
+  - `scatter_assets` takes an `opacity` range like scale. A fixed value draws no random number,
+    so the objects land where they would without it.
+  - Tests: execute and undo, the property test of `asset.update` with opacity, out-of-range
+    values refused.
+- **Drawing** (`FloorContent`, so editor and exports alike): the object's container gets the
+  opacity. Its drop-shadow silhouette gets it too, inside its shadow group (one strength and one
+  blur for all objects of the group). So a 50 % object throws a shadow half as dark, and its own
+  shadow shows through it.
+- **Panel:** "Opacity" slider in the object panel, for all selected objects in one undo step.
+- **Tests:**
+  - E2E `opacity.spec.ts` measures exported pixels: a 50 % crate is half crate, half background;
+    its shadow is half as dark as the opaque crate's; over its own shadow it mixes with that.
+  - The screenshot `opacity.png` shows objects at 100, 50 and 20 %.
+  - The object panel's two screenshots show the new slider (Q-141).

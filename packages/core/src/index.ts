@@ -120,8 +120,10 @@ export {
 export {
   ASSET_SCALE_LIMITS,
   assetElementSchema,
+  assetOpacity,
   assetPixelScale,
   DD_UNITS_PER_CELL,
+  opacitySchema,
   isAssetElement,
   type AssetElement,
   type AssetShadow,

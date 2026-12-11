@@ -1,4 +1,5 @@
 import {
+  assetOpacity,
   assetPixelScale,
   cutHostLine,
   findBuiltin,
@@ -369,6 +370,9 @@ export class FloorContent {
       c.scale.set(element.mirror ? -factor : factor, factor);
     };
     place(main, 0, 0);
+    // See-through objects (UI-25); their drop shadow fades with them (Q-140).
+    const opacity = assetOpacity(element);
+    main.alpha = opacity;
     // Drop shadow: the map's style, overridden per object, or none.
     const own = typeof element.shadow === 'object' ? element.shadow : {};
     const base = shadows.objects;
@@ -380,7 +384,7 @@ export class FloorContent {
       softness: own.softness ?? base.softness,
       strength: own.strength ?? base.strength,
     };
-    const casts = element.shadow !== 'none' && style.enabled && style.strength > 0;
+    const casts = element.shadow !== 'none' && style.enabled && style.strength > 0 && opacity > 0;
     let shadow: Built['shadow'];
     if (casts) {
       const display = new Container({ label: `${element.id}:shadow` });
@@ -408,6 +412,8 @@ export class FloorContent {
           const silhouette = new Sprite(texture);
           silhouette.anchor.set(0.5);
           silhouette.tint = parseInt(shadows.objects.color, 16);
+          // Within its group (one strength for all, ADR-0015): this object's share.
+          silhouette.alpha = opacity;
           shadow.display.addChild(silhouette);
         }
       } else {

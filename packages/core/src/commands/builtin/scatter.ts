@@ -1,6 +1,6 @@
 import { areaOf, pointInArea, type Area, type Point } from '@lumencarta/geometry';
 import { z } from 'zod';
-import { assetFields, type AssetElement } from '../../elements/asset';
+import { assetFields, opacitySchema, type AssetElement } from '../../elements/asset';
 import { pointSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
@@ -14,6 +14,15 @@ import { shapeArea, shapeSchema, unitSchema } from './rooms';
 export const SCATTER_MAX = 2000;
 
 const rangeSchema = z.object({ min: z.number(), max: z.number() }).strict();
+
+/**
+ * A scattered object's opacity from its range (UI-25). Draws a random number only for a real
+ * range, so scatters without opacity give the same objects as before.
+ */
+function opacityOf(range: { min: number; max: number }, rnd: () => number): { opacity?: number } {
+  const value = range.min === range.max ? range.min : range.min + rnd() * (range.max - range.min);
+  return value < 1 ? { opacity: value } : {};
+}
 
 /** Distance from p to the polyline (a point for one point). */
 function distanceToStroke(points: readonly Point[], p: Point): number {
@@ -39,7 +48,7 @@ export const scatterAssets = defineCommand({
   description:
     'Scatters objects (rocks, plants, rubble) in one undo step: along a brush stroke (points with size = brush diameter) or inside a shape (as in add_room). ' +
     'assets: one or more pack images, picked at random. density: objects per cell; spacing: minimum distance between them (cells). ' +
-    'rotation and scale: random ranges (degrees, factor); mirror: randomly mirror half of them. Units as in add_room (cells by default). ' +
+    'rotation, scale and opacity: random ranges (degrees, factor, 0–1; opacity 1 by default); mirror: randomly mirror half of them. Units as in add_room (cells by default). ' +
     `The same seed gives the same result. At most ${String(SCATTER_MAX)} objects per call.`,
   params: z
     .object({
@@ -54,6 +63,10 @@ export const scatterAssets = defineCommand({
       spacing: z.number().min(0).default(0.3),
       rotation: rangeSchema.default({ min: 0, max: 360 }),
       scale: rangeSchema.default({ min: 0.8, max: 1.2 }),
+      opacity: z
+        .object({ min: opacitySchema, max: opacitySchema })
+        .strict()
+        .default({ min: 1, max: 1 }),
       mirror: z.boolean().default(false),
       seed: z.number().int().min(0).optional(),
     })
@@ -163,6 +176,7 @@ export const scatterAssets = defineCommand({
         mirror: p.mirror ? rnd() < 0.5 : false,
         tint: null,
         shadow: 'default',
+        ...opacityOf(p.opacity, rnd),
       });
     }
     if (elements.length === 0)

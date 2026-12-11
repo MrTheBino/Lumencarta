@@ -81,6 +81,7 @@ describe('asset.update', () => {
         rotation: fc.integer({ min: -360, max: 360 }),
         mirror: fc.boolean(),
         tint: fc.constantFrom(null, '112233', 'ffffff'),
+        opacity: fc.constantFrom(0, 0.35, 1),
       },
       { requiredKeys: ['id'] },
     );
@@ -121,6 +122,65 @@ describe('asset.update', () => {
     expect(runFailing(base, 'asset.update', { assets: [{ id: 'a', tint: 'red' }] }).code).toBe(
       'invalid_params',
     );
+  });
+});
+
+describe('object opacity (UI-25)', () => {
+  it('asset.place stores an opacity only below 1; undo removes the object', () => {
+    const plain = run(freshMap(), 'asset.place', {
+      id: 'p',
+      layerId: 'id-3',
+      ...crate,
+      x: 0,
+      y: 0,
+    });
+    expect(el(plain.state, 'p')).not.toHaveProperty('opacity');
+    const opaque = run(freshMap(), 'asset.place', {
+      id: 'p',
+      layerId: 'id-3',
+      ...crate,
+      x: 0,
+      y: 0,
+      opacity: 1,
+    });
+    expect(el(opaque.state, 'p')).not.toHaveProperty('opacity');
+    const r = executeAndUndo(freshMap(), 'asset.place', {
+      id: 'p',
+      layerId: 'id-3',
+      ...crate,
+      x: 0,
+      y: 0,
+      opacity: 0.4,
+    });
+    expect(el(r.after, 'p')).toMatchObject({ opacity: 0.4 });
+    expect(r.undone).toEqual(freshMap());
+  });
+
+  it('asset.update sets it for several objects in one step, 1 removes it; undo restores exactly', () => {
+    const base = withAssets();
+    const faded = executeAndUndo(base, 'asset.update', {
+      assets: [
+        { id: 'a', opacity: 0.5 },
+        { id: 'b', opacity: 0 },
+      ],
+    });
+    expect(el(faded.after, 'a')).toMatchObject({ opacity: 0.5 });
+    expect(el(faded.after, 'b')).toMatchObject({ opacity: 0 });
+    expect(el(faded.after, 'c')).not.toHaveProperty('opacity');
+    expect(faded.undone).toEqual(base);
+    const back = executeAndUndo(faded.after, 'asset.update', { assets: [{ id: 'a', opacity: 1 }] });
+    expect(el(back.after, 'a')).not.toHaveProperty('opacity');
+    expect(back.undone).toEqual(faded.after);
+    // Other changes keep it.
+    const moved = run(faded.after, 'asset.update', { assets: [{ id: 'a', dx: 5 }] }).state;
+    expect(el(moved, 'a')).toMatchObject({ opacity: 0.5, x: 105 });
+  });
+
+  it('refuses values outside 0–1', () => {
+    for (const opacity of [1.5, -0.1])
+      expect(
+        runFailing(withAssets(), 'asset.update', { assets: [{ id: 'a', opacity }] }).code,
+      ).toBe('invalid_params');
   });
 });
 

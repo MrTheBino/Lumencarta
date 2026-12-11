@@ -10,6 +10,7 @@
     isLightElement,
     isRoofElement,
     objectHeight,
+    assetOpacity,
     DEFAULT_POSTS,
     type Element,
     type Posts,
@@ -206,6 +207,24 @@
           None
         </button>
       </label>
+      {#if assets[0]}
+        {@const opacity = assetOpacity(assets[0])}
+        <label title="See-through objects (UI-25); the drop shadow fades with them">
+          Opacity {Math.round(opacity * 100)} %
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={opacity}
+            onchange={(e) => {
+              const v = num(e.currentTarget.value);
+              if (v !== undefined) controller.updateSelectedAssets({ opacity: v });
+            }}
+            data-testid="asset-opacity"
+          />
+        </label>
+      {/if}
       <label>
         Shadow
         <select

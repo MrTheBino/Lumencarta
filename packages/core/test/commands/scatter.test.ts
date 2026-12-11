@@ -35,6 +35,29 @@ describe('assets.scatter', () => {
     expect(r.undone).toEqual(freshMap());
   });
 
+  it('opacity: a random range per object; without it the objects are opaque (UI-25)', () => {
+    const plain = assets(run(freshMap(), 'assets.scatter', stroke).state);
+    for (const a of plain) expect(a).not.toHaveProperty('opacity');
+    const r = executeAndUndo(freshMap(), 'assets.scatter', {
+      ...stroke,
+      opacity: { min: 0.4, max: 0.9 },
+    });
+    const faded = assets(r.after);
+    for (const a of faded) {
+      expect(a.opacity).toBeGreaterThanOrEqual(0.4);
+      expect(a.opacity).toBeLessThanOrEqual(0.9);
+    }
+    expect(new Set(faded.map((a) => a.opacity)).size).toBeGreaterThan(1);
+    expect(r.undone).toEqual(freshMap());
+    // A fixed value: every object gets it.
+    const fixed = assets(
+      run(freshMap(), 'assets.scatter', { ...stroke, opacity: { min: 0.5, max: 0.5 } }).state,
+    );
+    for (const a of fixed) expect(a.opacity).toBe(0.5);
+    // Positions stay as without opacity (a fixed value draws no random number).
+    expect(fixed.map((a) => [a.x, a.y])).toEqual(plain.map((a) => [a.x, a.y]));
+  });
+
   it('is deterministic: the same seed gives the same objects, another seed others', () => {
     const a = run(freshMap(), 'assets.scatter', stroke).state;
     expect(run(freshMap(), 'assets.scatter', stroke).state).toEqual(a);

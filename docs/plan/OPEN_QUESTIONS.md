@@ -12,6 +12,19 @@ _None._
 
 ## Resolved
 
+### Q-141 · Phase 10 · Reference files of see-through objects (UI-25)
+
+Candidates in `~/Daten/tmp/lumencarta_abnahme_ui25/`:
+
+- `v20-example.lumencarta` (format 20): as v19 with `"opacity": 0.8` on the example crate and
+  the version number; nothing else differs.
+- `opacity.png` (new): crates at 100, 50 and 20 % with their drop shadows.
+- `select-object-panel.png` and `select-handles.png` (changed): the object panel has the new
+  Opacity slider.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** approved as references.
+
 ### Q-139 · Phase 10 · Reference image of the About dialog (UI-24)
 
 New reference `apps/desktop/e2e/__reference__/about-dialog.png`. Candidate:

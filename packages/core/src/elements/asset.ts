@@ -30,11 +30,24 @@ export interface AssetElement extends Element {
   readonly blocksLight?: true;
   /** Height in cells for long shadows (ADR-0023); absent: the default for its kind. */
   readonly height?: number;
+  /**
+   * How opaque the image is, 0–1 (UI-25, Q-140); absent: 1. Its drop shadow fades with it; long
+   * shadows and light blocking do not change.
+   */
+  readonly opacity?: number;
 }
 
 export type AssetShadow = z.infer<typeof assetShadowSchema>;
 
 export const ASSET_SCALE_LIMITS = { min: 0.05, max: 20 } as const;
+
+/** Opacity of an object (UI-25): 0 invisible, 1 opaque. */
+export const opacitySchema = z.number().min(0).max(1);
+
+/** The opacity an object is drawn with (absent: opaque). */
+export function assetOpacity(asset: { readonly opacity?: number }): number {
+  return asset.opacity ?? 1;
+}
 
 /** DungeonDraft's world units per grid cell; asset images are drawn 1:1 in these units. */
 export const DD_UNITS_PER_CELL = 256;
@@ -90,6 +103,8 @@ export const assetElementSchema = z
     ...assetStyleFields,
     blocksLight: z.literal(true).optional(),
     height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
+    // Commands do not write 1: an opaque object has no opacity field.
+    opacity: opacitySchema.optional(),
   })
   .strict();
 

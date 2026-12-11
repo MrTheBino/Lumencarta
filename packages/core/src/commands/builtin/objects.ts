@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ASSET_SCALE_LIMITS,
   assetShadowSchema,
+  opacitySchema,
   isAssetElement,
   type AssetElement,
 } from '../../elements/asset';
@@ -26,6 +27,7 @@ const changeSchema = z
     tint: colorSchema.nullable().optional(),
     shadow: assetShadowSchema.optional(),
     blocksLight: z.boolean().optional(),
+    opacity: opacitySchema.optional(),
     height: z
       .number()
       .min(OBJECT_HEIGHT_LIMITS.min)
@@ -42,7 +44,8 @@ export const updateAssets = defineCommand({
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
     'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
-    'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0). Leave out what stays the same. ' +
+    'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0), ' +
+    'opacity (0–1, 1 = opaque; the drop shadow fades with it). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',
   params: z
     .object({
@@ -80,12 +83,15 @@ export const updateAssets = defineCommand({
       const plain: AssetElement = { ...e };
       delete (plain as { blocksLight?: true }).blocksLight;
       delete (plain as { height?: number }).height;
+      delete (plain as { opacity?: number }).opacity;
       const blocks = c.blocksLight ?? e.blocksLight === true;
       const height = c.height === undefined ? e.height : (c.height ?? undefined);
+      const opacity = c.opacity ?? e.opacity ?? 1;
       return {
         ...plain,
         ...(blocks && { blocksLight: true as const }),
         ...(height !== undefined && { height }),
+        ...(opacity < 1 && { opacity }),
         x: (c.x ?? e.x) + (c.dx ?? 0),
         y: (c.y ?? e.y) + (c.dy ?? 0),
         rotation: c.rotation ?? e.rotation,
