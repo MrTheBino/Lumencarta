@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-128 · Roadmap · What next, with every phase but 10 and 11 done?
 
 Phases 0–9 and 12–16 are done and accepted. Phase 10 stays open for UI items from the
@@ -26,8 +30,7 @@ maintainer's map building; phase 11's installers and updates are paused. Options
 - **(c) Pause new work** and collect UI items while building maps (phase 10).
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (c) no new work for now; the maintainer builds maps and collects UI items for phase 10.
 
 ### Q-127 · Roadmap · What next after phase 16?
 
