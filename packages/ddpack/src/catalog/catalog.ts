@@ -50,8 +50,23 @@ const MAX_LIMIT = 500;
 
 interface Indexed {
   readonly entry: CatalogEntry;
-  readonly haystack: string;
+  /** Words of the name and of the path, lower case (Q-135). */
+  readonly nameWords: readonly string[];
+  readonly pathWords: readonly string[];
   readonly lowerName: string;
+}
+
+/**
+ * The words of a name or path, lower case: split at `_`, `/`, `-`, `.`, spaces and where camel
+ * case starts a new word ("WoodenTable" → "wooden", "table"). Search words match at their start
+ * (Q-135: "table" finds "Tables" and "Table", not "Vegetables").
+ */
+export function searchWords(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[\s_/\-.]+/)
+    .filter(Boolean);
 }
 
 /** Searchable index over the textures of all loaded packs. Pure data; no image access. */
@@ -89,7 +104,8 @@ export class Catalog {
         };
         this.#items.push({
           entry,
-          haystack: `${entry.name} ${texture.path}`.toLowerCase(),
+          nameWords: searchWords(entry.name),
+          pathWords: searchWords(texture.path),
           lowerName: entry.name.toLowerCase(),
         });
         this.#byKey.set(key(entry.packId, entry.path), entry);
@@ -128,7 +144,8 @@ export class Catalog {
         const setTags = this.#setTags.get(`${e.packId}\0${query.set}`);
         if (!setTags || !e.tags.some((t) => setTags.has(t))) continue;
       }
-      if (!words.every((w) => item.haystack.includes(w))) continue;
+      if (!words.every((w) => startsAWord(item.nameWords, w) || startsAWord(item.pathWords, w)))
+        continue;
       matches.push({ item, rank: rank(item, words) });
     }
     matches.sort((a, b) => a.rank - b.rank || a.item.lowerName.localeCompare(b.item.lowerName));
@@ -167,11 +184,21 @@ function key(packId: string, path: string): string {
   return `${packId}\0${path}`;
 }
 
-/** Lower is better: name starts with the first word, then name contains it, then path only. */
+function startsAWord(words: readonly string[], query: string): boolean {
+  return words.some((w) => w.startsWith(query));
+}
+
+/**
+ * Lower is better (Q-135): first the query words that are whole words of the name or path (more
+ * is better), then where the first query word is found: a whole word of the name, the start of a
+ * word of the name, the path only.
+ */
 function rank(item: Indexed, words: readonly string[]): number {
   const first = words[0];
   if (first === undefined) return 0;
-  if (item.lowerName.startsWith(first)) return 0;
-  if (item.lowerName.includes(first)) return 1;
-  return 2;
+  const partial = words.filter(
+    (w) => !item.nameWords.includes(w) && !item.pathWords.includes(w),
+  ).length;
+  const place = item.nameWords.includes(first) ? 0 : startsAWord(item.nameWords, first) ? 1 : 2;
+  return partial * 3 + place;
 }

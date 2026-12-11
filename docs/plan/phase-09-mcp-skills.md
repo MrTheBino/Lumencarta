@@ -227,3 +227,18 @@ Plugin manager (install, enable, update: phase 11), UI panels and render effects
   the crypt's parameters plus a property check that every opening is closed;
   `generate-rooms.png` is unchanged. The crypt was fixed through MCP (`delete_element`,
   `draw_wall`, `place_door`) and exported again; the old files are in `alt-v1/`.
+
+## After the phase: found while building maps over MCP (2026-12-11)
+
+### Q-135 · `search_assets` matches at the start of words
+
+- `Catalog` (`packages/ddpack/src/catalog/catalog.ts`) keeps the words of each name and path
+  (`searchWords`: split at `_`, `/`, `-`, `.`, spaces and camel case). A query word matches when
+  it starts such a word: "table" finds "Table" and "Tables", not "Vegetables".
+- Ranking: first the results where more query words are whole words, then where the first
+  query word is found (a whole word of the name, the start of a word of the name, the path).
+- The asset browser in the editor uses the same search. The `search_assets` description says
+  how words match.
+- Test (`test/catalog.test.ts`): the failing query `"Tables table wood walnut"` next to vegetable
+  baskets and crates finds the table alone; "wood" ranks whole words before "WoodenTable". The
+  old test's `"b"` matched inside "table" and "objects"; now only "Barrel".

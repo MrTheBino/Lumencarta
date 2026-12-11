@@ -10,6 +10,7 @@ import { memorySource } from '../src/pck/byte-source';
 import { loadLibrary, type PackFile } from '../src/pack/library';
 import { loadPack } from '../src/pack/load-pack';
 import { miniPack, packFile } from '../src/testing/mini-pack';
+import { testImage } from '../src/testing/png';
 
 const pack = () => loadPack(memorySource(miniPack()), 'mini.dungeondraft_pack');
 const other = () =>
@@ -53,13 +54,59 @@ describe('Catalog', () => {
       'textures/objects/crate_1x1.png',
     ]);
     expect(catalog.search({ text: 'objects ta' }).items.map((e) => e.name)).toEqual(['table']);
-    // "b": name starts with it (Barrel), name contains it (table), only the path contains it (crate)
-    expect(catalog.search({ text: 'b' }).items.map((e) => e.name)).toEqual([
-      'Barrel',
-      'table',
-      'crate',
-    ]);
+    // "b" matches at the start of a word only (Q-135): Barrel; not tab-l-e or o-b-jects.
+    expect(catalog.search({ text: 'b' }).items.map((e) => e.name)).toEqual(['Barrel']);
     expect(catalog.search({ text: 'zzz' }).total).toBe(0);
+  });
+
+  it('matches query words at the start of words: "table" finds tables, not vegetables (Q-135)', async () => {
+    const image = testImage(64, 64, [120, 84, 52]);
+    const catalog = new Catalog([
+      await loadPack(
+        memorySource(
+          miniPack({
+            extra: [
+              {
+                path: 'packs/mini0001/textures/objects/Baskets/Basket_Wood_Walnut_Vegetables_A1_1x1.png',
+                data: image,
+              },
+              {
+                path: 'packs/mini0001/textures/objects/Crates/Crate_Wood_Walnut_Vegetables_B2_1x1.png',
+                data: image,
+              },
+              {
+                path: 'packs/mini0001/textures/objects/Tables/Table_Wood_Walnut_A1_2x1.png',
+                data: image,
+              },
+              {
+                path: 'packs/mini0001/textures/objects/Tables/WoodenTable_Round_1x1.png',
+                data: image,
+              },
+            ],
+          }),
+        ),
+        'mini.dungeondraft_pack',
+      ),
+    ]);
+    // The query that found 30 vegetable baskets and crates first.
+    expect(catalog.search({ text: 'Tables table wood walnut' }).items.map((e) => e.name)).toEqual([
+      'Table Wood Walnut A1',
+    ]);
+    // Camel case starts a word ("WoodenTable").
+    expect(catalog.search({ text: 'table' }).items.map((e) => e.name)).toEqual([
+      'table',
+      'Table Wood Walnut A1',
+      'WoodenTable Round',
+    ]);
+    // Whole words before word starts: "Wood" before "WoodenTable".
+    expect(catalog.search({ text: 'wood' }).items.map((e) => e.name)).toEqual([
+      'Basket Wood Walnut Vegetables A1',
+      'Crate Wood Walnut Vegetables B2',
+      'Table Wood Walnut A1',
+      'WoodenTable Round',
+    ]);
+    expect(catalog.search({ text: 'veg' }).total).toBe(2);
+    expect(catalog.search({ text: 'getables' }).total).toBe(0);
   });
 
   it('filters by kind, pack, tag and set, and pages results', async () => {

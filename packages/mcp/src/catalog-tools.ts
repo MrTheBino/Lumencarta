@@ -33,7 +33,7 @@ export function catalogTools(
       name: 'search_assets',
       title: 'Search assets',
       description:
-        'Searches the assets of the packs the open map uses (all loaded packs unless set_map_packs chose some). All words of query must occur in the name or path. ' +
+        'Searches the assets of the packs the open map uses (all loaded packs unless set_map_packs chose some). Each word of query must start a word of the name or path ("table" finds Table and Tables, not Vegetables; words split at _ / - and camel case); whole-word matches come first. ' +
         'Filter by kind (objects, terrain, walls, portals, paths, lights, …), pack ID, tag or set. ' +
         'Each result has pack and path (use them with place_asset), the image size in pixels and the size on the map in cells at scale 1.\n\n' +
         'Example: {"query":"treasure chest","kind":"objects","limit":5}',
