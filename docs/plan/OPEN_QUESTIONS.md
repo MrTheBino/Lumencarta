@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+_None._
+
+## Resolved
+
 ### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
 
 The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and
@@ -16,8 +20,7 @@ package and runs the launch smoke test (checks install and start, not building a
 plus a manual check later; **(c)** release Linux first, Windows and macOS marked as untested.
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (b) a CI job installs the built packages on Windows and macOS and runs the launch smoke test; a manual check later.
 
 ### Q-147 · Phase 11 · E2E tests on Windows
 
