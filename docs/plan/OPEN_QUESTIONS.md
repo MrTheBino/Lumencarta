@@ -18,22 +18,6 @@ second reference set per system; **(c)** compare everywhere if they match.
 
 Raised by: agent, 2026-12-11.
 
-### Q-143 · Phase 11 · macOS builds: which Macs
-
-**(a)** one universal DMG for Apple Silicon and Intel (one download, twice the build time)
-(**recommended**); **(b)** two DMGs; **(c)** Apple Silicon only.
-
-Raised by: agent, 2026-12-11.
-
-### Q-144 · Phase 11 · How users of a release get the MCP server
-
-**(a)** `server.js` shipped inside the app; Settings show the line for Claude Desktop / Claude
-Code; needs Node (**recommended**: small, one build for all systems); **(b)** a standalone
-executable per system (Node SEA) as a Tauri sidecar: no Node needed, larger download, a build per
-system; **(c)** only from the repository, as now.
-
-Raised by: agent, 2026-12-11.
-
 ### Q-145 · Phase 11 · The fresh-install check on Windows and macOS
 
 The phase is done when a fresh install works on each system. Linux: the maintainer. Windows and
@@ -43,14 +27,33 @@ plus a manual check later; **(c)** release Linux first, Windows and macOS marked
 
 Raised by: agent, 2026-12-11.
 
+## Resolved
+
+### Q-143 · Phase 11 · macOS builds: which Macs
+
+**(a)** one universal DMG for Apple Silicon and Intel (one download, twice the build time)
+(**recommended**); **(b)** two DMGs; **(c)** Apple Silicon only.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) one universal DMG.
+
+### Q-144 · Phase 11 · How users of a release get the MCP server
+
+**(a)** `server.js` shipped inside the app; Settings show the line for Claude Desktop / Claude
+Code; needs Node (**recommended**: small, one build for all systems); **(b)** a standalone
+executable per system (Node SEA) as a Tauri sidecar: no Node needed, larger download, a build per
+system; **(c)** only from the repository, as now.
+
+Raised by: agent, 2026-12-11.
+**Decision (maintainer, 2026-12-11):** (a) `server.js` inside the app; Settings show the line for Claude.
+
 ### Q-146 · Phase 11 · The first release's version
 
 The app shows 0.14.0 (one minor version per phase so far); the packages say 0.0.0.
 **(a)** 0.16.0 (phases 0–16 done) (**recommended**); **(b)** 0.1.0; **(c)** 1.0.0.
 
 Raised by: agent, 2026-12-11.
-
-## Resolved
+**Decision (maintainer, 2026-12-11):** (a) 0.16.0.
 
 ### Q-141 · Phase 10 · Reference files of see-through objects (UI-25)
 

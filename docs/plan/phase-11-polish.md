@@ -178,8 +178,8 @@ store or download from the internet, the Foundry module (proposed for phase 12).
 
 ## Part 2: release builds (plan of 2026-12-11)
 
-**Plan state:** draft, waiting for the maintainer's approval. Started by the maintainer on
-2026-12-11.
+**Plan state:** **approved** (2026-12-11; Q-143 universal DMG, Q-144 `server.js` in the app,
+Q-146 first release 0.16.0; Q-142 and Q-145 open). Started by the maintainer on 2026-12-11.
 
 **Decided (maintainer, 2026-12-11):**
 

@@ -17,8 +17,8 @@ ends): done, references approved (Q-103). UI-12 (posts at wall corners, Q-121): 
 **Phase 11 – Polish** · implementation plan: [phase-11-polish.md](phase-11-polish.md) · plan
 state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates paused until the
 maintainer starts them). Phase 10 stays open for UI items. **Part 2, release builds:** started by
-the maintainer 2026-12-11 (unsigned, no automatic updates); plan drafted, waiting for approval
-and Q-142 to Q-146.
+the maintainer 2026-12-11 (unsigned, no automatic updates); plan **approved** (Q-143, Q-144,
+Q-146 decided; Q-142 and Q-145 open).
 
 **Phase 12 – Multiple floors** · implementation plan: [phase-12-floors.md](phase-12-floors.md) ·
 plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in Foundry V14).
