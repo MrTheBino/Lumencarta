@@ -46,3 +46,28 @@ With a filter per object, tinting every object took the map from 60 to 5 frames 
 Objects without a tint are as fast as before. The cost of many colours comes from the number of
 different textures in view: the GPU binds only a few per batch. 5,000 objects in 200 colours is far
 more than a real map has.
+
+## Maps with many colours (phase 19, 2026-12-12)
+
+- **Question:** how long does the first preview take when objects have many different colours (Q-166)?
+- **Builds:** Tauri 2 release builds of 0.18.0 and of phase 19 step 1, WebKitGTK 2.54, CachyOS, load
+  average 2–4.
+- **Method:** `render_preview` of 2000 px through MCP in a fresh hidden app, starting the app included.
+  Two runs each, three for the coloured abbey.
+- **Maps:** a layer of "Ruined Abbey – Surface" with 1,268 objects from 31 images, without colours and with a
+  random `adjust` for each; the whole map (6,713 objects, 406 recoloured copies), as it is and with the
+  colours of its objects removed.
+
+| Map                            | 0.18.0      | Phase 19, step 1 |
+| ------------------------------ | ----------- | ---------------- |
+| 1,268 objects, no colours      | 3.4–4.0 s   | 2.9–3.2 s        |
+| 1,268 objects, each its own    | 22.8–26.8 s | 8.5–10.7 s       |
+| Abbey, objects without colours | 31.9–32.4 s | 21.0–21.2 s      |
+| Abbey, as it is                | 63.0–66.2 s | 24.3–26.1 s      |
+
+- **Colours of objects now add** about 4 s to the abbey (before: about 32 s) and 6–8 s to the 1,268 colours
+  (before: 19–23 s).
+- **Same picture:** the abbey drawn with and without the faster recolouring is equal in every pixel.
+  Compared with 0.18.0, 122 of 2.7 million pixels differ by more than 2; they come from the way soft floors
+  are drawn since then (Q-167).
+- **Not explained yet:** the abbey takes 21 s even when its objects have no colours.

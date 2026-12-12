@@ -12,6 +12,21 @@ None.
 
 ## Resolved
 
+### Q-170 · Phase 19 · Step 1 is done, its time goals are missed: go on with the shader?
+
+The first preview of the abbey takes 24–26 s instead of 63–66 s, and colours of objects add about 4 s of
+that (before: 32 s). With 1,268 different colours they add 6–8 s (before: 19–23 s). The goal for both was 3 s.
+The pixels are the same.
+
+Options: **(a)** accept step 1 and set the goals to what was reached; then look at the 21 s the abbey takes
+without any object colours, which is now the larger part (**recommended**); **(b)** build step 2, colours in
+the shader for objects: no copies at all, but colours exist twice in the code, a few pixels differ and
+drawing costs more.
+
+Raised by: agent, 2026-12-12.
+
+**Decided** 2026-12-12 (maintainer): (a). The shader is not built.
+
 ### Q-169 · Phase 19 · Faster copies first, or the shader right away?
 
 Q-166 decided to recolour in a shader as its own task. Measuring for the plan showed that the copies are

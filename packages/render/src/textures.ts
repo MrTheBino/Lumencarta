@@ -1,7 +1,8 @@
 import type { TextureRef } from '@lumencarta/core';
 import { BufferImageSource, Texture } from 'pixi.js';
 import { recolorKey, recolorPixels, type ColorableLimits, type Recolor } from './recolor';
-import { straightPixels } from './straight-pixels';
+import { straightPixels, type StraightImage } from './straight-pixels';
+import { WaitingPixels } from './waiting-pixels';
 
 /** Loads the bytes of a texture (pack file or built-in); null if it is not available. */
 export type TextureBytesLoader = (ref: TextureRef) => Promise<Uint8Array | null>;
@@ -60,6 +61,8 @@ export class TextureCache {
 
   /** Recoloured copies by image and colour; the least recently released come first. */
   readonly #colored = new Map<string, SharedTexture>();
+  /** Pixels that several recoloured copies of one image are made from (phase 19). */
+  readonly #pixels = new WaitingPixels();
   /** Tracing images by path; the least recently released come first. */
   readonly #pictures = new Map<string, SharedTexture>();
 
@@ -174,18 +177,11 @@ export class TextureCache {
 
   async #decodeColored(ref: TextureRef, repeat: boolean, color: Recolor): Promise<Texture | null> {
     try {
-      const bytes = await this.load(ref);
-      if (!bytes) return null;
-      const bitmap = await createImageBitmap(new Blob([bytes.slice()]));
-      const { width, height } = bitmap;
-      const context = new OffscreenCanvas(width, height).getContext('2d', {
-        willReadFrequently: true,
-      });
-      if (!context) throw new Error('no 2D canvas');
-      context.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      const image = context.getImageData(0, 0, width, height);
-      recolorPixels(image.data, color, this.colorLimits(ref));
+      const pixels = await this.#pixels.copy(textureKey(ref), () => this.#readPixels(ref));
+      if (!pixels) return null;
+      const { width, height, rgba } = pixels;
+      recolorPixels(rgba, color, this.colorLimits(ref));
+      const image = new ImageData(rgba, width, height);
       const texture = Texture.from(await createImageBitmap(image));
       if (repeat) texture.source.style.addressMode = 'repeat';
       this.#sizes.set(textureKey(ref), { width, height });
@@ -194,6 +190,21 @@ export class TextureCache {
       console.error(`Cannot recolour texture ${textureKey(ref)}:`, error);
       return null;
     }
+  }
+
+  /** The colours of an image as a 2D canvas gives them. */
+  async #readPixels(ref: TextureRef): Promise<StraightImage | null> {
+    const bytes = await this.load(ref);
+    if (!bytes) return null;
+    const bitmap = await createImageBitmap(new Blob([bytes.slice()]));
+    const { width, height } = bitmap;
+    const context = new OffscreenCanvas(width, height).getContext('2d', {
+      willReadFrequently: true,
+    });
+    if (!context) throw new Error('no 2D canvas');
+    context.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return { width, height, rgba: context.getImageData(0, 0, width, height).data };
   }
 
   get(ref: TextureRef, repeat = false): Promise<Texture | null> {
@@ -249,9 +260,13 @@ export class TextureCache {
     terrain: { readonly color: Recolor | null } | null,
   ): Promise<Texture | null> {
     try {
-      const bytes = await this.load(ref);
-      if (!bytes) return null;
-      const { width, height, rgba } = await straightPixels(bytes, terrain === null);
+      const key = `${textureKey(ref)}\0straight\0${terrain ? 'terrain' : 'light'}`;
+      const pixels = await this.#pixels.copy(key, async () => {
+        const bytes = await this.load(ref);
+        return bytes && straightPixels(bytes, terrain === null);
+      });
+      if (!pixels) return null;
+      const { width, height, rgba } = pixels;
       if (terrain?.color) recolorPixels(rgba, terrain.color, this.colorLimits(ref), true);
       return new Texture({
         source: new BufferImageSource({

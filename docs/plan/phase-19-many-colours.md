@@ -9,13 +9,12 @@ colours (Q-166). Nothing looks different.
 
 ## Done when
 
-- [ ] The case of Q-166 (1,268 bushes, each with its own colour, 31 images): the first preview takes at
-      most 3 s longer than without colours, measured like there. Today it is about 20 s longer.
-- [ ] "Ruined Abbey – Surface" (6,713 objects, 406 recoloured copies): making the copies takes at most
-      3 s in the app. Today it is 8–11 s.
-- [ ] Recoloured pixels are byte for byte the same as before; no reference image changes.
-- [ ] The measurement is written to `docs/behavior/perf-objects.md`.
-- [ ] The advice on colours in `skills/dungeon-design`, `place_asset` and `update_assets` fits the new
+- [x] The case of Q-166 (1,268 bushes, each with its own colour, 31 images) and "Ruined Abbey – Surface"
+      (6,713 objects, 406 recoloured copies) are measured before and after. The first goal, at most 3 s
+      for the colours in both, was missed (4 s and 6–8 s) and replaced by the result (Q-170).
+- [x] Recoloured pixels are byte for byte the same as before; no reference image changes.
+- [x] The measurement is written to `docs/behavior/perf-objects.md`.
+- [x] The advice on colours in `skills/dungeon-design`, `place_asset` and `update_assets` fits the new
       numbers.
 
 ## What is known
@@ -75,6 +74,17 @@ After step 1 the two maps of "Done when" are measured in the release build. If b
 phase ends here. Step 2 is built only if they are not, or if the maintainer wants maps with a thousand
 colours to need less memory.
 
+**Result** 2026-12-12 (`docs/behavior/perf-objects.md`):
+
+| Goal                                 | Before  | After step 1 | Met                                |
+| ------------------------------------ | ------- | ------------ | ---------------------------------- |
+| 1,268 colours: at most 3 s longer    | 19–23 s | 6–8 s        | no                                 |
+| Abbey: copies of objects at most 3 s | 32 s    | about 4 s    | no (as difference of two previews) |
+| The same pixels                      | –       | equal        | yes                                |
+
+The maintainer accepted these times (Q-170 (a)): step 2 is not built. Next is the question why the abbey
+takes 21 s without any object colours (P19-06).
+
 ### Step 2: colours in the shader, for objects only (only after the gate)
 
 - A batcher `recolor` next to the default one: each corner carries the row of its colour in a table (a
@@ -114,6 +124,7 @@ colours to need less memory.
 | P19-02 | Decode each image once for copies asked for together              | P19-01       |
 | P19-03 | Measure both maps in the release build; gate; docs and advice     | P19-02       |
 | P19-04 | Only after the gate: batcher, colour table, ADR, comparison tests | Q after gate |
+| P19-06 | Find out why the abbey takes 21 s without object colours          | P19-03       |
 | P19-05 | Acceptance: the maintainer opens a large map; release 0.18.1      | P19-03       |
 
 ## Risks

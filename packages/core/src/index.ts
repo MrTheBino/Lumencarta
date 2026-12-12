@@ -145,6 +145,7 @@ export {
   colorAdjustSchema,
   GRADIENT_LIMITS,
   gradientColor,
+  gradientReader,
   gradientSchema,
   sortedGradient,
   type Gradient,

@@ -1,4 +1,4 @@
-import { gradientColor, type Gradient, type SurfaceColor, type TintMode } from '@lumencarta/core';
+import { gradientReader, type Gradient, type SurfaceColor, type TintMode } from '@lumencarta/core';
 
 /** Which pixels of a colourable image take the tint (`ColorLimits` of `@lumencarta/ddpack`). */
 export interface ColorableLimits {
@@ -70,61 +70,95 @@ export function recolorPixels(
   limits?: ColorableLimits,
   seeThrough = false,
 ): void {
-  const { tint, mode, gradient } = color;
-  const adjust = adjuster(color);
+  // This runs for every pixel of every copy, so nothing in the loop makes an array or an object
+  // (phase 19: about 7 times faster). recolor-reference.ts in the tests holds it to the same bytes.
+  const { tint, mode, hue, saturation, brightness, contrast } = color;
+  const gradient = color.gradient && gradientReader(color.gradient);
+  const picked: [number, number, number] = [0, 0, 0];
+  const [tintR, tintG, tintB] = tint ?? [255, 255, 255];
+  const [[rr, rg, rb], [gr, gg, gb], [br, bg, bb]] = hueMatrix(hue);
+  const saturate = 1 + saturation;
+  const darken = 1 + brightness;
+  const contrastFactor = contrast > 0 ? 1 + 2 * contrast : 1 + contrast;
+  // On a colourable image the tint or gradient belongs to the colourable part alone.
+  const part = (tint ?? gradient) && limits ? limits : null;
   for (let i = 0; i < rgba.length; i += 4) {
     if (rgba[i + 3] === 0 && !seeThrough) continue;
-    const r = rgba[i] ?? 0;
-    const g = rgba[i + 1] ?? 0;
-    const b = rgba[i + 2] ?? 0;
-    if ((tint ?? gradient) && limits && isColorablePixel(r, g, b, limits)) {
-      const at = gradient && gradientColor(gradient, r / 255);
-      for (const k of [0, 1, 2] as const) rgba[i + k] = at ? at[k] : (r * (tint?.[k] ?? 255)) / 255;
+    let r = rgba[i] ?? 0;
+    let g = rgba[i + 1] ?? 0;
+    let b = rgba[i + 2] ?? 0;
+    if (part && isColorablePixel(r, g, b, part)) {
+      if (gradient) {
+        gradient(r / 255, picked);
+        rgba[i] = picked[0];
+        rgba[i + 1] = picked[1];
+        rgba[i + 2] = picked[2];
+      } else {
+        rgba[i] = (r * tintR) / 255;
+        rgba[i + 1] = (r * tintG) / 255;
+        rgba[i + 2] = (r * tintB) / 255;
+      }
       continue;
     }
-    let c = adjust(r, g, b);
-    // On a colourable image the tint or gradient belongs to the colourable part alone.
-    if (gradient && !limits)
-      c = gradientColor(gradient, (LUMA[0] * c[0] + LUMA[1] * c[1] + LUMA[2] * c[2]) / 255);
-    if (tint && !limits) {
-      const red = c[0];
-      for (const k of [0, 1, 2] as const)
-        c[k] = ((mode === 'recolor' ? red : c[k]) * tint[k]) / 255;
+    if (hue !== 0) {
+      const x = clamp(rr * r + rg * g + rb * b);
+      const y = clamp(gr * r + gg * g + gb * b);
+      b = clamp(br * r + bg * g + bb * b);
+      r = x;
+      g = y;
     }
-    rgba[i] = c[0];
-    rgba[i + 1] = c[1];
-    rgba[i + 2] = c[2];
+    if (saturation !== 0) {
+      const grey = luma(r, g, b);
+      r = clamp(grey + (r - grey) * saturate);
+      g = clamp(grey + (g - grey) * saturate);
+      b = clamp(grey + (b - grey) * saturate);
+    }
+    if (brightness > 0) {
+      r += (255 - r) * brightness;
+      g += (255 - g) * brightness;
+      b += (255 - b) * brightness;
+    } else if (brightness < 0) {
+      r *= darken;
+      g *= darken;
+      b *= darken;
+    }
+    if (contrast !== 0) {
+      r = clamp((r - 127.5) * contrastFactor + 127.5);
+      g = clamp((g - 127.5) * contrastFactor + 127.5);
+      b = clamp((b - 127.5) * contrastFactor + 127.5);
+    }
+    if (gradient && !limits) {
+      gradient(luma(r, g, b) / 255, picked);
+      r = picked[0];
+      g = picked[1];
+      b = picked[2];
+    }
+    if (tint && !limits) {
+      const red = r;
+      const replace = mode === 'recolor';
+      r = (red * tintR) / 255;
+      g = ((replace ? red : g) * tintG) / 255;
+      b = ((replace ? red : b) * tintB) / 255;
+    }
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
   }
 }
 
-type Rgb = [number, number, number];
-
-/** Hue, saturation, brightness and contrast, in this order, on 0–255 channels. */
-function adjuster(color: Recolor): (r: number, g: number, b: number) => Rgb {
-  const { hue, saturation, brightness, contrast } = color;
-  const turn = hueMatrix(hue);
-  const contrastFactor = contrast > 0 ? 1 + 2 * contrast : 1 + contrast;
-  const clamp = (v: number) => Math.min(255, Math.max(0, v));
-  return (r, g, b) => {
-    let c: Rgb = [r, g, b];
-    if (hue !== 0)
-      c = turn.map(([x, y, z]) => clamp(x * c[0] + y * c[1] + z * c[2])) as unknown as Rgb;
-    if (saturation !== 0) {
-      const grey = LUMA[0] * c[0] + LUMA[1] * c[1] + LUMA[2] * c[2];
-      c = c.map((v) => clamp(grey + (v - grey) * (1 + saturation))) as Rgb;
-    }
-    if (brightness !== 0)
-      c = c.map((v) => (brightness > 0 ? v + (255 - v) * brightness : v * (1 + brightness))) as Rgb;
-    if (contrast !== 0) c = c.map((v) => clamp((v - 127.5) * contrastFactor + 127.5)) as Rgb;
-    return c;
-  };
+function clamp(v: number): number {
+  return Math.min(255, Math.max(0, v));
 }
 
-/** Weights of the channels in how bright a colour looks (Rec. 709). */
-const LUMA = [0.2126, 0.7152, 0.0722] as const;
+/** How bright a colour looks (Rec. 709). */
+function luma(r: number, g: number, b: number): number {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+type Row = readonly [number, number, number];
 
 /** Turns colours around the grey axis; greys stay exactly as they are. */
-function hueMatrix(degrees: number): readonly (readonly [number, number, number])[] {
+function hueMatrix(degrees: number): readonly [Row, Row, Row] {
   const a = (degrees * Math.PI) / 180;
   const cos = Math.cos(a);
   const third = (1 - cos) / 3;

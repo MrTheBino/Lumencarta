@@ -51,9 +51,10 @@ then measure and decide, Q-169).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P19-01 | `recolorPixels` without arrays per pixel, with both tests | approval | in-progress | agent:claude | main | 2026-12-12 |
-| P19-02 | Decode each image once for copies asked for together | P19-01 | todo | agent:claude | main | 2026-12-12 |
-| P19-03 | Measure both maps in the release build; gate; docs and advice | P19-02 | todo | agent:claude | main | 2026-12-12 |
+| P19-01 | `recolorPixels` without arrays per pixel, with both tests | approval | done | agent:claude | main | 2026-12-12 |
+| P19-02 | Decode each image once for copies asked for together | P19-01 | done | agent:claude | main | 2026-12-12 |
+| P19-03 | Measure both maps in the release build; gate; docs and advice | P19-02 | done (Q-170) | agent:claude | main | 2026-12-12 |
+| P19-06 | Find out why the abbey takes 21 s without object colours | P19-03 | in-progress | agent:claude | main | 2026-12-12 |
 | P19-05 | Acceptance: the maintainer opens a large map; release 0.18.1 | P19-03 | todo | maintainer | – | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |

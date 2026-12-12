@@ -48,7 +48,7 @@ export const updateAssets = defineCommand({
   title: 'Change objects',
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
-    'scale, mirror, tint ("rrggbb" or null), tintMode, adjust and gradient (as in place_asset; null: none; a tint takes the place of a gradient and the other way round; on many objects three or four fixed colours per image, not a random one each, or the map becomes slow to draw), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
+    'scale, mirror, tint ("rrggbb" or null), tintMode, adjust and gradient (as in place_asset; null: none; a tint takes the place of a gradient and the other way round; on many objects three or four fixed colours per image, not a random one each, or the map opens more slowly), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
     'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0), ' +
     'opacity (0–1, 1 = opaque; the drop shadow fades with it). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',

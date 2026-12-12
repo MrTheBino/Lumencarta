@@ -63,8 +63,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   number of different colours small.
 - To make a forest or rubble look natural, pick each object's colour from **three or four fixed
   values** per image and vary rotation, scale and mirror freely. Never give every object its own random
-  `adjust` or `tint`: each different colour is a copy of the image, and with over a thousand of them the
-  app needs half a minute to draw the map and previews time out.
+  `adjust` or `tint`: each different colour is a copy of the image and costs
+  memory, and a thousand of them make the map open several seconds later.
 - Soft transitions: `paint_floor` with `edge` {"width": 1} lets moss, sand, a rug or a blood-stained
   floor fade out; a path with `taperEnd` runs to a point (streams, cracks, claw marks), `offset` makes
   parallel paths differ, `reverse` in `update_path` turns a cliff to the other side.

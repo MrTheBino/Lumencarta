@@ -52,25 +52,35 @@ export function sortedGradient(stops: Gradient): GradientStop[] {
  * between two of them, and the outer colours beyond the first and the last.
  */
 export function gradientColor(stops: Gradient, brightness: number): [number, number, number] {
-  const rgb = (stop: GradientStop): [number, number, number] => [
-    parseInt(stop.color.slice(0, 2), 16),
-    parseInt(stop.color.slice(2, 4), 16),
-    parseInt(stop.color.slice(4, 6), 16),
-  ];
-  const first = stops[0];
-  if (!first) return [0, 0, 0];
-  let before = first;
-  for (const stop of stops) {
-    if (stop.at >= brightness) {
-      const t = stop.at > before.at ? (brightness - before.at) / (stop.at - before.at) : 0;
-      if (stop === before || t >= 1) return rgb(stop);
-      const a = rgb(before);
-      const b = rgb(stop);
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const out: [number, number, number] = [0, 0, 0];
+  gradientReader(stops)(brightness, out);
+  return out;
+}
+
+/**
+ * `gradientColor` for many pixels: the stops are read once, and each call writes its colour into
+ * `out` instead of making a new array.
+ */
+export function gradientReader(
+  stops: Gradient,
+): (brightness: number, out: [number, number, number]) => void {
+  const at = stops.map((s) => s.at);
+  const rgb = stops.flatMap((s) => [0, 2, 4].map((i) => parseInt(s.color.slice(i, i + 2), 16)));
+  const channel = (stop: number, k: number) => rgb[stop * 3 + k] ?? 0;
+  const last = stops.length - 1;
+  return (brightness, out) => {
+    let k = 0;
+    while (k < last && (at[k] ?? 0) < brightness) k++;
+    // Between the stops k − 1 and k; the outer colours beyond the first and the last.
+    const from = at[k - 1] ?? 0;
+    const to = at[k] ?? 0;
+    const t = k > 0 && to >= brightness && to > from ? (brightness - from) / (to - from) : 1;
+    for (let i = 0; i < 3; i++) {
+      const b = channel(k, i);
+      const a = k > 0 ? channel(k - 1, i) : b;
+      out[i] = t >= 1 ? b : a + (b - a) * t;
     }
-    before = stop;
-  }
-  return rgb(before);
+  };
 }
 
 /**
