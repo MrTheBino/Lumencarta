@@ -477,15 +477,21 @@ from DungeonDraft mods the maintainer uses.
 - [x] Picking, selecting alike elements and aligning work by hand, each change in one undo step.
 - [x] Paths can be reversed and pointed, and painted floors fade out at their edge.
 
-### Phase 18 – Gradients, terrain colours, tracing image (version 0.18)
+### Phase 18 – Tracing image, gradients, terrain colours (version 0.18)
 
-**Goal:** finer recolouring, and rebuilding a map from a picture.
+**Goal:** rebuilding a map from a picture, scattering around things, and finer recolouring.
 
-- Colour gradients by brightness, with import and export
+- A tracing image per floor, under or over the map, fitted to the grid; also for Claude
+- Scattering keeps paths, water, buildings and objects free
 - Colours of terrain textures
-- A tracing image under the map, optionally exported
+- Colour gradients by brightness, with import and export
 
-Scope and "Done when" are written with its implementation plan.
+**Done when:**
+
+- [ ] A picture can be laid into a map and fitted to its grid, and Claude can compare its map with it.
+- [ ] A meadow can be scattered around a path, a pond and a house without an object on them.
+- [ ] Terrain textures can be recoloured, also mostly transparent ones.
+- [ ] Gradients can be applied, saved, exported and imported.
 
 ---
 

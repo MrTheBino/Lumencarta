@@ -40,6 +40,10 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 [phase-17-colour-editing.md](phase-17-colour-editing.md) · plan state: **approved**
 (2026-12-12; Q-153 to Q-157 decided). **Done** 2026-12-12 (P17-13 accepted; references: Q-158). Released as 0.17.0 on 2026-12-12, the first public release.
 
+**Phase 18 – Tracing image, gradients, terrain colours** (version 0.18) · implementation plan:
+[phase-18-tracing-gradients.md](phase-18-tracing-gradients.md) · plan state: **approved**
+(2026-12-12; Q-152, Q-160 to Q-163 decided).
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P12-01 | Measure Foundry V14 levels (test scene export) | sample | done: measured from the official demo "Restored Keep" (docs/behavior/foundry-levels.md) | agent:claude | main | 2026-12-10 |

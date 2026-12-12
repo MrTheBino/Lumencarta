@@ -8,6 +8,69 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-164 · Rendering · Wall shadows make large merged rooms freeze the app
+
+Found while building a real map through MCP (a crypt of 149 × 72 cells at 256 px, 66 `add_room` calls
+that merge into one room with about 450 wall edges, default wall shadow width 0.25). Measured in the
+running app (`tauri dev`, debug build):
+
+- `add_room` gets slower with every room that merges: from about 60 ms to 30 s. Then the bridge gives
+  up with `app_timeout`, and the script stops.
+- The core alone (headless MCP server, 26 similar rooms, no pack textures) takes about 22 ms per room,
+  so the time is not in the command.
+- Showing the finished layer again: more than 30 s with wall shadows, 77 ms with
+  `set_shadow_style {"walls": {"enabled": false}}`.
+
+Cause: `shadeField` (`packages/render/src/water-field.ts`) fills the whole bounding box of the room and
+measures every sample against every wall edge. For this room that is about 9 million samples × 450 edges
+= 4 billion distance tests, on the main thread, again after each change of the room. Opening such a map
+with wall shadows on should freeze the app in the same way (not tried).
+
+Options: **(a)** measure only the samples near each edge, as `edgeField` (`edge-field.ts`) already does, so
+the cost grows with the length of the walls (**recommended**; the picture should not change, so the
+reference images check it); **(b)** additionally cap the number of samples, as `MAX_SAMPLES` does there,
+which saves memory but makes the shadow coarser on very large rooms; **(c)** leave it and tell users to turn
+wall shadows off on large maps. With (a), a test with a large merged room should hold the time down.
+
+Workaround until then: turn wall shadows off before building, or hide the layer while rooms are added.
+
+Raised by: agent, 2026-12-12.
+
+## Resolved
+
+### Q-163 · Phase 18 · Where saved gradients are kept
+
+Options: **(a)** in the app's settings, for every map (**recommended**); **(b)** in the map file, so each map
+has its own list.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a), in the app's settings.
+
+### Q-162 · Phase 18 · How much room an object keeps free when scattering
+
+Options: **(a)** the box of its drawn image; the editor and the MCP server know the image sizes and pass
+them on (**recommended**); **(b)** only a distance to its centre, the same for a barrel and a ship.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a), the box of the drawn image.
+
+### Q-161 · Phase 18 · The tracing image in exports
+
+Options: **(a)** a checkbox in the export dialog, off every time; when on, the picture lies under the map
+(**recommended**: no purchased picture is passed on by accident); **(b)** never exported.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a), a checkbox that is off every time.
+
+### Q-160 · Phase 18 · How a map refers to its tracing image
+
+Options: **(a)** by its path, stored relative to the map file when the picture lies in the same folder
+or below it, else absolute (**recommended**: maps stay small; move map and picture together); **(b)** the
+picture is copied into the map file, which makes maps many megabytes large.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a), by its path.
+
 ### Q-152 · Phase 7 · Proposal: `scatter_assets` keeps areas free
 
 `scatter_assets` fills a stroke or a shape, but cannot leave anything out ("a meadow, but not on
@@ -31,8 +94,7 @@ second step (**recommended**); **(b)** both together; **(c)** leave it, the rule
 `skills/dungeon-design` are enough.
 
 Raised by: agent, 2026-12-12.
-
-## Resolved
+**Decision (maintainer, 2026-12-12):** (b), the command, its MCP tool and the editor option together, in phase 18.
 
 ### Q-159 · Phase 10 · Reference image of the About dialog
 
