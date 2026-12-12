@@ -257,6 +257,20 @@ export class CatalogService {
     return { total: page.total, offset: page.offset, items };
   }
 
+  /** The sizes of pack images in pixels, by `pack\0path`; images that are not found are left out. */
+  async imageSizes(
+    refs: readonly { readonly pack: string; readonly path: string }[],
+  ): Promise<Map<string, { width: number; height: number }>> {
+    const loaded = await this.#load(false);
+    const entries = refs.flatMap((r) => loaded.catalog.get(r.pack, r.path) ?? []);
+    const sized = await this.#withImageSizes(loaded, [...new Set(entries)]);
+    return new Map(
+      sized.flatMap((s) =>
+        s.imageSizePx ? [[`${s.pack}\0${s.path}`, s.imageSizePx] as const] : [],
+      ),
+    );
+  }
+
   async #withImageSizes(loaded: Loaded, entries: readonly CatalogEntry[]): Promise<AssetResult[]> {
     const byPack = new Map<string, CatalogEntry[]>();
     for (const e of entries) byPack.set(e.packId, [...(byPack.get(e.packId) ?? []), e]);

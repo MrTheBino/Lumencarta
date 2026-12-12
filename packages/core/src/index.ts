@@ -139,6 +139,21 @@ export {
   type SurfaceColor,
   type TintMode,
 } from './elements/surface-color';
+export { translateElement } from './elements/translate';
+export {
+  ALIGN_MODES,
+  alignBox,
+  alignMoves,
+  DISTRIBUTE_MODES,
+  distributeMoves,
+  outerBox,
+  rotatedBox,
+  type AlignMode,
+  type Box,
+  type BoxedElement,
+  type DistributeMode,
+  type ElementMove,
+} from './elements/align';
 export { checkElements } from './elements/validate';
 export {
   DEFAULT_FLOOR,

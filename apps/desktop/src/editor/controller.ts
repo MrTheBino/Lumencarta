@@ -38,6 +38,16 @@ import {
   isPatternElement,
   isLightElement,
   type LightElement,
+  alignBox,
+  alignMoves,
+  distributeMoves,
+  outerBox,
+  translateElement,
+  type AlignMode,
+  type Box,
+  type BoxedElement,
+  type DistributeMode,
+  type ElementMove,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -125,6 +135,10 @@ const FLOOR_BELOW_ALPHA = 0.3;
  * Connects an EditorSession (model, history, files) with the PixiJS view and the Svelte UI.
  * All map changes go through the session (CLAUDE.md rule 2); view state stays here.
  */
+/** Outline of selected elements, and of the one the others align to. */
+const SELECTION_COLOR = 0x6ad0ff;
+const REFERENCE_COLOR = 0x7fd67f;
+
 /** The view's textures, with the packs' rules for colourable images. */
 function textureCache(packs: PackService): TextureCache {
   return new TextureCache(
@@ -172,7 +186,9 @@ export class EditorController {
   #scatter: { layerId: string; points: Point[]; seed: number } | null = null;
   /** Select tool: selected element IDs (several only for objects) and a drag in progress. */
   #selection: string[] = [];
-  #selectDrag: { from: Point; to: Point; ids: string[]; kind: string } | null = null;
+  #selectDrag: { from: Point; to: Point; ids: string[] } | null = null;
+  /** What the others align to (Q-157): the element clicked first; null after a selection box. */
+  #reference: string | null = null;
   /** Select tool: rotating or scaling one object with its handles. */
   #transform: {
     id: string;
@@ -1611,8 +1627,15 @@ export class EditorController {
       .filter((e) => ids.has(e.id));
   }
 
-  /** Selects elements by ID (tests, panels). */
-  select(ids: readonly string[]): void {
+  /**
+   * Selects elements by ID. `reference`: the one the others align to (Q-157), by default the only
+   * one selected.
+   */
+  select(
+    ids: readonly string[],
+    reference: string | null = ids.length === 1 ? (ids[0] ?? null) : null,
+  ): void {
+    this.#reference = reference !== null && ids.includes(reference) ? reference : null;
     this.#selection = [...ids];
     this.ui.selection = [...ids];
     this.#drawPreview();
@@ -1679,20 +1702,27 @@ export class EditorController {
       if (!shift) this.select([]);
       return;
     }
-    const assets = this.selected().filter(isAssetElement);
-    if (shift && isAssetElement(hit) && assets.length === this.#selection.length) {
-      // Several objects: Shift adds or removes.
+    if (shift) {
+      // Shift adds or removes; the element clicked first stays the reference.
       const ids = this.#selection.includes(hit.id)
         ? this.#selection.filter((id) => id !== hit.id)
         : [...this.#selection, hit.id];
-      this.select(ids);
+      this.select(ids, this.#reference ?? (this.#selection.length === 0 ? hit.id : null));
     } else if (!this.#selection.includes(hit.id)) {
       this.select([hit.id]);
     }
-    if (isAssetElement(hit) || isRoomElement(hit) || isWallElement(hit) || isLightElement(hit)) {
+    // Doors and windows stay in their wall; everything else can be dragged, all together.
+    if (this.#selection.includes(hit.id) && translateElement(hit, 0, 0)) {
       const at = this.#toolPoint(screen);
-      this.#selectDrag = { from: at, to: at, ids: [...this.#selection], kind: hit.kind };
+      this.#selectDrag = { from: at, to: at, ids: this.#movableIds() };
     }
+  }
+
+  /** The selected elements that can be moved (doors and windows move with their wall). */
+  #movableIds(): string[] {
+    return this.selected()
+      .filter((e) => translateElement(e, 0, 0) !== null)
+      .map((e) => e.id);
   }
 
   #selectMove(screen: Point, snap = false): void {
@@ -1737,27 +1767,13 @@ export class EditorController {
     const dy = drag.to.y - drag.from.y;
     const ids = new Set(drag.ids);
     const map = this.session.document.state;
-    const shift = (q: Point) => ({ x: q.x + dx, y: q.y + dy });
     this.#shown = {
       ...map,
       floors: map.floors.map((f) => ({
         ...f,
         layers: f.layers.map((l) => ({
           ...l,
-          elements: l.elements.map((e): Element => {
-            if (!ids.has(e.id)) return e;
-            if (isAssetElement(e) || isLightElement(e)) return { ...e, x: e.x + dx, y: e.y + dy };
-            if (isWallElement(e)) return { ...e, points: e.points.map(shift) };
-            if (isRoomElement(e))
-              return {
-                ...e,
-                polygons: e.polygons.map((poly) => ({
-                  outer: poly.outer.map(shift),
-                  holes: poly.holes.map((h) => h.map(shift)),
-                })),
-              };
-            return e;
-          }),
+          elements: l.elements.map((e) => (ids.has(e.id) ? (translateElement(e, dx, dy) ?? e) : e)),
         })),
       })),
     };
@@ -1782,17 +1798,9 @@ export class EditorController {
       const x1 = Math.max(box.from.x, box.to.x);
       const y0 = Math.min(box.from.y, box.to.y);
       const y1 = Math.max(box.from.y, box.to.y);
-      const inside = this.#floorElements()
-        .map((x) => x.element)
-        .filter(isAssetElement)
-        .filter((a) => a.x >= x0 && a.x <= x1 && a.y >= y0 && a.y <= y1)
-        .map((a) => a.id);
-      const keep = box.add
-        ? this.selected()
-            .filter(isAssetElement)
-            .map((a) => a.id)
-        : [];
-      this.select([...new Set([...keep, ...inside])]);
+      const inside = this.#elementsIn({ x0, y0, x1, y1 });
+      const keep = box.add ? this.#selection : [];
+      this.select([...new Set([...keep, ...inside])], box.add ? this.#reference : null);
       return;
     }
     const drag = this.#selectDrag;
@@ -1802,25 +1810,103 @@ export class EditorController {
       const dx = drag.to.x - drag.from.x;
       const dy = drag.to.y - drag.from.y;
       if (dx !== 0 || dy !== 0) {
-        if (drag.kind === 'asset')
-          this.dispatch({
-            type: 'asset.update',
-            params: { assets: drag.ids.map((id) => ({ id, dx, dy })) },
-          });
-        else if (drag.kind === 'light')
-          this.dispatch({
-            type: 'light.update',
-            params: { lights: drag.ids.map((id) => ({ id, dx, dy })) },
-          });
-        else
-          this.dispatch({
-            type: drag.kind === 'room' ? 'room.move' : 'wall.move',
-            params: { id: drag.ids[0], dx, dy, unit: 'px' },
-          });
+        this.#moveBy(drag.ids, dx, dy);
       }
     }
     this.#sync();
     this.#drawPreview();
+  }
+
+  /** Moves elements together in one undo step, with the command made for their kind if there is one. */
+  #moveBy(ids: readonly string[], dx: number, dy: number): void {
+    const known = new Map(this.#floorElements().map((x) => [x.element.id, x.element]));
+    const elements = ids.flatMap((id) => {
+      const e = known.get(id);
+      return e ? [e] : [];
+    });
+    const [first, more] = elements;
+    if (!first) return;
+    if (elements.every(isAssetElement))
+      this.dispatch({
+        type: 'asset.update',
+        params: { assets: ids.map((id) => ({ id, dx, dy })) },
+      });
+    else if (elements.every(isLightElement))
+      this.dispatch({
+        type: 'light.update',
+        params: { lights: ids.map((id) => ({ id, dx, dy })) },
+      });
+    else if (!more && (isRoomElement(first) || isWallElement(first)))
+      this.dispatch({
+        type: isRoomElement(first) ? 'room.move' : 'wall.move',
+        params: { id: first.id, dx, dy, unit: 'px' },
+      });
+    else
+      this.dispatch({
+        type: 'elements.move',
+        params: { unit: 'px', moves: ids.map((id) => ({ id, dx, dy })) },
+      });
+  }
+
+  /**
+   * Elements inside a selection box, of every kind the select tool picks: objects, lights and doors
+   * by their centre, the others with all their points. A door counts only without its wall, with
+   * which it moves and is deleted anyway.
+   */
+  #elementsIn(box: Box): string[] {
+    const within = (p: Point) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1;
+    const all = this.#floorElements().map((x) => x.element);
+    const inside = (e: Element): boolean => {
+      if (isAssetElement(e) || isLightElement(e)) return within(e);
+      if (isWallElement(e) || isPathElement(e)) return e.points.every(within);
+      if (isRoofElement(e)) return e.outline.every(within);
+      if (isRoomElement(e) || isWaterElement(e) || isPatternElement(e))
+        return e.polygons.every((p) => p.outer.every(within));
+      return false;
+    };
+    const ids = new Set(all.filter(inside).map((e) => e.id));
+    for (const e of all) {
+      if (!isPortalElement(e) || ids.has(e.host.element)) continue;
+      const line = hostLine(
+        all.find((h) => h.id === e.host.element),
+        e.host.ring,
+      );
+      if (line && within(portalCentre(line, e.at))) ids.add(e.id);
+    }
+    return all.filter((e) => ids.has(e.id)).map((e) => e.id);
+  }
+
+  /** The boxes of the selection if all of it can be aligned (objects and lights), else null. */
+  #alignBoxes(): BoxedElement[] | null {
+    const cell = this.session.document.state.cellSizePx;
+    const boxes: BoxedElement[] = [];
+    for (const e of this.selected()) {
+      const box = alignBox(e, cell, (a) =>
+        this.#view.textures?.sizeOf({ pack: a.pack, path: a.path }),
+      );
+      if (!box) return null;
+      boxes.push(box);
+    }
+    return boxes;
+  }
+
+  /** Aligns the selected objects and lights in one undo step (Q-157). */
+  alignSelection(mode: AlignMode): void {
+    const boxes = this.#alignBoxes();
+    if (!boxes || boxes.length < 2) return;
+    const reference = boxes.find((b) => b.id === this.#reference);
+    this.#applyMoves(alignMoves(boxes, mode, reference ?? outerBox(boxes)));
+  }
+
+  /** Makes the gaps between the selected objects and lights equal, in one undo step. */
+  distributeSelection(mode: DistributeMode): void {
+    const boxes = this.#alignBoxes();
+    if (boxes && boxes.length >= 3) this.#applyMoves(distributeMoves(boxes, mode));
+  }
+
+  #applyMoves(moves: readonly ElementMove[]): void {
+    if (moves.length > 0)
+      this.dispatch({ type: 'elements.move', params: { unit: 'px', moves: [...moves] } });
   }
 
   /** Deletes the selection as one undo step. */
@@ -1830,6 +1916,8 @@ export class EditorController {
     this.#guard(() => {
       this.session.document.transaction('Delete', () => {
         for (const id of ids) {
+          // Doors go with their room or wall when that was deleted just before.
+          if (!this.selected().some((e) => e.id === id)) continue;
           const result = this.#run({ type: 'element.remove', params: { id } });
           if (!result.ok) throw new Error(result.error.message);
         }
@@ -1849,12 +1937,24 @@ export class EditorController {
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
   }
 
-  /** Runs a style command on the selected element; "no change" is not an error. */
+  /**
+   * Runs a style command on the selection, which is of one kind: one undo step for all of them.
+   * "No change" is not an error.
+   */
   changeSelected(type: string, params: Record<string, unknown>): void {
-    const [first] = this.selected();
-    if (!first) return;
-    const result = this.#run({ type, params: { id: first.id, ...params } });
-    if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+    const elements = this.selected();
+    const run = (id: string) => {
+      const result = this.#run({ type, params: { id, ...params } });
+      if (!result.ok && result.error.code !== 'no_change') throw new Error(result.error.message);
+    };
+    this.#guard(() => {
+      const [first, more] = elements;
+      if (first && !more) run(first.id);
+      else if (first)
+        this.session.document.transaction(this.#registry.commands.get(type)?.title ?? type, () => {
+          for (const e of elements) run(e.id);
+        });
+    });
   }
 
   /** Copies the selected objects half a cell to the lower right and selects the copies. */
@@ -1937,11 +2037,13 @@ export class EditorController {
   #drawOutlines(g: Graphics): void {
     const map = this.#shown ?? this.session.document.state;
     const ids = new Set(this.#selection);
-    const color = 0x6ad0ff;
     const width = 2 / this.#camera.zoom;
     const elements = map.floors.flatMap((f) => f.layers).flatMap((l) => l.elements);
+    // With several to align, the one the others go to stands out (Q-157).
+    const marked = this.#selection.length > 1 && this.#alignBoxes() ? this.#reference : null;
     for (const e of elements) {
       if (!ids.has(e.id)) continue;
+      const color = e.id === marked ? REFERENCE_COLOR : SELECTION_COLOR;
       if (isAssetElement(e)) {
         const size = this.#view.textures?.sizeOf({ pack: e.pack, path: e.path }) ?? {
           width: 256,

@@ -1,6 +1,6 @@
 import type { CommandDefinition } from '../types';
 import { placeAsset, removeElement, restoreElement } from './elements';
-import { moveRoom, moveWall } from './moves';
+import { moveElements, moveRoom, moveWall } from './moves';
 import { patchLayerElements, patchManyLayers } from './patch';
 import { setShadowStyle, updateAssets } from './objects';
 import { scatterAssets } from './scatter';
@@ -95,6 +95,7 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   setPortalState,
   moveRoom,
   moveWall,
+  moveElements,
   addLight,
   updateLights,
   setLighting,

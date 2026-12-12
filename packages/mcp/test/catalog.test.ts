@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createBuiltinRegistry, sequentialIdGenerator } from '@lumencarta/core';
+import { createBuiltinRegistry, sequentialIdGenerator, type MapState } from '@lumencarta/core';
 import { buildLumencartaPack } from '@lumencarta/ddpack';
 import { miniPack, testImage } from '@lumencarta/ddpack/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -550,5 +550,56 @@ describe('list_styles', () => {
     await connect();
     const { data } = await call('list_styles', { style: 'tavern' });
     expect(data['note']).toMatch(/No objects/);
+  });
+
+  it('align_elements aligns by the drawn size and spreads evenly, one undo step each', async () => {
+    const state = async () => (await call('get_map_state')).data as unknown as { map: MapState };
+    const layerId = (await state()).map.floors[0]?.layers[0]?.id;
+    const place = async (path: string, x: number, y: number, more = {}) => {
+      const r = await call('place_asset', {
+        layerId,
+        pack: 'mini0001',
+        path: `textures/objects/${path}`,
+        x,
+        y,
+        ...more,
+      });
+      return (r.data['generated'] as { id: string }).id;
+    };
+    const crate = await place('crate_1x1.png', 512, 512); // left edge 384
+    const table = await place('table_2x1.png', 2000, 900, { rotation: 90 }); // 256 wide
+    const barrel = await place('Barrel.WEBP', 3000, 300);
+    const x = async () =>
+      (await state()).map.floors[0]?.layers[0]?.elements.map(
+        (e) => (e as unknown as { x: number }).x,
+      );
+    const ids = [crate, table, barrel];
+
+    expect((await call('align_elements', { ids, align: 'left' })).data).toMatchObject({
+      ok: true,
+      step: 'Move elements',
+    });
+    expect((await x())?.map(Math.round)).toEqual([512, 512, 484]); // half widths 128, 128, 100
+    await call('undo');
+    expect(await x()).toEqual([512, 2000, 3000]);
+
+    await call('align_elements', { ids, distribute: 'horizontal' });
+    // Between 384 and 3100: 2716 − 256 − 256 − 200 = 2004, two gaps of 1002.
+    expect((await x())?.map(Math.round)).toEqual([512, 1770, 3000]);
+
+    const refused = async (args: Record<string, unknown>) =>
+      (await call('align_elements', args)).text;
+    expect(await refused({ ids })).toMatch(/either align or distribute/);
+    expect(await refused({ ids: ids.slice(0, 2), distribute: 'vertical' })).toMatch(/three/);
+    expect(await refused({ ids: [crate, 'nope'], align: 'top' })).toMatch(/No element/);
+    expect(await refused({ ids: [crate, crate], align: 'top' })).toMatch(/already in place/);
+    const room = await call('add_room', {
+      layerId,
+      shape: { type: 'rectangle', x: 1, y: 1, width: 3, height: 3 },
+    });
+    const roomId = (room.data['generated'] as { id: string }).id;
+    expect(await refused({ ids: [crate, roomId], align: 'top' })).toMatch(
+      /only objects and lights/,
+    );
   });
 });

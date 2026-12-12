@@ -227,3 +227,16 @@ terrain, free-standing doors (Lumencarta's doors always sit in a wall).
 | Tinted objects in existing maps change their look  | Only marked, mixed images; decided in Q-153                        |
 | Packs without the tag keep the old behaviour       | P17-01 measures how many; names and folders as a second sign       |
 | Selecting any kind changes how clicks feel         | Single clicks stay as they are; E2E tests for the old cases remain |
+
+## Notes from the implementation
+
+- **P17-01:** the tag "Colorable" is not enough: Forgotten Adventures' glassware has only the word
+  in its path, and Dysonesque marks tilesets by their type. All three signs count
+  (`docs/behavior/dungeondraft-objects.md`).
+- **P17-02:** recoloured copies, made on the CPU by a pure function (ADR-0027). One filter per
+  object, as before, took the scene with 5,241 tinted objects from 60 to 5 frames per second.
+- **P17-06:** a selection box leaves out doors whose room or wall is inside too: they move and are
+  deleted with it. Paths, painted floors, water and roofs can now be dragged as well.
+- **P17-07:** a light aligns by its centre, not by its reach, so a row of torches lines up.
+- **File format:** one step (v21) for the whole phase instead of one per part: none of the
+  intermediate formats would ever be released, and only one reference file needs approval.

@@ -12,6 +12,8 @@
     objectHeight,
     assetOpacity,
     DEFAULT_POSTS,
+    type AlignMode,
+    type DistributeMode,
     type Element,
     type Posts,
   } from '@lumencarta/core';
@@ -42,6 +44,50 @@
   function changeLights(change: LightChange): void {
     controller.updateSelectedLights(change);
   }
+  /** What each kind is called, one and several. */
+  const NAMES: Record<string, readonly [string, string]> = {
+    asset: ['Object', 'objects'],
+    light: ['Light', 'lights'],
+    room: ['Room', 'rooms'],
+    wall: ['Wall', 'walls'],
+    portal: ['Door or window', 'doors and windows'],
+    path: ['Path', 'paths'],
+    pattern: ['Floor', 'floors'],
+    water: ['Water', 'waters'],
+    roof: ['Roof', 'roofs'],
+  };
+  const kinds = $derived([...new Set(selected.map((e) => e.kind))]);
+  const mixed = $derived(kinds.length > 1);
+  /** The heading: the kind's name, or how many there are. */
+  const heading = (one: string): string =>
+    selected.length > 1
+      ? `${String(selected.length)} ${first ? (NAMES[first.kind]?.[1] ?? 'elements') : ''}`
+      : one;
+  /** "2 objects, 1 light" for a selection of several kinds. */
+  const summary = $derived(
+    kinds
+      .map((kind) => {
+        const count = selected.filter((e) => e.kind === kind).length;
+        const [one, many] = NAMES[kind] ?? [kind, kind];
+        return `${String(count)} ${count === 1 ? one.toLowerCase() : many}`;
+      })
+      .join(', '),
+  );
+  const alignable = $derived(
+    selected.length > 1 && selected.every((e) => isAssetElement(e) || isLightElement(e)),
+  );
+  const ALIGN: { mode: AlignMode; icon: string; title: string }[] = [
+    { mode: 'left', icon: 'M2 2v12M4 5h9M4 11h5', title: 'Align left edges' },
+    { mode: 'center', icon: 'M8 2v12M3 5h10M5 11h6', title: 'Align centres on a vertical line' },
+    { mode: 'right', icon: 'M14 2v12M3 5h9M7 11h5', title: 'Align right edges' },
+    { mode: 'top', icon: 'M2 2h12M5 4v9M11 4v5', title: 'Align top edges' },
+    { mode: 'middle', icon: 'M2 8h12M5 3v10M11 5v6', title: 'Align centres on a horizontal line' },
+    { mode: 'bottom', icon: 'M2 14h12M5 3v9M11 7v5', title: 'Align bottom edges' },
+  ];
+  const DISTRIBUTE: { mode: DistributeMode; label: string; title: string }[] = [
+    { mode: 'horizontal', label: 'Spread across', title: 'Equal gaps from left to right' },
+    { mode: 'vertical', label: 'Spread down', title: 'Equal gaps from top to bottom' },
+  ];
   const layers = $derived(
     (ui.map?.floors ?? []).flatMap((f) =>
       f.layers.map((l) => ({ id: l.id, name: `${f.name} / ${l.name}` })),
@@ -135,7 +181,10 @@
 
 {#if first}
   <div class="panel" data-testid="selection-panel">
-    {#if assets.length > 0}
+    {#if mixed}
+      <h2>{selected.length} elements</h2>
+      <p class="hint" data-testid="selection-summary">{summary}</p>
+    {:else if assets.length > 0}
       <h2>{assets.length > 1 ? `${String(assets.length)} objects` : 'Object'}</h2>
       {#if assets.length === 1 && assets[0]}
         {@const a = assets[0]}
@@ -372,16 +421,13 @@
       <LightFields {ui} packs={controller.packs} values={lights[0]} onchange={changeLights} />
     {:else if isRoofElement(first)}
       {@const roof = first}
-      <h2>Roof</h2>
+      <h2>{heading('Roof')}</h2>
       <label>
         Form
         <select
           value={roof.form}
           onchange={(e) => {
-            controller.dispatchQuiet({
-              type: 'roof.update',
-              params: { id: roof.id, form: e.currentTarget.value },
-            });
+            controller.changeSelected('roof.update', { form: e.currentTarget.value });
           }}
           data-testid="roof-panel-form"
         >
@@ -394,9 +440,8 @@
         <select
           value={JSON.stringify(roof.style)}
           onchange={(e) => {
-            controller.dispatchQuiet({
-              type: 'roof.update',
-              params: { id: roof.id, style: JSON.parse(e.currentTarget.value) as unknown },
+            controller.changeSelected('roof.update', {
+              style: JSON.parse(e.currentTarget.value) as unknown,
             });
           }}
           data-testid="roof-panel-style"
@@ -417,18 +462,14 @@
             value={roof[f.key as 'pitch' | 'overhang' | 'shade']}
             onchange={(e) => {
               const v = num(e.currentTarget.value);
-              if (v !== undefined)
-                controller.dispatchQuiet({
-                  type: 'roof.update',
-                  params: { id: roof.id, [f.key]: v },
-                });
+              if (v !== undefined) controller.changeSelected('roof.update', { [f.key]: v });
             }}
             data-testid="roof-panel-{f.key}"
           />
         </label>
       {/each}
     {:else if isRoomElement(first)}
-      <h2>Room</h2>
+      <h2>{heading('Room')}</h2>
       <label>
         Wall
         <TexturePicker
@@ -483,7 +524,7 @@
       </label>
       {@render postsFields('room.setStyle', first.posts)}
     {:else if isWallElement(first)}
-      <h2>Wall</h2>
+      <h2>{heading('Wall')}</h2>
       <label>
         Texture
         <TexturePicker
@@ -531,7 +572,7 @@
       </label>
       {@render postsFields('wall.setStyle', first.posts)}
     {:else if isPortalElement(first)}
-      <h2>{first.portal === 'window' ? 'Window' : 'Door'}</h2>
+      <h2>{heading(first.portal === 'window' ? 'Window' : 'Door')}</h2>
       <label>
         Kind
         <select
@@ -600,7 +641,7 @@
         /> Flip
       </label>
     {:else if isPathElement(first)}
-      <h2>Path</h2>
+      <h2>{heading('Path')}</h2>
       <label>
         Texture
         <TexturePicker
@@ -646,7 +687,7 @@
         </p>
       {/if}
     {:else if isPatternElement(first)}
-      <h2>Floor</h2>
+      <h2>{heading('Floor')}</h2>
       <label>
         Texture
         <TexturePicker
@@ -662,7 +703,7 @@
         />
       </label>
     {:else if isWaterElement(first)}
-      <h2>Water</h2>
+      <h2>{heading('Water')}</h2>
       <label class="row">
         Deep <input
           type="color"
@@ -710,6 +751,39 @@
     {:else}
       <h2>{first.kind}</h2>
     {/if}
+    {#if alignable}
+      <div class="arrange" role="group" aria-label="Align" data-testid="align-tools">
+        {#each ALIGN as a (a.mode)}
+          <button
+            title={a.title}
+            aria-label={a.title}
+            onclick={() => {
+              controller.alignSelection(a.mode);
+            }}
+            data-testid="align-{a.mode}"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d={a.icon} />
+            </svg>
+          </button>
+        {/each}
+      </div>
+      {#if selected.length > 2}
+        <div class="buttons">
+          {#each DISTRIBUTE as d (d.mode)}
+            <button
+              title={d.title}
+              onclick={() => {
+                controller.distributeSelection(d.mode);
+              }}
+              data-testid="distribute-{d.mode}"
+            >
+              {d.label}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {/if}
     <div class="buttons">
       <button
         class="danger"
@@ -726,6 +800,21 @@
 {/if}
 
 <style>
+  .arrange {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  .arrange button {
+    display: grid;
+    place-items: center;
+    padding: 3px 0;
+  }
+  .arrange path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
   .panel {
     position: absolute;
     top: 8px;

@@ -1,8 +1,22 @@
-import { BUILTIN_TEXTURES, STYLE_PRESETS } from '@lumencarta/core';
+import {
+  ALIGN_MODES,
+  alignBox,
+  alignMoves,
+  BUILTIN_TEXTURES,
+  DISTRIBUTE_MODES,
+  distributeMoves,
+  isAssetElement,
+  outerBox,
+  STYLE_PRESETS,
+  type AlignMode,
+  type BoxedElement,
+  type DistributeMode,
+  type MapState,
+} from '@lumencarta/core';
 import { ASSET_KINDS } from '@lumencarta/ddpack';
 import { z } from 'zod';
 import type { CatalogService } from './catalog-service';
-import type { ToolSpec } from './tools';
+import { shortDispatchResult, type SessionCall, type ToolSpec } from './tools';
 
 /** The packs the open map uses; null: all (UI-3). */
 export type MapPacks = () => Promise<readonly string[] | null>;
@@ -172,5 +186,83 @@ export function catalogTools(
         return { ok: true, styles, ...(note !== undefined && { note }) };
       },
     },
+    {
+      name: 'align_elements',
+      title: 'Align objects and lights',
+      description:
+        'Aligns or evenly spreads objects and lights in one undo step. ids: the elements (get_map_state). ' +
+        'align: "left", "center", "right" (they share a vertical line), "top", "middle" or "bottom" (they share a horizontal line). ' +
+        'to: "first" (default: the first ID stays and the others go to its edge or centre) or "selection" (the outer edges of all of them). ' +
+        'Or distribute: "horizontal" or "vertical" makes the gaps equal; the outermost stay; at least three elements. ' +
+        'Objects count with their drawn size, also when turned; lights with their centre. Use move_elements to move by a distance.\n\n' +
+        'Example: {"ids":["id-7","id-15"],"align":"middle"}',
+      inputSchema: z.object({
+        ids: z.array(z.string()).min(2).describe('Objects and lights; the first is the reference'),
+        align: z.enum(ALIGN_MODES).optional(),
+        distribute: z.enum(DISTRIBUTE_MODES).optional(),
+        to: z.enum(['first', 'selection']).optional().describe('Default "first"'),
+      }),
+      run: (args, call) => alignElements(service, args, call),
+    },
   ];
+}
+
+const refuse = (code: string, message: string) => ({ ok: false, error: { code, message } });
+
+async function alignElements(
+  service: CatalogService,
+  args: Record<string, unknown>,
+  call: SessionCall,
+): Promise<unknown> {
+  const ids = args['ids'] as string[];
+  const align = args['align'] as AlignMode | undefined;
+  const distribute = args['distribute'] as DistributeMode | undefined;
+  if ((align === undefined) === (distribute === undefined))
+    return refuse('invalid_params', 'Give either align or distribute.');
+  if (distribute !== undefined && ids.length < 3)
+    return refuse('invalid_params', 'Spreading evenly needs at least three elements.');
+  const answer = (await call({ op: 'getState' })) as { ok: boolean; map: MapState };
+  if (!answer.ok) return answer;
+  const all = new Map(
+    answer.map.floors.flatMap((f) => f.layers.flatMap((l) => l.elements)).map((e) => [e.id, e]),
+  );
+  const missing = ids.find((id) => !all.has(id));
+  if (missing !== undefined)
+    return refuse('not_found', `No element with ID "${missing}". Use get_map_state to list them.`);
+  const elements = ids.flatMap((id) => {
+    const e = all.get(id);
+    return e ? [e] : [];
+  });
+  const assets = elements.filter(isAssetElement);
+  const sizes = assets.length > 0 ? await service.imageSizes(assets) : new Map();
+  const unknown = assets.find((a) => !sizes.has(`${a.pack}\0${a.path}`));
+  if (unknown)
+    return refuse(
+      'not_found',
+      `The size of "${unknown.path}" (pack ${unknown.pack}) is not known: the pack is not loaded. Use list_packs.`,
+    );
+  const boxes: BoxedElement[] = [];
+  for (const e of elements) {
+    const box = alignBox(
+      e,
+      answer.map.cellSizePx,
+      (a) => sizes.get(`${a.pack}\0${a.path}`) as { width: number; height: number } | undefined,
+    );
+    if (!box)
+      return refuse('invalid_params', `"${e.id}" is a ${e.kind}: only objects and lights align.`);
+    boxes.push(box);
+  }
+  const [first] = boxes;
+  if (!first) return refuse('invalid_params', 'No elements given.');
+  const moves =
+    align !== undefined
+      ? alignMoves(boxes, align, args['to'] === 'selection' ? outerBox(boxes) : first)
+      : distributeMoves(boxes, distribute ?? 'horizontal');
+  if (moves.length === 0) return refuse('no_change', 'Nothing changed: they are already in place.');
+  return shortDispatchResult(
+    await call({
+      op: 'dispatch',
+      invocation: { type: 'elements.move', params: { unit: 'px', moves } },
+    }),
+  );
 }
