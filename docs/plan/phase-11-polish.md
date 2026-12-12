@@ -340,6 +340,13 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
     package instead of single libraries.
   - **Second run** (`7687aa4`, run 48941690327): all four packages pass every step. **R-06
     done**; the manual check on Windows and macOS (Q-145 b) comes later.
+- **Tag `v0.16.0`** (2026-12-12, `ab12208`, run 48947128563): everything built and passed the
+  fresh-install check, but the draft had only the Foundry files. The workflow asked the list of
+  releases for the new draft's ID right after creating it and got nothing; `tauri-action` then
+  skips the uploads without an error. The four installers of that run, the ones the check had
+  installed, were attached by hand (same SHA-256). The workflow now takes the ID from the answer
+  to the creation, stops without one, and a last job fails when a file is missing. A dry run
+  cannot test this; the next release does.
 - **R-05 (install notes):** `docs/install.md` for people who download a release; linked from the
   README and the release notes. Checked against the vendors' pages on 2026-12-12: Apple
   describes only System Settings → Privacy & Security → Open Anyway, so the right click named

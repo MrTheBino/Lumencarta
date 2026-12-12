@@ -41,10 +41,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="**Installing:** [docs/install.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md). The Windows and macOS builds are not signed; the guide shows how to open them."
-          gh release create "$GITHUB_REF_NAME" --draft --generate-notes --notes "$notes" \
-            --title "Lumencarta ${{ steps.version.outputs.version }}"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-            --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")
+          # The answer to the creation holds the ID. Asking the list of releases right after it can
+          # miss the new draft; then the app jobs had no ID and uploaded nothing (v0.16.0).
+          id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$GITHUB_REF_NAME" -f name="Lumencarta ${{ steps.version.outputs.version }}" \
+            -f body="$notes" -F draft=true -F generate_release_notes=true --jq .id)
+          if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+            echo "::error::GitHub gave no ID for the draft release ($id)"
+            exit 1
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   app:
@@ -214,3 +219,29 @@ jobs:
             foundry/lumencarta-importer/dist/lumencarta-importer.zip
             foundry/lumencarta-importer/module.json
           retention-days: 7
+
+  # A release without its files must not look green.
+  complete:
+    name: Draft release is complete
+    if: github.event_name == 'push'
+    needs: [draft, app, foundry]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All files are attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.draft.outputs.version }}
+          ID: ${{ needs.draft.outputs.release_id }}
+        run: |
+          names=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq '.assets[].name')
+          echo "$names"
+          missing=0
+          for f in "Lumencarta_${V}_amd64.AppImage" "Lumencarta_${V}_amd64.deb" \
+            "Lumencarta_${V}_x64-setup.exe" "Lumencarta_${V}_universal.dmg" \
+            lumencarta-importer.zip module.json; do
+            if ! grep -qxF "$f" <<< "$names"; then
+              echo "::error::The draft release lacks $f"
+              missing=1
+            fi
+          done
+          exit $missing
