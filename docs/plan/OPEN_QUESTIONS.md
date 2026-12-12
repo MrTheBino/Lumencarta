@@ -12,6 +12,21 @@ None.
 
 ## Resolved
 
+### Q-169 · Phase 19 · Faster copies first, or the shader right away?
+
+Q-166 decided to recolour in a shader as its own task. Measuring for the plan showed that the copies are
+slow because of one loop in `recolorPixels` that makes arrays for every pixel. Written without them it took
+0.8 s instead of 5–8 s for the 406 copies of the maintainer's largest map, with exactly the same pixels.
+
+Options: **(a)** step 1 of [phase-19-many-colours.md](phase-19-many-colours.md) only (the faster loop, each
+image decoded once), then measure and decide whether the shader is still worth it (**recommended**: small,
+nothing looks different); **(b)** both steps; saves the memory of the copies as well, but colours then exist
+twice and a few pixels differ; **(c)** leave it as it is.
+
+Raised by: agent, 2026-12-12.
+
+**Decided** 2026-12-12 (maintainer): (a).
+
 ### Q-168 · CI · The nightly mutation tests have never got past their first test run
 
 All three scheduled runs so far (2026-12-10 to 2026-12-12) stopped after about a minute: Stryker first
@@ -104,6 +119,12 @@ only in the opening. The fix is neither (a) nor (b): the openings are now cut by
 everything around them (`exceptOpenings` in `floor-content.ts`), and normal masks nest. This also covers
 any other content with its own mask. No inverse masks are left in `packages/render`. Test: "an opening
 changes only its own area" in `floors.spec.ts`; no reference image changed.
+
+**Corrected** 2026-12-12, after 0.18.0: the normal mask fills the whole view twice per layer and frame.
+With software rendering a frame with openings took 2.5 times as long (two frames: 210–260 ms instead of
+82 ms), and tests ran into their time limits; on a graphics card it was not measured. Now it is option
+(b): a painted floor with a soft edge is drawn as triangles of its exact shape, without a mask, and
+openings are cut by inverse masks again (86 ms). Nothing inside a layer may have a mask of its own.
 
 ### Q-165 · Phase 18 · Reference images and reference file
 

@@ -45,8 +45,16 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 (2026-12-12; Q-152, Q-160 to Q-163 decided). **Done** 2026-12-12 (P18-11 accepted;
 references: Q-165). Released as 0.18.0 on 2026-12-12.
 
-**After 0.18.0:** recolour in a shader instead of one copy per image and colour (Q-166 (b)); needs a plan
-first.
+**Phase 19 – Maps with many colours load fast** (Q-166) · implementation plan:
+[phase-19-many-colours.md](phase-19-many-colours.md) · plan state: **approved** (2026-12-12; step 1,
+then measure and decide, Q-169).
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P19-01 | `recolorPixels` without arrays per pixel, with both tests | approval | in-progress | agent:claude | main | 2026-12-12 |
+| P19-02 | Decode each image once for copies asked for together | P19-01 | todo | agent:claude | main | 2026-12-12 |
+| P19-03 | Measure both maps in the release build; gate; docs and advice | P19-02 | todo | agent:claude | main | 2026-12-12 |
+| P19-05 | Acceptance: the maintainer opens a large map; release 0.18.1 | P19-03 | todo | maintainer | – | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
