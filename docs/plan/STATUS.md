@@ -19,7 +19,7 @@ state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates pa
 maintainer starts them). Phase 10 stays open for UI items. **Part 2, release builds:** started by
 the maintainer 2026-12-11 (unsigned, no automatic updates); plan **approved** (Q-143, Q-144,
 Q-146 decided; Q-142, Q-145 (b) decided later). R-01 (one version, 0.16.0), R-02 (Windows and macOS
-green in CI) and R-03 (release workflow; dry run green, AppImage starts) and R-04 (MCP server in the app, line for Claude in Settings) done. R-05 (docs/install.md) done; R-06 (fresh-install check) done: .deb, AppImage, Windows installer and DMG pass in CI. Tag `v0.16.0` set 2026-12-12, not published: the Foundry module moves to its own repository first (Q-149), then the tag is set again.
+green in CI) and R-03 (release workflow; dry run green, AppImage starts) and R-04 (MCP server in the app, line for Claude in Settings) done. R-05 (docs/install.md) done; R-06 (fresh-install check) done: .deb, AppImage, Windows installer and DMG pass in CI. `v0.16.0` was never published; the first public release is 0.17.0 (2026-12-12). The Foundry module has its own repository and releases (Q-149; 0.1.0 published 2026-12-12).
 
 **Phase 12 – Multiple floors** · implementation plan: [phase-12-floors.md](phase-12-floors.md) ·
 plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in Foundry V14).
@@ -38,7 +38,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 
 **Phase 17 – Colours and faster editing** (version 0.17) · implementation plan:
 [phase-17-colour-editing.md](phase-17-colour-editing.md) · plan state: **approved**
-(2026-12-12; Q-153 to Q-157 decided). **Done** 2026-12-12 (P17-13 accepted; references: Q-158). Version set to 0.17.0, not released yet.
+(2026-12-12; Q-153 to Q-157 decided). **Done** 2026-12-12 (P17-13 accepted; references: Q-158). Released as 0.17.0 on 2026-12-12, the first public release.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

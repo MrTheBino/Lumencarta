@@ -21,7 +21,7 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
 Foundry module.
 
 > **Status:** usable. Phases 0–17 are done; phase 10 (user interface) takes new items while the
-> maintainer builds maps by hand, and the first release (0.17.0) is being prepared. Lumencarta is
+> maintainer builds maps by hand. The first release is [0.17.0](https://github.com/MrTheBino/Lumencarta/releases/latest). Lumencarta is
 > used by hand on Linux; on Windows and macOS only automatic checks run so far. See the
 > [roadmap](docs/plan/ROADMAP.md) and the [status board](docs/plan/STATUS.md).
 
