@@ -8,7 +8,91 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-168 · CI · The nightly mutation tests have never got past their first test run
+
+All three scheduled runs so far (2026-12-10 to 2026-12-12) stopped after about a minute: Stryker first
+runs all tests with its changed code, which is slower, and each time another test passed Vitest's
+default limit of 5 s (the tile codec, the brush preview property, scattering on a full map). So there
+is no mutation score yet. The normal CI is green.
+
+Options: **(a)** a Vitest configuration only for the mutation run with a limit of 60 s; the tests and
+their limits in `pnpm check` stay as they are (**recommended**). The scatter test also checks for 5 s
+itself and may need to be left out of that run; **(b)** leave it until the time limits of the other two
+slow tests are looked at; **(c)** switch the nightly run off.
+
+Not known yet: whether all 11,826 changes can be tested within the time GitHub allows for one job.
+
+Raised by: agent, 2026-12-12.
+
+### Q-166 · Rendering · Many slightly different object colours make a map slow to draw
+
+Found while building a real map through MCP (abbey ruins, 152 × 102 cells, about 7,900 elements): a
+script gave every bush its own random `adjust`, as a person might to make a forest look natural. The
+app (`tauri dev`, debug build) then did not answer `render_preview` within 30 s, several times in a
+row, and its web process held 4.4 GB of memory.
+
+Measured on one layer of that map: 1,268 bushes from 31 images, first preview of 2000 px in a fresh
+hidden app (debug build), starting the app included, two runs each:
+
+| Colours                        | Different copies | First preview  |
+| ------------------------------ | ---------------- | -------------- |
+| none                           | 31               | 8.9 s, 4.7 s   |
+| three fixed `adjust` values    | 93               | 8.5 s, 5.6 s   |
+| an own `adjust` for every bush | 1,268            | 26.7 s, 28.1 s |
+
+Cause: `TextureCache.colored` (`packages/render/src/textures.ts`) keeps one copy per image and exact
+colour (`recolorKey`). `#decodeColored` decodes the image again for each copy and recolours every pixel
+on the main thread, and each copy is a texture of its own. Values that nobody can tell apart (hue 7.1
+and 7.2) therefore cost a full copy each. How the time splits between decoding, recolouring and
+uploading was not measured.
+
+Options: **(a)** round `hue`, `saturation`, `brightness` and `contrast` to small steps for drawing only,
+so near-equal colours share a copy (the map keeps the exact values; small change, but the steps must be
+small enough not to be seen, and it limits the copies without removing the cause); **(b)** recolour in a
+shader, so no copies are needed at all (removes the cause; larger change, and it must match the current
+pictures, the colourable part included); **(c)** leave the code and say in `skills/dungeon-design` and in
+the tool descriptions that a map should use a few fixed colours per image. Recommended: **(c)** now,
+because it costs nothing, and **(b)** as its own task.
+
+Workaround until then: pick each object's colour from three or four fixed values. The finished map has
+about 500 different copies and draws normally after the first load.
+
+Raised by: agent, 2026-12-12.
+
 ## Resolved
+
+### Q-167 · Rendering · A soft-edged floor below an opening makes the rest of its layer disappear
+
+Found while building a tower with several floors through MCP. The top floor had an opening (bell
+shaft) on its layer "rooms"; the layer below it, with terrain, cobbles with a soft edge, bushes and
+mood paint, showed only the terrain. Deleting the opening brought everything back.
+
+Smallest case (hidden app, debug build): one layer with terrain, a painted floor with a hard edge, a
+painted floor with `edge: {"width": 0.5}` and two bushes; above it a layer with a room and an opening
+somewhere else. The terrain and the hard-edged floor are drawn; the soft-edged floor and both bushes
+are missing. Without the soft edge everything is drawn, also with mood paint and terrain.
+
+Likely cause: `FloorContent` (`packages/render/src/floor-content.ts`) gives every layer group at or
+below an opening an inverse mask (`group.setMask({ mask, inverse: true })`), and a soft-edged floor has
+a mask of its own inside that group (`container.mask = shape`). An inverse mask around a normal one
+seems to leave the rest of the group masked away. Not proven in PixiJS itself.
+
+What to decide: it is a bug, so it needs a fix with a screenshot test that fails before. Options:
+**(a)** cut the openings without a mask around the group, for example with an alpha mask or by erasing
+them from the layer's image; **(b)** draw soft-edged floors without a mask of their own, as their mesh
+could be cut to the shape (**recommended** to try first: smaller, and one mask less per floor). Other
+content with its own mask should be checked at the same time.
+
+Workaround until then: no soft edges on the opening's layer and the layers below it, on that floor.
+
+Raised by: agent, 2026-12-12.
+
+**Fixed** 2026-12-12. Cause, read in PixiJS 8.23 (`StencilMaskPipe`): an inverse mask draws where the
+stencil is _not_ 1; a mask inside it then sets the test to _equals_ 1 and leaves it so, which is true
+only in the opening. The fix is neither (a) nor (b): the openings are now cut by a normal mask of
+everything around them (`exceptOpenings` in `floor-content.ts`), and normal masks nest. This also covers
+any other content with its own mask. No inverse masks are left in `packages/render`. Test: "an opening
+changes only its own area" in `floors.spec.ts`; no reference image changed.
 
 ### Q-165 · Phase 18 · Reference images and reference file
 

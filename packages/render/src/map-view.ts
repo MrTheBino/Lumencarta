@@ -1,6 +1,6 @@
 import type { Camera, MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, type Renderer } from 'pixi.js';
-import { FloorContent, openingsGraphics } from './floor-content';
+import { FloorContent, exceptOpenings } from './floor-content';
 import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
@@ -217,9 +217,9 @@ export class MapView {
     this.#veilMask?.destroy();
     this.#veilMask = undefined;
     if (openings.length > 0) {
-      this.#veilMask = openingsGraphics(openings);
+      this.#veilMask = exceptOpenings(openings);
       this.#veil.addChild(this.#veilMask);
-      this.#veil.setMask({ mask: this.#veilMask, inverse: true });
+      this.#veil.mask = this.#veilMask;
     }
   }
 

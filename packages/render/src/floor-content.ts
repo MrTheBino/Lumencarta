@@ -38,12 +38,14 @@ import {
 import {
   curveTolerancePx,
   extendEnds,
+  normalizeArea,
   offsetArea,
   pathCurve,
   ringsOf,
   wallBand,
   wallDrawOrder,
   wallJunctions,
+  type Area,
   type Point,
   wallCorners,
   type WallEnd,
@@ -290,10 +292,10 @@ export class FloorContent {
       cut = [...cut, ...(layerOpenings[i] ?? [])];
       const group = layers[i];
       if (!group || cut.length === 0) continue;
-      const mask = openingsGraphics(cut);
+      const mask = exceptOpenings(cut);
       this.#masks.push(mask);
       group.addChild(mask);
-      group.setMask({ mask, inverse: true });
+      group.mask = mask;
     }
     this.#openings = cut;
     if (layers.length > 0) this.root.addChild(...layers);
@@ -1003,7 +1005,7 @@ function softFloor(
     }),
     shader,
   });
-  const shape = openingsGraphics(polygons);
+  const shape = areaGraphics(polygons);
   const container = new Container({ children: [mesh, shape] });
   container.mask = shape;
   container.on('destroyed', () => {
@@ -1013,7 +1015,6 @@ function softFloor(
   return container;
 }
 
-/** The areas of openings as one shape (used as an inverse mask). */
 /**
  * Posts at a wall line's corners and open ends (UI-12): squares of `size` map pixels centred on
  * the corner, turned with the outgoing wall; a placeholder square when the image is missing.
@@ -1045,12 +1046,33 @@ function drawPosts(
   }
 }
 
-export function openingsGraphics(polygons: OpeningElement['polygons']): Graphics {
-  const g = new Graphics({ label: 'openings' });
+/** The area as one shape (used as a mask). */
+function areaGraphics(polygons: Area): Graphics {
+  const g = new Graphics({ label: 'area' });
   for (const polygon of polygons) {
     g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
     for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
   }
+  return g;
+}
+
+/** How far the mask around openings reaches from the map's origin, in map pixels. */
+const MASK_REACH = 2 ** 18;
+
+/**
+ * Everything except the openings, as a mask for what they cut. PixiJS's own inverse masks must not
+ * be used for this: a mask inside one (a floor with a soft edge) hides all that is drawn after it
+ * (Q-167).
+ */
+export function exceptOpenings(openings: OpeningElement['polygons']): Graphics {
+  const g = new Graphics({ label: 'except-openings' });
+  // Holes of one shape must not overlap, openings may.
+  const merged = normalizeArea(openings);
+  const size = 2 * MASK_REACH;
+  g.rect(-MASK_REACH, -MASK_REACH, size, size).fill({ color: 0xffffff });
+  for (const { outer } of merged) g.poly(outer.flatMap((p) => [p.x, p.y])).cut();
+  for (const { holes } of merged)
+    for (const hole of holes) g.poly(hole.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
   return g;
 }
 

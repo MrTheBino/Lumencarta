@@ -154,3 +154,62 @@ test('the image of a floor shows the background colour in its openings', async (
   expect(result.gallery).toEqual(result.background);
   expect(result.room).not.toEqual(result.background);
 });
+
+// Q-167: everything below an opening disappeared next to a painted floor with a soft edge.
+test('an opening changes only its own area: soft floors, objects, a layer above', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.evaluate(() => {
+    const c = window.__lumencarta?.controller;
+    c?.session.dispatch({ type: 'map.setProperties', params: { widthCells: 12, heightCells: 8 } });
+    const ground = c?.activeLayer()?.layerId;
+    const floorId = c?.activeLayer()?.floorId;
+    for (const id of ['rooms', 'top'])
+      c?.session.dispatch({ type: 'layer.add', params: { floorId, id, name: id } });
+    if (ground) c.setActiveLayer(ground);
+  });
+  await dispatch(page, 'pattern.add', { shape: rect(0.5, 0.5, 3, 3) });
+  await dispatch(page, 'pattern.add', { shape: rect(4, 0.5, 4, 3), edge: { width: 0.5 } });
+  await dispatch(page, 'room.add', { shape: rect(0.5, 4.5, 3, 3) });
+  await dispatch(page, 'room.add', { layerId: 'rooms', shape: rect(6, 2, 5, 5) });
+  await dispatch(page, 'pattern.add', { layerId: 'top', shape: rect(9, 0.5, 2, 2) });
+  const image = (): Promise<number[]> =>
+    page.evaluate(async () => {
+      const c = window.__lumencarta?.controller;
+      const sink = c?.exportSink as unknown as { last: { rgba: Uint8Array } | null };
+      const ok = await c?.exportMap({
+        path: 'openings.png',
+        format: 'png',
+        pixelsPerGrid: 32,
+        grid: false,
+        floorId: c.activeLayer()?.floorId ?? '',
+        maxTile: 4096,
+      });
+      if (!ok || !sink.last) throw new Error('export failed');
+      return Array.from(sink.last.rgba);
+    });
+  const before = await image();
+  // Two overlapping openings: over the soft floor and the room.
+  await dispatch(page, 'opening.add', { layerId: 'rooms', shape: rect(7, 3, 2, 2) });
+  await dispatch(page, 'opening.add', { layerId: 'rooms', shape: rect(8, 4, 2, 2) });
+  // An island of floor left in the first one.
+  await dispatch(page, 'opening.subtract', { layerId: 'rooms', shape: rect(7.25, 3.25, 0.5, 0.5) });
+  const after = await image();
+  const width = 12 * 32;
+  const within = (x: number, y: number, at: number, top: number, size = 2) =>
+    x >= at * 32 && x < (at + size) * 32 && y >= top * 32 && y < (top + size) * 32;
+  let wrongOutside = 0;
+  const background = before.slice(0, 3);
+  let keptInside = 0;
+  for (let i = 0; i < before.length; i += 4) {
+    const x = (i / 4) % width;
+    const y = Math.floor(i / 4 / width);
+    const cut = (within(x, y, 7, 3) && !within(x, y, 7.25, 3.25, 0.5)) || within(x, y, 8, 4);
+    const expected = cut ? background : before.slice(i, i + 3);
+    if (expected.every((v, k) => v === after[i + k])) continue;
+    if (cut) keptInside++;
+    else wrongOutside++;
+  }
+  expect({ wrongOutside, keptInside }).toEqual({ wrongOutside: 0, keptInside: 0 });
+});
