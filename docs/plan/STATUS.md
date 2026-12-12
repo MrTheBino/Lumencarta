@@ -19,7 +19,7 @@ state: **approved** (2026-12-10). **Done** 2026-12-10 (installers and updates pa
 maintainer starts them). Phase 10 stays open for UI items. **Part 2, release builds:** started by
 the maintainer 2026-12-11 (unsigned, no automatic updates); plan **approved** (Q-143, Q-144,
 Q-146 decided; Q-142, Q-145 (b) decided later). R-01 (one version, 0.16.0), R-02 (Windows and macOS
-green in CI) and R-03 (release workflow; dry run green, AppImage starts) and R-04 (MCP server in the app, line for Claude in Settings) done.
+green in CI) and R-03 (release workflow; dry run green, AppImage starts) and R-04 (MCP server in the app, line for Claude in Settings) done. R-05 (docs/install.md) done; R-06 (fresh-install check) passes locally, waiting for a run of the release workflow.
 
 **Phase 12 – Multiple floors** · implementation plan: [phase-12-floors.md](phase-12-floors.md) ·
 plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in Foundry V14).

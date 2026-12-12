@@ -3,6 +3,10 @@
 Lumencarta has an MCP server, so Claude can build, check and export maps. This guide connects it
 to Claude Code and Claude Desktop.
 
+**Installed from a release?** The app brings the server along: Settings → "Claude (MCP)" shows the
+finished lines for both, see [install.md](install.md#connect-claude-optional). Continue below with
+"Check the connection". The next three sections are for working from this repository.
+
 ## What you need
 
 - Lumencarta installed (or built from this repository: `pnpm install`, `pnpm smoke`), so previews
@@ -20,7 +24,7 @@ Inside this repository nothing is needed: `.mcp.json` starts the server
 (`node packages/mcp/dist/server.js`). Elsewhere, add it once:
 
 ```bash
-claude mcp add lumencarta -- node /path/to/lumencarta/packages/mcp/dist/server.js
+claude mcp add --scope user lumencarta -- node /path/to/lumencarta/packages/mcp/dist/server.js
 ```
 
 ## Claude Desktop
@@ -29,6 +33,7 @@ Add the server to Claude Desktop's configuration file and restart Claude Desktop
 
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+- Linux: `~/.config/Claude/claude_desktop_config.json`
 
 ```json
 {
@@ -41,8 +46,8 @@ Add the server to Claude Desktop's configuration file and restart Claude Desktop
 }
 ```
 
-If Lumencarta is not where the server expects it (the repository build, or `lumencarta-desktop`
-on the PATH), add `"env": { "LUMENCARTA_APP": "/path/to/lumencarta-desktop" }`.
+If Lumencarta is not where the server expects it (the repository build, the app that installed the
+server, or `lumencarta-desktop` on the PATH), add `"env": { "LUMENCARTA_APP": "/path/to/lumencarta-desktop" }`.
 
 ## Check the connection
 

@@ -6,6 +6,17 @@ floor with its image, and the walls, doors, windows, lights, stairs and floors o
 
 ## Install
 
+In Foundry: **Add-on Modules → Install Module**, paste this address into **Manifest URL** and click
+**Install**:
+
+```text
+https://github.com/MrTheBino/Lumencarta/releases/latest/download/module.json
+```
+
+Then enable "Lumencarta Importer" in the world's module settings.
+
+### From the repository
+
 1. In the Lumencarta repository: `pnpm build:foundry`. This writes
    `foundry/lumencarta-importer/dist/lumencarta-importer.zip`.
 2. Unzip it into Foundry's `Data/modules/` folder (it contains the folder `lumencarta-importer/`).

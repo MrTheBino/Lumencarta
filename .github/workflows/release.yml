@@ -40,7 +40,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --generate-notes \
+          notes="**Installing:** [docs/install.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md). The Windows and macOS builds are not signed; the guide shows how to open them."
+          gh release create "$GITHUB_REF_NAME" --draft --generate-notes --notes "$notes" \
             --title "Lumencarta ${{ steps.version.outputs.version }}"
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
             --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")
@@ -102,8 +103,8 @@ jobs:
           args: ${{ matrix.args }}
           releaseId: ${{ needs.draft.outputs.release_id }}
 
-      - name: Keep the installers (dry run)
-        if: env.RELEASE != 'true'
+      # Also for a release: the install job below takes them from here.
+      - name: Keep the installers
         uses: actions/upload-artifact@v4
         with:
           name: installers-${{ matrix.os }}
@@ -114,6 +115,73 @@ jobs:
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 7
+
+  # A fresh install on each system (R-06, Q-145): install the package as a user does, then play the
+  # first use (packages/mcp/scripts/install-check.mjs): start, load a pack, build a map, export.
+  install:
+    name: Fresh install (${{ matrix.package }})
+    needs: app
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: deb, os: ubuntu-24.04, built: ubuntu-22.04 }
+          - { package: AppImage, os: ubuntu-24.04, built: ubuntu-22.04 }
+          - { package: exe, os: windows-latest, built: windows-latest }
+          - { package: dmg, os: macos-latest, built: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: installers-${{ matrix.built }}
+          path: installers
+
+      - name: Install the .deb and check it
+        if: matrix.package == 'deb'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb "$(find "$PWD/installers" -name '*.deb')"
+          xvfb-run -a pnpm install-check "$(command -v lumencarta-desktop)"
+
+      - name: Run the AppImage and check it
+        if: matrix.package == 'AppImage'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libfuse2t64
+          image=$(find "$PWD/installers" -name '*.AppImage')
+          chmod +x "$image"
+          xvfb-run -a pnpm install-check "$image"
+
+      - name: Run the Windows installer and check the app
+        if: matrix.package == 'exe'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The installer exited with code $($p.ExitCode)" }
+          pnpm install-check "$env:LOCALAPPDATA\Lumencarta\lumencarta-desktop.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install from the DMG and check the app
+        if: matrix.package == 'dmg'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/lumencarta-dmg "$(find "$PWD/installers" -name '*.dmg')"
+          cp -R /tmp/lumencarta-dmg/Lumencarta.app /Applications/
+          hdiutil detach /tmp/lumencarta-dmg
+          binary=/Applications/Lumencarta.app/Contents/MacOS/lumencarta-desktop
+          lipo "$binary" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --verbose=2 /Applications/Lumencarta.app
+          # For the install notes: what Gatekeeper says about the unsigned app (expected: rejected).
+          spctl --assess --type execute --verbose /Applications/Lumencarta.app || true
+          pnpm install-check "$binary"
 
   foundry:
     name: Foundry module

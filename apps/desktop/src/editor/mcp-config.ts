@@ -12,7 +12,8 @@ export interface ClaudeConfig {
 export function claudeConfig(serverPath: string): ClaudeConfig {
   return {
     // A double-quoted argument: spaces and Windows backslashes stay as they are.
-    claudeCode: `claude mcp add lumencarta -- node "${serverPath.replaceAll('"', '\\"')}"`,
+    // `--scope user`: in every folder; the default is the folder the command runs in only.
+    claudeCode: `claude mcp add --scope user lumencarta -- node "${serverPath.replaceAll('"', '\\"')}"`,
     claudeDesktop: JSON.stringify(
       { mcpServers: { lumencarta: { command: 'node', args: [serverPath] } } },
       null,

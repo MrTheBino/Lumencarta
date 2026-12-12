@@ -13,11 +13,13 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
 - Can be driven completely by **Claude through MCP**, live in the open editor or without it
 - Extensible through a sandboxed plugin system
 
-> **Status:** usable, built from source. Phases 0–16 are done except two open ends: phase 10
-> (user interface) takes new items while the maintainer builds maps by hand, and the installers
-> and automatic updates of phase 11 are paused. There are no release builds yet. Only Linux is
-> tested for now. See the [roadmap](docs/plan/ROADMAP.md) and the
-> [status board](docs/plan/STATUS.md).
+**Install:** [docs/install.md](docs/install.md) – Windows, macOS and Linux, pack folder, Claude,
+Foundry module.
+
+> **Status:** usable. Phases 0–16 are done; phase 10 (user interface) takes new items while the
+> maintainer builds maps by hand, and the first release (0.16.0) is being prepared. Lumencarta is
+> used by hand on Linux; on Windows and macOS only automatic checks run so far. See the
+> [roadmap](docs/plan/ROADMAP.md) and the [status board](docs/plan/STATUS.md).
 
 Lumencarta is not affiliated with DungeonDraft or Foundry VTT. It ships no assets; you use
 packs you have bought.
@@ -80,6 +82,7 @@ pnpm test:packs       # tests against your local packs (needs LUMENCARTA_PACKS_D
 pnpm test:mutation    # mutation testing (Stryker) for core and geometry; slow
 pnpm build            # production build for the current OS
 pnpm build:mcp        # build the MCP server (packages/mcp/dist/server.js)
+pnpm install-check <app>   # first use of an installed app: start, load a pack, build and export a map
 pnpm live-check       # real app + MCP server over the live bridge (needs pnpm smoke first)
 pnpm build:plugins    # bundle the example plugins; --install copies them to the plugin folder
 pnpm build:foundry    # build the Foundry module zip (foundry/lumencarta-importer/dist/)

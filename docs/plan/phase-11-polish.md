@@ -321,6 +321,25 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
     from there over stdio, it answered as `lumencarta` 0.16.0 with 93 tools.
   - The Settings dialog's reference changes (Q-148): in the browser build the section says it
     is in the desktop app.
+- **R-06 (fresh install, Q-145 b):** `packages/mcp/scripts/install-check.mjs`
+  (`pnpm install-check <app>`) plays the first use with an empty user folder: start without
+  settings; start with a pack folder (the tests' mini pack), which must load; then the MCP
+  server the app installed builds a map with an asset of the pack and exports it as PNG (size
+  and the asset's colour checked) and dd2vtt (size, walls, image) through the installed app.
+  That is the phase's "Done when" without a person. The release workflow runs it after the
+  builds, also in a dry run: the .deb and the AppImage on Ubuntu 24.04 (built on 22.04), the
+  silent Windows installer, the app from the DMG (also: both architectures, the ad-hoc
+  signature, and what Gatekeeper says). Passed locally with the release build; on CI not run
+  yet.
+- **R-05 (install notes):** `docs/install.md` for people who download a release; linked from the
+  README and the release notes. Checked against the vendors' pages on 2026-12-12: Apple
+  describes only System Settings → Privacy & Security → Open Anyway, so the right click named
+  in the design above is not in the notes; Windows' Smart App Control has no exception for one
+  app. The Foundry module's README installs from the release's manifest address.
+- **Fixed on the way:** the Claude Code line in Settings lacked `--scope user`; without it the
+  server is registered only for the folder the command runs in.
+- **Open:** Node.js 22 as the minimum for the MCP server is the build target, not tested; all
+  runs used Node 26.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.
