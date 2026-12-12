@@ -337,7 +337,9 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   - The AppImage did not start: `libEGL.so.1` missing. AppImages leave the graphics libraries to
     the system, and the CI runner is a server. Ubuntu's desktop needs them itself
     (`libmutter-14-0` depends on `libegl1`, `libgl1` and `libgbm1`), so the job installs that
-    package instead of single libraries. To be confirmed by the next run.
+    package instead of single libraries.
+  - **Second run** (`7687aa4`, run 48941690327): all four packages pass every step. **R-06
+    done**; the manual check on Windows and macOS (Q-145 b) comes later.
 - **R-05 (install notes):** `docs/install.md` for people who download a release; linked from the
   README and the release notes. Checked against the vendors' pages on 2026-12-12: Apple
   describes only System Settings → Privacy & Security → Open Anyway, so the right click named
