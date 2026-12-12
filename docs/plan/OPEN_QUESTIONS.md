@@ -34,6 +34,52 @@ Raised by: agent, 2026-12-12.
 
 ## Resolved
 
+### Q-157 · Phase 17 · What elements align to
+
+Options: **(a)** the element that was selected first, highlighted in the map, as in the mod; after a
+selection box, the outer edges of the whole selection (**recommended**); **(b)** always the outer edges
+of the selection.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a) the first selected element; after a selection box, the outer edges of the selection.
+
+### Q-156 · Phase 17 · Where "select similar" looks
+
+Options: **(a)** the whole current floor, without locked and hidden layers (**recommended**); **(b)** only
+the active layer.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a) the whole current floor, without locked and hidden layers.
+
+### Q-155 · Phase 17 · Picker: key and what happens with objects
+
+`P` is the path tool. Options for the key: **(a)** `J` (**recommended**); **(b)** `P` for the picker and
+a new key for paths. A picked object hangs on the pointer and every click places a copy until
+Escape (recommended); the alternative is to place one copy only.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a) `J`; a picked object is placed with every click until Escape.
+
+### Q-154 · Phase 17 · How a tint works on images without a colourable part
+
+Options: **(a)** both ways to choose from: "recolour" (grey × colour, as today; stays the default
+for objects) and "multiply" (the image's own colours stay visible; default for walls, paths, floors
+and doors) (**recommended**); **(b)** only "multiply" for everything, which changes tinted objects in
+existing maps.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a) both: "recolour" stays the default for objects, "multiply" is the default for the other kinds.
+
+### Q-153 · Phase 17 · Tinted objects in existing maps
+
+Today a tint colours the whole object. After the fix it colours only the part the pack marks as
+colourable, so mixed objects (43 % of the sampled "Colorable" ones) look different in maps that
+already tint them. Options: **(a)** the fix applies to all maps (**recommended**: the old look is the
+bug); **(b)** old maps keep the old look through a marker in the file.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a) the fix applies to all maps.
+
 ### Q-151 · Phase 10 · Reference image of the question about unsaved changes (UI-29)
 
 New in `apps/desktop/e2e/__reference__/`: `unsaved-dialog.png`. Candidate:

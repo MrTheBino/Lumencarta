@@ -36,6 +36,10 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 **Phase 15 – Roofs and directional light** (Q-109) · implementation plan:
 [phase-15-roofs-sun.md](phase-15-roofs-sun.md) · plan state: **approved** (2026-12-10; Q-110 to Q-115 decided). **Done** 2026-12-11 (P15-13 accepted).
 
+**Phase 17 – Colours and faster editing** (version 0.17) · implementation plan:
+[phase-17-colour-editing.md](phase-17-colour-editing.md) · plan state: **approved**
+(2026-12-12; Q-153 to Q-157 decided). In progress; the maintainer accepts it as a whole at the end.
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P12-01 | Measure Foundry V14 levels (test scene export) | sample | done: measured from the official demo "Restored Keep" (docs/behavior/foundry-levels.md) | agent:claude | main | 2026-12-10 |

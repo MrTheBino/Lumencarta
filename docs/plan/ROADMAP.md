@@ -456,6 +456,39 @@ screen coordinates, and sessions can be recorded and replayed for bug reports (Q
 
 ---
 
+## Phases 17–18: Colours and editing
+
+### Phase 17 – Colours and faster editing (version 0.17)
+
+**Goal:** pack images can be recoloured, and building a map by hand becomes faster. The ideas come
+from DungeonDraft mods the maintainer uses.
+
+- Tint only the colourable part of an object; tint, hue, saturation, brightness and contrast for
+  objects, walls, paths, floors and doors
+- Select several elements of any kind, picker, select similar, align and distribute
+- Paths: reverse, mirror and shift the texture, pointed ends, smoothness
+- Painted floors with soft edges
+
+**Done when:**
+
+- [ ] A bed with a red blanket becomes a bed with a blue blanket and wooden posts, in the editor
+      and in the PNG.
+- [ ] Objects, walls, paths, floors and doors can be recoloured, by hand and through MCP.
+- [ ] Picking, selecting alike elements and aligning work by hand, each change in one undo step.
+- [ ] Paths can be reversed and pointed, and painted floors fade out at their edge.
+
+### Phase 18 – Gradients, terrain colours, tracing image (version 0.18)
+
+**Goal:** finer recolouring, and rebuilding a map from a picture.
+
+- Colour gradients by brightness, with import and export
+- Colours of terrain textures
+- A tracing image under the map, optionally exported
+
+Scope and "Done when" are written with its implementation plan.
+
+---
+
 ## Risks and decisions
 
 The biggest risk is graphics performance on Linux. It is therefore measured in phase 0, not at
