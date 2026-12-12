@@ -2,7 +2,8 @@
 //! hosts the window and offers a few diagnostic commands.
 //!
 //! Environment variables (diagnostics, used by CI and the performance spike):
-//! - `LUMENCARTA_SMOKE=1`: exit with code 0 as soon as the first frame is rendered.
+//! - `LUMENCARTA_SMOKE=1`: run the start-up self-test, render the first frame, then close the
+//!   window the way File → Quit does (exit code 0).
 //! - `LUMENCARTA_SCENE=perf`: start the 5,000-sprite performance scene instead of the editor.
 //! - `LUMENCARTA_SCENE=terrain-perf`: terrain brush stroke on a 40×40 map (phase 6).
 //! - `LUMENCARTA_SCENE=objects-perf`: 5,000 objects with shadows, panning and zooming (phase 7).
@@ -408,12 +409,8 @@ struct RenderServiceStarted(std::sync::atomic::AtomicBool);
 
 /// Called by the frontend after the first frame is on screen.
 #[tauri::command]
-fn frame_rendered(app: tauri::AppHandle) {
+fn frame_rendered() {
     println!("[app] first frame rendered");
-    if env_flag("LUMENCARTA_SMOKE") {
-        println!("[smoke] ok");
-        app.exit(0);
-    }
 }
 
 /// Prints the performance report of the perf scene to stdout.

@@ -364,6 +364,11 @@ e.g. "Untitled map – Lumencarta 0.16.0".
 dimmed, below the lines (a); not lines alone (b), nor a cycle of both (c). Editing goes on as
 usual, exports never show the lines.
 
+### UI-29 · Ask before unsaved changes are lost
+
+**Asked (maintainer, 2026-12-12):** before a new map, opening a map and quitting, the app asks the
+user, otherwise changes to the current map could be lost.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -774,3 +779,20 @@ drawn by the same code as before.
 - **Tests:** core `wall-lines.test.ts`; E2E `outlines.spec.ts`: key and menu, the normal view comes
   back exactly, export and undo history do not change; screenshots of the view, zoomed in, and of
   the legend (Q-150).
+
+## Implementation (UI-29)
+
+- **Before:** New and Open asked with a system dialog ("discard?") without a way to save. Closing
+  the window asked too, but **File → Quit did nothing**: `getCurrentWindow().close()` needs the
+  permission `core:window:allow-close`, which was missing. The pack editor never asked.
+- **One question for all cases:** `UnsavedGuard` (`unsaved.svelte.ts`) and `UnsavedDialog`:
+  "Save the changes to “…”?" with Don’t save, Cancel and Save. Escape cancels. A cancelled file
+  dialog or a failed save counts as cancel, so the work stays open. Without changes nothing is
+  asked.
+- **Asks on:** New, Open, File → Quit and closing the window; the same for the pack of the pack
+  editor. Quitting asks about the map first, then about the pack.
+- "Don’t save" while quitting also removes the recovery copy (P11-03).
+- **Tests:** E2E `unsaved.spec.ts`. `capabilities.test.ts` compares the window calls in the sources
+  with the permissions. The start-up self-test (`LUMENCARTA_SMOKE`) now ends by closing the window
+  as File → Quit does, so `pnpm smoke`, `pnpm install-check` and CI fail when the close is refused
+  (checked by removing the permission).

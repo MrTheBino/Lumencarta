@@ -101,5 +101,5 @@ jobs:
           LUMENCARTA_SMOKE: '1'
         run: |
           $p = Start-Process -FilePath apps/desktop/src-tauri/target/release/lumencarta-desktop.exe -PassThru
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'App did not render its first frame within 120 s' }
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'App did not render its first frame and close its window within 120 s' }
           if ($p.ExitCode -ne 0) { throw "App exited with code $($p.ExitCode)" }

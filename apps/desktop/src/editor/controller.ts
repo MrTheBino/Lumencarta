@@ -81,6 +81,7 @@ import {
   type SceneExportResult,
 } from './exporting';
 import { APP_VERSION } from './pack-editor.svelte';
+import { unsaved } from './unsaved.svelte';
 import {
   chooseExportPath,
   chooseFileToOpen,
@@ -88,7 +89,6 @@ import {
   chooseFolder,
   chooseLcplugin,
   choosePluginFolder,
-  confirmDiscard,
   confirmPluginInstall,
   confirmRestore,
   chooseRecordingPath,
@@ -2509,15 +2509,28 @@ export class EditorController {
 
   // --- files ------------------------------------------------------------------------------
 
+  /**
+   * Whether the open map may be replaced or closed: asks when it has unsaved changes, with the
+   * choice to save it first (UI-29).
+   */
+  mayLeaveMap(): Promise<boolean> {
+    return unsaved.mayLeave({
+      what: 'map',
+      name: this.session.document.state.name,
+      dirty: () => this.session.document.history.isDirty,
+      save: () => this.save(),
+    });
+  }
+
   async newMap(options: Partial<NewMapOptions> = {}): Promise<void> {
-    if (!(await this.#mayDiscard())) return;
+    if (!(await this.mayLeaveMap())) return;
     // New maps start with the size and cell size from the settings (P11-02).
     const result = this.session.createMap({ ...this.ui.settings.newMap, ...options }, true);
     if (!result.ok) this.#error(result.error.message);
   }
 
   async open(): Promise<void> {
-    if (!(await this.#mayDiscard())) return;
+    if (!(await this.mayLeaveMap())) return;
     const path = await chooseFileToOpen();
     if (path === null) return;
     const result = await this.session.open(path, true);
@@ -2732,10 +2745,6 @@ export class EditorController {
     this.ui.path = this.session.path;
     this.ui.history = this.session.document.history;
     this.ui.zoom = this.#camera.zoom;
-  }
-
-  async #mayDiscard(): Promise<boolean> {
-    return !this.session.document.history.isDirty || (await confirmDiscard());
   }
 
   #guard(action: () => void): void {

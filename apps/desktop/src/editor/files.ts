@@ -74,18 +74,6 @@ export async function confirmRestore(name: string, when: string): Promise<boolea
   });
 }
 
-/** Asks whether unsaved changes may be discarded. */
-export async function confirmDiscard(): Promise<boolean> {
-  const message = 'The map has unsaved changes. Discard them?';
-  if (!isTauri()) return window.confirm(message);
-  return ask(message, {
-    title: 'Unsaved changes',
-    kind: 'warning',
-    okLabel: 'Discard',
-    cancelLabel: 'Cancel',
-  });
-}
-
 const EXPORT_FILTERS = {
   png: { name: 'PNG image', extensions: ['png'] },
   webp: { name: 'WebP image', extensions: ['webp'] },

@@ -9,7 +9,14 @@ import { memoryPluginHost, tauriPluginHost } from './editor/plugins';
 import { localRecoveryStore, tauriRecoveryStore } from './editor/recovery';
 import { localSettingsHost, tauriSettingsHost } from './editor/settings';
 import type { EditorUiState } from './editor/ui-state.svelte';
-import { frameRendered, logInfo, logRenderer, previousSession, type Scene } from './host';
+import {
+  closeWindow,
+  frameRendered,
+  logInfo,
+  logRenderer,
+  previousSession,
+  type Scene,
+} from './host';
 import { startPerfScene } from './perf-scene';
 import { startObjectsPerf } from './objects-perf';
 import { startTerrainPerf } from './terrain-perf';
@@ -144,7 +151,15 @@ export async function startScene(
   await logRenderer(describeRenderer(app.renderer));
   app.render();
   requestAnimationFrame(() => {
-    void frameRendered();
+    void (async () => {
+      await frameRendered();
+      if (!smoke) return;
+      // End the way File → Quit does (UI-29): a refused close keeps the app open and the check
+      // fails. The self-test changed the map, and a changed map would ask first.
+      controller?.session.createMap({}, true);
+      await logInfo('[smoke] closing the window');
+      await closeWindow();
+    })();
   });
 
   return {

@@ -2,6 +2,7 @@ import type { PackEditor } from './editor/pack-editor.svelte';
 import type { MemoryPackHost } from './editor/pack-host';
 // Bridge to the Tauri shell. In a plain browser (Playwright, vite dev) the calls are no-ops.
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { EditorController } from './editor/controller';
 
 export type Scene =
@@ -95,6 +96,11 @@ export async function frameRendered(): Promise<void> {
   if (isTauri()) await invoke('frame_rendered');
 }
 
+/** Closes the window, as File → Quit and the start-up self-test do; asks about unsaved changes. */
+export async function closeWindow(): Promise<void> {
+  if (isTauri()) await getCurrentWindow().close();
+}
+
 export async function reportPerf(report: string): Promise<void> {
   console.info(`[perf] ${report}`);
   if (isTauri()) await invoke('report_perf', { report });
@@ -109,6 +115,8 @@ declare global {
       controller: EditorController | null;
       packEditor?: PackEditor;
       packHost?: MemoryPackHost;
+      /** What closing the window asks first (UI-29). */
+      mayQuit?: () => Promise<boolean>;
     };
   }
 }

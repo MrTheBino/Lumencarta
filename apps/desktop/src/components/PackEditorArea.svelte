@@ -79,14 +79,7 @@
 <div class="pack-editor" data-testid="pack-editor">
   <header>
     <div class="file">
-      <button
-        onclick={() => {
-          editor.newPack();
-        }}
-        data-testid="pack-new"
-      >
-        New
-      </button>
+      <button onclick={() => void editor.startNew()} data-testid="pack-new"> New </button>
       <button onclick={() => void editor.open()} data-testid="pack-open">Open…</button>
       <button
         onclick={() => void editor.save()}

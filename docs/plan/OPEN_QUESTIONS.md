@@ -34,6 +34,14 @@ Raised by: agent, 2026-12-12.
 
 ## Resolved
 
+### Q-151 · Phase 10 · Reference image of the question about unsaved changes (UI-29)
+
+New in `apps/desktop/e2e/__reference__/`: `unsaved-dialog.png`. Candidate:
+`~/Daten/tmp/lumencarta_abnahme_ui29/`.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** approved as reference.
+
 ### Q-150 · Phase 10 · Reference images of the outline view (UI-28)
 
 New in `apps/desktop/e2e/__reference__/`: `outlines.png` (two rooms with every kind of door, a

@@ -33,9 +33,10 @@
   import AboutDialog from './components/AboutDialog.svelte';
   import type { MenuHost } from './editor/menu';
   import type { EditorController } from './editor/controller';
-  import { confirmDiscard } from './editor/files';
+  import UnsavedDialog from './components/UnsavedDialog.svelte';
+  import { unsaved } from './editor/unsaved.svelte';
   import { EditorUiState } from './editor/ui-state.svelte';
-  import { launchOptions, type Scene } from './host';
+  import { closeWindow, launchOptions, type Scene } from './host';
   import { startScene } from './start';
 
   const ui = new EditorUiState();
@@ -65,6 +66,7 @@
           controller: started.controller,
           packEditor,
           packHost: memoryPackHost,
+          mayQuit,
         };
     })();
     return () => stop?.();
@@ -77,14 +79,24 @@
     else document.title = title;
   });
 
+  /** Whether the app may close: asks about the map and about the pack editor's pack (UI-29). */
+  async function mayQuit(): Promise<boolean> {
+    if (!controller) return true;
+    if (!(await controller.mayLeaveMap())) return false;
+    if (packEditor.dirty) {
+      ui.area = 'packs'; // show what the question is about, and why a pack cannot be saved
+      if (!(await packEditor.mayLeave())) return false;
+    }
+    // Left without saving: no recovery copy is offered next time (P11-03).
+    if (ui.history.isDirty) await controller.discardRecovery();
+    return true;
+  }
+
   // Ask before closing with unsaved changes.
   onMount(() => {
     if (!isTauri()) return;
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (!ui.history.isDirty) return;
-      if (!(await confirmDiscard())) event.preventDefault();
-      // The user discarded the changes: no recovery copy is offered next time (P11-03).
-      else await controller?.discardRecovery();
+      if (!(await mayQuit())) event.preventDefault();
     });
     return () => {
       void unlisten.then((fn) => {
@@ -107,7 +119,7 @@
         c.toggleRoofs();
       },
       // Closing asks about unsaved changes (onCloseRequested above).
-      quit: isTauri() ? () => void getCurrentWindow().close() : null,
+      quit: isTauri() ? () => void closeWindow() : null,
       about: () => {
         ui.aboutOpen = true;
       },
@@ -245,6 +257,9 @@
   {/if}
   {#if ui.shortcutsOpen}
     <ShortcutsDialog {ui} />
+  {/if}
+  {#if unsaved.question}
+    <UnsavedDialog {...unsaved.question} />
   {/if}
   {#if ui.aboutOpen}
     <AboutDialog {ui} />

@@ -2,6 +2,7 @@
  * The pack editor's state (ADR-0022): the draft with its own undo history, the selection, the
  * kind and search filter, thumbnails, and opening, checking and saving through a `PackHost`.
  */
+import { unsaved } from './unsaved.svelte';
 import { LUMENCARTA_VERSION } from '@lumencarta/core';
 import {
   addFiles,
@@ -70,7 +71,19 @@ export class PackEditor {
   /** Thumbnail URLs by asset path (a cache, not state). */
   #thumbs: Record<string, Promise<string | null>> = {};
 
-  constructor(private readonly host: PackHost) {}
+  constructor(private readonly host: PackHost) {
+    this.saved = this.draft; // a new pack has nothing to lose yet
+  }
+
+  /** Whether the draft may be left: asks when it has unsaved changes (UI-29). */
+  mayLeave(): Promise<boolean> {
+    return unsaved.mayLeave({
+      what: 'pack',
+      name: this.draft.meta.name || 'New pack',
+      dirty: () => this.dirty,
+      save: () => this.save(),
+    });
+  }
 
   get dirty(): boolean {
     return this.draft !== this.saved;
@@ -154,6 +167,11 @@ export class PackEditor {
     this.draft = next;
   }
 
+  /** Starts a new pack; asks first about unsaved changes. */
+  async startNew(): Promise<void> {
+    if (await this.mayLeave()) this.newPack();
+  }
+
   newPack(): void {
     this.#reset(createDraft(), null, null);
   }
@@ -170,6 +188,7 @@ export class PackEditor {
   }
 
   async open(): Promise<void> {
+    if (!(await this.mayLeave())) return;
     const path = await this.host.pickPack();
     if (path === null) return;
     await this.#run(async () => {
