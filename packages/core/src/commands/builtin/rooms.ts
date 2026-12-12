@@ -25,6 +25,12 @@ import {
   type RoomElement,
   type TextureRef,
 } from '../../elements/structure';
+import {
+  cleanSurfaceColor,
+  COLOR_TEXT,
+  surfaceColorSchema,
+  type SurfaceColor,
+} from '../../elements/surface-color';
 import { isPortalElement } from '../../elements/portal';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
@@ -120,6 +126,8 @@ export function addRoomArea(
     readonly wall: TextureRef;
     readonly floor: TextureRef | null;
     readonly join: z.infer<typeof wallJoinSchema>;
+    readonly wallColor?: SurfaceColor | null | undefined;
+    readonly floorColor?: SurfaceColor | null | undefined;
     readonly keepDoors?: boolean;
   },
 ): CommandOutcome {
@@ -134,14 +142,20 @@ export function addRoomArea(
   if (!keep && isIdInUse(state, p.id))
     return fail('conflict', `ID "${p.id}" is already used in this map.`);
   // Merged into an existing room: that room keeps its look (UI-8).
-  const room: RoomElement = {
-    id,
-    kind: 'room',
-    polygons: toPolygons(merged),
-    wall: keep?.wall ?? p.wall,
-    floor: keep ? keep.floor : p.floor,
-    join: keep?.join ?? p.join,
-  };
+  const wallColor = cleanSurfaceColor(p.wallColor);
+  const floorColor = cleanSurfaceColor(p.floorColor);
+  const room: RoomElement = keep
+    ? { ...keep, polygons: toPolygons(merged) }
+    : {
+        id,
+        kind: 'room',
+        polygons: toPolygons(merged),
+        wall: p.wall,
+        floor: p.floor,
+        ...(wallColor && { wallColor }),
+        ...(floorColor && { floorColor }),
+        join: p.join,
+      };
   const seam = p.keepDoors === true ? seamDoors(found.layer.elements, touching, added) : [];
   const seamIds = new Set(seam.map((d) => d.portal.id));
   for (const n of seam.keys())
@@ -152,7 +166,12 @@ export function addRoomArea(
       );
   // UI-9: a merged room has one floor; the parts that had another floor keep it as a floor fill
   // (pattern) over theirs: the other rooms first, then the new shape where it covers no room.
-  const fills = floorFills(keep, touching.slice(1), { area: added, floor: p.floor }, p.id);
+  const fills = floorFills(
+    keep,
+    touching.slice(1),
+    { area: added, floor: p.floor, floorColor },
+    p.id,
+  );
   for (const f of fills)
     if (isIdInUse(state, f.id))
       return fail('conflict', `ID "${f.id}" is already used in this map.`);
@@ -178,6 +197,7 @@ export function addRoomArea(
         points: [d.a, d.b],
         closed: false,
         wall: d.room.wall,
+        ...(d.room.wallColor && { color: d.room.wallColor }),
         join: d.room.join,
       },
       { ...d.portal, host: { element: wallId, ring: 0 }, at: d.at },
@@ -202,33 +222,47 @@ export function addRoomArea(
 
 /**
  * Floor fills that keep the look of merged parts whose floor differs from the merged room's
- * (UI-9): one pattern per texture, over the area only that part covered (the first room keeps its
+ * (UI-9): one pattern per texture and colours, over the area only that part covered (the first room keeps its
  * floor as the room's floor; then the other rooms, then the new shape). A part without a floor
  * gets none (a pattern cannot take the room's floor away).
  */
 function floorFills(
   base: RoomElement | undefined,
   others: readonly RoomElement[],
-  added: { readonly area: Area; readonly floor: TextureRef | null },
+  added: {
+    readonly area: Area;
+    readonly floor: TextureRef | null;
+    readonly floorColor: SurfaceColor | undefined;
+  },
   idPrefix: string,
 ): Element[] {
   if (!base) return []; // a room on its own: nothing merged
-  const key = (t: TextureRef | null) => JSON.stringify(t);
+  const key = (part: {
+    readonly floor: TextureRef | null;
+    readonly floorColor?: SurfaceColor | undefined;
+  }) => JSON.stringify([part.floor, part.floorColor]);
   let covered: Area = base.polygons;
-  const byTexture = new Map<string, { texture: TextureRef; area: Area }>();
-  for (const part of [...others.map((r) => ({ area: r.polygons, floor: r.floor })), added]) {
+  const byLook = new Map<
+    string,
+    { texture: TextureRef; color: SurfaceColor | undefined; area: Area }
+  >();
+  for (const part of [
+    ...others.map((r) => ({ area: r.polygons, floor: r.floor, floorColor: r.floorColor })),
+    added,
+  ]) {
     const own = subtractArea(part.area, covered);
     covered = unionAreas(covered, part.area);
-    if (!part.floor || key(part.floor) === key(base.floor) || areaOf(own) < 1) continue;
-    const entry = byTexture.get(key(part.floor));
+    if (!part.floor || key(part) === key(base) || areaOf(own) < 1) continue;
+    const entry = byLook.get(key(part));
     if (entry) entry.area = unionAreas(entry.area, own);
-    else byTexture.set(key(part.floor), { texture: part.floor, area: own });
+    else byLook.set(key(part), { texture: part.floor, color: part.floorColor, area: own });
   }
-  return [...byTexture.values()].map((f, i) => ({
+  return [...byLook.values()].map((f, i) => ({
     id: `${idPrefix}-floor-${String(i + 1)}`,
     kind: 'pattern',
     polygons: toPolygons(f.area),
     texture: f.texture,
+    ...(f.color && { color: f.color }),
   }));
 }
 
@@ -244,7 +278,8 @@ export const addRoom = defineCommand({
     'the merged room keeps the textures of the room it merges into. ' +
     'keepDoors: true keeps the doors on the seam (for a corridor drawn from door to door): each stays in a piece of wall across the opening; ' +
     'without it the seam is open and those doors go. ' +
-    'wall and floor choose textures (see list_wall_styles); defaults are built in.',
+    'wall and floor choose textures (see list_wall_styles); defaults are built in. ' +
+    `wallColor and floorColor: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -253,6 +288,8 @@ export const addRoom = defineCommand({
       unit: unitSchema,
       wall: textureRefSchema.default(DEFAULT_WALL),
       floor: textureRefSchema.nullable().default(DEFAULT_FLOOR),
+      wallColor: surfaceColorSchema.nullable().optional(),
+      floorColor: surfaceColorSchema.nullable().optional(),
       join: wallJoinSchema.default('bevel'),
       keepDoors: z.boolean().default(false),
     })
@@ -334,7 +371,7 @@ export const drawWall = defineCommand({
   title: 'Draw wall',
   description:
     'Draws a free wall (not part of a room) along points, open or closed. Units as in add_room (cells by default). ' +
-    'wall chooses the texture (see list_wall_styles).',
+    `wall chooses the texture (see list_wall_styles). color: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -343,6 +380,7 @@ export const drawWall = defineCommand({
       closed: z.boolean().default(false),
       unit: unitSchema,
       wall: textureRefSchema.default(DEFAULT_WALL),
+      color: surfaceColorSchema.nullable().optional(),
       join: wallJoinSchema.default('bevel'),
       index: z.number().int().min(0).optional(),
     })
@@ -371,7 +409,16 @@ export const drawWall = defineCommand({
     const distinct = new Set(points.map((pt) => `${pt.x},${pt.y}`));
     if (distinct.size < 2)
       return fail('invalid_params', 'A wall needs at least two different points.');
-    const wall = { id: p.id, kind: 'wall', points, closed: p.closed, wall: p.wall, join: p.join };
+    const color = cleanSurfaceColor(p.color);
+    const wall = {
+      id: p.id,
+      kind: 'wall',
+      points,
+      closed: p.closed,
+      wall: p.wall,
+      ...(color && { color }),
+      join: p.join,
+    };
     const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
     return patchLayer(state, p.layerId, [], [{ index, element: wall }]);
   },

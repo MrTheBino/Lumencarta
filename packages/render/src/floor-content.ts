@@ -1,4 +1,5 @@
 import {
+  assetColor,
   assetOpacity,
   assetPixelScale,
   cutHostLine,
@@ -20,6 +21,7 @@ import {
   type Element,
   type OpeningElement,
   type Floor,
+  type FloorEdge,
   type PathElement,
   type PatternElement,
   type PortalElement,
@@ -61,6 +63,7 @@ import {
   Texture,
   UniformGroup,
 } from 'pixi.js';
+import { edgeField } from './edge-field';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { PaintView } from './paint-view';
 import { drawnShadows, type DrawnShadows } from './sun-shadows';
@@ -404,8 +407,7 @@ export class FloorContent {
       shadow = { display, group };
     }
     const ref = { pack: element.pack, path: element.path };
-    const color = element.tint === null ? undefined : { tint: element.tint };
-    void this.#texture(main, ref, false, color, 'recolor').then((texture) => {
+    void this.#texture(main, ref, false, assetColor(element), 'recolor').then((texture) => {
       if (main.destroyed) return;
       if (texture) {
         const sprite = new Sprite(texture);
@@ -454,7 +456,7 @@ export class FloorContent {
     const main = new Container({ label: `${element.id}:walls` });
     const s = cellSizePx / 256;
     if (element.floor) {
-      void this.textures.get(element.floor, true).then((texture) => {
+      void this.#texture(floor, element.floor, true, element.floorColor).then((texture) => {
         if (floor.destroyed) return;
         floor.addChildAt(floorFill(element, texture, s), 0); // under the wall shadow
       });
@@ -470,27 +472,28 @@ export class FloorContent {
           );
     if (shade) floor.addChild(fieldFill(shade, element.polygons));
     const rings = ringsOf(element.polygons);
-    void Promise.all([this.#wallTextures(element.wall), this.#postTexture(element.posts)]).then(
-      ([[texture, end], post]) => {
-        if (main.destroyed) return;
-        rings.forEach((ring, index) => {
-          this.#drawWallWithPortals(
-            main,
-            ring,
-            true,
-            element.join,
-            texture,
-            end,
-            s,
-            portals.filter((p) => p.host.ring === index),
-          );
-        });
-        // Posts over the walls (UI-12).
-        if (element.posts)
-          for (const ring of rings)
-            drawPosts(main, ring, true, element.posts.size * cellSizePx, post);
-      },
-    );
+    void Promise.all([
+      this.#wallTextures(main, element.wall, element.wallColor),
+      this.#postTexture(element.posts),
+    ]).then(([[texture, end], post]) => {
+      if (main.destroyed) return;
+      rings.forEach((ring, index) => {
+        this.#drawWallWithPortals(
+          main,
+          ring,
+          true,
+          element.join,
+          texture,
+          end,
+          s,
+          portals.filter((p) => p.host.ring === index),
+        );
+      });
+      // Posts over the walls (UI-12).
+      if (element.posts)
+        for (const ring of rings)
+          drawPosts(main, ring, true, element.posts.size * cellSizePx, post);
+    });
     return { element, cellSizePx, portals, floor, main, shadows };
   }
 
@@ -509,24 +512,25 @@ export class FloorContent {
         ? null
         : wallShade([{ points: element.points, closed: element.closed }], shadows, cellSizePx);
     if (shade) main.addChild(fieldFill(shade, null));
-    void Promise.all([this.#wallTextures(element.wall), this.#postTexture(element.posts)]).then(
-      ([[texture, end], post]) => {
-        if (main.destroyed) return;
-        this.#drawWallWithPortals(
-          main,
-          element.points,
-          element.closed,
-          element.join,
-          texture,
-          end,
-          s,
-          portals,
-          ends,
-        );
-        if (element.posts)
-          drawPosts(main, element.points, element.closed, element.posts.size * cellSizePx, post);
-      },
-    );
+    void Promise.all([
+      this.#wallTextures(main, element.wall, element.color),
+      this.#postTexture(element.posts),
+    ]).then(([[texture, end], post]) => {
+      if (main.destroyed) return;
+      this.#drawWallWithPortals(
+        main,
+        element.points,
+        element.closed,
+        element.join,
+        texture,
+        end,
+        s,
+        portals,
+        ends,
+      );
+      if (element.posts)
+        drawPosts(main, element.points, element.closed, element.posts.size * cellSizePx, post);
+    });
     return { element, cellSizePx, portals, main, shadows };
   }
 
@@ -604,9 +608,14 @@ export class FloorContent {
   /** Painted floor: the texture repeats 1:1 from the map origin, like room floors. */
   #pattern(element: PatternElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
-    void this.textures.get(element.texture, true).then((texture) => {
+    void this.#texture(main, element.texture, true, element.color).then((texture) => {
       if (main.destroyed) return;
-      main.addChild(areaFill(element.polygons, texture, cellSizePx / 256));
+      const s = cellSizePx / 256;
+      main.addChild(
+        texture && element.edge
+          ? softFloor(element.polygons, element.edge, texture, s, cellSizePx)
+          : areaFill(element.polygons, texture, s),
+      );
     });
     return { element, cellSizePx, portals: [], main };
   }
@@ -646,16 +655,28 @@ export class FloorContent {
   #path(element: PathElement, cellSizePx: number): Omit<Built, 'shadows'> {
     const main = new Container({ label: element.id });
     const s = cellSizePx / 256;
-    const line = pathCurve(element.points, element.closed, curveTolerancePx(cellSizePx));
-    const soft =
-      (element.fadeStart ?? 0) > 0 || (element.fadeEnd ?? 0) > 0 || (element.softEdge ?? 0) > 0;
-    void this.textures.get(element.texture, true).then((texture) => {
+    const line = pathCurve(
+      element.points,
+      element.closed,
+      curveTolerancePx(cellSizePx),
+      element.smoothness,
+    );
+    const soft = [
+      element.fadeStart,
+      element.fadeEnd,
+      element.softEdge,
+      element.offset,
+      element.taperStart,
+      element.taperEnd,
+      element.flip,
+    ].some((v) => v !== undefined);
+    void this.#texture(main, element.texture, true, element.color).then((texture) => {
       if (main.destroyed) return;
       // Mitre joins: the flattened curve bends by tiny angles; bevels would add seams at every vertex.
       main.addChild(
         soft && texture
           ? softPathMesh(line, element, texture, s)
-          : wallMesh(line, element.closed, 'mitre', texture, null, s, element.width),
+          : wallMesh(line, element.closed, pathJoin(element), texture, null, s, element.width),
       );
     });
     return { element, cellSizePx, portals: [], main };
@@ -698,7 +719,7 @@ export class FloorContent {
       holder.rotation = Math.atan2(b.y - a.y, b.x - a.x);
       container.addChild(holder);
       const chord = Math.hypot(b.x - a.x, b.y - a.y);
-      void this.textures.get(portal.texture).then((tex) => {
+      void this.#texture(holder, portal.texture, false, portal.color).then((tex) => {
         if (holder.destroyed) return;
         if (!tex) {
           holder.addChild(
@@ -720,7 +741,11 @@ export class FloorContent {
     }
   }
 
-  async #wallTextures(ref: TextureRef): Promise<[Texture | null, Texture | null]> {
+  async #wallTextures(
+    owner: Container,
+    ref: TextureRef,
+    color: SurfaceColor | undefined,
+  ): Promise<[Texture | null, Texture | null]> {
     const endRef: TextureRef | null =
       'builtin' in ref
         ? (() => {
@@ -729,8 +754,8 @@ export class FloorContent {
           })()
         : { pack: ref.pack, path: packWallEndPath(ref.path) };
     return Promise.all([
-      this.textures.get(ref, true),
-      endRef ? this.textures.get(endRef) : Promise.resolve(null),
+      this.#texture(owner, ref, true, color),
+      endRef ? this.#texture(owner, endRef, false, color) : Promise.resolve(null),
     ]);
   }
 }
@@ -739,7 +764,7 @@ export class FloorContent {
 function wallMesh(
   points: readonly Point[],
   closed: boolean,
-  join: 'bevel' | 'mitre',
+  join: 'bevel' | 'mitre' | 'frame',
   texture: Texture | null,
   end: Texture | null,
   s: number,
@@ -781,6 +806,11 @@ function wallMesh(
   return container;
 }
 
+/** Straight pieces meet like a picture frame; curves bend by tiny angles, where wedges do not show. */
+function pathJoin(path: PathElement): 'mitre' | 'frame' {
+  return path.smoothness === 0 ? 'frame' : 'mitre';
+}
+
 const softPathVertex = `
 in vec2 aPosition;
 in vec2 aUV;
@@ -797,7 +827,9 @@ void main() {
 /**
  * A path with soft ends and sides (UI-11): the texture repeats along the band (u in map pixels,
  * v 0…1 across), and fades out over `uFade` at the start and end of an open path and over
- * `uSoft` of the half width at the sides.
+ * `uSoft` of the half width at the sides. Phase 17: `uOffset` shifts the texture along the path,
+ * `uFlip` mirrors it across, and over `uTaper` the path narrows to a point at an open end, the
+ * whole texture with it.
  */
 const softPathFragment = `
 in vec2 vUV;
@@ -807,16 +839,30 @@ uniform float uTile;
 uniform float uLength;
 uniform vec2 uFade;
 uniform float uSoft;
+uniform float uOffset;
+uniform float uFlip;
+uniform vec2 uTaper;
+uniform float uSide;
 void main() {
-  vec4 c = texture(uTexture, vec2(vUV.x / uTile, vUV.y));
+  float v = vUV.y;
   float a = 1.0;
+  float w = 1.0;
+  if (uTaper.x > 0.0) w = min(w, vUV.x / uTaper.x);
+  if (uTaper.y > 0.0) w = min(w, (uLength - vUV.x) / uTaper.y);
+  if (w < 1.0) {
+    float across = (v - 0.5) / max(w, 0.0001);
+    // The slanted sides run out over uSide, or they would show steps.
+    a = clamp((0.5 - abs(across)) * max(w, 0.0001) / uSide, 0.0, 1.0);
+    v = clamp(across + 0.5, 0.0, 1.0);
+  }
+  vec4 c = texture(uTexture, vec2(vUV.x / uTile + uOffset, uFlip > 0.5 ? 1.0 - v : v));
   if (uFade.x > 0.0) a *= smoothstep(0.0, uFade.x, vUV.x);
   if (uFade.y > 0.0) a *= smoothstep(0.0, uFade.y, uLength - vUV.x);
-  if (uSoft > 0.0) a *= smoothstep(0.0, uSoft * 0.5, min(vUV.y, 1.0 - vUV.y));
+  if (uSoft > 0.0) a *= smoothstep(0.0, uSoft * 0.5, min(v, 1.0 - v));
   finalColor = c * a;
 }`;
 
-/** A path band whose ends and sides run out softly (UI-11). */
+/** A path band with soft or pointed ends, soft sides or a shifted texture (UI-11, phase 17). */
 function softPathMesh(
   line: readonly Point[],
   path: PathElement,
@@ -825,7 +871,7 @@ function softPathMesh(
 ): Container {
   const container = new Container();
   const thickness = path.width ?? texture.height * s;
-  const band = wallBand(line, path.closed, { thickness, join: 'mitre' });
+  const band = wallBand(line, path.closed, { thickness, join: pathJoin(path) });
   if (band.indices.length === 0) return container;
   const uniforms = new UniformGroup({
     uTile: { value: texture.width * s, type: 'f32' },
@@ -836,6 +882,14 @@ function softPathMesh(
       type: 'vec2<f32>',
     },
     uSoft: { value: path.softEdge ?? 0, type: 'f32' },
+    uOffset: { value: path.offset ?? 0, type: 'f32' },
+    uFlip: { value: path.flip ? 1 : 0, type: 'f32' },
+    // 2 of 256 map pixels per cell, as a share of the width.
+    uSide: { value: (2 * s) / thickness, type: 'f32' },
+    uTaper: {
+      value: new Float32Array(path.closed ? [0, 0] : [path.taperStart ?? 0, path.taperEnd ?? 0]),
+      type: 'vec2<f32>',
+    },
   });
   const mesh = new Mesh<MeshGeometry, Shader>({
     geometry: new MeshGeometry({
@@ -871,6 +925,92 @@ function areaFill(polygons: RoomElement['polygons'], texture: Texture | null, s:
     for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
   }
   return g;
+}
+
+const softFloorVertex = `
+in vec2 aPosition;
+in vec2 aUV;
+out vec2 vPos;
+out vec2 vField;
+uniform mat3 uProjectionMatrix;
+uniform mat3 uWorldTransformMatrix;
+uniform mat3 uTransformMatrix;
+void main() {
+  mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
+  gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
+  vPos = aPosition;
+  vField = aUV;
+}`;
+
+/** The floor texture, repeated from the map origin like every floor, times the edge field. */
+const softFloorFragment = `
+in vec2 vPos;
+in vec2 vField;
+out vec4 finalColor;
+uniform sampler2D uTexture;
+uniform sampler2D uField;
+uniform vec2 uTile;
+void main() {
+  finalColor = texture(uTexture, vPos / uTile) * texture(uField, vField).r;
+}`;
+
+/** A painted floor with a soft edge (phase 17): the edge field over it, cut to its exact shape. */
+function softFloor(
+  polygons: PatternElement['polygons'],
+  edge: FloorEdge,
+  texture: Texture,
+  s: number,
+  cellSizePx: number,
+): Container {
+  const field = edgeField(
+    polygons,
+    edge.width * cellSizePx,
+    edge.smoothness ?? 0,
+    edge.invert === true,
+  );
+  const rgba = new Uint8Array(field.alpha.length * 4);
+  field.alpha.forEach((a, i) => rgba.fill(Math.round(a * 255), i * 4, i * 4 + 4));
+  const source = new BufferImageSource({
+    resource: rgba,
+    width: field.width,
+    height: field.height,
+    alphaMode: 'premultiplied-alpha',
+    scaleMode: 'linear',
+  });
+  // The quad from the first to the last sample; texel centres lie on the samples.
+  const x1 = field.x + (field.width - 1) * field.step;
+  const y1 = field.y + (field.height - 1) * field.step;
+  const u = 0.5 / field.width;
+  const v = 0.5 / field.height;
+  const shader = Shader.from({
+    gl: { vertex: softFloorVertex, fragment: softFloorFragment, name: 'lumencarta-soft-floor' },
+    resources: {
+      softFloorUniforms: new UniformGroup({
+        uTile: {
+          value: new Float32Array([texture.width * s, texture.height * s]),
+          type: 'vec2<f32>',
+        },
+      }),
+      uTexture: texture.source,
+      uField: source,
+    },
+  });
+  const mesh = new Mesh<MeshGeometry, Shader>({
+    geometry: new MeshGeometry({
+      positions: new Float32Array([field.x, field.y, x1, field.y, x1, y1, field.x, y1]),
+      uvs: new Float32Array([u, v, 1 - u, v, 1 - u, 1 - v, u, 1 - v]),
+      indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+    }),
+    shader,
+  });
+  const shape = openingsGraphics(polygons);
+  const container = new Container({ children: [mesh, shape] });
+  container.mask = shape;
+  container.on('destroyed', () => {
+    shader.destroy(); // lets go of the field before it is freed; the floor texture stays
+    source.destroy();
+  });
+  return container;
 }
 
 /** The areas of openings as one shape (used as an inverse mask). */

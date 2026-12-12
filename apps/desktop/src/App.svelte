@@ -58,6 +58,7 @@
       if (import.meta.env.DEV)
         window.__lumencarta = {
           controller: started.controller,
+          ui,
           packEditor,
           packHost: memoryPackHost,
           mayQuit,

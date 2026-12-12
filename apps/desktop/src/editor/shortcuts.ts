@@ -21,6 +21,7 @@ export interface Shortcut {
 export const TOOL_KEYS: readonly { tool: ToolKind; key: string }[] = [
   { tool: 'navigate', key: 'V' },
   { tool: 'select', key: 'E' },
+  { tool: 'pick', key: 'J' },
   { tool: 'room', key: 'R' },
   { tool: 'subtract', key: 'C' },
   { tool: 'wall', key: 'W' },
@@ -42,6 +43,7 @@ export const TOOL_KEYS: readonly { tool: ToolKind; key: string }[] = [
 const TOOL_TITLES: Record<ToolKind, string> = {
   navigate: 'Navigate',
   select: 'Select',
+  pick: 'Picker',
   room: 'Room',
   subtract: 'Cut',
   wall: 'Wall',
@@ -72,6 +74,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
     id: 'selection.duplicate',
     keys: 'Ctrl+D',
     title: 'Duplicate the selected objects',
+    area: 'Selection',
+    when: 'selection',
+  },
+  {
+    id: 'selection.similar',
+    keys: 'Y',
+    title: 'Select everything on the floor that looks the same',
     area: 'Selection',
     when: 'selection',
   },

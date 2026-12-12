@@ -38,7 +38,8 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 
 **Phase 17 – Colours and faster editing** (version 0.17) · implementation plan:
 [phase-17-colour-editing.md](phase-17-colour-editing.md) · plan state: **approved**
-(2026-12-12; Q-153 to Q-157 decided). In progress; the maintainer accepts it as a whole at the end.
+(2026-12-12; Q-153 to Q-157 decided). Built on the branch `phase-17`; references approved (Q-158);
+acceptance by the maintainer (P17-13) is open.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

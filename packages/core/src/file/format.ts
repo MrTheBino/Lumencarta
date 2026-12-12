@@ -67,9 +67,13 @@ export interface FormatSpec {
  * - v18 (phase 15, ADR-0024): element `roof`; nothing to migrate (older maps have no roofs).
  * - v19 (UI-12): optional `posts` on rooms and free walls; nothing to migrate (absent: no posts).
  * - v20 (UI-25): optional asset `opacity`; nothing to migrate (absent: opaque, as before).
+ * - v21 (phase 17): optional colours on rooms, walls, doors, paths and painted floors (`color`,
+ *   rooms `wallColor` and `floorColor`), `tintMode` and `adjust` on assets; `flip`, `offset`,
+ *   `taperStart`, `taperEnd` and `smoothness` on paths; `edge` on painted floors. Nothing to
+ *   migrate (absent: as before).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 20,
+  currentVersion: 21,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -90,6 +94,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 17, migrate: (map) => map },
     { from: 18, migrate: (map) => map },
     { from: 19, migrate: (map) => map },
+    { from: 20, migrate: (map) => map },
   ],
 };
 

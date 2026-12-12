@@ -41,6 +41,11 @@ export const surfaceColorSchema = z
   })
   .strict();
 
+/** How commands explain the parameter. */
+export const COLOR_TEXT =
+  'the colours the texture is drawn with: {"tint": "rrggbb", "tintMode": "multiply" (default; its own colours stay visible) or "recolor" (they are replaced), ' +
+  '"adjust": {"hue": −180…180 degrees, "saturation", "brightness", "contrast": −1…1}}; every part is optional; null: as the texture is. On a texture with a colourable part the tint takes that part only.';
+
 /** `adjust` without its zeros, or undefined when nothing is left (the form maps store). */
 export function cleanAdjust(adjust: ColorAdjust | null | undefined): ColorAdjust | undefined {
   const entries = Object.entries(adjust ?? {}).filter(([, v]) => v !== 0);

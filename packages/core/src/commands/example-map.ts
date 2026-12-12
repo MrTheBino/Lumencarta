@@ -14,15 +14,16 @@ import { SUN_PRESETS } from '../model/sun';
  * - `id-2` floor "Ground floor" with layers `id-3` "Main" and `id-4` "Props"
  * - `id-5` floor "Upper floor" with layer `id-6` "Main"
  * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`, 1 cell high for long shadows,
- *   at 80 % opacity
- * - `id-8` room (4×3 cells at cell 2,2, default styles, wooden posts at its corners) on layer `id-3`
+ *   at 80 % opacity, its own colours a little stronger
+ * - `id-8` room (4×3 cells at cell 2,2, default styles, wooden posts at its corners, sandy walls and
+ *   a greyer floor) on layer `id-3`
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
  * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
  * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16; it runs out
- *   over its last 2 cells and has soft sides)
+ *   over its last 2 cells, starts as a point and has soft sides)
  * - `id-13` water on layer `id-3` (a 4 × 3 cell pond at cell 22,13, default colours)
- * - `id-14` painted wooden floor on layer `id-3` (5 × 3 cells at cell 12,10)
+ * - `id-14` painted wooden floor on layer `id-3` (5 × 3 cells at cell 12,10, soft edge of half a cell)
  * - `id-15` light on layer `id-3` (soft, warm, range 3 cells, in the room's centre)
  * - `id-16` stairs on layer `id-3` (1 × 2 cells at cell 3,3, in the room) leading to floor `id-5`
  * - `id-17` opening on layer `id-6` (1 × 2 cells at cell 3,3, the stairwell above the stairs)
@@ -51,6 +52,8 @@ export function createExampleMap(): MapState {
     floor: { builtin: 'floor-flagstone' },
     join: 'bevel',
     posts: { texture: { builtin: 'post-wood' }, size: 0.4 },
+    wallColor: { tint: 'c8b89a' },
+    floorColor: { adjust: { saturation: -0.3, brightness: -0.1 } },
   };
   const door = {
     id: 'id-9',
@@ -63,6 +66,7 @@ export function createExampleMap(): MapState {
     state: 'closed',
     bakeState: 'closed',
     flip: false,
+    color: { tint: '7a4a2c', tintMode: 'recolor' },
   };
   const wall = {
     id: 'id-10',
@@ -73,6 +77,7 @@ export function createExampleMap(): MapState {
     ],
     closed: false,
     wall: { builtin: 'wall-stone' },
+    color: { adjust: { hue: 20 } },
     join: 'bevel',
   };
   const raster = new SplatRaster(30, 20, 4, {});
@@ -107,6 +112,11 @@ export function createExampleMap(): MapState {
     width: null,
     fadeEnd: 512,
     softEdge: 0.3,
+    flip: true,
+    offset: 0.25,
+    taperStart: 256,
+    smoothness: 0.8,
+    color: { adjust: { contrast: 0.2 } },
   };
   const water = {
     id: 'id-13',
@@ -142,6 +152,8 @@ export function createExampleMap(): MapState {
       },
     ],
     texture: { builtin: 'floor-wood' },
+    color: { tint: 'd0c0a0' },
+    edge: { width: 0.5, smoothness: 0.4 },
   };
   const light = {
     id: 'id-15',
@@ -250,6 +262,7 @@ export function createExampleMap(): MapState {
                 shadow: 'default',
                 height: 1,
                 opacity: 0.8,
+                adjust: { saturation: 0.2 },
               },
             ],
           },

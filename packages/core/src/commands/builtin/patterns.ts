@@ -7,7 +7,18 @@ import {
   type Area,
 } from '@lumencarta/geometry';
 import { z } from 'zod';
-import { isPatternElement, type PatternElement } from '../../elements/pattern';
+import {
+  cleanSurfaceColor,
+  COLOR_TEXT,
+  surfaceColorSchema,
+  type SurfaceColor,
+} from '../../elements/surface-color';
+import {
+  floorEdgeSchema,
+  isPatternElement,
+  type FloorEdge,
+  type PatternElement,
+} from '../../elements/pattern';
 import { DEFAULT_FLOOR, textureRefSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
@@ -19,6 +30,32 @@ import { shapeArea, shapeSchema, unitSchema } from './rooms';
 
 const polygonsOf = (area: Area): PatternElement['polygons'] =>
   area.map((p) => ({ outer: [...p.outer], holes: p.holes.map((h) => [...h]) }));
+const EDGE_TEXT =
+  'edge: a soft edge {"width": cells (0.05–5), "smoothness": 0–1 (rounder where edges meet), "invert": true (solid at the edge, see-through inside)}; null: hard. ' +
+  'It fades inwards, so the floor never covers more than its shape.';
+
+const lookParams = {
+  color: surfaceColorSchema.nullable().optional(),
+  edge: floorEdgeSchema.extend({ invert: z.boolean().optional() }).nullable().optional(),
+};
+
+/** Colour and edge as stored: only what differs from a plain floor. */
+function storedLook(
+  color: SurfaceColor | null | undefined,
+  edge: (Omit<FloorEdge, 'invert'> & { readonly invert?: boolean | undefined }) | null | undefined,
+): Pick<PatternElement, 'color' | 'edge'> {
+  const clean = cleanSurfaceColor(color);
+  return {
+    ...(clean && { color: clean }),
+    ...(edge && {
+      edge: {
+        width: edge.width,
+        ...((edge.smoothness ?? 0) > 0 && { smoothness: edge.smoothness }),
+        ...(edge.invert === true && { invert: true as const }),
+      },
+    }),
+  };
+}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export const addPattern = defineCommand({
@@ -27,8 +64,9 @@ export const addPattern = defineCommand({
   title: 'Paint floor',
   description:
     'Paints floor without walls in a shape (as in add_room; cells by default): a floor texture (list_wall_styles "floors") filling the area, ' +
-    'repeated from the map origin. Floor of the same texture that touches it on the layer merges with it. Use it for floors of hand-drawn walls, ' +
-    'courtyards, roads, rugs. erase_floor cuts floor away.',
+    'repeated from the map origin. Floor of the same texture, colours and edge that touches it on the layer merges with it. Use it for floors of hand-drawn walls, ' +
+    'courtyards, roads, rugs. erase_floor cuts floor away. ' +
+    `${EDGE_TEXT} color: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -36,6 +74,7 @@ export const addPattern = defineCommand({
       shape: shapeSchema,
       unit: unitSchema,
       texture: textureRefSchema.default(DEFAULT_FLOOR),
+      ...lookParams,
     })
     .strict(),
   generatedIds: ['id'],
@@ -55,16 +94,22 @@ export const addPattern = defineCommand({
     const added = shapeArea(p.shape, p.unit, state.cellSizePx);
     if (added.length === 0)
       return fail('invalid_params', 'The shape has no area (are its points all on one line?).');
+    const look = storedLook(p.color, p.edge);
     const touching = found.layer.elements
       .filter(isPatternElement)
-      .filter((e) => same(e.texture, p.texture) && areasConnect(e.polygons, added));
+      .filter(
+        (e) =>
+          same(e.texture, p.texture) &&
+          same(storedLook(e.color, e.edge), look) &&
+          areasConnect(e.polygons, added),
+      );
     const keep = touching[0];
     if (!keep && isIdInUse(state, p.id))
       return fail('conflict', `ID "${p.id}" is already used in this map.`);
     const merged = touching.reduce<Area>((area, e) => unionAreas(area, e.polygons), added);
     const pattern: PatternElement = keep
       ? { ...keep, polygons: polygonsOf(merged) }
-      : { id: p.id, kind: 'pattern', polygons: polygonsOf(merged), texture: p.texture };
+      : { id: p.id, kind: 'pattern', polygons: polygonsOf(merged), texture: p.texture, ...look };
     const removed = new Set<Element>(touching);
     const next: Element[] = [];
     for (const e of found.layer.elements) {
@@ -121,8 +166,10 @@ export const setPatternStyle = defineCommand({
   type: 'pattern.setStyle',
   mcpName: 'set_floor_style',
   title: 'Change floor',
-  description: 'Changes the texture of painted floor (one undo step).',
-  params: z.object({ id: idSchema, texture: textureRefSchema }).strict(),
+  description:
+    'Changes painted floor (one undo step): its texture, colours and edge. Leave out what stays the same. ' +
+    `${EDGE_TEXT} color: ${COLOR_TEXT}`,
+  params: z.object({ id: idSchema, texture: textureRefSchema.optional(), ...lookParams }).strict(),
   example: { id: 'id-14', texture: { builtin: 'floor-flagstone' } },
   apply(state, p) {
     for (const floor of state.floors)
@@ -131,12 +178,22 @@ export const setPatternStyle = defineCommand({
         if (!e) continue;
         if (!isPatternElement(e))
           return fail('invalid_params', `Element "${p.id}" is a ${e.kind}, not painted floor.`);
-        if (same(e.texture, p.texture))
-          return fail('no_change', 'Nothing changed: the floor already has this texture.');
+        const next: PatternElement = {
+          id: e.id,
+          kind: 'pattern',
+          polygons: e.polygons,
+          texture: p.texture ?? e.texture,
+          ...storedLook(
+            p.color === undefined ? e.color : p.color,
+            p.edge === undefined ? e.edge : p.edge,
+          ),
+        };
+        if (same(e, next))
+          return fail('no_change', 'Nothing changed: the floor already looks like this.');
         return setLayerElements(
           state,
           layer.id,
-          layer.elements.map((x) => (x === e ? { ...e, texture: p.texture } : x)),
+          layer.elements.map((x) => (x === e ? next : x)),
         );
       }
     return fail(

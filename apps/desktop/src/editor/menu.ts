@@ -113,6 +113,9 @@ export const MENUS: readonly Menu[] = [
       },
       null,
       shortcut('selection.duplicate', 'Duplicate', { enabled: (ui) => ui.selection.length > 0 }),
+      shortcut('selection.similar', 'Select similar', {
+        enabled: (ui) => ui.selection.length > 0,
+      }),
       shortcut('selection.delete', 'Delete', { enabled: (ui) => ui.selection.length > 0 }),
       shortcut('selection.mirror', 'Mirror', { enabled: (ui) => ui.selection.length > 0 }),
     ],

@@ -4,8 +4,10 @@ import {
   assetShadowSchema,
   opacitySchema,
   isAssetElement,
+  storedAssetColor,
   type AssetElement,
 } from '../../elements/asset';
+import { colorAdjustSchema, tintModeSchema } from '../../elements/surface-color';
 import { colorSchema, idSchema, objectShadowSchema, wallShadowSchema } from '../../model/schema';
 import { OBJECT_HEIGHT_LIMITS } from '../../model/sun';
 import type { Element, ShadowStyle } from '../../model/types';
@@ -25,6 +27,8 @@ const changeSchema = z
     scale: z.number().min(ASSET_SCALE_LIMITS.min).max(ASSET_SCALE_LIMITS.max).optional(),
     mirror: z.boolean().optional(),
     tint: colorSchema.nullable().optional(),
+    tintMode: tintModeSchema.optional(),
+    adjust: colorAdjustSchema.nullable().optional(),
     shadow: assetShadowSchema.optional(),
     blocksLight: z.boolean().optional(),
     opacity: opacitySchema.optional(),
@@ -43,7 +47,7 @@ export const updateAssets = defineCommand({
   title: 'Change objects',
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
-    'scale, mirror, tint ("rrggbb" or null), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
+    'scale, mirror, tint ("rrggbb" or null), tintMode and adjust (as in place_asset; adjust null: none), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
     'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0), ' +
     'opacity (0–1, 1 = opaque; the drop shadow fades with it). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',
@@ -84,6 +88,9 @@ export const updateAssets = defineCommand({
       delete (plain as { blocksLight?: true }).blocksLight;
       delete (plain as { height?: number }).height;
       delete (plain as { opacity?: number }).opacity;
+      delete (plain as { tintMode?: unknown }).tintMode;
+      delete (plain as { adjust?: unknown }).adjust;
+      const tint = c.tint === undefined ? e.tint : c.tint;
       const blocks = c.blocksLight ?? e.blocksLight === true;
       const height = c.height === undefined ? e.height : (c.height ?? undefined);
       const opacity = c.opacity ?? e.opacity ?? 1;
@@ -97,7 +104,12 @@ export const updateAssets = defineCommand({
         rotation: c.rotation ?? e.rotation,
         scale: c.scale ?? e.scale,
         mirror: c.mirror ?? e.mirror,
-        tint: c.tint === undefined ? e.tint : c.tint,
+        tint,
+        ...storedAssetColor(
+          tint,
+          c.tintMode ?? e.tintMode,
+          c.adjust === undefined ? e.adjust : c.adjust,
+        ),
         shadow: c.shadow ?? e.shadow,
       };
     };

@@ -9,6 +9,12 @@ import {
   postsSchema,
   type Posts,
 } from '../../elements/structure';
+import {
+  cleanSurfaceColor,
+  COLOR_TEXT,
+  surfaceColorSchema,
+  type SurfaceColor,
+} from '../../elements/surface-color';
 import { hexColorSchema, isWaterElement } from '../../elements/water';
 import { idSchema } from '../../model/schema';
 import type { Element, MapState } from '../../model/types';
@@ -55,6 +61,19 @@ function merged<T extends Element>(e: T, change: Record<string, unknown>): T {
   };
 }
 
+const colorParam = surfaceColorSchema.nullable().optional();
+/** Sets or removes (null, or nothing left) the colours in `field`; undefined keeps them. */
+function withColor<T extends Element>(
+  e: T,
+  field: 'color' | 'wallColor' | 'floorColor',
+  value: SurfaceColor | null | undefined,
+): T {
+  if (value === undefined) return e;
+  const rest = Object.fromEntries(Object.entries(e).filter(([key]) => key !== field));
+  const color = cleanSurfaceColor(value);
+  return (color ? { ...rest, [field]: color } : rest) as T;
+}
+
 const wallShadowParam = z.enum(['default', 'none']).optional();
 const postsParam = postsSchema.nullable().optional();
 /** null removes the posts; undefined keeps them. */
@@ -79,12 +98,15 @@ export const setRoomStyle = defineCommand({
   description:
     'Changes the look of a room (one undo step): wall texture, floor texture (null for no floor), corner join ("bevel" or "mitre") ' +
     'and wallShadow ("default": the map\'s style, "none": no wall shadow in this room). Textures: see list_wall_styles. ' +
-    'posts: posts at the corners, {"texture": {"builtin": "post-wood"} or "post-stone" or a pack object {"pack", "path"}, "size": cells (0.1 … 2, e.g. 0.4)}; null removes them. Leave out what stays the same.',
+    'posts: posts at the corners, {"texture": {"builtin": "post-wood"} or "post-stone" or a pack object {"pack", "path"}, "size": cells (0.1 … 2, e.g. 0.4)}; null removes them. Leave out what stays the same. ' +
+    `wallColor and floorColor: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
       wall: textureRefSchema.optional(),
+      wallColor: colorParam,
       floor: textureRefSchema.nullable().optional(),
+      floorColor: colorParam,
       join: wallJoinSchema.optional(),
       wallShadow: wallShadowParam,
       posts: postsParam,
@@ -94,7 +116,18 @@ export const setRoomStyle = defineCommand({
   apply: (state, p) =>
     changeElement(state, p.id, 'room', isRoomElement, (e) =>
       withPosts(
-        withWallShadow(merged(e, { wall: p.wall, floor: p.floor, join: p.join }), p.wallShadow),
+        withWallShadow(
+          withColor(
+            withColor(
+              merged(e, { wall: p.wall, floor: p.floor, join: p.join }),
+              'wallColor',
+              p.wallColor,
+            ),
+            'floorColor',
+            p.floorColor,
+          ),
+          p.wallShadow,
+        ),
         p.posts,
       ),
     ),
@@ -107,11 +140,13 @@ export const setWallStyle = defineCommand({
   description:
     'Changes a free wall (one undo step): texture, corner join, closed (true: the last point connects to the first), wallShadow ("default" or "none") ' +
     'and posts at its corners and ends (as in set_room_style; null removes them). ' +
-    'Leave out what stays the same.',
+    'Leave out what stays the same. ' +
+    `color: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
       wall: textureRefSchema.optional(),
+      color: colorParam,
       join: wallJoinSchema.optional(),
       closed: z.boolean().optional(),
       wallShadow: wallShadowParam,
@@ -124,7 +159,10 @@ export const setWallStyle = defineCommand({
       if (p.closed === true && isWallElement(e) && e.points.length < 3)
         return 'A closed wall needs at least three points.';
       return withPosts(
-        withWallShadow(merged(e, { wall: p.wall, join: p.join, closed: p.closed }), p.wallShadow),
+        withWallShadow(
+          withColor(merged(e, { wall: p.wall, join: p.join, closed: p.closed }), 'color', p.color),
+          p.wallShadow,
+        ),
         p.posts,
       );
     }),
@@ -136,7 +174,8 @@ export const setPortalStyle = defineCommand({
   title: 'Change door or window',
   description:
     'Changes a door or window (one undo step): texture, kind ("door", "secret-door", "window"), width along the wall (cells by default, or px) and flip. ' +
-    'Its open/closed state is set with set_portal_state. Leave out what stays the same.',
+    'Its open/closed state is set with set_portal_state. Leave out what stays the same. ' +
+    `color: ${COLOR_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -145,6 +184,7 @@ export const setPortalStyle = defineCommand({
       width: z.number().positive().optional(),
       unit: z.enum(['cells', 'px']).default('cells'),
       flip: z.boolean().optional(),
+      color: colorParam,
     })
     .strict(),
   example: { id: 'id-9', portal: 'secret-door' },
@@ -153,7 +193,11 @@ export const setPortalStyle = defineCommand({
       if (!isPortalElement(e)) return e;
       const width =
         p.width === undefined ? undefined : p.width * (p.unit === 'cells' ? state.cellSizePx : 1);
-      const next = merged(e, { texture: p.texture, portal: p.portal, width, flip: p.flip });
+      const next = withColor(
+        merged(e, { texture: p.texture, portal: p.portal, width, flip: p.flip }),
+        'color',
+        p.color,
+      );
       if (width === undefined) return next;
       const line = hostLine(
         layer.find((h) => h.id === e.host.element),

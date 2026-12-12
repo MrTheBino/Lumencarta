@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  cleanSurfaceColor,
+  COLOR_TEXT,
+  surfaceColorSchema,
+  type SurfaceColor,
+} from '../../elements/surface-color';
 import { findBuiltin } from '../../elements/builtin-styles';
 import {
   clampAt,
@@ -34,6 +40,7 @@ const placeParams = (
       width: z.number().positive().optional(),
       portal: z.enum(kinds).default(kinds[0]),
       flip: z.boolean().default(false),
+      color: surfaceColorSchema.nullable().optional(),
     })
     .strict();
 
@@ -48,6 +55,7 @@ function place(
     width?: number | undefined;
     portal: PortalElement['portal'];
     flip: boolean;
+    color?: SurfaceColor | null | undefined;
   },
 ): CommandOutcome {
   const found = findLayer(state, p.layerId);
@@ -70,6 +78,7 @@ function place(
       : builtin
         ? (builtin.width * state.cellSizePx) / 256
         : state.cellSizePx;
+  const color = cleanSurfaceColor(p.color);
   const portal: PortalElement = {
     id: p.id,
     kind: 'portal',
@@ -81,6 +90,7 @@ function place(
     state: 'closed',
     bakeState: 'closed',
     flip: p.flip,
+    ...(color && { color }),
   };
   return setLayerElements(state, p.layerId, [...found.layer.elements, portal]);
 }
@@ -93,7 +103,7 @@ export const placeDoor = defineCommand({
     'Places a door on the wall nearest to "near" (within 0.75 cells): any room outline or free wall on the layer, straight, angled or curved. ' +
     'The wall is cut where the door sits. Units as in add_room (cells by default). texture: a built-in ({"builtin":"door-wood"} or "door-double") ' +
     'or a pack portal texture (search_assets with kind "portals"); width defaults to the texture width for built-ins, else one cell. ' +
-    'portal "secret-door" keeps the wall closed in the map image.',
+    `portal "secret-door" keeps the wall closed in the map image. color: ${COLOR_TEXT}`,
   params: placeParams('door-wood', ['door', 'secret-door']),
   generatedIds: ['id'],
   example: { id: 'door-1', layerId: 'id-3', near: { x: 4, y: 2 } },

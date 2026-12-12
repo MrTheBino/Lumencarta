@@ -1,4 +1,4 @@
-import type { Invocation, Point, TextureRef } from '@lumencarta/core';
+import type { FloorEdge, Invocation, Point, SurfaceColor, TextureRef } from '@lumencarta/core';
 
 export type ToolKind =
   | 'navigate'
@@ -12,6 +12,7 @@ export type ToolKind =
   | 'path'
   | 'water'
   | 'select'
+  | 'pick'
   | 'scatter'
   | 'floor'
   | 'light'
@@ -55,7 +56,21 @@ export interface ToolContext {
     readonly fadeStart: number;
     readonly fadeEnd: number;
     readonly softEdge: number;
+    readonly taperStart?: number;
+    readonly taperEnd?: number;
+    readonly smoothness?: number;
+    readonly flip?: boolean;
+    readonly offset?: number;
   };
+  /** Colours of new elements, taken over from a picked one (phase 17). */
+  readonly colors?: {
+    readonly wall?: SurfaceColor;
+    readonly floor?: SurfaceColor;
+    readonly pattern?: SurfaceColor;
+    readonly path?: SurfaceColor;
+  };
+  /** Floor tool: the soft edge of new floors. */
+  readonly floorEdge?: FloorEdge | null;
   /** Water tool: cut islands instead of adding water. */
   readonly waterCut?: boolean;
   /** Floor tool: texture, and erase instead of paint. */
@@ -206,7 +221,14 @@ export class ToolState {
       if (points.length < 2 || !ctx.layerId) return null;
       return {
         type: 'wall.draw',
-        params: { layerId: ctx.layerId, unit: 'px', points, closed, wall: ctx.wall },
+        params: {
+          layerId: ctx.layerId,
+          unit: 'px',
+          points,
+          closed,
+          wall: ctx.wall,
+          ...(ctx.colors?.wall && { color: ctx.colors.wall }),
+        },
       };
     }
     if (ctx.tool === 'path') {
@@ -220,6 +242,7 @@ export class ToolState {
           closed,
           ...(ctx.pathTexture && { texture: ctx.pathTexture }),
           ...(ctx.pathSoft && ctx.pathSoft),
+          ...(ctx.colors?.path && { color: ctx.colors.path }),
         },
       };
     }
@@ -289,6 +312,8 @@ export class ToolState {
               unit: 'px',
               shape,
               ...(ctx.floorTexture && { texture: ctx.floorTexture }),
+              ...(ctx.colors?.pattern && { color: ctx.colors.pattern }),
+              ...(ctx.floorEdge && { edge: ctx.floorEdge }),
             },
           };
     if (ctx.tool === 'water')
@@ -303,6 +328,8 @@ export class ToolState {
         shape,
         wall: ctx.wall,
         floor: ctx.floor,
+        ...(ctx.colors?.wall && { wallColor: ctx.colors.wall }),
+        ...(ctx.colors?.floor && { floorColor: ctx.colors.floor }),
         ...(ctx.keepDoors !== undefined && { keepDoors: ctx.keepDoors }),
       },
     };

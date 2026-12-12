@@ -119,6 +119,7 @@ export {
 } from './view/camera';
 
 export {
+  assetColor,
   ASSET_SCALE_LIMITS,
   assetElementSchema,
   assetOpacity,
@@ -225,7 +226,14 @@ export {
   waterElementSchema,
   type WaterElement,
 } from './elements/water';
-export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
+export {
+  FLOOR_EDGE_LIMITS,
+  floorEdgeSchema,
+  isPatternElement,
+  patternElementSchema,
+  type FloorEdge,
+  type PatternElement,
+} from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
 export { wallLines, type WallLines } from './elements/wall-lines';
 export {

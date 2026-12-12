@@ -1,3 +1,4 @@
+import { surfaceColorSchema } from './surface-color';
 import {
   cutPolyline,
   nearestOnPolyline,
@@ -28,6 +29,8 @@ export const portalElementSchema = z
     state: portalStateSchema,
     bakeState: z.enum(['open', 'closed']),
     flip: z.boolean(),
+    /** Colours of the texture (phase 17); absent: as it is. */
+    color: surfaceColorSchema.optional(),
   })
   .strict();
 

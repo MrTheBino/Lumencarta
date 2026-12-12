@@ -240,3 +240,29 @@ terrain, free-standing doors (Lumencarta's doors always sit in a wall).
 - **P17-07:** a light aligns by its centre, not by its reach, so a row of torches lines up.
 - **File format:** one step (v21) for the whole phase instead of one per part: none of the
   intermediate formats would ever be released, and only one reference file needs approval.
+- **P17-08:** `Y` selects similar elements; also in the Edit menu and the selection panel.
+- **P17-09:** a picked object takes everything along: rotation, scale, mirror, colours, opacity,
+  shadow and height. Other kinds hand their texture, colours and the tool's settings to their tool;
+  "Picked colours ×" in the tool bar, or choosing another texture, goes back to the plain texture.
+- **P17-10:** with roundness 0, the two sides of a corner run on to the diagonal like a picture frame
+  (`join: 'frame'` of `wallBand`); the wedge of the mitre join stretched the texture. The path panel
+  folds the new values away, because a taller panel covered the map.
+- **P17-11:** the plain colour instead of the texture needs no white built-in texture: "Replaces
+  them" with saturation −1 and low contrast gives nearly the same. Left out until somebody misses it.
+- **Found on the way:** a room that another room merged into lost its posts and its "no wall shadow"
+  setting. It keeps everything now, with a test.
+- Doors take `color` when they are placed too, and rooms and walls when they are drawn, so that
+  picked colours need one undo step.
+
+## State on 2026-12-12
+
+Built, tested and committed on the branch `phase-17`; the references are approved (Q-158).
+
+| Check                                             | Result                                 |
+| ------------------------------------------------- | -------------------------------------- |
+| Commands: execute, undo, MCP description, example | done                                   |
+| Tiled export equals one pass                      | done (`surface-colors.spec.ts`)        |
+| Maps of format 20 load unchanged                  | done (migration test)                  |
+| 5,241 objects, none tinted and all tinted         | not slower; tinted 59 instead of 5 fps |
+| Reference images and file                         | approved (Q-158)                       |
+| Acceptance by the maintainer (P17-13)             | open                                   |

@@ -55,6 +55,33 @@ describe('wallBand', () => {
     expect(totalArea(band)).toBeCloseTo(2 * 950 + 100 - 12.5, 6);
   });
 
+  it('frame: the mitred shape without a wedge; the texture runs on along each side', () => {
+    const corner = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    const frame = wallBand(corner, false, { thickness: 10, join: 'frame' });
+    expect(totalArea(frame)).toBeCloseTo(2000, 6);
+    expect(totalArea(frame)).toBeCloseTo(
+      totalArea(wallBand(corner, false, { thickness: 10, join: 'mitre' })),
+      6,
+    );
+    expect(triangles(frame)).toHaveLength(4); // two sides, nothing between them
+    const us = frame.uvs.filter((_, i) => i % 2 === 0);
+    // The first side ends at 95 and 105 around the corner at 100, the second starts there.
+    expect([...us].sort((x, y) => x - y)).toEqual([0, 0, 95, 95, 105, 105, 200, 200]);
+    // A very acute corner has no usable diagonal: a wedge closes it, as for the other joins.
+    const acute = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 0, y: 4 },
+    ];
+    expect(wallBand(acute, false, { thickness: 10, join: 'frame' })).toEqual(
+      wallBand(acute, false, { thickness: 10, join: 'mitre' }),
+    );
+  });
+
   it('keeps the texture perpendicular: u of every quad vertex is its projection onto its segment', () => {
     const pts = [
       { x: 0, y: 0 },

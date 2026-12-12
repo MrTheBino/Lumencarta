@@ -34,6 +34,20 @@ Raised by: agent, 2026-12-12.
 
 ## Resolved
 
+### Q-158 · Phase 17 · Reference images and reference file
+
+Candidates in `~/Daten/tmp/lumencarta_abnahme_phase17/`.
+
+- **New** (`neu/`): `colors-objects.png`, `colors-surfaces.png`, `floor-edges.png`, `path-looks.png`,
+  `select-several-panel.png` (for `apps/desktop/e2e/__reference__/`) and `v21-example.lumencarta`
+  (for `packages/core/test/file/__reference__/`).
+- **Changed** (`geaendert/`, with old and new side by side in `vergleich_*.png`): `roofs-outline.png`,
+  `select-handles.png`, `select-object-panel.png`, `shortcuts-dialog.png`. Only the panels and the list
+  of shortcuts differ: "Select similar", the colour sections, the keys J and Y.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** approved as references.
+
 ### Q-157 · Phase 17 · What elements align to
 
 Options: **(a)** the element that was selected first, highlighted in the map, as in the mod; after a

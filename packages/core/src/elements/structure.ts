@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { surfaceColorSchema } from './surface-color';
 import { BUILTIN_TEXTURES, findBuiltin } from './builtin-styles';
 import { idSchema } from '../model/schema';
 import type { Element } from '../model/types';
@@ -48,6 +49,9 @@ export const roomElementSchema = z
     polygons: z.array(z.object({ outer: ringSchema, holes: z.array(ringSchema) }).strict()).min(1),
     wall: textureRefSchema,
     floor: textureRefSchema.nullable(),
+    /** Colours of its walls and of its floor (phase 17); absent: as the textures are. */
+    wallColor: surfaceColorSchema.optional(),
+    floorColor: surfaceColorSchema.optional(),
     join: wallJoinSchema,
     /** "none" switches the wall shadow off for this room (absent: the map's style, ADR-0015). */
     wallShadow: z.literal('none').optional(),
@@ -64,6 +68,8 @@ export const wallElementSchema = z
     points: z.array(pointSchema).min(2, 'A wall needs at least 2 points'),
     closed: z.boolean(),
     wall: textureRefSchema,
+    /** Colours of the texture (phase 17); absent: as it is. */
+    color: surfaceColorSchema.optional(),
     join: wallJoinSchema,
     /** "none" switches the wall shadow off for this wall (absent: the map's style). */
     wallShadow: z.literal('none').optional(),

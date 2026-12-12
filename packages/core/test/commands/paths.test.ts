@@ -184,3 +184,82 @@ describe('soft path ends and sides (UI-11)', () => {
     expect(runFailing(m, 'path.update', { id: 'p', fadeEnd: 1 }).code).toBe('no_change');
   });
 });
+
+describe('path looks of phase 17', () => {
+  const look = {
+    flip: true,
+    offset: 0.25,
+    taperStart: 1,
+    taperEnd: 2,
+    smoothness: 0.5,
+    color: { tint: 'ff8800', adjust: { hue: 0, contrast: 0.2 } },
+  };
+  const stored = {
+    flip: true,
+    offset: 0.25,
+    taperStart: 256,
+    taperEnd: 512,
+    smoothness: 0.5,
+    color: { tint: 'ff8800', adjust: { contrast: 0.2 } },
+  };
+  const draw = (more: Record<string, unknown>) => ({
+    id: 'p',
+    layerId: 'id-3',
+    points: pts,
+    ...more,
+  });
+  const path = (m: ReturnType<typeof freshMap>) => m.floors[0]?.layers[0]?.elements[0];
+
+  it('draws with them; plain values are not stored', () => {
+    const { after, undone } = executeAndUndo(freshMap(), 'path.draw', draw(look));
+    expect(path(after)).toMatchObject(stored);
+    expect(checkElements(after, registry)).toEqual([]);
+    expect(undone).toEqual(freshMap());
+    const plain = run(freshMap(), 'path.draw', draw({})).state;
+    const spelled = run(
+      freshMap(),
+      'path.draw',
+      draw({
+        flip: false,
+        offset: 1,
+        taperStart: 0,
+        smoothness: 1,
+        color: { tintMode: 'recolor', adjust: { hue: 0 } },
+      }),
+    ).state;
+    expect(spelled).toEqual(plain);
+  });
+
+  it('changes and removes each on its own, exactly undoable', () => {
+    const full = run(freshMap(), 'path.draw', draw({ ...look, fadeEnd: 1, width: 0.5 })).state;
+    for (const [key, off] of [
+      ['flip', false],
+      ['offset', 0],
+      ['taperStart', 0],
+      ['taperEnd', 0],
+      ['smoothness', 1],
+      ['color', null],
+    ] as const) {
+      const { after, undone } = executeAndUndo(full, 'path.update', { id: 'p', [key]: off });
+      const rest = Object.fromEntries(Object.entries(path(full) ?? {}).filter(([k]) => k !== key));
+      expect(path(after), key).toEqual(rest);
+      expect(undone).toEqual(full);
+    }
+  });
+
+  it('reverse turns points, fades and points round; twice gives the same path', () => {
+    const one = run(freshMap(), 'path.draw', draw({ ...look, fadeStart: 0.5 })).state;
+    const { after, undone } = executeAndUndo(one, 'path.update', { id: 'p', reverse: true });
+    expect(path(after)).toMatchObject({
+      points: [...pts].reverse().map((q) => ({ x: q.x * 256, y: q.y * 256 })),
+      taperStart: 512,
+      taperEnd: 256,
+      fadeEnd: 128,
+      flip: true,
+      offset: 0.25,
+    });
+    expect(path(after)).not.toHaveProperty('fadeStart');
+    expect(undone).toEqual(one);
+    expect(run(after, 'path.update', { id: 'p', reverse: true }).state).toEqual(one);
+  });
+});

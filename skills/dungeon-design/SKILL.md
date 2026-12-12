@@ -48,9 +48,19 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 - Objects: find them with `search_assets` (or the lists from `list_styles`), place them with
   `place_asset` (x, y in **map pixels**: cell × 256 + 128 is a cell's centre) or scatter clutter
   with `scatter_assets`. Put objects on a layer above the floor (`add_layer` "Objects").
-- Many pack objects are **red masks** meant to be coloured (folders named "Colorable", or images
-  that look plain red in `render_preview`): give them a colour with `update_assets` `tint`
-  ("rrggbb", e.g. "6e6a64" stone, "a08a6a" clay, "e8dcc0" wax).
+- Many pack objects have a **red part** meant to be coloured (tag or folder "Colorable"): give them a
+  colour with `update_assets` `tint` ("rrggbb", e.g. "6e6a64" stone, "a08a6a" clay, "e8dcc0" wax).
+  Only that part takes it: a bed keeps its wooden frame. On other images `tint` replaces all colours;
+  `tintMode` "multiply" keeps them visible.
+- Make the assets fit together with small colour changes instead of looking for others: `adjust`
+  (hue, saturation, brightness, contrast) on objects, and `color` on walls, doors, paths and painted
+  floors (`wallColor` and `floorColor` on rooms). Saturation −0.2 to −0.4 makes a crypt; keep the
+  number of different colours small.
+- Soft transitions: `paint_floor` with `edge` {"width": 1} lets moss, sand, a rug or a blood-stained
+  floor fade out; a path with `taperEnd` runs to a point (streams, cracks, claw marks), `offset` makes
+  parallel paths differ, `reverse` in `update_path` turns a cliff to the other side.
+- Rows and groups: place roughly, then `align_elements` (pillars, torches, benches) with `align` or
+  `distribute`; `move_elements` shifts a whole group.
 - Grass or moss inside a room: terrain lies under room floors, so either give the room no floor
   (`set_room_style` with floor null) and `paint_terrain` there, or lay a floor fill with a grass
   texture over the room floor with `paint_floor`.

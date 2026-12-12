@@ -1,12 +1,15 @@
 import { item } from './item';
 import type { Point } from './types';
 
-export type WallJoin = 'bevel' | 'mitre';
+export type WallJoin = 'bevel' | 'mitre' | 'frame';
 
 export interface WallBandOptions {
   /** Band thickness in map pixels (the wall texture's height, scaled to the map). */
   readonly thickness: number;
-  /** Outer corner style: bevel like DungeonDraft (default, Q-022) or mitre. */
+  /**
+   * Outer corner style: bevel like DungeonDraft (default, Q-022), mitre, or frame: the mitred shape
+   * with the texture of both sides running on to the diagonal (straight paths, phase 17).
+   */
   readonly join?: WallJoin;
   /** Mitre corners whose point would be farther than `mitreLimit × thickness / 2` become bevels. */
   readonly mitreLimit?: number;
@@ -143,12 +146,23 @@ export function wallBand(
       // Outer corner. Its apex is where the two segment quads meet on the inner side: the inner
       // mitre point if the segments end there, else the corner itself (then the quads still reach
       // the inner offset points, and the apex at the corner closes the gap between them).
+      if (join === 'frame' && mitred && mitreLen <= mitreLimit * half) {
+        // Both segments run on to the diagonal, like a picture frame: no wedge, no stretched texture.
+        const tip = {
+          x: corner.x + outerSide * (bisector.x / bl) * mitreLen,
+          y: corner.y + outerSide * (bisector.y / bl) * mitreLen,
+        };
+        const nextIndex = (j + 1) % segCount;
+        ends[j] = { ...item(ends, j), [key(outerSide)]: tip };
+        starts[nextIndex] = { ...item(starts, nextIndex), [key(outerSide)]: tip };
+        continue;
+      }
       const outerA = item(ends, j)[key(outerSide)];
       const outerB = item(starts, (j + 1) % segCount)[key(outerSide)];
       const u = at[(j + 1) % segCount] === 0 ? total : item(at, (j + 1) % segCount);
       const v = outerSide === 1 ? 0 : 1;
       const c = mitred ? vertex(inner, u, innerSide === 1 ? 0 : 1) : vertex(corner, u, 0.5);
-      if (join === 'mitre' && mitreLen <= mitreLimit * half) {
+      if (join !== 'bevel' && mitreLen <= mitreLimit * half) {
         const tip = {
           x: corner.x + outerSide * (bisector.x / bl) * mitreLen,
           y: corner.y + outerSide * (bisector.y / bl) * mitreLen,

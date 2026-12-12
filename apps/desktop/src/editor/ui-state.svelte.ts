@@ -1,3 +1,4 @@
+import type { FloorEdge, SurfaceColor } from '@lumencarta/core';
 import type { Grants, PluginStatus } from './plugins';
 import type { PackOff, PackSummary } from './packs';
 import { DEFAULT_SETTINGS, type AppSettings } from './settings';
@@ -28,6 +29,9 @@ const EMPTY_HISTORY: HistorySummary = {
 };
 
 /** Reactive state the Svelte UI renders. Written only by the EditorController. */
+/** What a colour of a new element is for. */
+export type ColorSlot = 'wall' | 'floor' | 'door' | 'window' | 'pattern' | 'path';
+
 export class EditorUiState {
   map = $state<MapState | null>(null);
   path = $state<string | null>(null);
@@ -135,16 +139,31 @@ export class EditorUiState {
   lightingOpen = $state(false);
   /** Whether the map's shadow settings panel is open. */
   shadowsOpen = $state(false);
+  /** Picker (phase 17): an object was picked and every click places a copy. */
+  stamping = $state(false);
   /** Select tool: IDs of the selected elements. */
   selection = $state<string[]>([]);
   /** Path tool: the selected path (editing), or null. */
   selectedPath = $state<string | null>(null);
+  /**
+   * Colours new elements take over from a picked one (phase 17), by what they are for. Choosing
+   * another texture for the tool drops them.
+   */
+  newColors = $state<Partial<Record<ColorSlot, SurfaceColor>>>({});
+  /** Soft edge of new painted floors, taken over from a picked one; null: hard. */
+  patternEdge = $state<FloorEdge | null>(null);
   /** Texture for new paths. */
   pathStyle = $state<TextureRef>({ builtin: 'path-trail' });
   /** Path tool (UI-11): how new paths run out at their ends (cells) and how soft their sides are. */
   pathFadeStart = $state(0);
   pathFadeEnd = $state(0);
   pathSoftEdge = $state(0);
+  /** Phase 17: pointed ends (cells), roundness, mirrored texture and where in it paths start. */
+  pathTaperStart = $state(0);
+  pathTaperEnd = $state(0);
+  pathSmoothness = $state(1);
+  pathFlip = $state(false);
+  pathOffset = $state(0);
   /** Terrain brush (cells for size; 0–1 for the rest). Slot 1 is the base and erases. */
   terrainSlot = $state(2);
   brushSize = $state(1.5);

@@ -4,6 +4,7 @@ import type { MemoryPackHost } from './editor/pack-host';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { EditorController } from './editor/controller';
+import type { EditorUiState } from './editor/ui-state.svelte';
 
 export type Scene =
   | 'editor'
@@ -122,6 +123,7 @@ declare global {
     /** Dev builds only: access for end-to-end tests. */
     __lumencarta?: {
       controller: EditorController | null;
+      ui?: EditorUiState;
       packEditor?: PackEditor;
       packHost?: MemoryPackHost;
       /** What closing the window asks first (UI-29). */

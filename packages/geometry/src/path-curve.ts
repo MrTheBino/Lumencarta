@@ -36,14 +36,23 @@ function quadratic(a: Point, c: Point, b: Point, tolerance: number, out: Point[]
  * segment midpoints with the point in between as control. Closed paths loop; open paths are
  * clamped: straight from the first point to the first midpoint and from the last midpoint to the
  * last point. Returns a polyline within `tolerance` of the curve.
+ *
+ * `smoothness` below 1 (Lumencarta's own, phase 17) rounds less: each corner's curve then starts
+ * and ends that share of the way to the segment midpoints; 0 gives straight pieces with corners.
  */
-export function pathCurve(points: readonly Point[], closed: boolean, tolerance: number): Point[] {
+export function pathCurve(
+  points: readonly Point[],
+  closed: boolean,
+  tolerance: number,
+  smoothness = 1,
+): Point[] {
   const p = dedupe(points, closed);
   const n = p.length;
   const first = p[0];
   if (!first) return [];
   if (n < 3) return [...p];
   const at = (i: number): Point => p[((i % n) + n) % n] ?? first;
+  if (smoothness < 1) return tighterCurve(p, first, closed, tolerance, Math.max(0, smoothness));
   const out: Point[] = [];
   if (closed) {
     const start = mid(at(-1), at(0));
@@ -57,5 +66,29 @@ export function pathCurve(points: readonly Point[], closed: boolean, tolerance: 
   for (let i = 1; i < n - 1; i++)
     quadratic(mid(at(i - 1), at(i)), at(i), mid(at(i), at(i + 1)), tolerance, out);
   out.push(at(n - 1));
+  return out;
+}
+
+function tighterCurve(
+  p: readonly Point[],
+  first: Point,
+  closed: boolean,
+  tolerance: number,
+  smoothness: number,
+): Point[] {
+  if (smoothness === 0) return [...p];
+  const n = p.length;
+  const at = (i: number): Point => p[((i % n) + n) % n] ?? first;
+  const toward = (a: Point, b: Point): Point => ({
+    x: a.x + ((b.x - a.x) / 2) * smoothness,
+    y: a.y + ((b.y - a.y) / 2) * smoothness,
+  });
+  const out: Point[] = closed ? [] : [first];
+  for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) {
+    const start = toward(at(i), at(i - 1));
+    out.push(start);
+    quadratic(start, at(i), toward(at(i), at(i + 1)), tolerance, out);
+  }
+  if (!closed) out.push(at(n - 1));
   return out;
 }

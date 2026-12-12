@@ -75,4 +75,73 @@ describe('pathCurve', () => {
       { numRuns: 100 },
     );
   });
+
+  describe('smoothness (phase 17)', () => {
+    const bend = [P(0, 0), P(100, 0), P(100, 100)];
+
+    it('1 is the measured curve, 0 gives the points themselves', () => {
+      expect(pathCurve(bend, false, 0.5, 1)).toEqual(pathCurve(bend, false, 0.5));
+      expect(pathCurve(bend, false, 0.5, 0)).toEqual(bend);
+      expect(pathCurve(bend, true, 0.5, 0)).toEqual(bend);
+    });
+
+    it('in between, the corner is rounded over that share of the way to the midpoints', () => {
+      const c = pathCurve(bend, false, 0.6, 0.5); // an even number of pieces: one at the middle
+      expect(c[1]).toEqual(P(75, 0));
+      expect(c.at(-2)).toEqual(P(100, 25));
+      expect(c).toContainEqual(P(93.75, 6.25));
+    });
+
+    it('property: the ends stay, and less smoothness never leaves the corners further', () => {
+      const pt = fc.record({
+        x: fc.integer({ min: -500, max: 500 }),
+        y: fc.integer({ min: -500, max: 500 }),
+      });
+      const share = fc.double({ min: 0, max: 1, noNaN: true });
+      fc.assert(
+        fc.property(
+          fc.array(pt, { minLength: 3, maxLength: 7 }),
+          share,
+          share,
+          fc.boolean(),
+          (points, s1, s2, closed) => {
+            const [tight, round] = s1 < s2 ? [s1, s2] : [s2, s1];
+            const a = pathCurve(points, closed, 0.5, tight);
+            const b = pathCurve(points, closed, 0.5, round);
+            if (!closed) {
+              expect(a[0]).toEqual(points[0]);
+              expect(a.at(-1)).toEqual(points.at(-1));
+            }
+            const gap = (line: typeof points, p: (typeof points)[number]) => {
+              const n = closed ? line.length : line.length - 1;
+              let best =
+                line.length === 1
+                  ? Math.hypot((line[0]?.x ?? 0) - p.x, (line[0]?.y ?? 0) - p.y)
+                  : Infinity;
+              for (let i = 0; i < n; i++) {
+                const u = line[i];
+                const v = line[(i + 1) % line.length];
+                if (!u || !v) continue;
+                const l2 = (v.x - u.x) ** 2 + (v.y - u.y) ** 2;
+                const t =
+                  l2 > 0
+                    ? Math.max(
+                        0,
+                        Math.min(1, ((p.x - u.x) * (v.x - u.x) + (p.y - u.y) * (v.y - u.y)) / l2),
+                      )
+                    : 0;
+                best = Math.min(
+                  best,
+                  Math.hypot(p.x - u.x - t * (v.x - u.x), p.y - u.y - t * (v.y - u.y)),
+                );
+              }
+              return best;
+            };
+            const worst = Math.max(...points.map((p) => gap(a, p) - gap(b, p)));
+            expect(worst).toBeLessThanOrEqual(1); // twice the tolerance
+          },
+        ),
+      );
+    });
+  });
 });

@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { DEFAULT_PATH, isPathElement, type PathElement } from '../../elements/path';
+import {
+  cleanSurfaceColor,
+  COLOR_TEXT,
+  surfaceColorSchema,
+  type SurfaceColor,
+} from '../../elements/surface-color';
 import { pointSchema, textureRefSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
@@ -8,16 +14,93 @@ import { fail } from '../types';
 import { setLayerElements } from './layer-diff';
 import { patchLayer } from './patch';
 
-const SOFT_KEYS = new Set(['fadeStart', 'fadeEnd', 'softEdge']);
+/** The look of a path besides texture and width, every value given; lengths in map pixels. */
+interface PathLook {
+  readonly fadeStart: number;
+  readonly fadeEnd: number;
+  readonly softEdge: number;
+  readonly flip: boolean;
+  readonly offset: number;
+  readonly taperStart: number;
+  readonly taperEnd: number;
+  readonly smoothness: number;
+  readonly color: SurfaceColor | null;
+}
 
-/** The soft-end fields of a path (UI-11): only those above 0 are stored. */
-function softness(fadeStart: number, fadeEnd: number, softEdge: number) {
+const PLAIN: PathLook = {
+  fadeStart: 0,
+  fadeEnd: 0,
+  softEdge: 0,
+  flip: false,
+  offset: 0,
+  taperStart: 0,
+  taperEnd: 0,
+  smoothness: 1,
+  color: null,
+};
+
+/** The look as stored: only what differs from a plain path. */
+function storedLook(look: PathLook) {
+  const color = cleanSurfaceColor(look.color);
+  // 1 is the same place in the texture as 0.
+  const offset = look.offset % 1;
   return {
-    ...(fadeStart > 0 && { fadeStart }),
-    ...(fadeEnd > 0 && { fadeEnd }),
-    ...(softEdge > 0 && { softEdge }),
+    ...(look.fadeStart > 0 && { fadeStart: look.fadeStart }),
+    ...(look.fadeEnd > 0 && { fadeEnd: look.fadeEnd }),
+    ...(look.softEdge > 0 && { softEdge: look.softEdge }),
+    ...(look.flip && { flip: true as const }),
+    ...(offset > 0 && { offset }),
+    ...(look.taperStart > 0 && { taperStart: look.taperStart }),
+    ...(look.taperEnd > 0 && { taperEnd: look.taperEnd }),
+    ...(look.smoothness < 1 && { smoothness: look.smoothness }),
+    ...(color && { color }),
   };
 }
+
+const LENGTHS = ['fadeStart', 'fadeEnd', 'taperStart', 'taperEnd'] as const;
+
+/** Parameters of both commands; lengths in the command's unit. */
+const lookParams = {
+  fadeStart: z.number().min(0).optional(),
+  fadeEnd: z.number().min(0).optional(),
+  softEdge: z.number().min(0).max(1).optional(),
+  flip: z.boolean().optional(),
+  offset: z.number().min(0).max(1).optional(),
+  taperStart: z.number().min(0).optional(),
+  taperEnd: z.number().min(0).optional(),
+  smoothness: z.number().min(0).max(1).optional(),
+  color: surfaceColorSchema.nullable().optional(),
+};
+
+/** `base` with the given parameters over it; `k` turns lengths into map pixels. */
+function changedLook(
+  base: Partial<PathLook> | PathElement,
+  change: z.infer<z.ZodObject<typeof lookParams>>,
+  k: number,
+): PathLook {
+  const given = Object.fromEntries(
+    Object.keys(PLAIN).flatMap((key) => {
+      const value = change[key as keyof PathLook];
+      if (value === undefined) return [];
+      const length = (LENGTHS as readonly string[]).includes(key);
+      return [[key, length ? Number(value) * k : value]];
+    }),
+  );
+  const before = Object.fromEntries(
+    Object.keys(PLAIN).flatMap((key) => {
+      const value = (base as Partial<PathLook>)[key as keyof PathLook];
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
+  return { ...PLAIN, ...before, ...given };
+}
+
+const LOOK_TEXT =
+  'fadeStart and fadeEnd let an open path run out softly over that length at its start or end (same unit; 0 = a hard end, e.g. at a door); ' +
+  'taperStart and taperEnd let it narrow to a point over that length (a stream, a claw mark); ' +
+  'softEdge (0–1) softens its sides into the ground below; smoothness (0–1, default 1) is how round its corners run, 0 gives straight pieces; ' +
+  'flip mirrors the texture across the path (a cliff then faces the other way); offset (0–1) is where in the texture it starts, so that paths side by side differ; ' +
+  `color: ${COLOR_TEXT}`;
 
 export const drawPath = defineCommand({
   type: 'path.draw',
@@ -27,8 +110,7 @@ export const drawPath = defineCommand({
     'Draws a path (road, river, trail, cliff edge) along points, open or closed (loop). The path runs as a smooth curve: the points are control points ' +
     '(it passes through the middle of each segment and, when open, through its first and last point), like DungeonDraft paths. ' +
     'texture: a pack path texture (search_assets kind "paths") or built-in path-trail / path-cobble. width: band width (same unit); default the texture\'s own height. ' +
-    'fadeStart and fadeEnd let an open path run out softly over that length at its start or end (same unit; 0 = a hard end, e.g. at a door); ' +
-    'softEdge (0–1) softens its sides into the ground below. Units as in add_room (cells by default).',
+    `Units as in add_room (cells by default). ${LOOK_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -38,9 +120,7 @@ export const drawPath = defineCommand({
       unit: z.enum(['cells', 'px']).default('cells'),
       texture: textureRefSchema.default(DEFAULT_PATH),
       width: z.number().positive().optional(),
-      fadeStart: z.number().min(0).default(0),
-      fadeEnd: z.number().min(0).default(0),
-      softEdge: z.number().min(0).max(1).default(0),
+      ...lookParams,
       index: z.number().int().min(0).optional(),
     })
     .strict(),
@@ -77,7 +157,7 @@ export const drawPath = defineCommand({
       closed: p.closed,
       texture: p.texture,
       width: p.width === undefined ? null : p.width * k,
-      ...softness(p.fadeStart * k, p.fadeEnd * k, p.softEdge),
+      ...storedLook(changedLook({}, p, k)),
     };
     const index = Math.min(p.index ?? found.layer.elements.length, found.layer.elements.length);
     return patchLayer(state, p.layerId, [], [{ index, element: path }]);
@@ -90,7 +170,8 @@ export const updatePath = defineCommand({
   title: 'Change path',
   description:
     'Changes a path after it was drawn (one undo step): its points (all of them, in order; units as in add_room, cells by default), ' +
-    "closed or open, texture, width (null: the texture's own height), fadeStart, fadeEnd (0: hard end) and softEdge (0: hard sides) as in draw_path. Leave out what stays the same.",
+    "closed or open, texture and width (null: the texture's own height). reverse: true turns its direction round, with its fades and points. " +
+    `Leave out what stays the same. ${LOOK_TEXT}`,
   params: z
     .object({
       id: idSchema,
@@ -99,9 +180,8 @@ export const updatePath = defineCommand({
       closed: z.boolean().optional(),
       texture: textureRefSchema.optional(),
       width: z.number().positive().nullable().optional(),
-      fadeStart: z.number().min(0).optional(),
-      fadeEnd: z.number().min(0).optional(),
-      softEdge: z.number().min(0).max(1).optional(),
+      reverse: z.literal(true).optional(),
+      ...lookParams,
     })
     .strict(),
   example: {
@@ -128,20 +208,24 @@ export const updatePath = defineCommand({
         if (closed && points.length < 3)
           return fail('invalid_params', 'A closed path needs at least three points.');
         const width = p.width === undefined ? element.width : p.width === null ? null : p.width * k;
-        const plain = Object.fromEntries(
-          Object.entries(element).filter(([key]) => !SOFT_KEYS.has(key)),
-        ) as PathElement;
+        const changed = changedLook(element, p, k);
+        const look: PathLook = p.reverse
+          ? {
+              ...changed,
+              fadeStart: changed.fadeEnd,
+              fadeEnd: changed.fadeStart,
+              taperStart: changed.taperEnd,
+              taperEnd: changed.taperStart,
+            }
+          : changed;
         const next: PathElement = {
-          ...plain,
-          points,
+          id: element.id,
+          kind: 'path',
+          points: p.reverse ? [...points].reverse() : points,
           closed,
           texture: p.texture ?? element.texture,
           width,
-          ...softness(
-            p.fadeStart === undefined ? (element.fadeStart ?? 0) : p.fadeStart * k,
-            p.fadeEnd === undefined ? (element.fadeEnd ?? 0) : p.fadeEnd * k,
-            p.softEdge ?? element.softEdge ?? 0,
-          ),
+          ...storedLook(look),
         };
         if (JSON.stringify(next) === JSON.stringify(element))
           return fail('no_change', 'Nothing changed: the path already looks like this.');

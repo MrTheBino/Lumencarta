@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { OBJECT_HEIGHT_LIMITS } from '../../model/sun';
-import { assetFields, assetStyleFields, opacitySchema } from '../../elements/asset';
+import {
+  assetFields,
+  assetStyleFields,
+  opacitySchema,
+  storedAssetColor,
+} from '../../elements/asset';
+import { colorAdjustSchema, tintModeSchema } from '../../elements/surface-color';
 import { findLayer, insertAt, isIdInUse, removeAt, replaceAt } from '../../model/queries';
 import { elementSchema, idSchema } from '../../model/schema';
 import type { Element, MapState } from '../../model/types';
@@ -42,7 +48,8 @@ export const placeAsset = defineCommand({
   description:
     'Places an asset (an image from a DungeonDraft pack, found with search_assets) on a layer. ' +
     'x and y are the centre in map pixels (cell size × cells; with 256 px per cell, the centre of cell (2, 3) is x 640, y 896). ' +
-    'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint multiplies it with a colour ("rrggbb"), ' +
+    'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint colours its colourable part, or all of an image without one ("rrggbb"); ' +
+    'tintMode "multiply" then keeps its own colours visible (default "recolor": replaced); adjust changes its own colours: {"hue": −180…180, "saturation", "brightness", "contrast": −1…1}; ' +
     'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values; blocksLight makes it cast light shadows by its outline; height (cells) is how long a shadow it throws in moon or sun light (default by kind, see set_sun); opacity 0–1 makes it see-through (default 1; its drop shadow fades with it). Without index the asset goes on top of the layer.',
   params: z
     .object({
@@ -53,6 +60,8 @@ export const placeAsset = defineCommand({
       scale: assetFields.scale.default(1),
       mirror: assetStyleFields.mirror.default(false),
       tint: assetStyleFields.tint.default(null),
+      tintMode: tintModeSchema.optional(),
+      adjust: colorAdjustSchema.nullable().optional(),
       shadow: assetStyleFields.shadow.default('default'),
       blocksLight: z.boolean().default(false),
       height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
@@ -83,6 +92,7 @@ export const placeAsset = defineCommand({
       scale: p.scale,
       mirror: p.mirror,
       tint: p.tint,
+      ...storedAssetColor(p.tint, p.tintMode, p.adjust),
       shadow: p.shadow,
       ...(p.blocksLight && { blocksLight: true }),
       ...(p.height !== undefined && { height: p.height }),

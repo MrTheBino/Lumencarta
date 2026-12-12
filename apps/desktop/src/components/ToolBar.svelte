@@ -4,7 +4,7 @@
   import { keysOf } from '../editor/shortcuts';
   import TexturePicker from './TexturePicker.svelte';
   import type { ShapeKind, ToolKind } from '../editor/tools';
-  import type { EditorUiState } from '../editor/ui-state.svelte';
+  import type { ColorSlot, EditorUiState } from '../editor/ui-state.svelte';
 
   interface Props {
     controller: EditorController;
@@ -12,13 +12,21 @@
   }
   let { controller, ui }: Props = $props();
 
-  const tools: { id: ToolKind; label: string; title: string }[] = [
+  /** `icon`: an outline on a 16 × 16 grid, for what no character of the UI fonts shows. */
+  const tools: { id: ToolKind; label: string; title: string; icon?: string }[] = [
     { id: 'navigate', label: '✥', title: 'Navigate: drag to pan' },
     {
       id: 'select',
       label: '⬚',
       title:
         'Select: click any element to change it (panel); drag to move; Shift+click adds objects; Delete, X mirror, [ ] order, Ctrl+D duplicate',
+    },
+    {
+      id: 'pick',
+      label: 'Picker',
+      icon: 'M9 4l3 3M2 14v-3l7-7M2 14h3l7-7M10 3l1-1a2.1 2.1 0 0 1 3 3l-1 1',
+      title:
+        'Picker: click an element to go on with its look and tool; a picked object is placed with every click until Escape',
     },
     { id: 'room', label: '▣', title: 'Room: draw a room; overlapping rooms merge' },
     { id: 'subtract', label: '⊟', title: 'Cut: cut a shape out of rooms' },
@@ -135,25 +143,52 @@
           : null,
   );
 
+  /** The picked colours new elements of the tool take (phase 17). */
+  const COLOR_SLOTS: Partial<Record<ToolKind, readonly ColorSlot[]>> = {
+    room: ['wall', 'floor'],
+    wall: ['wall'],
+    door: ['door'],
+    window: ['window'],
+    floor: ['pattern'],
+    path: ['path'],
+  };
+  const picked = $derived(
+    (COLOR_SLOTS[ui.tool] ?? []).some((slot) => ui.newColors[slot] !== undefined) ||
+      (ui.tool === 'floor' && ui.patternEdge !== null),
+  );
+  function dropColors(slots: readonly ColorSlot[]): void {
+    ui.newColors = Object.fromEntries(
+      Object.entries(ui.newColors).filter(([slot]) => !slots.includes(slot as ColorSlot)),
+    );
+    if (slots.includes('pattern')) ui.patternEdge = null;
+  }
+
   function chooseWall(ref: TextureRef | null): void {
-    if (ref) ui.wallStyle = ref;
+    if (!ref) return;
+    ui.wallStyle = ref;
+    dropColors(['wall']);
   }
   function choosePortal(ref: TextureRef | null): void {
     if (!ref) return;
     if (ui.tool === 'door') ui.doorStyle = ref;
     else ui.windowStyle = ref;
+    dropColors([ui.tool === 'door' ? 'door' : 'window']);
   }
   function choosePattern(ref: TextureRef | null): void {
-    if (ref) ui.patternStyle = ref;
+    if (!ref) return;
+    ui.patternStyle = ref;
+    dropColors(['pattern']);
   }
   function choosePath(ref: TextureRef | null): void {
     if (!ref) return;
     ui.pathStyle = ref;
+    dropColors(['path']);
     // With a path selected, the texture applies to it (one undo step).
     if (ui.selectedPath) controller.updateSelectedPath({ texture: ref });
   }
   function chooseFloor(ref: TextureRef | null): void {
     ui.floorStyle = ref;
+    dropColors(['floor']);
   }
   function chooseConnection(ref: TextureRef | null): void {
     ui.connectionTexture = ref;
@@ -173,7 +208,13 @@
         controller.setTool(t.id);
       }}
     >
-      {t.label}
+      {#if t.icon}
+        <svg viewBox="0 0 16 16" width="16" height="16" role="img" aria-label={t.label}>
+          <path d={t.icon} />
+        </svg>
+      {:else}
+        {t.label}
+      {/if}
     </button>
   {/each}
   {#if ui.tool === 'room' || ui.tool === 'subtract' || ui.tool === 'water' || ui.tool === 'floor' || ui.tool === 'opening' || ui.tool === 'roof'}
@@ -190,6 +231,19 @@
         {s.label}
       </button>
     {/each}
+  {/if}
+  {#if picked}
+    <hr />
+    <button
+      class="wide"
+      title="New elements take the colours and edge of the picked one. Click to draw with the plain texture"
+      onclick={() => {
+        dropColors(COLOR_SLOTS[ui.tool] ?? []);
+      }}
+      data-testid="drop-colors"
+    >
+      Picked colours ×
+    </button>
   {/if}
   {#if ui.tool === 'room' || ui.tool === 'wall'}
     <hr />
@@ -411,6 +465,16 @@
 </div>
 
 <style>
+  svg {
+    display: block;
+    margin: auto;
+  }
+  svg path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
   .toolbar {
     position: absolute;
     top: 8px;

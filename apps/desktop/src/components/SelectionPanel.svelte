@@ -10,15 +10,19 @@
     isLightElement,
     isRoofElement,
     objectHeight,
+    assetColor,
     assetOpacity,
     DEFAULT_POSTS,
     type AlignMode,
     type DistributeMode,
     type Element,
     type Posts,
+    type SurfaceColor,
   } from '@lumencarta/core';
   import type { EditorController } from '../editor/controller';
+  import { keysOf } from '../editor/shortcuts';
   import type { EditorUiState } from '../editor/ui-state.svelte';
+  import ColorFields from './ColorFields.svelte';
   import LightFields from './LightFields.svelte';
   import TexturePicker from './TexturePicker.svelte';
   import type { LightChange } from '../editor/light-options';
@@ -239,23 +243,20 @@
           data-testid="asset-mirror"
         /> Mirror (X)
       </label>
-      <label class="row">
-        Tint
-        <input
-          type="color"
-          value={`#${assets[0]?.tint ?? 'ffffff'}`}
-          onchange={(e) => {
-            controller.updateSelectedAssets({ tint: e.currentTarget.value.slice(1).toLowerCase() });
+      {#if assets[0]}
+        <ColorFields
+          value={assetColor(assets[0])}
+          fallback="recolor"
+          testid="asset-colors"
+          onchange={(color: SurfaceColor | null) => {
+            controller.updateSelectedAssets({
+              tint: color?.tint ?? null,
+              tintMode: color?.tintMode ?? 'recolor',
+              adjust: color?.adjust ?? null,
+            });
           }}
         />
-        <button
-          onclick={() => {
-            controller.updateSelectedAssets({ tint: null });
-          }}
-        >
-          None
-        </button>
-      </label>
+      {/if}
       {#if assets[0]}
         {@const opacity = assetOpacity(assets[0])}
         <label title="See-through objects (UI-25); the drop shadow fades with them">
@@ -523,6 +524,22 @@
         /> Wall shadow
       </label>
       {@render postsFields('room.setStyle', first.posts)}
+      <ColorFields
+        value={first.wallColor}
+        title="Wall colours"
+        testid="room-wall-colors"
+        onchange={(color) => {
+          controller.changeSelected('room.setStyle', { wallColor: color });
+        }}
+      />
+      <ColorFields
+        value={first.floorColor}
+        title="Floor colours"
+        testid="room-floor-colors"
+        onchange={(color) => {
+          controller.changeSelected('room.setStyle', { floorColor: color });
+        }}
+      />
     {:else if isWallElement(first)}
       <h2>{heading('Wall')}</h2>
       <label>
@@ -571,6 +588,13 @@
         /> Wall shadow
       </label>
       {@render postsFields('wall.setStyle', first.posts)}
+      <ColorFields
+        value={first.color}
+        testid="wall-colors"
+        onchange={(color) => {
+          controller.changeSelected('wall.setStyle', { color: color });
+        }}
+      />
     {:else if isPortalElement(first)}
       <h2>{heading(first.portal === 'window' ? 'Window' : 'Door')}</h2>
       <label>
@@ -640,6 +664,13 @@
           }}
         /> Flip
       </label>
+      <ColorFields
+        value={first.color}
+        testid="portal-colors"
+        onchange={(color) => {
+          controller.changeSelected('portal.setStyle', { color: color });
+        }}
+      />
     {:else if isPathElement(first)}
       <h2>{heading('Path')}</h2>
       <label>
@@ -686,6 +717,13 @@
           remove it. Click an end point to extend the path; Enter finishes.
         </p>
       {/if}
+      <ColorFields
+        value={first.color}
+        testid="path-colors"
+        onchange={(color) => {
+          controller.changeSelected('path.update', { color: color });
+        }}
+      />
     {:else if isPatternElement(first)}
       <h2>{heading('Floor')}</h2>
       <label>
@@ -702,6 +740,72 @@
           }}
         />
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={first.edge !== undefined}
+          onchange={(e) => {
+            controller.changeSelected('pattern.setStyle', {
+              edge: e.currentTarget.checked ? { width: 1 } : null,
+            });
+          }}
+          data-testid="floor-edge"
+        /> Soft edge
+      </label>
+      {#if first.edge}
+        {@const edge = first.edge}
+        <label>
+          Edge width {edge.width.toFixed(2)} cells
+          <input
+            type="range"
+            min="0.1"
+            max="5"
+            step="0.1"
+            value={edge.width}
+            onchange={(e) => {
+              controller.changeSelected('pattern.setStyle', {
+                edge: { ...edge, width: Number(e.currentTarget.value) },
+              });
+            }}
+            data-testid="floor-edge-width"
+          />
+        </label>
+        <label title="How round the fade runs where edges meet">
+          Rounding {Math.round((edge.smoothness ?? 0) * 100)} %
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.1"
+            value={edge.smoothness ?? 0}
+            onchange={(e) => {
+              controller.changeSelected('pattern.setStyle', {
+                edge: { ...edge, smoothness: Number(e.currentTarget.value) },
+              });
+            }}
+            data-testid="floor-edge-smoothness"
+          />
+        </label>
+        <label class="check" title="Solid at the edge, see-through in the middle">
+          <input
+            type="checkbox"
+            checked={edge.invert === true}
+            onchange={(e) => {
+              controller.changeSelected('pattern.setStyle', {
+                edge: { ...edge, invert: e.currentTarget.checked },
+              });
+            }}
+            data-testid="floor-edge-invert"
+          /> Only the edge
+        </label>
+      {/if}
+      <ColorFields
+        value={first.color}
+        testid="floor-colors"
+        onchange={(color) => {
+          controller.changeSelected('pattern.setStyle', { color: color });
+        }}
+      />
     {:else if isWaterElement(first)}
       <h2>{heading('Water')}</h2>
       <label class="row">
@@ -786,6 +890,15 @@
     {/if}
     <div class="buttons">
       <button
+        title="Select everything on this floor that looks the same ({keysOf('selection.similar')})"
+        onclick={() => {
+          controller.selectSimilar();
+        }}
+        data-testid="selection-similar"
+      >
+        Select similar
+      </button>
+      <button
         class="danger"
         title="Delete"
         onclick={() => {
@@ -821,6 +934,7 @@
     left: 60px;
     z-index: 4;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     width: 230px;
     max-height: calc(100% - 24px);

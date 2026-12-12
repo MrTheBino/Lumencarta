@@ -48,6 +48,7 @@ import {
   type BoxedElement,
   type DistributeMode,
   type ElementMove,
+  type SurfaceColor,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -91,6 +92,7 @@ import {
   type SceneExportResult,
 } from './exporting';
 import { APP_VERSION } from './pack-editor.svelte';
+import { similarElements } from './similar';
 import { unsaved } from './unsaved.svelte';
 import {
   chooseExportPath,
@@ -113,7 +115,7 @@ import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { installQuestion, previewInstall, type PluginFile } from './plugin-install';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import { FrameTracer, type GestureTrace } from './frame-tracer';
-import type { EditorUiState } from './ui-state.svelte';
+import type { ColorSlot, EditorUiState } from './ui-state.svelte';
 
 /** Zoom factor per wheel notch. */
 const WHEEL_ZOOM = 1.15;
@@ -229,7 +231,9 @@ export class EditorController {
     this.#cleanup.push(
       this.session.document.subscribe((_state, reason) => {
         if (reason === 'replace') this.fit();
-        this.#sync();
+        // The picked object hangs over the map as it is now (undo, a change by Claude).
+        if (this.#stamp) this.#stampPreview();
+        else this.#sync();
         this.#recoveryFollows(reason);
         // An opened map may use packs that are off or missing even with the same choice.
         if (reason === 'replace' && this.#packChoice !== undefined)
@@ -1111,6 +1115,8 @@ export class EditorController {
     this.#box = null;
     this.ui.selection = [];
     this.#lightDrag = null;
+    this.#stamp = null;
+    this.ui.stamping = false;
     this.#shown = null;
     this.ui.tool = tool;
     this.#sync(); // light markers follow the tool
@@ -1141,7 +1147,14 @@ export class EditorController {
         fadeStart: this.ui.pathFadeStart * this.session.document.state.cellSizePx,
         fadeEnd: this.ui.pathFadeEnd * this.session.document.state.cellSizePx,
         softEdge: this.ui.pathSoftEdge,
+        taperStart: this.ui.pathTaperStart * this.session.document.state.cellSizePx,
+        taperEnd: this.ui.pathTaperEnd * this.session.document.state.cellSizePx,
+        smoothness: this.ui.pathSmoothness,
+        flip: this.ui.pathFlip,
+        offset: this.ui.pathOffset,
       },
+      colors: this.ui.newColors,
+      floorEdge: this.ui.patternEdge,
       waterCut: this.ui.waterCut,
       floorTexture: this.ui.patternStyle,
       floorErase: this.ui.floorErase,
@@ -1890,6 +1903,16 @@ export class EditorController {
     return boxes;
   }
 
+  /** Selects everything on the floor that looks like the selection (visible, unlocked layers). */
+  selectSimilar(): void {
+    const models = this.selected();
+    if (models.length === 0) return;
+    const all = this.#floorElements().map((x) => x.element);
+    const ids = similarElements(all, models).map((e) => e.id);
+    this.select(ids);
+    this.#info(`${String(ids.length)} selected.`);
+  }
+
   /** Aligns the selected objects and lights in one undo step (Q-157). */
   alignSelection(mode: AlignMode): void {
     const boxes = this.#alignBoxes();
@@ -2086,6 +2109,122 @@ export class EditorController {
     }
   }
 
+  // --- picker -----------------------------------------------------------------------------
+
+  /** The picked object's values without its place; every click places a copy (Q-155). */
+  #stamp: Record<string, unknown> | null = null;
+
+  /** Takes over the look of the element under the pointer and switches to its tool. */
+  #pickAt(screen: Point): void {
+    const e = this.elementAt(screen);
+    if (!e) {
+      this.#info('Nothing to pick here.');
+      return;
+    }
+    const ui = this.ui;
+    const cell = this.session.document.state.cellSizePx;
+    if (isAssetElement(e)) {
+      this.#stamp = Object.fromEntries(
+        Object.entries(e).filter(([key]) => !['id', 'kind', 'x', 'y'].includes(key)),
+      );
+      ui.stamping = true;
+      this.#pointer = this.#toolPoint(screen);
+      this.#stampPreview();
+    } else if (isRoomElement(e)) {
+      ui.wallStyle = e.wall;
+      ui.floorStyle = e.floor;
+      this.#takeColors({ wall: e.wallColor, floor: e.floorColor });
+      this.setTool('room');
+    } else if (isWallElement(e)) {
+      ui.wallStyle = e.wall;
+      this.#takeColors({ wall: e.color });
+      this.setTool('wall');
+    } else if (isPathElement(e)) {
+      ui.pathStyle = e.texture;
+      ui.pathFadeStart = (e.fadeStart ?? 0) / cell;
+      ui.pathFadeEnd = (e.fadeEnd ?? 0) / cell;
+      ui.pathSoftEdge = e.softEdge ?? 0;
+      ui.pathTaperStart = (e.taperStart ?? 0) / cell;
+      ui.pathTaperEnd = (e.taperEnd ?? 0) / cell;
+      ui.pathSmoothness = e.smoothness ?? 1;
+      ui.pathFlip = e.flip === true;
+      ui.pathOffset = e.offset ?? 0;
+      this.#takeColors({ path: e.color });
+      this.setTool('path');
+    } else if (isPatternElement(e)) {
+      ui.patternStyle = e.texture;
+      ui.floorErase = false;
+      ui.patternEdge = e.edge ?? null;
+      this.#takeColors({ pattern: e.color });
+      this.setTool('floor');
+    } else if (isPortalElement(e)) {
+      if (e.portal === 'window') ui.windowStyle = e.texture;
+      else ui.doorStyle = e.texture;
+      this.#takeColors({ [e.portal === 'window' ? 'window' : 'door']: e.color });
+      this.setTool(e.portal === 'window' ? 'window' : 'door');
+    } else if (isLightElement(e)) {
+      ui.lightStyle = {
+        range: e.range,
+        intensity: e.intensity,
+        color: e.color,
+        texture: e.texture,
+      };
+      this.setTool('light');
+    } else if (isRoofElement(e)) {
+      ui.roofForm = e.form;
+      ui.roofStyle = e.style;
+      ui.roofPitch = e.pitch;
+      this.setTool('roof');
+    } else if (isWaterElement(e)) {
+      ui.waterCut = false;
+      this.setTool('water');
+    }
+  }
+
+  /** New elements of these kinds take the picked colours; undefined: the plain texture. */
+  #takeColors(colors: Partial<Record<ColorSlot, SurfaceColor | undefined>>): void {
+    const all = { ...this.ui.newColors, ...colors };
+    this.ui.newColors = Object.fromEntries(
+      Object.entries(all).filter(([, color]) => color !== undefined),
+    );
+  }
+
+  /** The command that places the picked object at the pointer, or null. */
+  #stampInvocation(id: string): Invocation | null {
+    const layerId = this.activeLayer()?.layerId;
+    if (!this.#stamp || !this.#pointer || !layerId) return null;
+    const { x, y } = this.#pointer;
+    return {
+      type: 'asset.place',
+      params: { ...this.#stamp, id, layerId, x: Math.round(x), y: Math.round(y) },
+    };
+  }
+
+  /** Shows the picked object at the pointer: the same command on a copy of the map. */
+  #stampPreview(): void {
+    const invocation = this.#stampInvocation('stamp-preview');
+    const outcome = invocation
+      ? applyInvocation(this.#registry, this.session.document.state, invocation)
+      : null;
+    this.#shown = outcome?.ok ? outcome.state : null;
+    this.#sync();
+  }
+
+  #placeStamp(): void {
+    const invocation = this.#stampInvocation(randomIdGenerator());
+    this.#shown = null;
+    if (invocation) this.dispatch(invocation);
+    this.#stampPreview();
+  }
+
+  /** Drops the picked object; the picker stays active. */
+  #endStamp(): void {
+    this.#stamp = null;
+    this.ui.stamping = false;
+    this.#shown = null;
+    this.#sync();
+  }
+
   // --- editing paths ----------------------------------------------------------------------
 
   /** Paths of the shown floor's unlocked layers, top layer first. */
@@ -2104,7 +2243,12 @@ export class EditorController {
     const map = this.session.document.state;
     const p = screenToWorld(this.#camera, screen);
     return this.#floorPaths().find((path) => {
-      const line = pathCurve(path.points, path.closed, curveTolerancePx(map.cellSizePx));
+      const line = pathCurve(
+        path.points,
+        path.closed,
+        curveTolerancePx(map.cellSizePx),
+        path.smoothness,
+      );
       const half = Math.max((path.width ?? 96 * (map.cellSizePx / 256)) / 2, 8 / this.#camera.zoom);
       return line.length > 1 && nearestOnPolyline(line, path.closed, p).offset <= half;
     });
@@ -2144,6 +2288,12 @@ export class EditorController {
     fadeStart?: number;
     fadeEnd?: number;
     softEdge?: number;
+    taperStart?: number;
+    taperEnd?: number;
+    smoothness?: number;
+    flip?: boolean;
+    offset?: number;
+    reverse?: true;
   }): void {
     const id = this.#editedPathId();
     if (!id) return;
@@ -2347,11 +2497,16 @@ export class EditorController {
   async #placePortalAt(screen: Point): Promise<void> {
     const kind = this.ui.tool === 'window' ? 'window' : 'door';
     const texture = kind === 'window' ? this.ui.windowStyle : this.ui.doorStyle;
-    await this.placePortal(screen, texture, kind);
+    await this.placePortal(screen, texture, kind, this.ui.newColors[kind]);
   }
 
   /** Places a door or window from a texture at a screen point (tools and asset drops). */
-  async placePortal(screen: Point, texture: TextureRef, kind: 'door' | 'window'): Promise<boolean> {
+  async placePortal(
+    screen: Point,
+    texture: TextureRef,
+    kind: 'door' | 'window',
+    color?: SurfaceColor,
+  ): Promise<boolean> {
     const width = await this.portalWidth(texture);
     const target = this.#portalTarget(screen, width);
     const layerId = this.activeLayer()?.layerId;
@@ -2361,7 +2516,14 @@ export class EditorController {
     }
     return this.dispatch({
       type: kind === 'window' ? 'window.place' : 'door.place',
-      params: { layerId, unit: 'px', near: target.centre, texture, width },
+      params: {
+        layerId,
+        unit: 'px',
+        near: target.centre,
+        texture,
+        width,
+        ...(color && { color }),
+      },
     });
   }
 
@@ -2594,7 +2756,9 @@ export class EditorController {
     }
     const raw = preview.cursor ? [...preview.points, preview.cursor] : [...preview.points];
     const map = this.session.document.state;
-    const pts = preview.path ? pathCurve(raw, false, curveTolerancePx(map.cellSizePx)) : raw;
+    const pts = preview.path
+      ? pathCurve(raw, false, curveTolerancePx(map.cellSizePx), this.ui.pathSmoothness)
+      : raw;
     const first = pts[0];
     if (!first) return;
     if (preview.path) {
@@ -2839,7 +3003,7 @@ export class EditorController {
       camera: this.#camera,
       gridVisible: this.ui.gridVisible,
       floorId: this.activeLayer()?.floorId ?? null,
-      lightMarkers: this.ui.tool === 'light' || this.ui.tool === 'select',
+      lightMarkers: ['light', 'select', 'pick'].includes(this.ui.tool),
       floorBelow: this.ui.settings.floorBelow ? FLOOR_BELOW_ALPHA : 0,
       roofs: this.ui.showRoofs ? 'full' : 'outline',
       outlines: this.ui.showOutlines,
@@ -2929,6 +3093,13 @@ export class EditorController {
       }
       if (e.button !== 0) return;
       this.ui.portalMenu = null;
+      if (this.ui.tool === 'pick') {
+        if (this.#stamp) {
+          this.#pointer = this.#toolPoint(screen);
+          this.#placeStamp();
+        } else this.#pickAt(screen);
+        return;
+      }
       if (this.ui.tool === 'door' || this.ui.tool === 'window') {
         void this.#placePortalAt(screen);
         return;
@@ -2980,6 +3151,13 @@ export class EditorController {
         this.#pointer = screenToWorld(this.#camera, screen);
         if (this.#scatter) this.#scatterMove(this.#pointer);
         this.#drawPreview();
+        return;
+      }
+      if (this.ui.tool === 'pick') {
+        if (this.#stamp) {
+          this.#pointer = this.#toolPoint(screen);
+          this.#stampPreview();
+        }
         return;
       }
       if (this.ui.tool === 'terrain' || this.ui.tool === 'mood') {
@@ -3048,6 +3226,7 @@ export class EditorController {
         return;
       }
       if (e?.button === 0 && this.ui.tool !== 'navigate' && this.ui.tool !== 'move') {
+        if (this.ui.tool === 'pick') return;
         this.#runTool(this.#tools.up(this.#toolContext(), this.#toolPoint(e.global)));
       }
     };
@@ -3110,6 +3289,9 @@ export class EditorController {
       'selection.duplicate': () => {
         this.duplicateSelection();
       },
+      'selection.similar': () => {
+        this.selectSimilar();
+      },
       'selection.delete': () => {
         this.deleteSelection();
       },
@@ -3134,6 +3316,7 @@ export class EditorController {
       },
       'drawing.cancel': () => {
         if (this.#pathExtend) this.cancelPathExtend();
+        else if (this.#stamp) this.#endStamp();
         else if (this.#tools.busy) this.#tools.cancel();
         else if (this.#selection.length > 0) this.select([]);
         else if (this.#pathSel) {

@@ -2,6 +2,14 @@ import { z } from 'zod';
 import { colorSchema, idSchema } from '../model/schema';
 import { OBJECT_HEIGHT_LIMITS } from '../model/sun';
 import type { Element } from '../model/types';
+import {
+  cleanAdjust,
+  colorAdjustSchema,
+  tintModeSchema,
+  type TintMode,
+  type ColorAdjust,
+  type SurfaceColor,
+} from './surface-color';
 
 /**
  * An image from a DungeonDraft pack placed on a layer (phase 2). Referenced by pack ID and path,
@@ -22,8 +30,12 @@ export interface AssetElement extends Element {
   readonly scale: number;
   /** Mirrored horizontally (before rotation). */
   readonly mirror: boolean;
-  /** Colour the image is multiplied with (`rrggbb`), or null. */
+  /** Colour (`rrggbb`) of the colourable part, or of the whole image without one; or null. */
   readonly tint: string | null;
+  /** The tint keeps the image's own colours visible (Q-154); absent: it replaces them. */
+  readonly tintMode?: 'multiply';
+  /** Changes of the image's own colours (phase 17); absent: none. */
+  readonly adjust?: ColorAdjust;
   /** Drop shadow: the map's style, none, or the map's style with some values replaced. */
   readonly shadow: AssetShadow;
   /** Casts light shadows by its image outline (DungeonDraft's `block_light`); absent = no. */
@@ -47,6 +59,29 @@ export const opacitySchema = z.number().min(0).max(1);
 /** The opacity an object is drawn with (absent: opaque). */
 export function assetOpacity(asset: { readonly opacity?: number }): number {
   return asset.opacity ?? 1;
+}
+
+/** Tint mode and changes as stored: only what differs from a plain object. */
+export function storedAssetColor(
+  tint: string | null,
+  mode: TintMode | undefined,
+  adjust: ColorAdjust | null | undefined,
+): Pick<AssetElement, 'tintMode' | 'adjust'> {
+  const clean = cleanAdjust(adjust);
+  return {
+    ...(tint !== null && mode === 'multiply' && { tintMode: mode }),
+    ...(clean && { adjust: clean }),
+  };
+}
+
+/** The colours an object is drawn with. */
+export function assetColor(asset: AssetElement): SurfaceColor | undefined {
+  if (asset.tint === null && !asset.adjust) return undefined;
+  return {
+    ...(asset.tint !== null && { tint: asset.tint }),
+    tintMode: asset.tintMode ?? 'recolor',
+    ...(asset.adjust && { adjust: asset.adjust }),
+  };
 }
 
 /** DungeonDraft's world units per grid cell; asset images are drawn 1:1 in these units. */
@@ -101,6 +136,9 @@ export const assetElementSchema = z
     kind: z.literal('asset'),
     ...assetFields,
     ...assetStyleFields,
+    // Commands write the mode only when it is not the default, and only changes that are not 0.
+    tintMode: tintModeSchema.extract(['multiply']).optional(),
+    adjust: colorAdjustSchema.optional(),
     blocksLight: z.literal(true).optional(),
     height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
     // Commands do not write 1: an opaque object has no opacity field.
