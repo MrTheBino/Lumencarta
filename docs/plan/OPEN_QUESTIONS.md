@@ -8,7 +8,29 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-_None._
+### Q-152 · Phase 7 · Proposal: `scatter_assets` keeps areas free
+
+`scatter_assets` fills a stroke or a shape, but cannot leave anything out ("a meadow, but not on
+the path, the mound or the standing stones"). For such a map Claude wrote its own placement loop:
+190 single `place_asset` calls, each its own undo step. On 2026-12-12 a mistake in that loop made it run
+forever and cost two map builds.
+
+Proposal: an optional `avoid` parameter with
+
+- lines (points and a distance), e.g. 1 cell from a path;
+- shapes as in `add_room`, e.g. a forest;
+- a distance to objects already on the map (open: which layers count, and whether an object's
+  size counts or only its centre).
+
+Without `avoid` the same seed must give the same objects as today. The command already limits its
+attempts; its result should also say when it placed fewer objects than the density asks for. The
+file format does not change.
+
+Options: **(a)** the command and its MCP tool first, the option in the editor's scatter tool as a
+second step (**recommended**); **(b)** both together; **(c)** leave it, the rules for scripts in
+`skills/dungeon-design` are enough.
+
+Raised by: agent, 2026-12-12.
 
 ## Resolved
 

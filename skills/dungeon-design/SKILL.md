@@ -127,6 +127,25 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   level with its own image, walls, doors and lights; stairs, ladders and trapdoors let tokens
   change floors; tokens do not see through floors, but through openings.
 
+## Building a big map with a script
+
+For hundreds of objects a script that calls the MCP server is fine. It must not be able to hang
+silently:
+
+- Cap every loop that looks for a random free spot ("try until 190 plants are placed"): at most
+  about 50 tries per object, then stop and print how many were placed. Never `continue` without
+  counting the try. Use `scatter_assets` where it is enough.
+- Distance to a path: guard against segments of length 0 (doubled points, a path joined with its
+  reverse). They give 0/0 = `NaN`, and every comparison with `NaN` is false, so no spot is ever
+  free.
+- Print progress (step, number of calls, seconds) and run the script with `timeout`, set to about
+  twice the time of the last good run.
+- After changing a placement rule, first run the script with the tool calls stubbed out; that
+  takes seconds and shows a hang at once.
+- A run that takes much longer than the one before is a bug until shown otherwise. Look where it
+  stands (last progress line, CPU use of the script) before you start it again or tell the user
+  that it is only slow.
+
 ## 6. Check, then export
 
 - `render_preview` for the whole map, and with `region` (cells) to look at a room closely. Look
