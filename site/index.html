@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lumencarta – battle map editor</title>
+    <meta
+      name="description"
+      content="A free, open-source desktop editor for tabletop battle maps: rooms, terrain, several floors, roofs, baked light and export to Foundry VTT."
+    />
+    <meta property="og:title" content="Lumencarta" />
+    <meta
+      property="og:description"
+      content="Battle maps with the light already in them. Free and open source, for Windows, macOS and Linux."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mrthebino.github.io/Lumencarta/" />
+    <meta name="theme-color" content="#0b0d11" />
+    <link rel="icon" href="images/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="script.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#features">Skip to the features</a>
+    <header class="top">
+      <nav class="inner" aria-label="Main">
+        <a class="brand" href="./"
+          ><img src="images/icon.png" alt="" width="128" height="128" />Lumencarta</a
+        >
+        <a href="#features">Features</a>
+        <a href="#foundry">Foundry</a>
+        <a href="guide.html">User guide</a>
+        <a href="https://github.com/MrTheBino/Lumencarta">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <section class="band deep hero">
+        <div class="inner">
+          <div class="words">
+            <h1>Battle maps with the light already in them</h1>
+            <p class="lead">
+              Lumencarta is a free desktop editor for tabletop battle maps. Draw rooms, terrain and
+              whole buildings, light the scene, and export it to Foundry VTT.
+            </p>
+            <div class="buttons">
+              <a class="button main" href="#download">Download</a
+              ><a class="button" href="guide.html">Read the user guide</a>
+            </div>
+            <p class="small">Windows, macOS and Linux. Open source, MIT licence.</p>
+          </div>
+          <div class="compare">
+            <div class="maps">
+              <img
+                src="images/day.webp"
+                alt="Three roofed buildings on grass in daylight"
+                width="889"
+                height="593"
+              />
+              <img
+                class="night"
+                src="images/night.webp"
+                alt="The same map in moonlight with long shadows"
+                width="889"
+                height="593"
+              />
+            </div>
+            <div class="control">
+              <span>Day</span
+              ><input
+                id="daynight"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="Share of the map shown in daylight, in percent"
+              /><span>Night</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="features">
+        <div class="inner">
+          <h2>From the first room to a finished scene</h2>
+          <div class="features">
+            <article>
+              <img
+                src="images/rooms.webp"
+                alt="A cave with one continuous outer wall"
+                width="913"
+                height="571"
+                loading="lazy"
+              />
+              <h3>Rooms of any shape</h3>
+              <p>
+                Draw rectangles, polygons, circles and curves. Rooms that overlap merge into one
+                clean outer wall, and doors and windows snap into any wall.
+              </p>
+            </article>
+            <article>
+              <img
+                src="images/terrain.webp"
+                alt="Grass, dirt, sand and rock around a stone room"
+                width="889"
+                height="593"
+                loading="lazy"
+              />
+              <h3>Terrain, paths and water</h3>
+              <p>
+                Paint ground that blends softly or frays at the edge. Lay roads along curves and add
+                water with its own shoreline.
+              </p>
+            </article>
+            <article>
+              <img
+                src="images/lights.webp"
+                alt="A warmly lit room, with light falling out through the door and window"
+                width="888"
+                height="592"
+                loading="lazy"
+              />
+              <h3>Baked light</h3>
+              <p>
+                Light stops at walls and closed doors and falls through windows. It is part of the
+                exported image, so players see what you see.
+              </p>
+            </article>
+            <article>
+              <img
+                src="images/floors.webp"
+                alt="An upper floor with stairs above a dimmed lower floor"
+                width="913"
+                height="588"
+                loading="lazy"
+              />
+              <h3>Several floors</h3>
+              <p>
+                Keep cellar, ground floor and tower in one map. Stairs connect them, and openings
+                show the floor below.
+              </p>
+            </article>
+            <article>
+              <img
+                src="images/colours.webp"
+                alt="Three rooms with the same textures in blue, warm and green colours"
+                width="889"
+                height="593"
+                loading="lazy"
+              />
+              <h3>Colours that fit together</h3>
+              <p>
+                Tint walls, floors, doors, paths and objects, or shift their hue and contrast. One
+                texture becomes a cold crypt or a warm tavern.
+              </p>
+            </article>
+            <article>
+              <img
+                src="images/mood.webp"
+                alt="A dark map with two warm lights and one cold light"
+                width="889"
+                height="593"
+                loading="lazy"
+              />
+              <h3>Mood for the whole map</h3>
+              <p>
+                Grade the colours with presets, darken the edges, let lights glow, and paint gloom
+                where the map needs it.
+              </p>
+            </article>
+          </div>
+          <h2 class="more-title">Also built in</h2>
+          <dl class="more">
+            <div>
+              <dt>Fast editing</dt>
+              <dd>
+                Pick up the look of anything on the map, select everything alike, align and spread
+                objects.
+              </dd>
+            </div>
+            <div>
+              <dt>Soft edges</dt>
+              <dd>Floors that fade out, and paths that run to a point.</dd>
+            </div>
+            <div>
+              <dt>Your own art</dt>
+              <dd>Turn your images into a pack with the pack editor, and share it.</dd>
+            </div>
+            <div>
+              <dt>Asset packs</dt>
+              <dd>Use packs made with Lumencarta, or the DungeonDraft packs you own.</dd>
+            </div>
+            <div>
+              <dt>Roofs</dt>
+              <dd>Tiles, slate or thatch, as hip or gable roofs.</dd>
+            </div>
+            <div>
+              <dt>Sun and moon</dt>
+              <dd>One direction of light, with long shadows from walls and objects.</dd>
+            </div>
+            <div>
+              <dt>Objects</dt>
+              <dd>Place, turn, mirror and scale them, or scatter many with a brush.</dd>
+            </div>
+            <div>
+              <dt>Undo and recovery</dt>
+              <dd>
+                Every change to the map can be undone, and recovery copies protect unsaved work.
+              </dd>
+            </div>
+            <div>
+              <dt>Works with Claude</dt>
+              <dd>
+                Describe a map and watch Claude build it in the open editor.
+                <a href="https://github.com/MrTheBino/Lumencarta/blob/main/docs/setup-claude.md"
+                  >Setup on GitHub</a
+                >
+              </dd>
+            </div>
+            <div>
+              <dt>Caves and room complexes</dt>
+              <dd>Let Claude generate a start, then change it by hand.</dd>
+            </div>
+            <div>
+              <dt>Style presets</dt>
+              <dd>Crypt, tavern, cave and castle for Claude, with fitting textures and light.</dd>
+            </div>
+            <div>
+              <dt>Plugins</dt>
+              <dd>Add tools and exporters. They run in a sandbox and ask before using files.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="band foundry" id="foundry">
+        <div class="inner">
+          <div>
+            <h2>Into Foundry VTT with walls, doors and light</h2>
+            <p class="intro">
+              The Lumencarta Importer is a free module for Foundry V14. It turns one file into one
+              scene and keeps every floor as a level.
+            </p>
+            <a class="button" href="https://github.com/MrTheBino/lumencarta-importer"
+              >Get the Foundry importer</a
+            >
+          </div>
+          <div class="formats">
+            <div>
+              <h3>Foundry scene, .lcscene</h3>
+              <p>
+                All floors in one scene, with stairs between the levels. Needs the Lumencarta
+                Importer.
+              </p>
+            </div>
+            <div>
+              <h3>Universal VTT, .dd2vtt</h3>
+              <p>
+                One floor per file, with image, walls, doors and lights. Works with any Universal
+                VTT importer.
+              </p>
+            </div>
+            <div>
+              <h3>Image, PNG or WebP</h3>
+              <p>At the resolution you choose, for print or any other table.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band panel" id="download">
+        <div class="inner">
+          <h2>Download Lumencarta</h2>
+          <div class="systems">
+            <a href="https://github.com/MrTheBino/Lumencarta/releases"
+              ><strong>Windows</strong>Installer, 64-bit</a
+            >
+            <a href="https://github.com/MrTheBino/Lumencarta/releases"
+              ><strong>macOS</strong>Apple Silicon and Intel</a
+            >
+            <a href="https://github.com/MrTheBino/Lumencarta/releases"
+              ><strong>Linux</strong>.deb or AppImage, 64-bit</a
+            >
+          </div>
+          <p>
+            The builds are not signed, so Windows and macOS show a warning the first time.
+            <a href="guide.html#install">The user guide shows how to get past it.</a>
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="inner">
+        <span
+          >Lumencarta is not affiliated with DungeonDraft or Foundry VTT. It ships without object
+          assets.</span
+        ><a href="guide.html">User guide</a
+        ><a href="https://github.com/MrTheBino/Lumencarta">Source code</a
+        ><a href="https://github.com/MrTheBino/Lumencarta/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>

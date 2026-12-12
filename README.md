@@ -2,27 +2,31 @@
 
 An open-source desktop editor for tabletop battle maps on Windows, Linux and macOS.
 
-- Uses **DungeonDraft asset packs** you own, read-only and in place
 - Rooms of any shape, walls, doors and windows, terrain painting, paths, water, objects and
   shadows
 - Several **floors** per map with stairs and openings, **roofs**, and directional sun or moon light
 - **Bakes lighting** into the map image; colour grading, vignette and mood painting
+- **Colours** for every texture: tint objects, walls, floors, doors and paths, or change their hue,
+  saturation, brightness and contrast
+- Fast editing: select and move anything together, align and spread, pick up the look of an element,
+  select everything alike
 - Exports PNG/WebP, **Universal VTT (`.dd2vtt`)**, and a Foundry scene with one level per floor
   (`.lcscene`, imported by the [Lumencarta Importer](https://github.com/MrTheBino/lumencarta-importer) module for Foundry V14)
-- A **pack editor** to make and share your own asset packs (`.lcpack`)
+- A **pack editor** to make and share your own asset packs (`.lcpack`); also reads the DungeonDraft
+  packs you own, in place and without changing them
 - Can be driven completely by **Claude through MCP**, live in the open editor or without it
 - Extensible through a sandboxed plugin system
 
 **Install:** [docs/install.md](docs/install.md) – Windows, macOS and Linux, pack folder, Claude,
 Foundry module.
 
-> **Status:** usable. Phases 0–16 are done; phase 10 (user interface) takes new items while the
-> maintainer builds maps by hand, and the first release (0.16.0) is being prepared. Lumencarta is
+> **Status:** usable. Phases 0–17 are done; phase 10 (user interface) takes new items while the
+> maintainer builds maps by hand, and the first release (0.17.0) is being prepared. Lumencarta is
 > used by hand on Linux; on Windows and macOS only automatic checks run so far. See the
 > [roadmap](docs/plan/ROADMAP.md) and the [status board](docs/plan/STATUS.md).
 
-Lumencarta is not affiliated with DungeonDraft or Foundry VTT. It ships no assets; you use
-packs you have bought.
+Lumencarta is not affiliated with DungeonDraft or Foundry VTT. Walls, floors, terrain, paths and roofs
+are built in; objects come from your own images or from packs you have bought.
 
 ## For contributors and AI agents
 
@@ -30,7 +34,7 @@ Start here, in this order:
 
 1. [CLAUDE.md](CLAUDE.md) – binding rules for architecture, verification and code quality
 2. [CONTRIBUTING.md](CONTRIBUTING.md) – how to pick, claim and deliver a task
-3. [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md) – phases 0–16 and their "Done when" criteria
+3. [docs/plan/ROADMAP.md](docs/plan/ROADMAP.md) – the phases and their "Done when" criteria
 4. [docs/plan/STATUS.md](docs/plan/STATUS.md) – the active phase and its task board
 
 ## Prerequisites
@@ -130,7 +134,7 @@ file between the two is described in [docs/scene-format.md](docs/scene-format.md
 | --------------------- | ------------------------------------------------------------- |
 | `packages/core`       | Map model, commands, undo/redo, save/load, extension registry |
 | `packages/geometry`   | Polygons, curves, walls, Clipper2, visibility polygons        |
-| `packages/ddpack`     | DungeonDraft pack reader, `.lcpack` packs, asset catalog      |
+| `packages/ddpack`     | Asset packs (`.lcpack`, DungeonDraft), asset catalog          |
 | `packages/export`     | PNG/WebP, dd2vtt and `.lcscene` export                        |
 | `packages/mcp`        | MCP server                                                    |
 | `packages/plugin-api` | Public plugin API                                             |
@@ -138,6 +142,7 @@ file between the two is described in [docs/scene-format.md](docs/scene-format.md
 | `apps/desktop`        | Tauri app with Svelte UI                                      |
 | `plugins/`            | Example plugins and template                                  |
 | `skills/`             | Skills for Claude                                             |
+| `site/`               | Website: landing page and user guide (GitHub Pages)           |
 | `scripts/`            | Build, smoke and repository check scripts                     |
 | `docs/`               | Plan, ADRs, measured behaviour, MCP and pack format docs      |
 

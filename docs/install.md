@@ -52,11 +52,12 @@ Ubuntu and Debian, `fuse2` on Arch).
 
 ## Set your pack folder
 
-Lumencarta comes with basic walls, floors and terrain, but without objects. Those come from the
-DungeonDraft packs you own:
+Lumencarta comes with walls, floors, terrain, paths and roofs, but without objects. Those come from
+asset packs: packs made with Lumencarta (`.lcpack`), also from your own images, and the DungeonDraft
+packs you own.
 
 1. Open **Settings → Settings…** in the menu.
-2. Next to **Packs**, click **Choose…** and pick the folder with your `.dungeondraft_pack` files.
+2. Next to **Packs**, click **Choose…** and pick the folder with your packs.
 
 Lumencarta only reads the packs; it never changes or copies them.
 

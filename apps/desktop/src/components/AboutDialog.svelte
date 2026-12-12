@@ -37,9 +37,9 @@
     </header>
     <p class="version">Version {APP_VERSION}</p>
     <p>
-      An open-source editor for tabletop battle maps. It uses the DungeonDraft asset packs you own,
-      bakes lighting into the map image, and exports for Foundry VTT (Universal VTT and scenes with
-      levels). Claude can build maps with it through MCP.
+      An open-source editor for tabletop battle maps: rooms, terrain, several floors and roofs, with
+      the light baked into the image. It exports for Foundry VTT (Universal VTT and scenes with
+      levels), and Claude can build maps with it through MCP.
     </p>
     <p>Released under the MIT licence. Copyright © 2026 the Lumencarta contributors.</p>
     <p>

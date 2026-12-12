@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>User guide – Lumencarta</title>
+    <meta
+      name="description"
+      content="Install Lumencarta, draw a first battle map, light it and bring it into Foundry VTT."
+    />
+    <meta name="theme-color" content="#0b0d11" />
+    <link rel="icon" href="images/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#guide">Skip to the guide</a>
+    <header class="top">
+      <nav class="inner" aria-label="Main">
+        <a class="brand" href="./"
+          ><img src="images/icon.png" alt="" width="128" height="128" />Lumencarta</a
+        >
+        <a href="./#features">Features</a>
+        <a href="./#foundry">Foundry</a>
+        <a href="guide.html" aria-current="page">User guide</a>
+        <a href="https://github.com/MrTheBino/Lumencarta">GitHub</a>
+      </nav>
+    </header>
+    <div class="guide">
+      <nav class="chapters" aria-label="Chapters">
+        <a href="#install">Install</a>
+        <a href="#packs">Add your packs</a>
+        <a href="#first-map">Draw your first map</a>
+        <a href="#tools">Tools</a>
+        <a href="#select">Select and arrange</a>
+        <a href="#colours">Colours and edges</a>
+        <a href="#light">Light and mood</a>
+        <a href="#floors">Floors and roofs</a>
+        <a href="#export">Export</a>
+        <a href="#foundry">Foundry VTT</a>
+        <a href="#own-packs">Make your own pack</a>
+        <a href="#keys">Keyboard shortcuts</a>
+        <a href="#files">Files and updates</a>
+        <a href="#help">Get help</a>
+      </nav>
+      <main id="guide">
+        <h1>User guide</h1>
+        <p class="lead">Install Lumencarta, draw a first map and bring it into Foundry VTT.</p>
+
+        <section id="install">
+          <h2>Install</h2>
+          <p>
+            Download the file for your system from the
+            <a href="https://github.com/MrTheBino/Lumencarta/releases">releases page</a>. The builds
+            are not signed with a paid certificate, so Windows and macOS warn you the first time.
+            Only continue with a file from that page.
+          </p>
+          <h3>Windows</h3>
+          <ol>
+            <li>Run the <code>.exe</code> file. Windows shows "Windows protected your PC".</li>
+            <li>Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+            <li>Follow the installer. It needs no administrator rights.</li>
+          </ol>
+          <p>
+            If there is no "Run anyway", Smart App Control is probably on. It blocks unsigned apps
+            and has no exception for a single app.
+          </p>
+          <h3>macOS</h3>
+          <ol>
+            <li>
+              Open the <code>.dmg</code> file and drag Lumencarta into
+              <strong>Applications</strong>.
+            </li>
+            <li>Open Lumencarta. macOS refuses; close the message.</li>
+            <li>
+              Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click
+              <strong>Open Anyway</strong>.
+            </li>
+            <li>Confirm with <strong>Open</strong>.</li>
+          </ol>
+          <h3>Linux</h3>
+          <p>On Ubuntu 22.04, Debian 12 or newer, install the package:</p>
+          <pre><code>sudo apt install ./Lumencarta_&lt;version&gt;_amd64.deb</code></pre>
+          <p>On other systems, make the AppImage executable and start it:</p>
+          <pre><code>chmod +x Lumencarta_&lt;version&gt;_amd64.AppImage
+./Lumencarta_&lt;version&gt;_amd64.AppImage</code></pre>
+          <p>
+            If it complains about FUSE, install FUSE 2: <code>libfuse2t64</code> on Ubuntu 24.04,
+            <code>libfuse2</code> on older Ubuntu and Debian, <code>fuse2</code> on Arch.
+          </p>
+        </section>
+
+        <section id="packs">
+          <h2>Add your packs</h2>
+          <p>
+            Walls, floors, terrain, paths and roofs are built in, so you can draw a map right away.
+            Objects such as tables and barrels come from asset packs: packs made with Lumencarta
+            (<code>.lcpack</code>), also <a href="#own-packs">from your own images</a>, and the
+            DungeonDraft packs you own (<code>.dungeondraft_pack</code>).
+          </p>
+          <ol>
+            <li>Open <strong>Settings → Settings…</strong></li>
+            <li>Click <strong>Choose…</strong> next to <strong>Packs</strong>.</li>
+            <li>Pick the folder with your packs.</li>
+          </ol>
+          <p>
+            Lumencarta only reads the packs. It never changes them or copies them into a map. Under
+            <strong>Settings → Packs…</strong> you choose which packs a map uses.
+          </p>
+        </section>
+
+        <section id="first-map">
+          <h2>Draw your first map</h2>
+          <ol>
+            <li>Press <kbd>Ctrl+N</kbd> for a new map.</li>
+            <li>
+              Press <kbd>R</kbd> and drag a room. Drag a second one over its edge, and the two
+              merge.
+            </li>
+            <li>Press <kbd>D</kbd> and click a wall to set a door. <kbd>O</kbd> sets a window.</li>
+            <li>
+              Press <kbd>Ctrl+B</kbd> to show the asset browser and drag objects onto the map.
+            </li>
+            <li>
+              New maps are in full daylight. Open <strong>Map → Lighting…</strong> and click
+              <strong>Night</strong>.
+            </li>
+            <li>Press <kbd>I</kbd> and click to place a light. Drag to set how far it shines.</li>
+            <li>Press <kbd>Ctrl+S</kbd> to save and <kbd>Ctrl+E</kbd> to export.</li>
+          </ol>
+          <img
+            src="images/lights.webp"
+            alt="A warmly lit room, with light falling out through the door and window"
+            width="888"
+            height="592"
+            loading="lazy"
+          />
+          <p>Made a mistake? <kbd>Ctrl+Z</kbd> undoes it. One brush stroke is one step.</p>
+        </section>
+
+        <section id="tools">
+          <h2>Tools</h2>
+          <p>
+            Rooms, cuts, floors, water, openings and roofs use the same four shapes: rectangle,
+            ellipse, polygon and curve. Hold <kbd>Shift</kbd> while dragging an ellipse to get a
+            circle. Press <kbd>Enter</kbd> to finish a polygon or curve.
+          </p>
+          <table class="tools">
+            <tbody>
+              <tr>
+                <td><kbd>V</kbd></td>
+                <td>Navigate</td>
+                <td>Drag to move the view.</td>
+              </tr>
+              <tr>
+                <td><kbd>E</kbd></td>
+                <td>Select</td>
+                <td>
+                  Click any element to change it, drag to move it. Shift+click adds more. See
+                  <a href="#select">Select and arrange</a>.
+                </td>
+              </tr>
+              <tr>
+                <td><kbd>J</kbd></td>
+                <td>Picker</td>
+                <td>Click an element to go on with its look and tool.</td>
+              </tr>
+              <tr>
+                <td><kbd>R</kbd></td>
+                <td>Room</td>
+                <td>Draw a room. Overlapping rooms merge.</td>
+              </tr>
+              <tr>
+                <td><kbd>C</kbd></td>
+                <td>Cut</td>
+                <td>Cut a shape out of rooms.</td>
+              </tr>
+              <tr>
+                <td><kbd>W</kbd></td>
+                <td>Wall</td>
+                <td>Click points. Enter ends an open wall; the first point closes it.</td>
+              </tr>
+              <tr>
+                <td><kbd>D</kbd></td>
+                <td>Door</td>
+                <td>Click on a wall, straight or curved.</td>
+              </tr>
+              <tr>
+                <td><kbd>O</kbd></td>
+                <td>Window</td>
+                <td>Click on a wall.</td>
+              </tr>
+              <tr>
+                <td><kbd>M</kbd></td>
+                <td>Move</td>
+                <td>Drag a room or wall. Its doors move with it.</td>
+              </tr>
+              <tr>
+                <td><kbd>P</kbd></td>
+                <td>Path</td>
+                <td>
+                  Click the points of a road or river. Enter ends it. See
+                  <a href="#colours">Colours and edges</a> for its ends and curve.
+                </td>
+              </tr>
+              <tr>
+                <td><kbd>L</kbd></td>
+                <td>Floor</td>
+                <td>Paint floor without walls.</td>
+              </tr>
+              <tr>
+                <td><kbd>A</kbd></td>
+                <td>Water</td>
+                <td>Draw a lake. "Cut island" cuts land out of it.</td>
+              </tr>
+              <tr>
+                <td><kbd>B</kbd></td>
+                <td>Scatter</td>
+                <td>Choose objects in the asset browser, then paint them.</td>
+              </tr>
+              <tr>
+                <td><kbd>I</kbd></td>
+                <td>Light</td>
+                <td>Click to place a light, drag to set its range.</td>
+              </tr>
+              <tr>
+                <td><kbd>T</kbd></td>
+                <td>Terrain</td>
+                <td>Paint ground with a soft brush.</td>
+              </tr>
+              <tr>
+                <td><kbd>H</kbd></td>
+                <td>Opening</td>
+                <td>Cut a hole into this floor, so the floor below shows.</td>
+              </tr>
+              <tr>
+                <td><kbd>U</kbd></td>
+                <td>Stairs</td>
+                <td>Drag a rectangle for stairs, a ladder or a trapdoor.</td>
+              </tr>
+              <tr>
+                <td><kbd>K</kbd></td>
+                <td>Mood brush</td>
+                <td>Paint gloom, grime, blood or a lit patch.</td>
+              </tr>
+              <tr>
+                <td><kbd>Q</kbd></td>
+                <td>Roof</td>
+                <td>Draw the outline of a building.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="select">
+          <h2>Select and arrange</h2>
+          <p>
+            With the Select tool <kbd>E</kbd>, Shift+click adds elements of any kind: objects,
+            rooms, walls, paths, lights. Or drag a box from an empty spot. What you selected moves
+            and is deleted together, and one <kbd>Ctrl+Z</kbd> brings it back. With several elements
+            of one kind, the panel changes all of them.
+          </p>
+          <ul>
+            <li>
+              <strong>Select similar</strong> <kbd>Y</kbd> finds everything on the floor that looks
+              the same, for example every red chair. Locked and hidden layers are left out.
+            </li>
+            <li>
+              <strong>Align</strong> objects and lights with the buttons in the panel. They go to
+              the element you clicked first, which has a green outline. After a box, they go to the
+              outer edges of the selection.
+            </li>
+            <li>
+              <strong>Spread across</strong> and <strong>Spread down</strong> make the gaps between
+              three or more equal.
+            </li>
+          </ul>
+          <h3>Picker</h3>
+          <p>
+            Press <kbd>J</kbd> and click an element. A picked object hangs on the pointer, and every
+            click places a copy with the same size, turn and colours; <kbd>Escape</kbd> ends it. For
+            everything else, Lumencarta switches to the right tool with the same texture and
+            colours.
+          </p>
+        </section>
+
+        <section id="colours">
+          <h2>Colours and edges</h2>
+          <p>
+            Select an object, room, wall, door, path or painted floor and open
+            <strong>Colours</strong> in its panel. Rooms have one part for the walls and one for the
+            floor.
+          </p>
+          <ul>
+            <li>
+              <strong>Tint</strong> gives it a colour. Many objects have a part made for this, such
+              as the blanket of a bed: only that part changes. On other images you choose whether
+              the tint lies over their colours or replaces them.
+            </li>
+            <li>
+              <strong>Hue, saturation, brightness and contrast</strong> change the colours of the
+              image itself. Use them to make images from different packs fit together.
+            </li>
+            <li><strong>Reset colours</strong> goes back to the image as it is.</li>
+          </ul>
+          <img
+            src="images/colours.webp"
+            alt="Three rooms with the same textures in blue, warm and green colours"
+            width="889"
+            height="593"
+            loading="lazy"
+          />
+          <h3>Soft floor edges</h3>
+          <p>
+            Select a painted floor and turn on <strong>Soft edge</strong>. It fades out over the
+            width you set, always inside its shape. <strong>Only the edge</strong> turns it round:
+            solid outside, see-through in the middle.
+          </p>
+          <h3>Paths</h3>
+          <p>
+            The panel of the Path tool sets how a path runs out: softly, or to a point under
+            <strong>Points, curve, texture</strong>. There you also choose how round it runs and
+            where its texture starts. <strong>Reverse</strong> turns a selected path round, so a
+            cliff faces the other way.
+          </p>
+        </section>
+
+        <section id="light">
+          <h2>Light and mood</h2>
+          <p>
+            Walls and closed doors stop light. Windows let it through. The light becomes part of the
+            exported image.
+          </p>
+          <ul>
+            <li>
+              <strong>Map → Lighting…</strong> sets how dark the map is without lights, and adds the
+              sun or moon with its direction and height. A low sun makes long shadows.
+            </li>
+            <li><strong>Map → Shadows…</strong> sets the shadows of walls and objects.</li>
+            <li>
+              <strong>Map → Look…</strong> grades the colours of the whole map and darkens its
+              edges.
+            </li>
+            <li>The mood brush <kbd>K</kbd> changes single spots.</li>
+          </ul>
+          <img
+            src="images/mood.webp"
+            alt="A dark map with two warm lights and one cold light"
+            width="889"
+            height="593"
+            loading="lazy"
+          />
+        </section>
+
+        <section id="floors">
+          <h2>Floors and roofs</h2>
+          <p>
+            Use the layer bar (<kbd>Ctrl+L</kbd>) to add a floor above or below. Click a floor to go
+            to it, double-click to rename it, and drag it to change the order. <kbd>PageUp</kbd> and
+            <kbd>PageDown</kbd> switch floors.
+          </p>
+          <p>
+            The floor below shows dimmed, so walls line up. Turn this off under
+            <strong>View → Floor below</strong>. Join floors with the Stairs tool <kbd>U</kbd> and
+            cut galleries with the Opening tool <kbd>H</kbd>.
+          </p>
+          <img
+            src="images/floors.webp"
+            alt="An upper floor with stairs above a dimmed lower floor"
+            width="913"
+            height="588"
+            loading="lazy"
+          />
+          <p>
+            Draw roofs with <kbd>Q</kbd>. Hip roofs fit any outline; gable roofs need a rectangle.
+            Turn off <strong>View → Roofs</strong> to see only their outlines and edit the rooms
+            inside.
+          </p>
+        </section>
+
+        <section id="export">
+          <h2>Export</h2>
+          <p>Press <kbd>Ctrl+E</kbd> and choose a format:</p>
+          <ul>
+            <li>
+              <strong>Foundry scene (<code>.lcscene</code>):</strong> all floors in one scene for
+              Foundry V14, with walls, doors, lights, stairs and roofs.
+            </li>
+            <li>
+              <strong>Universal VTT (<code>.dd2vtt</code>):</strong> one floor with walls, doors and
+              lights, for Foundry and other tabletops.
+            </li>
+            <li><strong>PNG or WebP:</strong> only the image of one floor.</li>
+          </ul>
+          <p>
+            Set the image size by its longest side, or choose the pixels per grid cell yourself.
+            Foundry may load very large images slowly.
+          </p>
+        </section>
+
+        <section id="foundry">
+          <h2>Foundry VTT</h2>
+          <p>
+            For <code>.lcscene</code> files, install the
+            <a href="https://github.com/MrTheBino/lumencarta-importer">Lumencarta Importer</a> in
+            Foundry V14:
+          </p>
+          <ol>
+            <li>Open <strong>Add-on Modules → Install Module</strong>.</li>
+            <li>
+              Paste this address into <strong>Manifest URL</strong> and click
+              <strong>Install</strong>.
+            </li>
+            <li>Enable "Lumencarta Importer" in your world's module settings.</li>
+          </ol>
+          <pre><code>https://github.com/MrTheBino/lumencarta-importer/releases/latest/download/module.json</code></pre>
+          <p>For <code>.dd2vtt</code> files, use any Universal VTT importer.</p>
+          <p>
+            The light is already in the image. Lumencarta therefore exports its lights as weak
+            vision lights, so Foundry does not light the map twice. You can change this under
+            <strong>Map → Lighting…</strong>, "Lights in Foundry".
+          </p>
+        </section>
+
+        <section id="own-packs">
+          <h2>Make your own pack</h2>
+          <p>
+            Click <strong>Pack editor</strong> in the top bar. Add images by dropping them in, sort
+            them into objects, walls, floors and other kinds, and give them tags. "Try on the map"
+            loads the pack before you save it.
+          </p>
+          <p>
+            The result is one <code>.lcpack</code> file that others can load. Only add images you
+            may share. DungeonDraft packs cannot be opened or copied from.
+          </p>
+          <img
+            src="images/pack-editor.webp"
+            alt="The pack editor with two images in a new pack"
+            width="1280"
+            height="679"
+            loading="lazy"
+          />
+        </section>
+
+        <section id="keys">
+          <h2>Keyboard shortcuts</h2>
+          <p>
+            The keys of the tools are listed <a href="#tools">under Tools</a>. Press
+            <kbd>F1</kbd> in Lumencarta for the full list.
+          </p>
+          <table class="keys">
+            <tbody>
+              <tr>
+                <td><kbd>Ctrl+N</kbd></td>
+                <td>New map</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+O</kbd></td>
+                <td>Open</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+S</kbd></td>
+                <td>Save</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+Shift+S</kbd></td>
+                <td>Save as</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+E</kbd></td>
+                <td>Export</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+Z</kbd></td>
+                <td>Undo</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+Shift+Z</kbd> <kbd>Ctrl+Y</kbd></td>
+                <td>Redo</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl+D</kbd></td>
+                <td>Duplicate the selected objects</td>
+              </tr>
+              <tr>
+                <td><kbd>Y</kbd></td>
+                <td>Select everything that looks the same</td>
+              </tr>
+              <tr>
+                <td><kbd>Delete</kbd></td>
+                <td>Delete the selection</td>
+              </tr>
+              <tr>
+                <td><kbd>X</kbd></td>
+                <td>Mirror the selected objects</td>
+              </tr>
+              <tr>
+                <td><kbd>[</kbd> <kbd>]</kbd></td>
+                <td>Send backward, bring forward</td>
+              </tr>
+              <tr>
+                <td><kbd>Space</kbd></td>
+                <td>Hold to move the view with the mouse</td>
+              </tr>
+              <tr>
+                <td><kbd>F</kbd></td>
+                <td>Fit the map into the window</td>
+              </tr>
+              <tr>
+                <td><kbd>+</kbd> <kbd>-</kbd></td>
+                <td>Zoom in, zoom out</td>
+              </tr>
+              <tr>
+                <td><kbd>G</kbd></td>
+                <td>Show or hide the grid</td>
+              </tr>
+              <tr>
+                <td><kbd>S</kbd></td>
+                <td>Snap to the grid on or off</td>
+              </tr>
+              <tr>
+                <td><kbd>Escape</kbd></td>
+                <td>Cancel drawing or clear the selection</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="files">
+          <h2>Files and updates</h2>
+          <p>
+            Maps stay where you save them. Lumencarta also keeps a copy of unsaved work and offers
+            it after a crash. Your own file changes only when you save.
+          </p>
+          <ul>
+            <li>Settings and plugins: <code>.config/lumencarta</code> in your user folder</li>
+            <li>
+              Cache, recovery copies and crash reports: <code>.cache/lumencarta</code> in your user
+              folder
+            </li>
+          </ul>
+          <p>These folders are the same on all systems. Uninstalling leaves them in place.</p>
+          <p>
+            Maps saved with version 0.17 or newer cannot be opened in older versions. Maps from
+            older versions open as before.
+          </p>
+          <p>
+            Lumencarta does not look for new versions. Download the new file and install it over the
+            old one; your settings stay.
+          </p>
+        </section>
+
+        <section id="help">
+          <h2>Get help</h2>
+          <p>
+            <a href="https://github.com/MrTheBino/Lumencarta/issues">Open an issue on GitHub</a>
+            with your system, the version from the window title and what you did. Crash reports are
+            in <code>.cache/lumencarta/logs</code>; Lumencarta never sends them anywhere. Please do
+            not attach purchased packs.
+          </p>
+          <p>
+            The GitHub repository explains
+            <a href="https://github.com/MrTheBino/Lumencarta/blob/main/docs/setup-claude.md"
+              >how to connect Claude</a
+            >.
+          </p>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <div class="inner">
+        <span
+          >Lumencarta is not affiliated with DungeonDraft or Foundry VTT. It ships without object
+          assets.</span
+        ><a href="./">Home</a><a href="https://github.com/MrTheBino/Lumencarta">Source code</a
+        ><a href="https://github.com/MrTheBino/Lumencarta/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>

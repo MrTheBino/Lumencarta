@@ -257,7 +257,7 @@ terrain, free-standing doors (Lumencarta's doors always sit in a wall).
 ## State on 2026-12-12
 
 Built, tested and merged into `main`; the references are approved (Q-158). Version set to 0.17.0.
-Still open from P17-12: the website guide, which is not in the repository yet.
+The website guide in `site/` covers the new functions (P17-12).
 
 | Check                                             | Result                                 |
 | ------------------------------------------------- | -------------------------------------- |

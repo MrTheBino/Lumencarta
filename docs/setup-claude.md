@@ -14,7 +14,7 @@ finished lines for both, see [install.md](install.md#connect-claude-optional). C
 - Node.js 26 or newer (as the repository requires).
 - The MCP server: in the repository, build it with `pnpm build:mcp`; it is
   `packages/mcp/dist/server.js`.
-- Optional: your DungeonDraft pack folder, set once in the Lumencarta app ("Packs") or with the
+- Optional: the folder with your asset packs, set once in the Lumencarta app ("Packs") or with the
   environment variable `LUMENCARTA_PACKS_DIR`. Without packs, Claude uses the built-in textures and
   has no objects to place.
 

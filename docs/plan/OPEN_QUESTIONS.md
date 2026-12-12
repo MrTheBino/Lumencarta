@@ -34,6 +34,15 @@ Raised by: agent, 2026-12-12.
 
 ## Resolved
 
+### Q-159 · Phase 10 · Reference image of the About dialog
+
+Its text no longer names DungeonDraft packs as what Lumencarta is about (the maintainer, 2026-12-12:
+they are one feature, not the main one). Changed: `about-dialog.png`. Candidate:
+`~/Daten/tmp/lumencarta_abnahme_about017/`.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** approved as reference.
+
 ### Q-158 · Phase 17 · Reference images and reference file
 
 Candidates in `~/Daten/tmp/lumencarta_abnahme_phase17/`.

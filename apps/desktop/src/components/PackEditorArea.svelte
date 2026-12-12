@@ -259,7 +259,7 @@
           + Roof style…
         </button>
         <small class="hint">
-          Choose a folder with the four images tiles, edge, ridge and hip, as in DungeonDraft.
+          Choose a folder with the four images tiles, edge, ridge and hip.
         </small>
       {:else}
         <button onclick={() => void editor.addImages(addKind)} data-testid="pack-add-images">
