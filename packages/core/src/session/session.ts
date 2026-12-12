@@ -8,6 +8,7 @@ import { createMap, NEW_MAP_DEFAULTS, type NewMapOptions } from '../model/factor
 import type { IdGenerator } from '../model/ids';
 import { checkElements } from '../elements/validate';
 import { checkInvariants } from '../model/invariants';
+import { openPicturePath, storedPicturePath, withPicturePaths } from '../file/picture-paths';
 import type { MapState } from '../model/types';
 import type { ExtensionRegistry } from '../registry/registry';
 import type { PluginError } from '../plugin-commands/definitions';
@@ -242,7 +243,8 @@ export class EditorSession {
         ok: false,
         error: { code: parsed.error.code, message: `${path}: ${parsed.error.message}` },
       };
-    this.document.replace(parsed.map);
+    // Pictures beside or below the map file are stored relative to it (Q-160).
+    this.document.replace(withPicturePaths(parsed.map, (p) => openPicturePath(p, path)));
     this.#path = path;
     return { ok: true, migratedFrom: parsed.migratedFrom, ...this.snapshot() };
   }
@@ -288,7 +290,8 @@ export class EditorSession {
       return fail('wrong_extension', `Map files must end in ${FILE_EXTENSION}: "${target}"`);
     }
     try {
-      await this.options.files.write(target, serializeMap(this.document.state));
+      const stored = withPicturePaths(this.document.state, (p) => storedPicturePath(p, target));
+      await this.options.files.write(target, serializeMap(stored));
     } catch (error) {
       return fail('file_error', `Cannot write "${target}": ${messageOf(error)}`);
     }

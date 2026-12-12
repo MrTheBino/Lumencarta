@@ -1,7 +1,14 @@
 <script lang="ts">
-  import { BUILTIN_TEXTURES, isTerrainElement, type TextureRef } from '@lumencarta/core';
+  import {
+    BUILTIN_TEXTURES,
+    isTerrainElement,
+    type SlotNumber,
+    type SurfaceColor,
+    type TextureRef,
+  } from '@lumencarta/core';
   import { resolveActiveLayer, type EditorController } from '../editor/controller';
   import type { EditorUiState } from '../editor/ui-state.svelte';
+  import ColorFields from './ColorFields.svelte';
   import TexturePicker from './TexturePicker.svelte';
 
   interface Props {
@@ -16,18 +23,18 @@
       : (ref.path.split('/').pop() ?? ref.path);
 
   /** The terrain of the active layer (none until the first stroke: built-in defaults). */
-  const slots = $derived.by((): readonly TextureRef[] => {
+  const terrain = $derived.by(() => {
     const map = ui.map;
     const target = map ? resolveActiveLayer(map, ui.activeLayerId) : null;
     const layer = map?.floors
       .find((f) => f.id === target?.floorId)
       ?.layers.find((l) => l.id === target?.layerId);
-    const terrain = layer?.elements.find(isTerrainElement);
-    return (
-      terrain?.slots ??
-      BUILTIN_TEXTURES.filter((t) => t.kind === 'terrain').map((t) => ({ builtin: t.id }))
-    );
+    return layer?.elements.find(isTerrainElement);
   });
+  const slots = $derived<readonly TextureRef[]>(
+    terrain?.slots ??
+      BUILTIN_TEXTURES.filter((t) => t.kind === 'terrain').map((t) => ({ builtin: t.id })),
+  );
 
   const current = $derived(slots[ui.terrainSlot - 1]);
 
@@ -66,6 +73,16 @@
       onchoose={chooseTexture}
     />
   </label>
+  {#if current}
+    <ColorFields
+      value={terrain?.colors?.[String(ui.terrainSlot) as SlotNumber]}
+      title={`Colours of slot ${String(ui.terrainSlot)}`}
+      testid="terrain-color"
+      onchange={(color: SurfaceColor | null) => {
+        controller.setTerrainColor(ui.terrainSlot, color);
+      }}
+    />
+  {/if}
   <label>
     Size {ui.brushSize.toFixed(1)} cells
     <input

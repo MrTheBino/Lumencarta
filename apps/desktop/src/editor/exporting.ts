@@ -27,6 +27,8 @@ export interface ExportRequest {
   readonly maxTile?: number;
   /** Draw the roofs on top (default off: players need to see inside, Q-114). */
   readonly roofs?: boolean;
+  /** Draw the floor's tracing image under the map (default off every time, Q-161). */
+  readonly tracing?: boolean | undefined;
 }
 
 export interface ExportResult {
@@ -198,6 +200,8 @@ export interface PreviewOptions {
   readonly ambient: string | null;
   /** Part of the map in cells; null: the whole map. */
   readonly region: { x: number; y: number; width: number; height: number } | null;
+  /** The floor's tracing image over the map, or it alone (ADR-0028). */
+  readonly tracing?: 'none' | 'over' | 'only' | undefined;
 }
 
 /**
@@ -230,6 +234,7 @@ export async function renderPreview(
       light: options.light,
       ...(options.ambient !== null && { ambient: options.ambient }),
       ...(options.region !== null && { region: options.region }),
+      ...(options.tracing && options.tracing !== 'none' && { tracing: options.tracing }),
     },
     (rows) => {
       rgba.set(rows.rgba, rows.y * size.width * 4);
@@ -287,6 +292,7 @@ export async function exportMap(
         ...(request.light !== undefined && { light: request.light }),
         ...(request.ambient !== undefined && { ambient: request.ambient }),
         ...(request.roofs === true && { roofs: 'with' as const }),
+        ...(request.tracing === true && { tracing: 'under' as const }),
         onTile: progressReporter(onProgress),
       },
       async (rows) => {

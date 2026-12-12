@@ -71,6 +71,47 @@ describe('recolouring', () => {
     );
   });
 
+  it('a gradient gives every brightness its colour, after the changes', () => {
+    const gradient = [
+      { at: 0, color: '000000' },
+      { at: 0.5, color: 'ff0000' },
+      { at: 1, color: 'ffffff' },
+    ];
+    expect(apply([0, 0, 0], { gradient })).toEqual([0, 0, 0]);
+    expect(apply([255, 255, 255], { gradient })).toEqual([255, 255, 255]);
+    expect(apply([51, 51, 51], { gradient })).toEqual([102, 0, 0]); // 0.2 of 0.5
+    // Brightness as the eye sees it: pure green is much brighter than pure blue.
+    expect(apply([0, 0, 255], { gradient })).toEqual([37, 0, 0]);
+    expect(apply([0, 255, 0], { gradient })).toEqual([255, 110, 110]);
+    expect(apply([51, 51, 51], { gradient, adjust: { brightness: -1 } })).toEqual([0, 0, 0]);
+    // A two-colour gradient from black to white leaves greys as they are.
+    const plain = [
+      { at: 0, color: '000000' },
+      { at: 1, color: 'ffffff' },
+    ];
+    for (const v of [0, 1, 77, 200, 255])
+      expect(apply([v, v, v], { gradient: plain })).toEqual([v, v, v]);
+  });
+
+  it('a gradient takes only the colourable part of a colourable image', () => {
+    const gradient = [
+      { at: 0, color: '000000' },
+      { at: 1, color: '00ff00' },
+    ];
+    expect(apply([200, 0, 0], { gradient }, LIMITS)).toEqual([0, 200, 0]); // by its red channel
+    expect(apply([140, 92, 50], { gradient }, LIMITS)).toEqual([140, 92, 50]);
+  });
+
+  it('changes colours under alpha 0 only when asked to (terrain)', () => {
+    const c = recolorOf({ tint: '000000' }, 'multiply');
+    if (!c) throw new Error('nothing to apply');
+    const px = Uint8ClampedArray.from([9, 8, 7, 0]);
+    recolorPixels(px, c);
+    expect([...px]).toEqual([9, 8, 7, 0]);
+    recolorPixels(px, c, undefined, true);
+    expect([...px]).toEqual([0, 0, 0, 0]);
+  });
+
   it('one key per look: the mode counts only with a tint', () => {
     const key = (c: SurfaceColor) => {
       const r = recolorOf(c, 'multiply');

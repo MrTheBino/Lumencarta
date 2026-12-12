@@ -3,6 +3,7 @@ import { LUMENCARTA_VERSION, type ExtensionRegistry } from '@lumencarta/core';
 import type { CatalogService } from './catalog-service';
 import { catalogTools } from './catalog-tools';
 import { packTools } from './pack-tools';
+import { checkingPicture, type PictureSize } from './tracing-tool';
 import { commandTools, pluginTools, sessionTools, type SessionCall, type ToolSpec } from './tools';
 
 export const SERVER_NAME = 'lumencarta';
@@ -18,6 +19,8 @@ export interface ServerOptions {
   readonly resolvePath: (path: string) => string;
   /** Pack catalog; without it the catalog tools and resource are not offered. */
   readonly catalog?: CatalogService;
+  /** Reads the size of picture files; without it tracing images are taken unseen. */
+  readonly pictureSize?: PictureSize;
   /** More tools, e.g. `list_plugins`. */
   readonly extraTools?: readonly ToolSpec[];
 }
@@ -58,6 +61,37 @@ function checkingReferences(tool: ToolSpec, catalog: CatalogService): ToolSpec {
   };
 }
 
+/**
+ * `scatter_assets` with the sizes of all pack images on the layer's floor and of the objects
+ * themselves, so `avoid` keeps their whole images apart (Q-162).
+ */
+function knowingSizes(tool: ToolSpec, catalog: CatalogService): ToolSpec {
+  return {
+    ...tool,
+    run: async (args, call) => {
+      if (args['avoid'] === undefined) return tool.run(args, call);
+      const state = (await call({ op: 'getState' })) as {
+        map?: { floors?: readonly { layers: readonly { id: string }[] }[] };
+      };
+      const floor = state.map?.floors?.find((f) => f.layers.some((l) => l.id === args['layerId']));
+      const refs = new Map(
+        [...assetReferences(args['assets']), ...assetReferences(floor)].map((r) => [
+          `${r.pack}\0${r.path}`,
+          { pack: r.pack, path: r.path },
+        ]),
+      );
+      const sizes = await catalog
+        .imageSizes([...refs.values()])
+        .catch(() => new Map<string, never>());
+      const imageSizes = [...refs].flatMap(([key, ref]) => {
+        const size = sizes.get(key);
+        return size ? [{ ...ref, ...size }] : [];
+      });
+      return tool.run({ ...args, imageSizes }, call);
+    },
+  };
+}
+
 /** Builds the MCP server with one tool per public command plus the session tools. */
 export function createServer(options: ServerOptions): McpServer {
   const server = new McpServer(
@@ -69,11 +103,21 @@ export function createServer(options: ServerOptions): McpServer {
     },
   );
 
+  const { pictureSize } = options;
   const tools = [
     ...sessionTools(options.resolvePath),
-    ...commandTools(options.registry).map((tool) =>
-      options.catalog ? checkingReferences(tool, options.catalog) : tool,
-    ),
+    ...commandTools(options.registry, options.resolvePath)
+      .map((tool) =>
+        pictureSize && tool.name === 'set_tracing_image'
+          ? checkingPicture(tool, pictureSize)
+          : tool,
+      )
+      .map((tool) =>
+        options.catalog && tool.name === 'scatter_assets'
+          ? knowingSizes(tool, options.catalog)
+          : tool,
+      )
+      .map((tool) => (options.catalog ? checkingReferences(tool, options.catalog) : tool)),
     ...pluginTools(options.registry, options.resolvePath),
     ...(options.catalog ? catalogTools(options.catalog, () => mapPacksOf(options.call)) : []),
     ...packTools(options.resolvePath),

@@ -71,9 +71,12 @@ export interface FormatSpec {
  *   rooms `wallColor` and `floorColor`), `tintMode` and `adjust` on assets; `flip`, `offset`,
  *   `taperStart`, `taperEnd` and `smoothness` on paths; `edge` on painted floors. Nothing to
  *   migrate (absent: as before).
+ * - v22 (phase 18): optional `tracing` on floors (ADR-0028; the picture's path is relative to the
+ *   map file when the picture lies beside or below it), `colors` on terrain (by slot number) and
+ *   `gradient` in colours and on assets. Nothing to migrate (absent: as before).
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 21,
+  currentVersion: 22,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -95,6 +98,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 18, migrate: (map) => map },
     { from: 19, migrate: (map) => map },
     { from: 20, migrate: (map) => map },
+    { from: 21, migrate: (map) => map },
   ],
 };
 

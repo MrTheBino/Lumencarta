@@ -134,10 +134,12 @@ const EXAMPLE_NOTE =
   'IDs in the example refer to an example map; call get_map_state to get the real IDs of the open map.';
 
 /** One MCP tool per public command (CLAUDE.md: every command is an MCP tool). */
-export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
-  return registry.commands
-    .list()
-    .filter((c) => !c.internal)
+export function commandTools(
+  registry: ExtensionRegistry,
+  resolvePath: (path: string) => string = (path) => path,
+): ToolSpec[] {
+  const commands = registry.commands.list().filter((c) => !c.internal);
+  return commands
     .map((command) => {
       const schema = command.params;
       if (!(schema instanceof z.ZodObject)) {
@@ -158,7 +160,8 @@ export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
           return [key, field.optional()];
         }),
       );
-      const inputSchema = schema.extend(optionalIds);
+      const hidden = (command.hostParams ?? []).map((key) => [key, true] as const);
+      const inputSchema = schema.extend(optionalIds).omit(Object.fromEntries(hidden));
       const generatedNote =
         command.generatedIds.length > 0
           ? ` Leave out ${command.generatedIds.map((k) => `\`${k}\``).join(', ')} to get new IDs generated; they are returned in \`generated\`.`
@@ -171,7 +174,30 @@ export function commandTools(registry: ExtensionRegistry): ToolSpec[] {
         toRequest: (args) => ({ op: 'dispatch', invocation: { type: command.type, params: args } }),
         shape: shortDispatchResult,
       });
-    });
+    })
+    .map((tool, i) => absolutePaths(tool, commands[i]?.filePaths ?? [], resolvePath));
+}
+
+/** The tool with the given file path arguments made absolute (the app has another folder). */
+function absolutePaths(
+  tool: ToolSpec,
+  names: readonly string[],
+  resolvePath: (path: string) => string,
+): ToolSpec {
+  if (names.length === 0) return tool;
+  return {
+    ...tool,
+    run: (args, call) =>
+      tool.run(
+        Object.fromEntries(
+          Object.entries(args).map(([k, v]) => [
+            k,
+            names.includes(k) && typeof v === 'string' ? resolvePath(v) : v,
+          ]),
+        ),
+        call,
+      ),
+  };
 }
 
 /**
@@ -446,8 +472,12 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
         .boolean()
         .optional()
         .describe('Draw the roofs on top (default false: players need to see inside)'),
+      tracing: z
+        .boolean()
+        .optional()
+        .describe("Draw the floor's tracing image under the map (default false)"),
     }),
-    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient, roofs }) => ({
+    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient, roofs, tracing }) => ({
       op: 'export',
       path: resolvePath(String(path)),
       format,
@@ -457,6 +487,7 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
       light: light !== false,
       ambient: typeof ambient === 'string' ? ambient : null,
       roofs: roofs === true,
+      ...(tracing === true && { tracing }),
     }),
   });
 }
@@ -475,6 +506,7 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
       'Returns an image of the map as it will be exported: one floor, visible layers, with the baked light (lights, ambient light, shadows of walls, closed doors and light-blocking objects). ' +
       'Use it to check layout, textures and lighting after changes. region (cells) shows only a part, e.g. one room, larger. ' +
       'light false shows it without light; ambient "rrggbb" tries another ambient light (e.g. "4d4d4d" night) without changing the map. ' +
+      'tracing "over" lays the floor\'s tracing image (set_tracing_image) over the map at its opacity, "only" shows the picture alone: the same region once with "only" and once without compares both. ' +
       'Works with or without the editor running (without it, the app renders hidden; the first call takes a few seconds).' +
       '\n\nExample: {"maxSize":768,"region":{"x":4,"y":2,"width":8,"height":6}}',
     inputSchema: z.object({
@@ -503,8 +535,12 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
         .regex(/^[0-9a-f]{6}$/)
         .optional()
         .describe('Ambient light "rrggbb" instead of the map\'s'),
+      tracing: z
+        .enum(['none', 'over', 'only'])
+        .optional()
+        .describe("The floor's tracing image over the map, or it alone (default none)"),
     }),
-    toRequest: ({ maxSize, region, floorId, light, ambient }) => ({
+    toRequest: ({ maxSize, region, floorId, light, ambient, tracing }) => ({
       op: 'preview',
       ...(typeof maxSize === 'number' && { maxSize }),
       ...(region !== undefined && {
@@ -513,6 +549,7 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
       floorId: typeof floorId === 'string' ? floorId : null,
       light: light !== false,
       ambient: typeof ambient === 'string' ? ambient : null,
+      ...((tracing === 'over' || tracing === 'only') && { tracing }),
     }),
   });
 }

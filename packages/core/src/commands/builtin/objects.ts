@@ -7,7 +7,7 @@ import {
   storedAssetColor,
   type AssetElement,
 } from '../../elements/asset';
-import { colorAdjustSchema, tintModeSchema } from '../../elements/surface-color';
+import { colorAdjustSchema, gradientSchema, tintModeSchema } from '../../elements/surface-color';
 import { colorSchema, idSchema, objectShadowSchema, wallShadowSchema } from '../../model/schema';
 import { OBJECT_HEIGHT_LIMITS } from '../../model/sun';
 import type { Element, ShadowStyle } from '../../model/types';
@@ -28,6 +28,7 @@ const changeSchema = z
     mirror: z.boolean().optional(),
     tint: colorSchema.nullable().optional(),
     tintMode: tintModeSchema.optional(),
+    gradient: gradientSchema.nullable().optional(),
     adjust: colorAdjustSchema.nullable().optional(),
     shadow: assetShadowSchema.optional(),
     blocksLight: z.boolean().optional(),
@@ -47,7 +48,7 @@ export const updateAssets = defineCommand({
   title: 'Change objects',
   description:
     'Changes one or several placed assets in one undo step: position (x, y in map pixels, or dx, dy to move by), rotation (degrees clockwise), ' +
-    'scale, mirror, tint ("rrggbb" or null), tintMode and adjust (as in place_asset; adjust null: none), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
+    'scale, mirror, tint ("rrggbb" or null), tintMode, adjust and gradient (as in place_asset; null: none; a tint takes the place of a gradient and the other way round), shadow ("default", "none" or own values), blocksLight (casts light shadows by its outline), ' +
     'height (cells, for the long shadows of moon or sun light; null: the default for its kind, e.g. trees 4, tables 0.75, rugs 0), ' +
     'opacity (0–1, 1 = opaque; the drop shadow fades with it). Leave out what stays the same. ' +
     'layerId moves them to another layer (on top); order "front" / "back" moves them within their layer.',
@@ -63,6 +64,8 @@ export const updateAssets = defineCommand({
     const byId = new Map(p.assets.map((a) => [a.id, a]));
     if (byId.size !== p.assets.length)
       return fail('invalid_params', 'Each asset may appear only once.');
+    if (p.assets.some((a) => a.tint && a.gradient))
+      return fail('invalid_params', 'Give either a tint or a gradient, not both.');
     // Find every asset first: all or nothing.
     const where = new Map<string, { floor: number; layer: number }>();
     state.floors.forEach((f, fi) => {
@@ -90,7 +93,9 @@ export const updateAssets = defineCommand({
       delete (plain as { opacity?: number }).opacity;
       delete (plain as { tintMode?: unknown }).tintMode;
       delete (plain as { adjust?: unknown }).adjust;
-      const tint = c.tint === undefined ? e.tint : c.tint;
+      delete (plain as { gradient?: unknown }).gradient;
+      // The newly given one of tint and gradient replaces the other.
+      const tint = c.tint === undefined ? (c.gradient ? null : e.tint) : c.tint;
       const blocks = c.blocksLight ?? e.blocksLight === true;
       const height = c.height === undefined ? e.height : (c.height ?? undefined);
       const opacity = c.opacity ?? e.opacity ?? 1;
@@ -109,6 +114,7 @@ export const updateAssets = defineCommand({
           tint,
           c.tintMode ?? e.tintMode,
           c.adjust === undefined ? e.adjust : c.adjust,
+          c.gradient === undefined ? e.gradient : c.gradient,
         ),
         shadow: c.shadow ?? e.shadow,
       };

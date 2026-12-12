@@ -30,6 +30,7 @@
         <a href="#install">Install</a>
         <a href="#packs">Add your packs</a>
         <a href="#first-map">Draw your first map</a>
+        <a href="#tracing">Draw after a picture</a>
         <a href="#tools">Tools</a>
         <a href="#select">Select and arrange</a>
         <a href="#colours">Colours and edges</a>
@@ -137,6 +138,34 @@
           <p>Made a mistake? <kbd>Ctrl+Z</kbd> undoes it. One brush stroke is one step.</p>
         </section>
 
+        <section id="tracing">
+          <h2>Draw after a picture</h2>
+          <p>
+            You have a picture of a map, for example from an adventure, and want to rebuild it. Open
+            <strong>Map → Tracing image…</strong> and choose the file.
+          </p>
+          <ol>
+            <li>
+              Click <strong>1. Size…</strong>, then two corners of the picture's grid in the same
+              row or column, far apart. Type how many cells lie between them and click
+              <strong>Apply</strong>.
+            </li>
+            <li>
+              Click <strong>2. Position…</strong>, then one corner of the picture's grid. The
+              picture moves onto the grid of your map.
+            </li>
+            <li>
+              Draw. Lay the picture <strong>over the map</strong> to compare, and hide it with
+              <strong>Show</strong>.
+            </li>
+          </ol>
+          <p>
+            Every floor has a picture of its own. Keep the file in the folder of the map: then you
+            can move both together. Exports leave the picture out, unless you switch it on each time
+            in the Export panel.
+          </p>
+        </section>
+
         <section id="tools">
           <h2>Tools</h2>
           <p>
@@ -215,7 +244,11 @@
               <tr>
                 <td><kbd>B</kbd></td>
                 <td>Scatter</td>
-                <td>Choose objects in the asset browser, then paint them.</td>
+                <td>
+                  Choose objects in the asset browser, then paint them. Under
+                  <strong>Keep off</strong> you choose what stays free: paths, water and buildings,
+                  or other objects. Inside a room only its walls stay free.
+                </td>
               </tr>
               <tr>
                 <td><kbd>I</kbd></td>
@@ -225,7 +258,10 @@
               <tr>
                 <td><kbd>T</kbd></td>
                 <td>Terrain</td>
-                <td>Paint ground with a soft brush.</td>
+                <td>
+                  Paint ground with a soft brush. Each of the eight slots has a texture and
+                  <a href="#colours">colours</a> of its own.
+                </td>
               </tr>
               <tr>
                 <td><kbd>H</kbd></td>
@@ -288,13 +324,19 @@
           <p>
             Select an object, room, wall, door, path or painted floor and open
             <strong>Colours</strong> in its panel. Rooms have one part for the walls and one for the
-            floor.
+            floor. The panel of the Terrain tool has the same for the chosen ground.
           </p>
           <ul>
             <li>
               <strong>Tint</strong> gives it a colour. Many objects have a part made for this, such
               as the blanket of a bed: only that part changes. On other images you choose whether
               the tint lies over their colours or replaces them.
+            </li>
+            <li>
+              <strong>Gradient…</strong> gives every brightness its own colour, from the dark to the
+              bright parts of the image: rust, ice or gold. Choose one from the list, or click on
+              the bar to add a colour and drag it. Save your own gradients under a name; they are
+              there for every map, and you can export and import them as a file.
             </li>
             <li>
               <strong>Hue, saturation, brightness and contrast</strong> change the colours of the

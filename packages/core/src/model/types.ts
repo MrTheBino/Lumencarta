@@ -1,5 +1,6 @@
 import type { Look } from './look';
 import type { Sun } from './sun';
+import type { TracingImage } from './tracing';
 /** Stable identifier of a map, floor, layer or element. Never reused within a map. */
 export type Id = string;
 
@@ -80,6 +81,8 @@ export interface Floor {
   readonly name: string;
   /** Layers from bottom to top. Always at least one. */
   readonly layers: readonly Layer[];
+  /** A picture to draw this floor after (ADR-0028); absent: none. */
+  readonly tracing?: TracingImage | undefined;
 }
 
 export interface Layer {

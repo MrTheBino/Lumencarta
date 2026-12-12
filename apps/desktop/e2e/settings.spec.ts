@@ -33,6 +33,7 @@ test('settings are saved, survive a restart and apply', async ({ page }) => {
       gridAtStart: false,
       snapAtStart: true,
       floorBelow: true,
+      gradients: [],
     },
     grid: false,
     snap: true,

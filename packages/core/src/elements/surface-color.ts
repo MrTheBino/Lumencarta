@@ -23,14 +23,66 @@ export type ColorAdjust = z.infer<typeof colorAdjustSchema>;
 export const tintModeSchema = z.enum(['recolor', 'multiply']);
 export type TintMode = z.infer<typeof tintModeSchema>;
 
+export const GRADIENT_LIMITS = { minStops: 2, maxStops: 8 } as const;
+
+/** One colour of a gradient and the brightness it stands for: 0 the darkest, 1 the brightest. */
+export const gradientStopSchema = z
+  .object({ at: z.number().min(0).max(1), color: colorSchema })
+  .strict();
+export type GradientStop = z.infer<typeof gradientStopSchema>;
+
+/** A colour gradient (phase 18): what each brightness of an image becomes. */
+export const gradientSchema = z
+  .array(gradientStopSchema)
+  .min(GRADIENT_LIMITS.minStops, 'A gradient needs at least 2 colours')
+  .max(GRADIENT_LIMITS.maxStops, 'A gradient has at most 8 colours')
+  .refine((stops) => new Set(stops.map((s) => s.at)).size === stops.length, {
+    error: 'Each colour of a gradient needs a position of its own.',
+  })
+  .readonly();
+export type Gradient = z.infer<typeof gradientSchema>;
+
+/** The stops from dark to bright, as maps store them. */
+export function sortedGradient(stops: Gradient): GradientStop[] {
+  return [...stops].sort((a, b) => a.at - b.at);
+}
+
 /**
- * The colours a texture is drawn with: first `adjust`, then `tint`. On an image with a colourable
- * part the tint takes that part and `adjust` the rest.
+ * The colour (0–255 channels) a sorted gradient gives a brightness (0–1): exact at the stops, linear
+ * between two of them, and the outer colours beyond the first and the last.
+ */
+export function gradientColor(stops: Gradient, brightness: number): [number, number, number] {
+  const rgb = (stop: GradientStop): [number, number, number] => [
+    parseInt(stop.color.slice(0, 2), 16),
+    parseInt(stop.color.slice(2, 4), 16),
+    parseInt(stop.color.slice(4, 6), 16),
+  ];
+  const first = stops[0];
+  if (!first) return [0, 0, 0];
+  let before = first;
+  for (const stop of stops) {
+    if (stop.at >= brightness) {
+      const t = stop.at > before.at ? (brightness - before.at) / (stop.at - before.at) : 0;
+      if (stop === before || t >= 1) return rgb(stop);
+      const a = rgb(before);
+      const b = rgb(stop);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    }
+    before = stop;
+  }
+  return rgb(before);
+}
+
+/**
+ * The colours a texture is drawn with: first `adjust`, then `tint` or `gradient`. On an image with a
+ * colourable part the tint or gradient takes that part and `adjust` the rest.
  */
 export interface SurfaceColor {
   readonly tint?: string | undefined;
   readonly tintMode?: TintMode | undefined;
   readonly adjust?: ColorAdjust | undefined;
+  /** Instead of a tint: a colour for every brightness. */
+  readonly gradient?: Gradient | undefined;
 }
 
 export const surfaceColorSchema = z
@@ -38,13 +90,18 @@ export const surfaceColorSchema = z
     tint: colorSchema.optional(),
     tintMode: tintModeSchema.optional(),
     adjust: colorAdjustSchema.optional(),
+    gradient: gradientSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((c) => c.tint === undefined || c.gradient === undefined, {
+    error: 'Give either a tint or a gradient, not both.',
+  });
 
 /** How commands explain the parameter. */
 export const COLOR_TEXT =
   'the colours the texture is drawn with: {"tint": "rrggbb", "tintMode": "multiply" (default; its own colours stay visible) or "recolor" (they are replaced), ' +
-  '"adjust": {"hue": −180…180 degrees, "saturation", "brightness", "contrast": −1…1}}; every part is optional; null: as the texture is. On a texture with a colourable part the tint takes that part only.';
+  '"adjust": {"hue": −180…180 degrees, "saturation", "brightness", "contrast": −1…1}, ' +
+  '"gradient": [{"at": 0, "color": "rrggbb"}, …] instead of a tint: 2–8 colours by brightness, from 0 (the darkest) to 1 (the brightest)}; every part is optional; null: as the texture is. On a texture with a colourable part the tint or gradient takes that part only.';
 
 /** `adjust` without its zeros, or undefined when nothing is left (the form maps store). */
 export function cleanAdjust(adjust: ColorAdjust | null | undefined): ColorAdjust | undefined {
@@ -62,6 +119,8 @@ export function cleanSurfaceColor(
 ): SurfaceColor | undefined {
   if (!color) return undefined;
   const adjust = cleanAdjust(color.adjust);
+  if (color.gradient)
+    return { gradient: sortedGradient(color.gradient), ...(adjust && { adjust }) };
   const mode = color.tintMode ?? fallback;
   if (color.tint === undefined && !adjust) return undefined;
   return {

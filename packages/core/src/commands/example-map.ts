@@ -12,16 +12,17 @@ import { SUN_PRESETS } from '../model/sun';
  *
  * - `id-1` map "Example map", 30×20 cells, 256 px per cell
  * - `id-2` floor "Ground floor" with layers `id-3` "Main" and `id-4` "Props"
- * - `id-5` floor "Upper floor" with layer `id-6` "Main"
+ * - `id-5` floor "Upper floor" with layer `id-6` "Main", and a tracing image over it
  * - `id-7` asset (crate from the test pack `mini0001`) on layer `id-4`, 1 cell high for long shadows,
  *   at 80 % opacity, its own colours a little stronger
  * - `id-8` room (4×3 cells at cell 2,2, default styles, wooden posts at its corners, sandy walls and
  *   a greyer floor) on layer `id-3`
  * - `id-9` door on the top wall of room `id-8` (centre at cell 4,2)
  * - `id-10` free wall on layer `id-3` from cell 10,2 to 10,5
- * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10)
+ * - `id-11` terrain on layer `id-3` (built-in slots; a grass stroke from cell 1,8 to 6,10; the sand of
+ *   slot 3 a little redder)
  * - `id-12` path on layer `id-3` (built-in trail through cells 1,15 → 6,12 → 12,16; it runs out
- *   over its last 2 cells, starts as a point and has soft sides)
+ *   over its last 2 cells, starts as a point, has soft sides and a brown colour gradient)
  * - `id-13` water on layer `id-3` (a 4 × 3 cell pond at cell 22,13, default colours)
  * - `id-14` painted wooden floor on layer `id-3` (5 × 3 cells at cell 12,10, soft edge of half a cell)
  * - `id-15` light on layer `id-3` (soft, warm, range 3 cells, in the room's centre)
@@ -97,6 +98,7 @@ export function createExampleMap(): MapState {
     id: 'id-11',
     kind: 'terrain',
     slots: [...DEFAULT_TERRAIN_SLOTS],
+    colors: { '3': { adjust: { hue: -15 } } },
     tiles: raster.toTiles(),
   };
   const path = {
@@ -116,7 +118,13 @@ export function createExampleMap(): MapState {
     offset: 0.25,
     taperStart: 256,
     smoothness: 0.8,
-    color: { adjust: { contrast: 0.2 } },
+    color: {
+      adjust: { contrast: 0.2 },
+      gradient: [
+        { at: 0, color: '2a1a10' },
+        { at: 1, color: 'd8b890' },
+      ],
+    },
   };
   const water = {
     id: 'id-13',
@@ -268,10 +276,21 @@ export function createExampleMap(): MapState {
           },
         ],
       },
-      createFloor('id-5', 'Upper floor', {
-        ...createLayer('id-6', 'Main'),
-        elements: [stairwell, roof],
-      }),
+      {
+        ...createFloor('id-5', 'Upper floor', {
+          ...createLayer('id-6', 'Main'),
+          elements: [stairwell, roof],
+        }),
+        tracing: {
+          path: 'upper-floor.png',
+          x: -0.5,
+          y: 0,
+          width: 31,
+          opacity: 0.4,
+          visible: true,
+          place: 'over',
+        },
+      },
     ],
   };
 }

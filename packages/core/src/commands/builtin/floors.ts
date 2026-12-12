@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createFloor, createLayer } from '../../model/factory';
 import { findFloor, insertAt, isIdInUse, removeAt, replaceAt } from '../../model/queries';
 import { floorSchema, idSchema, nameSchema } from '../../model/schema';
+import { tracingFields, type TracingImage } from '../../model/tracing';
 import type { Floor } from '../../model/types';
 import { defineCommand } from '../define';
 import { fail, succeed } from '../types';
@@ -129,4 +130,66 @@ export const moveFloor = defineCommand({
       { type: 'floor.move', params: { id: p.id, index: found.floorIndex } },
     );
   },
+});
+
+/** Opacity of a new tracing image: the picture shows, and what is drawn stands out. */
+const NEW_TRACING = { x: 0, y: 0, opacity: 0.5, visible: true, place: 'under' } as const;
+
+export const setTracing = defineCommand({
+  type: 'floor.setTracing',
+  mcpName: 'set_tracing_image',
+  title: 'Change tracing image',
+  description:
+    'Lays a picture (PNG, WebP or JPEG file) under or over a floor to draw the map after; one per floor. x, y: its upper left corner, width: its width, both in cells; the height follows from the picture. ' +
+    'To fit it to the grid, measure in the picture how many pixels one of its grid cells has and where its first grid corner lies: width = picture width / pixels per cell, x = −corner x / pixels per cell (the same for y). ' +
+    'A new picture starts at 0, 0 as wide as the map, with opacity 0.5, under the map. Give only what changes; path null removes the picture. ' +
+    'It is never part of an export unless asked for. Compare with render_preview: tracing "over" lays it over the map, "only" shows the picture alone.',
+  params: z
+    .object({
+      floorId: idSchema,
+      path: tracingFields.path.nullable().optional(),
+      x: tracingFields.x.optional(),
+      y: tracingFields.y.optional(),
+      width: tracingFields.width.optional(),
+      opacity: tracingFields.opacity.optional(),
+      visible: tracingFields.visible.optional(),
+      place: tracingFields.place.optional(),
+    })
+    .strict(),
+  filePaths: ['path'],
+  example: { floorId: 'id-2', path: '/maps/crypt-scan.png', x: -0.5, y: -0.25, width: 31 },
+  apply(state, p) {
+    const found = findFloor(state, p.floorId);
+    if (!found) return notFound(p.floorId);
+    const { tracing: before, ...floor } = found.floor;
+    const { floorId, path, ...change } = p;
+    let next: TracingImage | undefined;
+    if (path === null) {
+      if (!before) return fail('no_change', 'This floor has no tracing image.');
+    } else {
+      const base = path === undefined ? before : { ...(before ?? newTracing(state)), path };
+      if (!base)
+        return fail(
+          'invalid_params',
+          'This floor has no tracing image yet: give path, the picture file.',
+        );
+      const given = Object.entries(change).filter(([, v]) => v !== undefined);
+      next = { ...base, ...Object.fromEntries(given) };
+      const same = Object.entries(next).every(([k, v]) => before?.[k as keyof TracingImage] === v);
+      if (same) return fail('no_change', 'The tracing image already is like this.');
+    }
+    const floors = replaceAt(state.floors, found.floorIndex, {
+      ...floor,
+      ...(next && { tracing: next }),
+    });
+    return succeed(
+      { ...state, floors },
+      { type: 'floor.setTracing', params: { floorId, ...(before ?? { path: null }) } },
+    );
+  },
+});
+
+const newTracing = (map: { readonly widthCells: number }): Omit<TracingImage, 'path'> => ({
+  ...NEW_TRACING,
+  width: map.widthCells,
 });

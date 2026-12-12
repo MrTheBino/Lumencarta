@@ -2,8 +2,11 @@ import { z } from 'zod';
 import {
   DEFAULT_TERRAIN_SLOTS,
   isTerrainElement,
+  type SlotNumber,
   type TerrainElement,
 } from '../../elements/terrain';
+import { cleanSurfaceColor, COLOR_TEXT, surfaceColorSchema } from '../../elements/surface-color';
+import { deepEqual } from '../../util/equal';
 import { isRoomElement, pointSchema, textureRefSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
@@ -179,9 +182,16 @@ export const setTerrainSlot = defineCommand({
   title: 'Set terrain texture',
   description:
     'Gives a terrain slot (1–8) a texture: a pack terrain texture (see search_assets with kind "terrain") or a built-in (terrain-dirt, terrain-grass, terrain-sand, terrain-rock). ' +
-    'Setting slot 5–8 expands the terrain to 8 slots. Creates the terrain of the layer if it has none.',
+    'Setting slot 5–8 expands the terrain to 8 slots. Creates the terrain of the layer if it has none. ' +
+    `color: ${COLOR_TEXT} Texture and color can be set together or alone; a new texture keeps the slot's color.`,
   params: z
-    .object({ id: idSchema, layerId: idSchema, slot: slotSchema, texture: textureRefSchema })
+    .object({
+      id: idSchema,
+      layerId: idSchema,
+      slot: slotSchema,
+      texture: textureRefSchema.optional(),
+      color: surfaceColorSchema.nullable().optional(),
+    })
     .strict(),
   generatedIds: ['id'],
   example: {
@@ -189,6 +199,7 @@ export const setTerrainSlot = defineCommand({
     layerId: 'id-3',
     slot: 2,
     texture: { pack: 'mini0001', path: 'textures/terrain/moss.png' },
+    color: { adjust: { hue: -40, saturation: -0.2 } },
   },
   apply(state, p) {
     const found = findLayer(state, p.layerId);
@@ -197,6 +208,8 @@ export const setTerrainSlot = defineCommand({
         'not_found',
         `No layer with ID "${p.layerId}". Use get_map_state to list layers.`,
       );
+    if (p.texture === undefined && p.color === undefined)
+      return fail('invalid_params', 'Give a texture, a color or both.');
     const index = found.layer.elements.findIndex(isTerrainElement);
     const existing = found.layer.elements[index];
     if (!existing && isIdInUse(state, p.id))
@@ -226,14 +239,26 @@ export const setTerrainSlot = defineCommand({
       slots = [...slots, ...DEFAULT_TERRAIN_SLOTS];
     }
     const current = slots[p.slot - 1];
+    const texture = p.texture ?? current ?? { builtin: 'terrain-dirt' };
+    const number = String(p.slot) as SlotNumber;
+    const { colors: oldColors = {}, ...rest } = terrain;
+    const { [number]: oldColor, ...others } = oldColors;
+    const color = p.color === undefined ? oldColor : cleanSurfaceColor(p.color);
     if (
       existing &&
-      JSON.stringify(current) === JSON.stringify(p.texture) &&
+      deepEqual(current, texture) &&
+      deepEqual(oldColor, color) &&
       tiles === terrain.tiles
     )
-      return fail('no_change', `Slot ${String(p.slot)} already has this texture.`);
-    slots[p.slot - 1] = p.texture;
-    const next: TerrainElement = { ...terrain, slots, tiles };
+      return fail('no_change', `Slot ${number} already looks like this.`);
+    slots[p.slot - 1] = texture;
+    const colors = color ? { ...others, [number]: color } : others;
+    const next: TerrainElement = {
+      ...rest,
+      slots,
+      tiles,
+      ...(Object.keys(colors).length > 0 && { colors }),
+    };
     return existing
       ? patchLayer(state, p.layerId, [existing.id], [{ index, element: next }])
       : patchLayer(state, p.layerId, [], [{ index: 0, element: next }]);

@@ -196,3 +196,22 @@ cover much of what they do.
 | Somebody exports a purchased picture with the map by accident | Off by default (Q-161)                                        |
 | Coloured terrain looks different in the editor and the export | One implementation, compared pixel by pixel                   |
 | `avoid` makes scattering slow on full maps                    | Areas joined once, before placing; the limit of 2,000 objects |
+
+## Found while building
+
+- **Terrain was drawn too dark in the app** (P18-06): WebKitGTK multiplies colours by alpha while
+  loading, whatever it is told. Fixed for every terrain texture, coloured or not; against
+  DungeonDraft's export the mean difference fell from 3.17 to 0.59 levels
+  (`docs/behavior/dungeondraft-terrain.md`). Existing maps with such textures look a little brighter in
+  the app than before, as DungeonDraft draws them. `pnpm live-check` guards it, because the browser
+  tests run in Chromium, which never had the fault.
+- `avoid` also takes `kinds` (every path, every room, …), not only IDs: shorter for Claude, and the
+  scatter tool needs it. `wall` includes the walls of rooms, so rubble inside a room keeps off its
+  walls alone; the tool does that by itself when a stroke starts inside a room.
+- With `avoid` the density counts for the free part of the region, and the scattered objects keep off
+  with their whole image, not only with their centre.
+- While a tracing image lies under a floor, the faint floor below is not shown: its veil would cover
+  the picture.
+- Pictures on `\\server` paths are refused, because a map from somebody else could otherwise make
+  Windows sign in to a foreign computer.
+- The sliders of the scatter panel stood out over its right edge; fixed.

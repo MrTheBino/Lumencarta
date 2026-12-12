@@ -8,6 +8,7 @@
   import MoodPanel from './components/MoodPanel.svelte';
   import PathPanel from './components/PathPanel.svelte';
   import LookPanel from './components/LookPanel.svelte';
+  import TracingPanel from './components/TracingPanel.svelte';
   import SelectionPanel from './components/SelectionPanel.svelte';
   import ScatterPanel from './components/ScatterPanel.svelte';
   import ShadowPanel from './components/ShadowPanel.svelte';
@@ -237,6 +238,9 @@
   {/if}
   {#if controller && ui.lookOpen}
     <LookPanel {controller} {ui} />
+  {/if}
+  {#if controller && ui.tracingOpen}
+    <TracingPanel {controller} {ui} />
   {/if}
   {#if controller && ui.exportOpen}
     <ExportPanel {controller} {ui} />

@@ -4,6 +4,7 @@ import {
   SPLAT_PER_CELL,
   SPLAT_TILE,
   type MapState,
+  type SlotNumber,
   type TerrainElement,
 } from '@lumencarta/core';
 import type { Texture } from 'pixi.js';
@@ -15,6 +16,7 @@ import {
   UniformGroup,
   type TextureSource,
 } from 'pixi.js';
+import { recolorKey, recolorOf } from './recolor';
 import { textureKey, type TextureCache } from './textures';
 
 const vertex = `
@@ -82,6 +84,8 @@ export class TerrainView {
   #tiles: Readonly<Record<string, string>> = {};
   #slotKeys: string[] = [];
   #slotTokens: number[] = [];
+  /** Gives back the recoloured textures of the slots. */
+  #slotReleases: (() => void)[] = [];
   readonly #placeholder = placeholder();
 
   constructor(private readonly textures: TextureCache) {
@@ -132,6 +136,7 @@ export class TerrainView {
   }
 
   destroy(): void {
+    for (const release of this.#slotReleases) release();
     this.mesh.destroy();
     // The shader holds the textures: release it before destroying them.
     this.#shader.destroy();
@@ -223,12 +228,16 @@ export class TerrainView {
 
   #loadSlots(element: TerrainElement, cellSizePx: number): void {
     element.slots.forEach((ref, k) => {
-      const key = `${textureKey(ref)}@${String(cellSizePx)}`;
+      const color = recolorOf(element.colors?.[String(k + 1) as SlotNumber], 'multiply');
+      const key = `${textureKey(ref)}@${String(cellSizePx)}|${color ? recolorKey(color) : ''}`;
       if (this.#slotKeys[k] === key) return;
       this.#slotKeys[k] = key;
       const token = (this.#slotTokens[k] ?? 0) + 1;
       this.#slotTokens[k] = token;
-      void this.textures.get(ref, true, true).then((texture: Texture | null) => {
+      const use = this.textures.terrain(ref, color);
+      const releaseOld = this.#slotReleases[k];
+      this.#slotReleases[k] = use.release;
+      void use.texture.then((texture: Texture | null) => {
         if (this.mesh.destroyed || this.#slotTokens[k] !== token) return;
         const s = cellSizePx / 256;
         this.#shader.resources[`uT${String(k)}`] = texture?.source ?? this.#placeholder;
@@ -237,6 +246,7 @@ export class TerrainView {
         );
         this.#uniforms.update();
       });
+      releaseOld?.();
     });
   }
 }

@@ -253,6 +253,34 @@ fn read_file_bytes(path: String) -> Result<tauri::ipc::Response, String> {
     std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| format!("Cannot read {path}: {e}"))
 }
 
+/// The picture files a map may refer to (tracing images, ADR-0028).
+const PICTURE_EXTENSIONS: [&str; 4] = ["png", "webp", "jpg", "jpeg"];
+
+/// Reads a tracing image. The path comes from a map file, which may come from somebody else: only
+/// pictures, and no `\\server` paths, where Windows would sign in to a foreign computer.
+#[tauri::command]
+async fn read_picture(path: String) -> Result<tauri::ipc::Response, String> {
+    check_picture_path(&path)?;
+    tauri::async_runtime::spawn_blocking(move || std::fs::read(&path).map_err(|e| format!("Cannot read {path}: {e}")))
+        .await
+        .map_err(|e| format!("{e}"))?
+        .map(tauri::ipc::Response::new)
+}
+
+fn check_picture_path(path: &str) -> Result<(), String> {
+    let is = |c: Option<char>| matches!(c, Some('/' | '\\'));
+    let mut chars = path.chars();
+    if is(chars.next()) && is(chars.next()) {
+        return Err(format!("Pictures on network paths are not read: {path}"));
+    }
+    let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if PICTURE_EXTENSIONS.contains(&ext.as_str()) {
+        Ok(())
+    } else {
+        Err(format!("Only PNG, WebP and JPEG pictures can be used: {path}"))
+    }
+}
+
 /// Reads a text file for a plugin. The frontend calls it only after the permission check.
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
@@ -550,6 +578,7 @@ pub fn run() {
             set_plugin_enabled,
             read_plugin_folder,
             read_file_bytes,
+            read_picture,
             read_text_file,
             write_text_file,
             pack_write,
@@ -590,6 +619,15 @@ mod tests {
         assert!(check_map_path("/tmp/a.lumencarta.bak").is_err());
         assert!(check_map_path("/tmp/bug.lcrec").is_ok());
         assert!(check_map_path("/tmp/bug.lcrec.json").is_err());
+    }
+
+    #[test]
+    fn tracing_images_are_local_pictures() {
+        assert!(check_picture_path("/maps/crypt.PNG").is_ok());
+        assert!(check_picture_path("C:\\maps\\crypt.jpeg").is_ok());
+        assert!(check_picture_path("/etc/passwd").is_err());
+        assert!(check_picture_path("\\\\server\\share\\a.png").is_err());
+        assert!(check_picture_path("//server/share/a.png").is_err());
     }
 
     #[test]

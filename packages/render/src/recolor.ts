@@ -1,4 +1,4 @@
-import type { SurfaceColor, TintMode } from '@lumencarta/core';
+import { gradientColor, type Gradient, type SurfaceColor, type TintMode } from '@lumencarta/core';
 
 /** Which pixels of a colourable image take the tint (`ColorLimits` of `@lumencarta/ddpack`). */
 export interface ColorableLimits {
@@ -11,6 +11,8 @@ export interface ColorableLimits {
 export interface Recolor {
   readonly tint: readonly [number, number, number] | null;
   readonly mode: TintMode;
+  /** Instead of a tint: a colour for every brightness, sorted. */
+  readonly gradient: Gradient | null;
   readonly hue: number;
   readonly saturation: number;
   readonly brightness: number;
@@ -21,11 +23,14 @@ export interface Recolor {
 export function recolorOf(color: SurfaceColor | undefined, fallback: TintMode): Recolor | null {
   const { hue = 0, saturation = 0, brightness = 0, contrast = 0 } = color?.adjust ?? {};
   const hex = color?.tint;
-  if (hex === undefined && !hue && !saturation && !brightness && !contrast) return null;
+  const gradient = color?.gradient ?? null;
+  if (hex === undefined && !gradient && !hue && !saturation && !brightness && !contrast)
+    return null;
   const byte = (i: number) => parseInt((hex ?? '').slice(i, i + 2), 16);
   return {
     tint: hex === undefined ? null : [byte(0), byte(2), byte(4)],
     mode: color?.tintMode ?? fallback,
+    gradient,
     hue,
     saturation,
     brightness,
@@ -36,7 +41,7 @@ export function recolorOf(color: SurfaceColor | undefined, fallback: TintMode): 
 /** One text per look: the key of a recoloured copy. */
 export function recolorKey(c: Recolor): string {
   return [c.tint?.join(',') ?? '-', c.tint ? c.mode : '-', c.hue, c.saturation, c.brightness]
-    .concat(c.contrast)
+    .concat(c.contrast, c.gradient?.map((s) => `${String(s.at)}:${s.color}`).join(',') ?? '-')
     .join('|');
 }
 
@@ -55,27 +60,32 @@ export function isColorablePixel(r: number, g: number, b: number, limits: Colora
 
 /**
  * Recolours straight (not premultiplied) RGBA pixels in place; alpha stays. `limits` marks an image
- * with a colourable part: that part becomes red × tint, as DungeonDraft draws it (measured), and
- * only the rest is adjusted.
+ * with a colourable part: that part becomes red × tint, as DungeonDraft draws it (measured), or the
+ * gradient's colour at the brightness of its red, and only the rest is adjusted. `seeThrough`: also change pixels of alpha 0, whose colours terrain
+ * shows all the same.
  */
 export function recolorPixels(
   rgba: Uint8ClampedArray,
   color: Recolor,
   limits?: ColorableLimits,
+  seeThrough = false,
 ): void {
-  const { tint, mode } = color;
+  const { tint, mode, gradient } = color;
   const adjust = adjuster(color);
   for (let i = 0; i < rgba.length; i += 4) {
-    if (rgba[i + 3] === 0) continue;
+    if (rgba[i + 3] === 0 && !seeThrough) continue;
     const r = rgba[i] ?? 0;
     const g = rgba[i + 1] ?? 0;
     const b = rgba[i + 2] ?? 0;
-    if (tint && limits && isColorablePixel(r, g, b, limits)) {
-      for (const k of [0, 1, 2] as const) rgba[i + k] = (r * tint[k]) / 255;
+    if ((tint ?? gradient) && limits && isColorablePixel(r, g, b, limits)) {
+      const at = gradient && gradientColor(gradient, r / 255);
+      for (const k of [0, 1, 2] as const) rgba[i + k] = at ? at[k] : (r * (tint?.[k] ?? 255)) / 255;
       continue;
     }
-    const c = adjust(r, g, b);
-    // On a colourable image the tint belongs to the colourable part alone.
+    let c = adjust(r, g, b);
+    // On a colourable image the tint or gradient belongs to the colourable part alone.
+    if (gradient && !limits)
+      c = gradientColor(gradient, (LUMA[0] * c[0] + LUMA[1] * c[1] + LUMA[2] * c[2]) / 255);
     if (tint && !limits) {
       const red = c[0];
       for (const k of [0, 1, 2] as const)

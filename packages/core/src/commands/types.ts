@@ -45,6 +45,10 @@ export interface CommandDefinition<S extends z.ZodType = z.ZodType> {
   readonly params: S;
   /** Parameter names whose value is a new ID; callers may omit them and get one generated. */
   readonly generatedIds: readonly string[];
+  /** Parameter names the app or the MCP server fills in by itself; not offered to callers. */
+  readonly hostParams?: readonly string[];
+  /** Parameter names that hold the path of a file; the MCP server makes them absolute. */
+  readonly filePaths?: readonly string[];
   /** A valid call on the map from `createExampleMap()`. */
   readonly example: z.input<S>;
   /** Internal commands (e.g. restore steps used as inverses) are not offered as MCP tools. */

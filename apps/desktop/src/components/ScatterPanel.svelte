@@ -52,6 +52,27 @@
   <label class="check">
     <input type="checkbox" bind:checked={ui.scatterMirror} /> Mirror some at random
   </label>
+  <h3>Keep off</h3>
+  <label class="check" title="Inside a room only its walls are kept free">
+    <input type="checkbox" bind:checked={ui.scatterOffGround} data-testid="scatter-off-ground" /> Paths,
+    water and buildings
+  </label>
+  <label class="check">
+    <input type="checkbox" bind:checked={ui.scatterOffObjects} data-testid="scatter-off-objects" /> Objects
+  </label>
+  {#if ui.scatterOffGround || ui.scatterOffObjects}
+    <label>
+      Distance {ui.scatterDistance.toFixed(2)} cells
+      <input
+        type="range"
+        min="0"
+        max="3"
+        step="0.05"
+        bind:value={ui.scatterDistance}
+        data-testid="scatter-distance"
+      />
+    </label>
+  {/if}
 </div>
 
 <style>
@@ -75,6 +96,10 @@
   h2 {
     margin: 0;
     font-size: 13px;
+  }
+  h3 {
+    margin: 4px 0 0;
+    font-size: 12px;
   }
   .hint {
     margin: 0;
@@ -112,6 +137,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  input[type='range'] {
+    min-width: 0;
+    width: 100%;
+    margin: 2px 0;
   }
   .pair {
     display: grid;

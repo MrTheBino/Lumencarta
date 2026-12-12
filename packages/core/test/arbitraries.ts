@@ -63,6 +63,13 @@ export type Intent =
       readonly h: number;
     }
   | { readonly op: 'updateConnection'; readonly pick: number; readonly to: number }
+  | {
+      readonly op: 'setTracing';
+      readonly pick: number;
+      readonly x: number;
+      readonly path: string | null | undefined;
+      readonly place: 'under' | 'over';
+    }
   | { readonly op: 'setLook'; readonly preset: string; readonly exposure: number | null }
   | {
       readonly op: 'paintMood';
@@ -146,6 +153,13 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
   }),
   fc.record({ op: fc.constant('updateConnection' as const), pick: small, to: small }),
   fc.record({
+    op: fc.constant('setTracing' as const),
+    pick: small,
+    x: fc.integer({ min: -20, max: 20 }),
+    path: fc.constantFrom('/a.png', '/b.webp', null, undefined),
+    place: fc.constantFrom('under' as const, 'over' as const),
+  }),
+  fc.record({
     op: fc.constant('setLook' as const),
     preset: fc.constantFrom('none', 'gloom', 'night', 'warm', 'day'),
     exposure: fc.option(fc.integer({ min: -4, max: 4 }).map((v) => v / 2)),
@@ -167,6 +181,16 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
   const floorAt = (i: number) => floors[i % floors.length];
   const layerAt = (i: number) => layers[i % layers.length];
   switch (intent.op) {
+    case 'setTracing':
+      return {
+        type: 'floor.setTracing',
+        params: {
+          floorId: floorAt(intent.pick)?.id,
+          path: intent.path,
+          x: intent.x / 2,
+          place: intent.place,
+        },
+      };
     case 'addFloor':
       return {
         type: 'floor.add',

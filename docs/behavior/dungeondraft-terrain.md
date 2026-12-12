@@ -109,6 +109,19 @@ masked), per area:
 about 4 levels darker (signed mean RGB −4.2, −3.7, −1.4). The path follows the same curve with the
 same width; its texture pattern is shifted along the path (texture phase along the curve).
 
+**Solved (2026-12-12, phase 18):** the remaining 4 levels came from loading the textures in
+WebKitGTK, which multiplies colours by alpha and back even when told not to (measured in ADR-0027).
+Pixel by pixel, DungeonDraft equals the texture exactly. Since terrain is read through an image
+element, the same comparison (all 65,536 blocks, path included) gives:
+
+| Lumencarta | Mean | p50  | p95  | p99  | Max   |
+| ---------- | ---- | ---- | ---- | ---- | ----- |
+| 0.17.0     | 3.17 | 3.18 | 4.51 | 5.47 | 28.82 |
+| phase 18   | 0.59 | 0.38 | 1.61 | 2.97 | 27.73 |
+
+The largest differences lie on the path (texture phase, below). `pnpm live-check` draws a see-through
+terrain texture in the real app and compares it with its stored colours.
+
 ### Path curve and width (`beispiel_terrain2`)
 
 A closed path (`loop: true`, `smoothness: 1`, `width: 128`) with 7 edit points. Its pixels (grey,
@@ -154,14 +167,6 @@ point adds a zero-length piece and changes nothing.
 ## Open points
 
 - `smooth_blending: false` (sharper or height-based blending?): needs an export with it off.
-- Terrain: the remaining difference of about 4 levels. Pixel by pixel in a pure slot-1 area
-  (`Alien_A_01.webp`, 1:1 from the map origin), DungeonDraft's export equals the texture exactly
-  (difference 0 everywhere); ours differs per pixel (mean −4.8, −4.0, −1.4; 90 % between −14 and
-  +5), more where the texture's alpha is high (alpha 80–255: −9.3, −9.0, −5.2). Placement is
-  right, so the texture decode differs: suspected WebKitGTK decoding of semi-transparent WebP
-  (internal premultiplication or chroma upsampling). `colorSpaceConversion: 'none'` changed
-  nothing. In Chromium (e2e) a semi-transparent PNG is exact within 2 levels. Next step: compare a
-  semi-transparent PNG and WebP in the real app.
 - Paths: texture phase along the curve; other `smoothness` values, how `width` other than the texture height
   scales the texture, texture repeat and phase along the curve, `fade_in/out`, `grow/shrink`.
 - Water: not in the sample yet.

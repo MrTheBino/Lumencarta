@@ -36,3 +36,4 @@ later ask "why is it like this?". Copy [0000-template.md](0000-template.md).
 | [0025](0025-live-bridge-traces-recordings.md)           | Frame traces and recorded actions                    | Accepted |
 | [0026](0026-ui-fonts.md)                                | The UI ships its own fonts                           | Accepted |
 | [0027](0027-recoloured-textures.md)                     | Recoloured copies of textures                        | Accepted |
+| [0028](0028-tracing-image.md)                           | Tracing image of a floor                             | Accepted |

@@ -28,6 +28,14 @@ export {
   type NewMapOptions,
 } from './model/factory';
 export { checkInvariants } from './model/invariants';
+export {
+  alignTracing,
+  fitTracing,
+  TRACING_EXTENSIONS,
+  TRACING_LIMITS,
+  tracingSchema,
+  type TracingImage,
+} from './model/tracing';
 export { findFloor, findLayer } from './model/queries';
 
 export type {
@@ -68,7 +76,8 @@ export type {
   PluginExporterDefinition,
   PluginRunResult,
 } from './plugin-commands/definitions';
-export { deepEqual, pluginResultPatch, type ResultPatch } from './plugin-commands/result-patch';
+export { pluginResultPatch, type ResultPatch } from './plugin-commands/result-patch';
+export { deepEqual } from './util/equal';
 
 export {
   CURRENT_FORMAT,
@@ -134,13 +143,33 @@ export {
   cleanAdjust,
   cleanSurfaceColor,
   colorAdjustSchema,
+  GRADIENT_LIMITS,
+  gradientColor,
+  gradientSchema,
+  sortedGradient,
+  type Gradient,
+  type GradientStop,
   surfaceColorSchema,
   tintModeSchema,
   type ColorAdjust,
   type SurfaceColor,
   type TintMode,
 } from './elements/surface-color';
+export {
+  BUILTIN_GRADIENTS,
+  GRADIENT_EXTENSION,
+  namedGradientSchema,
+  parseGradients,
+  serializeGradients,
+  type NamedGradient,
+} from './elements/gradient-file';
 export { translateElement } from './elements/translate';
+export {
+  footprint,
+  FOOTPRINT_KINDS,
+  type FootprintKind,
+  type ImageSizeOf,
+} from './elements/footprint';
 export {
   ALIGN_MODES,
   alignBox,
@@ -197,6 +226,7 @@ export {
   DEFAULT_TERRAIN_SLOTS,
   isTerrainElement,
   terrainElementSchema,
+  type SlotNumber,
   type TerrainElement,
 } from './elements/terrain';
 export {

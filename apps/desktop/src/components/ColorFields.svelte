@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { cleanSurfaceColor, type SurfaceColor, type TintMode } from '@lumencarta/core';
+  import {
+    BUILTIN_GRADIENTS,
+    cleanSurfaceColor,
+    type GradientStop,
+    type SurfaceColor,
+    type TintMode,
+  } from '@lumencarta/core';
+  import GradientFields from './GradientFields.svelte';
 
   interface Props {
     /** The colours now; undefined: as the texture is. */
@@ -48,42 +55,72 @@
 
 <details open={value !== undefined} data-testid={testid}>
   <summary>{title}</summary>
-  <div class="row">
-    <label>
-      Tint
-      <input
-        type="color"
-        value={`#${value?.tint ?? 'ffffff'}`}
-        title="The colour of the colourable part, or of the whole image without one"
-        onchange={(e) => {
-          change({ tint: e.currentTarget.value.slice(1).toLowerCase() });
-        }}
-        data-testid="{testid}-tint"
-      />
-    </label>
-    {#if value?.tint !== undefined}
-      <select
-        aria-label="How the tint works"
-        title="On images without a colourable part: keep their own colours visible, or replace them"
-        value={value.tintMode ?? fallback}
-        onchange={(e) => {
-          change({ tintMode: e.currentTarget.value as TintMode });
-        }}
-        data-testid="{testid}-mode"
-      >
-        <option value="multiply">Over its colours</option>
-        <option value="recolor">Replaces them</option>
-      </select>
+  {#if value?.gradient}
+    <div class="row">
+      Gradient
       <button
         onclick={() => {
-          change({ tint: undefined });
+          change({ gradient: undefined });
         }}
-        data-testid="{testid}-tint-none"
+        data-testid="{testid}-gradient-none"
       >
         None
       </button>
-    {/if}
-  </div>
+    </div>
+    <GradientFields
+      stops={value.gradient}
+      testid="{testid}-gradient"
+      onchange={(gradient: GradientStop[]) => {
+        change({ gradient });
+      }}
+    />
+  {:else}
+    <div class="row">
+      <label>
+        Tint
+        <input
+          type="color"
+          value={`#${value?.tint ?? 'ffffff'}`}
+          title="The colour of the colourable part, or of the whole image without one"
+          onchange={(e) => {
+            change({ tint: e.currentTarget.value.slice(1).toLowerCase() });
+          }}
+          data-testid="{testid}-tint"
+        />
+      </label>
+      {#if value?.tint !== undefined}
+        <select
+          aria-label="How the tint works"
+          title="On images without a colourable part: keep their own colours visible, or replace them"
+          value={value.tintMode ?? fallback}
+          onchange={(e) => {
+            change({ tintMode: e.currentTarget.value as TintMode });
+          }}
+          data-testid="{testid}-mode"
+        >
+          <option value="multiply">Over its colours</option>
+          <option value="recolor">Replaces them</option>
+        </select>
+        <button
+          onclick={() => {
+            change({ tint: undefined });
+          }}
+          data-testid="{testid}-tint-none"
+        >
+          None
+        </button>
+      {/if}
+      <button
+        title="A colour for every brightness instead of one tint"
+        onclick={() => {
+          change({ tint: undefined, gradient: BUILTIN_GRADIENTS[0]?.stops });
+        }}
+        data-testid="{testid}-gradient-add"
+      >
+        Gradient…
+      </button>
+    </div>
+  {/if}
   {#each SLIDERS as s (s.key)}
     {@const current = value?.adjust?.[s.key] ?? 0}
     <label class="slider">

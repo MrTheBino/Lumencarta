@@ -92,7 +92,27 @@ writeFileSync(
   });
 })();`,
 );
-const env = { ...process.env, LUMENCARTA_DISCOVERY_DIR: dir, LUMENCARTA_PLUGINS_DIR: pluginsDir };
+// Phase 18: a pack with see-through terrain, completely so in half of it (self-made, like the
+// browser tests'), to check the colours in the real webview: WebKitGTK loads them differently.
+const packsDir = join(dir, 'packs');
+mkdirSync(packsDir);
+const testing = join(dir, 'testing.mjs');
+await build({
+  entryPoints: [join(root, 'packages/ddpack/src/testing/index.ts')],
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  outfile: testing,
+  logLevel: 'silent',
+});
+const { colorPack, faintTerrain } = await import(testing);
+writeFileSync(join(packsDir, 'colors.dungeondraft_pack'), colorPack());
+const env = {
+  ...process.env,
+  LUMENCARTA_DISCOVERY_DIR: dir,
+  LUMENCARTA_PLUGINS_DIR: pluginsDir,
+  LUMENCARTA_PACKS_DIR: packsDir,
+};
 const app = spawn(appBinary, [], { env, stdio: ['ignore', 'inherit', 'inherit'] });
 
 let failed = false;
@@ -218,6 +238,54 @@ try {
       `a plugin imported code from another origin: ${probe.content[0].text}; requests: ${reached.join(', ')}`,
     );
   console.log('✓ plugin: import() from another origin is refused (no request reached the server)');
+  // Phase 18: terrain shows the stored colours of its textures, also where they are see-through.
+  const before18 = (await call('get_map_state')).map;
+  await call('save_map', { path: join(dir, 'before-18.lumencarta') });
+  await call('create_map', { name: 'Terrain', widthCells: 2, heightCells: 2, force: true });
+  const small = (await call('get_map_state')).map.floors[0];
+  await call('set_terrain_slot', {
+    layerId: small.layers[0].id,
+    slot: 1,
+    texture: { pack: 'color001', path: 'textures/terrain/faint.png' },
+  });
+  await call('export_png', { path: join(dir, 'terrain.png'), pixelsPerGrid: 256 });
+  const ground = PNG.sync.read(readFileSync(join(dir, 'terrain.png')));
+  const stored = faintTerrain();
+  let off = 0;
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++)
+      for (let k = 0; k < 3; k++)
+        off = Math.max(
+          off,
+          Math.abs(ground.data[(y * ground.width + x) * 4 + k] - stored[(y * 64 + x) * 4 + k]),
+        );
+  if (off > 1) throw new Error(`see-through terrain is drawn up to ${off} levels off`);
+  console.log(`✓ see-through terrain keeps its stored colours (at most ${off} off)`);
+  // A tracing image: its file is read by the app, and the preview shows it alone.
+  writeFileSync(
+    join(dir, 'scan.png'),
+    PNG.sync.write(
+      Object.assign(new PNG({ width: 200, height: 200 }), {
+        data: Buffer.alloc(160000, Buffer.from([200, 100, 50, 255])),
+      }),
+    ),
+  );
+  const scan = await call('set_tracing_image', { floorId: small.id, path: join(dir, 'scan.png') });
+  if (scan.picture?.pixelsPerCell !== 100)
+    throw new Error(`set_tracing_image: ${JSON.stringify(scan)}`);
+  const alone = await client.callTool({
+    name: 'render_preview',
+    arguments: { maxSize: 64, tracing: 'only' },
+  });
+  const drawn = alone.content.find((c) => c.type === 'image');
+  if (!drawn) throw new Error(`render_preview with the tracing image: ${alone.content[0].text}`);
+  const pixel = [...PNG.sync.read(Buffer.from(drawn.data, 'base64')).data.subarray(0, 3)];
+  if (pixel.some((v, k) => Math.abs(v - [200, 100, 50][k]) > 2))
+    throw new Error(`the tracing image is drawn as ${pixel}`);
+  console.log('✓ tracing image: read by the app and shown in the preview');
+  await call('open_map', { path: join(dir, 'before-18.lumencarta'), force: true });
+  if ((await call('get_map_state')).map.name !== before18.name)
+    throw new Error('the map before the phase 18 checks did not come back');
   // The same map is exported again without the editor below; both images must be equal.
   await call('save_map', { path: join(shared, 'lit.lumencarta') });
   await call('export_png', { path: join(shared, 'lit-live.png'), pixelsPerGrid: 48 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUILTIN_GRADIENTS } from '@lumencarta/core';
 import { DEFAULT_SETTINGS, localSettingsHost, parseSettings } from '../src/editor/settings';
 
 describe('app settings', () => {
@@ -9,6 +10,7 @@ describe('app settings', () => {
       gridAtStart: true,
       snapAtStart: false,
       floorBelow: true,
+      gradients: [],
     });
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
@@ -28,6 +30,7 @@ describe('app settings', () => {
       gridAtStart: true,
       snapAtStart: true,
       floorBelow: true,
+      gradients: [],
     });
     expect(parseSettings({ floorBelow: false }).floorBelow).toBe(false);
     expect(parseSettings({ autosaveMinutes: 99, newMap: 'x' })).toMatchObject({
@@ -49,5 +52,12 @@ describe('app settings', () => {
     expect(parseSettings(await host.load())).toEqual(next);
     items.set('lumencarta.settings', '{');
     expect(await host.load()).toBeNull();
+  });
+
+  it('keep the saved gradients and drop only the broken ones (Q-163)', () => {
+    const good = BUILTIN_GRADIENTS[0];
+    const { gradients } = parseSettings({ gradients: [good, { name: 'Broken', stops: [] }, 7] });
+    expect(gradients).toEqual([good]);
+    expect(parseSettings({ gradients: 'x' }).gradients).toEqual([]);
   });
 });

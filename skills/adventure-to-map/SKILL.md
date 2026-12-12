@@ -1,6 +1,6 @@
 ---
 name: adventure-to-map
-description: Turn the room descriptions of an adventure module (keyed locations like "1. Entrance", "2. Guard room") into a Lumencarta battle map through MCP - rooms with the stated sizes, connections, contents, light and notes - and check it with render_preview. Use when the user gives an adventure text, a dungeon key or a list of rooms to map.
+description: Turn the room descriptions of an adventure module (keyed locations like "1. Entrance", "2. Guard room") into a Lumencarta battle map through MCP - rooms with the stated sizes, connections, contents, light and notes - and check it with render_preview. Also rebuilds a map from a picture of it. Use when the user gives an adventure text, a dungeon key, a list of rooms or a picture of a map to rebuild.
 ---
 
 # Adventure to map
@@ -19,6 +19,23 @@ For every location write down (for yourself):
 - light: "lit by torches", "dark", "a brazier", "sunlight through the windows".
 
 Unknown sizes: choose from the room's purpose (see `dungeon-design`). Note what you assumed.
+
+## From a picture
+
+When the user has a picture of the map (a file on this computer), work from it instead of guessing:
+
+1. Look at the picture. Measure its grid: how many pixels one cell has (count cells over a long
+   distance) and where the first grid corner lies. Without a grid, use a known size (a door is about
+   1 cell wide).
+2. `create_map` with the picture's size in cells, then `set_tracing_image` with `path`, `width` =
+   picture width / pixels per cell, `x` and `y` = −corner / pixels per cell. The answer gives the
+   picture's size and the pixels per cell as they are now.
+3. Check the fit with `render_preview` `tracing` "only" and a `region` at each corner of the map: the
+   picture's grid lines must lie on the region's edges. Correct `width` first, then `x` and `y`.
+4. Build region by region. For each one, look at the same `region` once with `tracing` "only" and once
+   without: compare walls, doors, paths and objects. `tracing` "over" shows both on top of each other.
+5. The picture is not part of the map and is never exported unless the user asks for it. Do not rebuild
+   its drawings one to one: use the objects and textures of Lumencarta.
 
 ## 2. Place the rooms
 

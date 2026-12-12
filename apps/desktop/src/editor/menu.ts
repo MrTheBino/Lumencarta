@@ -59,7 +59,7 @@ const shortcut = (
 const panel = (
   id: string,
   label: string,
-  key: 'propertiesOpen' | 'lightingOpen' | 'shadowsOpen' | 'lookOpen',
+  key: 'propertiesOpen' | 'lightingOpen' | 'shadowsOpen' | 'lookOpen' | 'tracingOpen',
 ): MenuItem => ({
   id,
   label,
@@ -160,6 +160,8 @@ export const MENUS: readonly Menu[] = [
       panel('map.lighting', 'Lighting…', 'lightingOpen'),
       panel('map.shadows', 'Shadows…', 'shadowsOpen'),
       panel('map.look', 'Look…', 'lookOpen'),
+      null,
+      panel('map.tracing', 'Tracing image…', 'tracingOpen'),
     ],
   },
   {

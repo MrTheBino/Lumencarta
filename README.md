@@ -6,10 +6,12 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
   shadows
 - Several **floors** per map with stairs and openings, **roofs**, and directional sun or moon light
 - **Bakes lighting** into the map image; colour grading, vignette and mood painting
-- **Colours** for every texture: tint objects, walls, floors, doors and paths, or change their hue,
-  saturation, brightness and contrast
+- **Colours** for every texture: tint objects, walls, floors, doors, paths and terrain, lay a colour
+  gradient over them, or change their hue, saturation, brightness and contrast
+- **Tracing image:** lay a picture of a map under your own, fit it to the grid with a few clicks, and
+  draw after it
 - Fast editing: select and move anything together, align and spread, pick up the look of an element,
-  select everything alike
+  select everything alike; scatter plants and rubble that keep off paths, water and buildings
 - Exports PNG/WebP, **Universal VTT (`.dd2vtt`)**, and a Foundry scene with one level per floor
   (`.lcscene`, imported by the [Lumencarta Importer](https://github.com/MrTheBino/lumencarta-importer) module for Foundry V14)
 - A **pack editor** to make and share your own asset packs (`.lcpack`); also reads the DungeonDraft

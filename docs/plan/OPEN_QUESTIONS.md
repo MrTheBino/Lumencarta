@@ -10,6 +10,20 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Resolved
 
+### Q-165 · Phase 18 · Reference images and reference file
+
+Candidates in `~/Daten/tmp/lumencarta_abnahme_phase18/`.
+
+- **New** (`neu/`): `tracing-under.png`, `tracing-over.png`, `tracing-panel.png`, `scatter-keep-off.png`,
+  `scatter-panel-keep-off.png`, `terrain-colors.png`, `terrain-panel-colors.png`, `gradients.png`,
+  `gradient-fields.png` (for `apps/desktop/e2e/__reference__/`) and `v22-example.lumencarta` (for
+  `packages/core/test/file/__reference__/`).
+- **Changed** (`geaendert/`, old and new side by side in `vergleich_*.png`): `select-several-panel.png`
+  (button "Gradient…") and `terrain-tool.png` (section "Colours of slot 3").
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** approved as references.
+
 ### Q-164 · Rendering · Wall shadows make large merged rooms freeze the app
 
 Found while building a real map through MCP (a crypt of 149 × 72 cells at 256 px, 66 `add_room` calls

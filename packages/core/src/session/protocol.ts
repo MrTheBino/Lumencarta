@@ -57,6 +57,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
       .default(null),
     /** Draw the roofs into PNG, WebP and dd2vtt (lcscene always has them as foregrounds). */
     roofs: z.boolean().default(false),
+    /** Draw the floor's tracing image under the map (not lcscene). */
+    tracing: z.boolean().optional(),
   }),
   z.object({
     op: z.literal('preview'),
@@ -74,6 +76,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
       .default(null),
     /** Longest side of the image in pixels. */
     maxSize: z.number().int().min(64).max(2048).default(1024),
+    /** The floor's tracing image over the map, or it alone. */
+    tracing: z.enum(['none', 'over', 'only']).optional(),
     light: z.boolean().default(true),
     ambient: z
       .string()

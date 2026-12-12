@@ -54,6 +54,12 @@
       false,
   );
 
+  /** The tracing image (ADR-0028): off every time, so no bought picture goes out by accident. */
+  let tracing = $state(false);
+  const hasTracing = $derived(
+    (ui.map?.floors.find((f) => f.id === floorId) ?? ui.map?.floors[0])?.tracing !== undefined,
+  );
+
   const size = $derived(
     ui.map && pixelsPerGrid > 0 ? exportImageSize(ui.map, pixelsPerGrid) : { width: 0, height: 0 },
   );
@@ -76,6 +82,7 @@
       grid,
       floorId: floorId === '' ? null : floorId,
       ...(roofs && hasRoofs && { roofs: true }),
+      ...(tracing && hasTracing && { tracing: true }),
       ...(light === 'none' && { light: false }),
       ...(light !== 'none' &&
         light !== 'map' && {
@@ -144,6 +151,11 @@
       title="Off: players see into the buildings. The Foundry scene always has the roofs and hides them when a token enters"
     >
       <input type="checkbox" bind:checked={roofs} data-testid="export-roofs" /> Draw the roofs
+    </label>
+  {/if}
+  {#if hasTracing && !scene}
+    <label class="check" title="The picture lies under the map, as opaque as in the editor">
+      <input type="checkbox" bind:checked={tracing} data-testid="export-tracing" /> Draw the tracing image
     </label>
   {/if}
   {#if hasLight}

@@ -219,4 +219,47 @@ describe('terrain.setSlot', () => {
     }
     expect(four.get(16, 10)[1]).toBe(255); // a painted pixel is among them
   });
+
+  it('gives a slot colours, with or without a texture; undo restores exactly', () => {
+    const at = { id: 't', layerId: 'id-3', slot: 2 };
+    const brown = { adjust: { hue: -40 } };
+    const first = executeAndUndo(freshMap(), 'terrain.setSlot', { ...at, color: brown });
+    expect(terrainOf(first.after)).toMatchObject({
+      slots: [{}, { builtin: 'terrain-grass' }, {}, {}],
+      colors: { '2': brown },
+    });
+    expect(first.undone).toEqual(freshMap());
+    // Another texture keeps the colour; another slot's colour comes beside it.
+    const textured = executeAndUndo(first.after, 'terrain.setSlot', { ...at, texture: pack });
+    expect(terrainOf(textured.after)).toMatchObject({ colors: { '2': brown } });
+    expect(textured.undone).toEqual(first.after);
+    const both = run(textured.after, 'terrain.setSlot', {
+      ...at,
+      slot: 7,
+      color: { tint: 'ff0000', adjust: { hue: 0 } },
+    }).state;
+    expect(terrainOf(both)?.colors).toEqual({ '2': brown, '7': { tint: 'ff0000' } });
+    expect(checkElements(both, registry)).toEqual([]);
+    // null takes it away; without any colour the field is gone.
+    const plain = executeAndUndo(first.after, 'terrain.setSlot', { ...at, color: null });
+    expect(terrainOf(plain.after)).not.toHaveProperty('colors');
+    expect(plain.undone).toEqual(first.after);
+  });
+
+  it('refuses a call without texture and colour, and one that changes nothing', () => {
+    const at = { id: 't', layerId: 'id-3', slot: 2 };
+    expect(runFailing(freshMap(), 'terrain.setSlot', at).message).toMatch(/a texture, a color/);
+    const m = run(freshMap(), 'terrain.setSlot', { ...at, color: { tint: 'ff0000' } }).state;
+    expect(runFailing(m, 'terrain.setSlot', { ...at, color: { tint: 'ff0000' } }).code).toBe(
+      'no_change',
+    );
+  });
+
+  it('painting keeps the colours', () => {
+    const at = { id: 't', layerId: 'id-3', slot: 2 };
+    const m = run(freshMap(), 'terrain.setSlot', { ...at, color: { tint: 'ff0000' } }).state;
+    expect(terrainOf(run(m, 'terrain.paint', { id: 'x', ...stroke }).state)?.colors).toEqual({
+      '2': { tint: 'ff0000' },
+    });
+  });
 });

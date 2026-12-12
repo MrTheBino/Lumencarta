@@ -58,6 +58,7 @@ export {
   type NearestPoint,
   type PolylinePoint,
 } from './polyline';
+export { ObstacleIndex, type Obstacle, type TurnedBox } from './obstacles';
 export { pathCurve } from './path-curve';
 export { visibilityPolygon, type Segment } from './visibility';
 export { wallCorners, type WallCorner } from './wall-corners';

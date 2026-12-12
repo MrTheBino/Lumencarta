@@ -8,6 +8,9 @@ import {
   tintModeSchema,
   type TintMode,
   type ColorAdjust,
+  gradientSchema,
+  sortedGradient,
+  type Gradient,
   type SurfaceColor,
 } from './surface-color';
 
@@ -36,6 +39,8 @@ export interface AssetElement extends Element {
   readonly tintMode?: 'multiply';
   /** Changes of the image's own colours (phase 17); absent: none. */
   readonly adjust?: ColorAdjust;
+  /** Instead of a tint: a colour for every brightness (phase 18); absent: none. */
+  readonly gradient?: Gradient;
   /** Drop shadow: the map's style, none, or the map's style with some values replaced. */
   readonly shadow: AssetShadow;
   /** Casts light shadows by its image outline (DungeonDraft's `block_light`); absent = no. */
@@ -61,26 +66,30 @@ export function assetOpacity(asset: { readonly opacity?: number }): number {
   return asset.opacity ?? 1;
 }
 
-/** Tint mode and changes as stored: only what differs from a plain object. */
+/** Tint mode, changes and gradient as stored: only what differs from a plain object. */
 export function storedAssetColor(
   tint: string | null,
   mode: TintMode | undefined,
   adjust: ColorAdjust | null | undefined,
-): Pick<AssetElement, 'tintMode' | 'adjust'> {
+  gradient: Gradient | null | undefined,
+): Pick<AssetElement, 'tintMode' | 'adjust' | 'gradient'> {
   const clean = cleanAdjust(adjust);
   return {
     ...(tint !== null && mode === 'multiply' && { tintMode: mode }),
     ...(clean && { adjust: clean }),
+    ...(tint === null && gradient && { gradient: sortedGradient(gradient) }),
   };
 }
 
 /** The colours an object is drawn with. */
 export function assetColor(asset: AssetElement): SurfaceColor | undefined {
-  if (asset.tint === null && !asset.adjust) return undefined;
+  const { gradient, adjust } = asset;
+  if (gradient) return { gradient, ...(adjust && { adjust }) };
+  if (asset.tint === null && !adjust) return undefined;
   return {
     ...(asset.tint !== null && { tint: asset.tint }),
     tintMode: asset.tintMode ?? 'recolor',
-    ...(asset.adjust && { adjust: asset.adjust }),
+    ...(adjust && { adjust }),
   };
 }
 
@@ -139,12 +148,16 @@ export const assetElementSchema = z
     // Commands write the mode only when it is not the default, and only changes that are not 0.
     tintMode: tintModeSchema.extract(['multiply']).optional(),
     adjust: colorAdjustSchema.optional(),
+    gradient: gradientSchema.optional(),
     blocksLight: z.literal(true).optional(),
     height: z.number().min(OBJECT_HEIGHT_LIMITS.min).max(OBJECT_HEIGHT_LIMITS.max).optional(),
     // Commands do not write 1: an opaque object has no opacity field.
     opacity: opacitySchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((a) => a.tint === null || a.gradient === undefined, {
+    error: 'An object has either a tint or a gradient, not both.',
+  });
 
 export function isAssetElement(element: Element): element is AssetElement {
   return element.kind === 'asset';

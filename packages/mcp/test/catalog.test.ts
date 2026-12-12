@@ -603,3 +603,43 @@ describe('list_styles', () => {
     );
   });
 });
+
+describe('scatter_assets with avoid (Q-152, Q-162)', () => {
+  const crate = { pack: 'mini0001', path: 'textures/objects/crate_1x1.png' };
+  const table = { pack: 'mini0001', path: 'textures/objects/table_2x1.png' };
+
+  it('takes the image sizes from the packs, so whole images keep apart', async () => {
+    await call('place_asset', { id: 'table', layerId: 'id-3', ...table, x: 1280, y: 1280 });
+    const result = await call('scatter_assets', {
+      idPrefix: 's',
+      layerId: 'id-3',
+      assets: [crate],
+      shape: { type: 'rectangle', x: 0, y: 0, width: 10, height: 10 },
+      density: 1,
+      spacing: 0,
+      rotation: { min: 0, max: 0 },
+      scale: { min: 1, max: 1 },
+      avoid: { kinds: ['asset'] },
+    });
+    expect(result.isError).toBe(false);
+    expect(JSON.stringify(result.data['notes'] ?? [])).not.toMatch(/not known/);
+    const state = (await call('get_map_state')).data as unknown as { map: MapState };
+    const crates = (state.map.floors[0]?.layers[0]?.elements ?? []).filter((e) =>
+      e.id.startsWith('s-'),
+    );
+    expect(crates.length).toBeGreaterThan(30);
+    // Crate 1 × 1 cells, table 2 × 1 cells, centres in map pixels.
+    for (const c of crates) {
+      const dx = Math.abs(Number(c['x']) - 1280);
+      const dy = Math.abs(Number(c['y']) - 1280);
+      expect(dx >= 384 || dy >= 256, `${String(dx)}, ${String(dy)}`).toBe(true);
+    }
+  });
+
+  it('does not offer the sizes as a parameter', async () => {
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === 'scatter_assets');
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toContain('avoid');
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).not.toContain('imageSizes');
+  });
+});

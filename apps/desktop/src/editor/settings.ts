@@ -3,7 +3,7 @@
  * build), checked here, with defaults for everything missing or broken.
  */
 import { invoke } from '@tauri-apps/api/core';
-import { LIMITS, NEW_MAP_DEFAULTS } from '@lumencarta/core';
+import { LIMITS, namedGradientSchema, NEW_MAP_DEFAULTS } from '@lumencarta/core';
 import { z } from 'zod';
 
 const cells = z.number().int().min(LIMITS.minCells).max(LIMITS.maxCells);
@@ -35,6 +35,12 @@ const settingsSchema = z.object({
   snapAtStart: z.boolean().catch(false).default(false),
   /** Show the floor below faintly under the active floor (phase 12; editor only). */
   floorBelow: z.boolean().catch(true).default(true),
+  /** The user's own colour gradients (phase 18, Q-163); one broken entry does not lose the others. */
+  gradients: z
+    .array(z.unknown())
+    .catch([])
+    .default([])
+    .transform((list) => list.flatMap((g) => namedGradientSchema.safeParse(g).data ?? [])),
 });
 
 export type AppSettings = z.output<typeof settingsSchema>;

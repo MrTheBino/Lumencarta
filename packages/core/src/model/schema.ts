@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { colorSchema } from './color';
 import { lookSchema } from './look';
 import { sunSchema } from './sun';
+import { tracingSchema } from './tracing';
 import { LIMITS } from './types';
 
 /** Validation schemas for the model. Used by commands and by the file loader. */
@@ -40,6 +41,7 @@ export const floorSchema = z.object({
   id: idSchema,
   name: nameSchema,
   layers: z.array(layerSchema).min(1, 'A floor needs at least one layer'),
+  tracing: tracingSchema.optional(),
 });
 
 export { colorSchema } from './color';

@@ -44,3 +44,31 @@ everything draws that copy like any other texture.
   call each), and sprites, wall meshes, path meshes and fills would each need it.
 - **The sprite's own tint:** multiplies only; it cannot leave the wooden frame alone, turn a hue or
   add contrast.
+
+## Addition (phase 18): terrain, and colour gradients
+
+**Terrain** shows the stored colours of its textures without regard to alpha
+(`docs/behavior/dungeondraft-terrain.md`), and many pack textures are mostly transparent. Reading them
+for a recoloured copy needs the exact colours under any alpha. Measured with an image holding every
+colour value at eight alphas (largest difference per channel):
+
+| Way to read the pixels                                  | Chromium         | WebKitGTK 2.54                          |
+| ------------------------------------------------------- | ---------------- | --------------------------------------- |
+| 2D canvas                                               | 255 at alpha 0–1 | 255 at alpha 0–1                        |
+| `createImageBitmap`, `premultiplyAlpha: 'none'`, WebGL  | 0                | 255 at alpha 0, 32 at alpha 8, 2 at 128 |
+| image element uploaded to WebGL                         | 0                | 0; WebP at alpha 0 comes back black     |
+| the same, the alpha part of a lossy WebP removed before | 0                | 0                                       |
+
+So `straightPixels` (`packages/render/src/straight-pixels.ts`) loads terrain through an image element
+and WebGL, after dropping the alpha of lossy WebP files. `recolorPixels` then makes the copy, as for
+every other texture: one implementation of the colours stays enough, and the terrain shader did not
+change. The same reading also draws terrain without colours, which was visibly wrong in the app until
+then (see the terrain measurements). Colours as uniforms of the terrain shader were not needed.
+
+What remains: completely transparent pixels of a lossless WebP come back black in WebKitGTK. Of the
+2,349 terrain images in the maintainer's packs, 61 are lossless WebP, and 4 of those have such pixels:
+0.14 % of the image at most. Not worth a decoder of our own.
+
+**Gradients** are one more step in `recolorPixels`: each pixel takes the gradient's colour at its
+brightness, after the changes of hue, saturation, brightness and contrast. On a colourable image only
+the colourable part takes it, by its red channel, as for a tint.

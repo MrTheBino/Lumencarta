@@ -119,6 +119,10 @@ export class EditorUiState {
   scatterRotation = $state<[number, number]>([0, 360]);
   scatterScale = $state<[number, number]>([0.8, 1.2]);
   scatterMirror = $state(false);
+  /** Scatter brush: keep off paths, water and buildings, or off objects, by this many cells. */
+  scatterOffGround = $state(false);
+  scatterOffObjects = $state(false);
+  scatterDistance = $state(0.25);
   /** Light tool: values of new lights (range in cells). */
   lightStyle = $state<{ range: number; intensity: number; color: string; texture: LightTexture }>({
     range: DEFAULT_LIGHT.range,
@@ -135,6 +139,15 @@ export class EditorUiState {
   showOutlines = $state(false);
   /** Recording actions for a bug report (ADR-0025). */
   recording = $state(false);
+  /** The tracing image panel (ADR-0028), and the file that cannot be read, if any. */
+  tracingOpen = $state(false);
+  tracingMissing = $state<string | null>(null);
+  /** Points of the tracing image being clicked (cells): for its size, or for its position. */
+  tracingPick = $state<{
+    mode: 'fit' | 'corner';
+    first: { x: number; y: number } | null;
+    second: { x: number; y: number } | null;
+  } | null>(null);
   /** Whether the map's lighting panel is open. */
   lightingOpen = $state(false);
   /** Whether the map's shadow settings panel is open. */

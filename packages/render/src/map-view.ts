@@ -7,6 +7,7 @@ import { LightMarkers } from './light-markers';
 import { OUTLINE_DIM, OutlineView } from './outline-view';
 import { RoofView, type RoofMode } from './roof-view';
 import type { TextureCache } from './textures';
+import { TracingView } from './tracing-view';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 
 /** View settings: not part of the map, not undoable (ADR-0006). */
@@ -67,6 +68,9 @@ export class MapView {
   #veilMask: Graphics | undefined;
   #veilKey: unknown;
   readonly #textures: TextureCache | undefined;
+  /** The floor's tracing image (ADR-0028), under the map's content or over the whole map. */
+  readonly #tracingUnder: TracingView | undefined;
+  readonly #tracingOver: TracingView | undefined;
   #grid: Graphics | undefined;
   #gridKey = '';
 
@@ -95,11 +99,17 @@ export class MapView {
         this.#lit.addChild(this.#light.sprite);
       }
     }
-    if (textures) this.#roofs = new RoofView(textures);
+    if (textures) {
+      this.#roofs = new RoofView(textures);
+      this.#tracingUnder = new TracingView(textures);
+      this.#tracingOver = new TracingView(textures);
+    }
     this.#world.addChild(
+      ...(this.#tracingUnder ? [this.#tracingUnder.root] : []),
       this.#lit,
       this.#dim,
       ...(this.#roofs ? [this.#roofs.root] : []),
+      ...(this.#tracingOver ? [this.#tracingOver.root] : []),
       this.#outlines.root,
       this.#markers.root,
       this.overlay,
@@ -132,7 +142,8 @@ export class MapView {
     this.#content?.update(map, view.floorId);
     const outlines = view.outlines === true;
     this.#roofs?.update(map, view.floorId, outlines ? 'outline' : (view.roofs ?? 'full'));
-    this.#updateBelow(map, view, width, height);
+    const under = this.#updateTracing(map, view);
+    this.#updateBelow(map, view, width, height, under);
     this.#markers.update(map, view.floorId, outlines || (view.lightMarkers ?? false));
     this.#content?.setZoom(view.camera.zoom);
     this.#below?.setZoom(view.camera.zoom);
@@ -157,15 +168,38 @@ export class MapView {
   #mapSize = { width: 1, height: 1 };
 
   /**
+   * The tracing image lies outside the light and the look, so a dark map does not hide it. Under
+   * the map it lies on the plain background, which then leaves the lit part too. Returns whether
+   * a picture lies under the map.
+   */
+  #updateTracing(map: MapState, view: ViewState): boolean {
+    const floor = map.floors.find((f) => f.id === view.floorId) ?? map.floors[0];
+    const tracing = floor?.tracing?.visible === true ? floor.tracing : null;
+    const under = tracing?.place === 'under';
+    this.#tracingUnder?.update(under ? tracing : null, map.cellSizePx);
+    this.#tracingOver?.update(under ? null : tracing, map.cellSizePx);
+    const parent = under ? this.#world : this.#lit;
+    if (this.#background.parent !== parent) parent.addChildAt(this.#background, 0);
+    return under;
+  }
+
+  /**
    * The floor below (the next lower one) is drawn under a veil of the background colour: it shows
    * faintly where this floor is empty, and fully in this floor's openings (the veil is cut there).
+   * Not while a tracing image lies there: the picture shows instead.
    */
-  #updateBelow(map: MapState, view: ViewState, width: number, height: number): void {
+  #updateBelow(
+    map: MapState,
+    view: ViewState,
+    width: number,
+    height: number,
+    tracing: boolean,
+  ): void {
     const below = this.#below;
     const content = this.#content;
     if (!below || !content) return;
     const index = map.floors.findIndex((f) => f.id === view.floorId);
-    const lower = map.floors[(index === -1 ? 0 : index) - 1];
+    const lower = tracing ? undefined : map.floors[(index === -1 ? 0 : index) - 1];
     below.root.visible = lower !== undefined;
     this.#veil.visible = lower !== undefined;
     if (!lower) return;
@@ -208,6 +242,13 @@ export class MapView {
     light.render(this.renderer, { x: 0, y: 0, width, height }, scale);
   }
 
+  /** Reads the tracing image of a path again (its file was changed or put back). */
+  reloadPicture(path: string): void {
+    this.#tracingUnder?.reload();
+    this.#tracingOver?.reload();
+    this.#textures?.forgetPicture(path);
+  }
+
   /** The texture cache of this view (shared with image export, so textures decode once). */
   get textures(): TextureCache | undefined {
     return this.#textures;
@@ -227,6 +268,8 @@ export class MapView {
     this.#refreshOutlines = undefined;
     this.#light?.destroy();
     this.#roofs?.destroy();
+    this.#tracingUnder?.destroy();
+    this.#tracingOver?.destroy();
     this.#veil.mask = null;
     this.#below?.destroy();
     this.root.destroy({ children: true });

@@ -1,12 +1,28 @@
-import { areaOf, pointInArea, type Area, type Point } from '@lumencarta/geometry';
+import {
+  areaOf,
+  ObstacleIndex,
+  pointInArea,
+  ringsOf,
+  type Area,
+  type Obstacle,
+  type Point,
+  type TurnedBox,
+} from '@lumencarta/geometry';
 import { z } from 'zod';
-import { assetFields, opacitySchema, type AssetElement } from '../../elements/asset';
+import {
+  assetFields,
+  assetPixelScale,
+  opacitySchema,
+  type AssetElement,
+} from '../../elements/asset';
+import { footprint, FOOTPRINT_KINDS, type ImageSizeOf } from '../../elements/footprint';
 import { pointSchema } from '../../elements/structure';
 import { findLayer, isIdInUse } from '../../model/queries';
 import { idSchema } from '../../model/schema';
+import type { Floor, MapState } from '../../model/types';
 import { seededRandom, seedFrom } from '../../util/random';
 import { defineCommand } from '../define';
-import { fail } from '../types';
+import { fail, type CommandOutcome } from '../types';
 import { patchLayer } from './patch';
 import { shapeArea, shapeSchema, unitSchema } from './rooms';
 
@@ -41,6 +57,117 @@ function distanceToStroke(points: readonly Point[], p: Point): number {
   return best;
 }
 
+/** What scattered objects keep away from (Q-152). */
+const avoidSchema = z
+  .object({
+    /** Elements of the same floor by ID. */
+    elements: z.array(idSchema).optional(),
+    /** Every element of these kinds on the visible layers of the same floor. */
+    kinds: z.array(z.enum(FOOTPRINT_KINDS)).optional(),
+    shapes: z.array(shapeSchema).optional(),
+    lines: z
+      .array(
+        z.object({ points: z.array(pointSchema).min(1), distance: z.number().min(0) }).strict(),
+      )
+      .optional(),
+    distance: z.number().min(0).default(0),
+  })
+  .strict();
+type Avoid = z.output<typeof avoidSchema>;
+
+const imageSizesSchema = z.array(
+  z
+    .object({
+      pack: assetFields.pack,
+      path: assetFields.path,
+      width: z.number().positive(),
+      height: z.number().positive(),
+    })
+    .strict(),
+);
+
+const sizeLookup = (sizes: z.output<typeof imageSizesSchema>): ImageSizeOf => {
+  const byKey = new Map(sizes.map((s) => [`${s.pack}\0${s.path}`, s]));
+  return (ref) => byKey.get(`${ref.pack}\0${ref.path}`);
+};
+
+/** The obstacles of `avoid`, or why they cannot be taken. */
+function obstaclesOf(
+  map: MapState,
+  floor: Floor,
+  avoid: Avoid,
+  unit: 'cells' | 'px',
+  sizeOf: ImageSizeOf,
+): Obstacle[] | CommandOutcome {
+  const k = unit === 'cells' ? map.cellSizePx : 1;
+  const out: Obstacle[] = [];
+  const kinds = new Set<string>(avoid.kinds ?? []);
+  for (const layer of floor.layers) {
+    if (!layer.visible) continue;
+    for (const e of layer.elements) {
+      // Walls are those of rooms too, so an object inside a room can keep off its walls alone.
+      const walls = e.kind === 'room' && !kinds.has('room') && kinds.has('wall');
+      if (!kinds.has(e.kind) && !walls) continue;
+      const taken = footprint(e, map.cellSizePx, sizeOf, walls);
+      if (taken) out.push(taken);
+    }
+  }
+  for (const id of avoid.elements ?? []) {
+    const element = floor.layers.flatMap((l) => l.elements).find((e) => e.id === id);
+    if (!element)
+      return fail(
+        'not_found',
+        `avoid: no element "${id}" on this floor. Use get_map_state to list its elements.`,
+      );
+    const taken = footprint(element, map.cellSizePx, sizeOf);
+    if (!taken)
+      return fail(
+        'invalid_params',
+        `avoid: "${id}" is a ${element.kind}, which takes up no ground. Possible: ${FOOTPRINT_KINDS.join(', ')}.`,
+      );
+    out.push(taken);
+  }
+  for (const shape of avoid.shapes ?? []) {
+    const area = shapeArea(shape, unit, map.cellSizePx);
+    out.push({
+      lines: ringsOf(area).map((points) => ({ points, closed: true })),
+      radius: 0,
+      area,
+    });
+  }
+  for (const line of avoid.lines ?? [])
+    out.push({
+      lines: [{ points: line.points.map((q) => ({ x: q.x * k, y: q.y * k })), closed: false }],
+      radius: line.distance * k,
+    });
+  return out;
+}
+
+/** Share of a region that is free, from a grid of points in its box. */
+function freeShare(
+  box: { x0: number; y0: number; x1: number; y1: number },
+  inside: (p: Point) => boolean,
+  free: (p: Point) => boolean,
+): { region: number; free: number } {
+  const n = 64;
+  let region = 0;
+  let open = 0;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const p = {
+        x: box.x0 + ((i + 0.5) / n) * (box.x1 - box.x0),
+        y: box.y0 + ((j + 0.5) / n) * (box.y1 - box.y0),
+      };
+      if (!inside(p)) continue;
+      region++;
+      if (free(p)) open++;
+    }
+  return { region: region / (n * n), free: region === 0 ? 0 : open / region };
+}
+
+/** At most this many tries per call, however little of the region is free. */
+const MAX_TRIES = 300_000;
+
 export const scatterAssets = defineCommand({
   type: 'assets.scatter',
   mcpName: 'scatter_assets',
@@ -49,6 +176,8 @@ export const scatterAssets = defineCommand({
     'Scatters objects (rocks, plants, rubble) in one undo step: along a brush stroke (points with size = brush diameter) or inside a shape (as in add_room). ' +
     'assets: one or more pack images, picked at random. density: objects per cell; spacing: minimum distance between them (cells). ' +
     'rotation, scale and opacity: random ranges (degrees, factor, 0–1; opacity 1 by default); mirror: randomly mirror half of them. Units as in add_room (cells by default). ' +
+    'avoid keeps the objects off things, with their whole image: kinds (every path, wall, room, pattern, water, roof, opening, connection or asset on the visible layers of the floor; "wall" also means the walls of rooms), elements (IDs), ' +
+    'shapes (as in add_room), lines ({points, distance}), and distance: how far to stay away from all of them. The density then counts for the free part. notes say when fewer objects fit. ' +
     `The same seed gives the same result. At most ${String(SCATTER_MAX)} objects per call.`,
   params: z
     .object({
@@ -68,10 +197,14 @@ export const scatterAssets = defineCommand({
         .strict()
         .default({ min: 1, max: 1 }),
       mirror: z.boolean().default(false),
+      avoid: avoidSchema.optional(),
+      /** Sizes of pack images, so `avoid` knows how much room they take; from the host. */
+      imageSizes: imageSizesSchema.optional(),
       seed: z.number().int().min(0).optional(),
     })
     .strict(),
   generatedIds: ['idPrefix'],
+  hostParams: ['imageSizes'],
   example: {
     idPrefix: 'rocks-1',
     layerId: 'id-4',
@@ -82,6 +215,7 @@ export const scatterAssets = defineCommand({
     ],
     size: 2,
     density: 0.8,
+    avoid: { kinds: ['path', 'water', 'room'], distance: 0.25 },
   },
   apply(state, p) {
     const found = findLayer(state, p.layerId);
@@ -135,6 +269,19 @@ export const scatterAssets = defineCommand({
     } else {
       return fail('invalid_params', 'The shape has no area.');
     }
+    const sizeOf = sizeLookup(p.imageSizes ?? []);
+    let keepOff: ObstacleIndex | null = null;
+    let tries = 1;
+    if (p.avoid) {
+      const obstacles = obstaclesOf(state, found.floor, p.avoid, p.unit, sizeOf);
+      if ('ok' in obstacles) return obstacles;
+      const index = new ObstacleIndex(obstacles, p.avoid.distance * k, cell);
+      keepOff = index;
+      const point = { width: 0, height: 0, rotation: 0 };
+      const share = freeShare(box, inside, (q) => !index.touches({ ...q, ...point }));
+      regionCells *= share.free;
+      tries = 1 / Math.max(0.01, share.free * share.region);
+    }
     const target = Math.round(regionCells * p.density);
     if (target > SCATTER_MAX)
       return fail(
@@ -155,16 +302,16 @@ export const scatterAssets = defineCommand({
     const spacing = p.spacing * k;
     const placed: Point[] = [];
     const elements: AssetElement[] = [];
-    for (let attempt = 0; attempt < target * 30 && placed.length < target; attempt++) {
+    const limit = keepOff ? Math.min(MAX_TRIES, target * 30 * tries) : target * 30;
+    for (let attempt = 0; attempt < limit && placed.length < target; attempt++) {
       const q = { x: box.x0 + rnd() * (box.x1 - box.x0), y: box.y0 + rnd() * (box.y1 - box.y0) };
       if (!inside(q)) continue;
       if (placed.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < spacing)) continue;
-      placed.push(q);
+      if (!keepOff) placed.push(q);
       const asset = p.assets[Math.floor(rnd() * p.assets.length)] ?? p.assets[0];
       if (!asset) continue;
       const id = `${p.idPrefix}-${String(elements.length + 1)}`;
-      if (isIdInUse(state, id)) return fail('conflict', `ID "${id}" is already used in this map.`);
-      elements.push({
+      const element: AssetElement = {
         id,
         kind: 'asset',
         pack: asset.pack,
@@ -177,19 +324,52 @@ export const scatterAssets = defineCommand({
         tint: null,
         shadow: 'default',
         ...opacityOf(p.opacity, rnd),
-      });
+      };
+      if (keepOff) {
+        if (keepOff.touches(imageBox(element, cell, sizeOf))) continue;
+        placed.push(q);
+      }
+      if (isIdInUse(state, id)) return fail('conflict', `ID "${id}" is already used in this map.`);
+      elements.push(element);
     }
     if (elements.length === 0)
       return fail(
         'no_change',
-        'No object fits: the region is too small for the density and spacing.',
+        keepOff
+          ? 'No object fits: the region is too small for the density and spacing, or nothing of it is free.'
+          : 'No object fits: the region is too small for the density and spacing.',
       );
     const at = found.layer.elements.length;
-    return patchLayer(
+    const outcome = patchLayer(
       state,
       p.layerId,
       [],
       elements.map((element, i) => ({ index: at + i, element })),
     );
+    if (!outcome.ok) return outcome;
+    const notes: string[] = [];
+    if (elements.length < target)
+      notes.push(
+        `Placed ${String(elements.length)} of ${String(target)} objects: no more fit with this density and spacing.`,
+      );
+    const unknown = p.avoid ? p.assets.filter((a) => !sizeOf(a)).map((a) => a.path) : [];
+    if (unknown.length > 0)
+      notes.push(
+        `The image size of ${unknown.join(', ')} is not known; only the centres of these objects keep off.`,
+      );
+    return notes.length > 0 ? { ...outcome, notes } : outcome;
   },
 });
+
+/** The box an object's image covers; its centre alone when the image's size is not known. */
+function imageBox(asset: AssetElement, cellSizePx: number, sizeOf: ImageSizeOf): TurnedBox {
+  const size = sizeOf(asset) ?? { width: 0, height: 0 };
+  const k = assetPixelScale(cellSizePx, asset.scale);
+  return {
+    x: asset.x,
+    y: asset.y,
+    width: size.width * k,
+    height: size.height * k,
+    rotation: asset.rotation,
+  };
+}

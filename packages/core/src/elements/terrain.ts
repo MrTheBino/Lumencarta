@@ -3,6 +3,10 @@ import { idSchema } from '../model/schema';
 import type { Element } from '../model/types';
 import { decodeTile, TILE_KEY } from '../terrain/codec';
 import { textureRefSchema, type TextureRef } from './structure';
+import { surfaceColorSchema } from './surface-color';
+
+const SLOT_NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+export type SlotNumber = (typeof SLOT_NUMBERS)[number];
 
 /** Built-in default slots of a new terrain (self-made CC0 textures, P6-03). */
 export const DEFAULT_TERRAIN_SLOTS: readonly TextureRef[] = [
@@ -23,6 +27,8 @@ export const terrainElementSchema = z
     slots: z
       .array(textureRefSchema)
       .refine((s) => s.length === 4 || s.length === 8, { error: 'Terrain has 4 or 8 slots.' }),
+    /** Colours of single slots by their number, "1" to "8" (phase 18); absent: as the textures are. */
+    colors: z.partialRecord(z.enum(SLOT_NUMBERS), surfaceColorSchema).optional(),
     tiles: z.record(z.string().regex(TILE_KEY, 'Tile keys are "tx,ty"'), z.string().min(1)),
   })
   .strict()

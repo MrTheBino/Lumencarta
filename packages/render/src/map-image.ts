@@ -9,6 +9,7 @@ import { blitTile, exportImageSize, planImageBands, type ImageSize } from './ima
 import { MAP_BACKGROUND } from './map-view';
 import { RoofView } from './roof-view';
 import type { TextureCache } from './textures';
+import { TracingView } from './tracing-view';
 
 export interface MapImageOptions {
   /** Floor to draw; null = the first floor. */
@@ -40,6 +41,12 @@ export interface MapImageOptions {
    * ("with"), or drawn alone on a transparent image ("only": a Foundry level's foreground).
    */
   readonly roofs?: 'none' | 'with' | 'only';
+  /**
+   * The floor's tracing image (ADR-0028): `under` the map or `over` it, both with its own opacity,
+   * or `only` the picture in full. Default: not drawn. Fails when the floor has none or its file
+   * is missing. Not for images with a transparent background.
+   */
+  readonly tracing?: 'under' | 'over' | 'only';
   /** Only this part of the map, in cells (previews of a region). Default: the whole map. */
   readonly region?: {
     readonly x: number;
@@ -93,13 +100,28 @@ export async function renderMapImage(
       .rect(0, 0, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx)
       .fill({ color: MAP_BACKGROUND }),
   );
-  if (options.transparentBackground !== true) world.addChild(background);
+  // Beside the light and the look: a container of its own, moved along with the world.
+  const beside = new Container({ label: 'export-tracing' });
+  beside.scale.set(scale);
+  const tracing = options.tracing ? new TracingView(textures) : null;
+  const floor = map.floors.find((f) => f.id === options.floorId) ?? map.floors[0];
+  if (tracing) {
+    beside.addChild(tracing.root);
+    if (options.tracing === 'over') {
+      world.addChild(background);
+    } else {
+      beside.addChildAt(background, 0);
+      scene.addChildAt(beside, 0);
+      if (options.tracing === 'only') world.visible = false;
+    }
+  } else if (options.transparentBackground !== true) world.addChild(background);
   const content = new FloorContent(textures);
   world.addChild(content.root);
   const roofMode = options.roofs ?? 'none';
   const roofs = roofMode === 'none' ? null : new RoofView(textures);
   // Roofs draw in output pixels themselves (see RoofView), so their root stays unscaled.
   if (roofs) scene.addChild(roofs.root);
+  if (options.tracing === 'over') scene.addChild(beside);
   if (roofMode === 'only') world.visible = false;
   const light = new LightMap(textures);
   if (options.grid) {
@@ -130,7 +152,18 @@ export async function renderMapImage(
       options.floorId,
     );
     roofs?.update(map, options.floorId, 'full', scale, true);
+    if (tracing) {
+      if (!floor?.tracing)
+        throw new Error('This floor has no tracing image. Set one with set_tracing_image.');
+      tracing.update(
+        floor.tracing,
+        map.cellSizePx,
+        options.tracing === 'only' ? 1 : floor.tracing.opacity,
+      );
+    }
     await settle(textures);
+    if (tracing && !tracing.ready)
+      throw new Error(`The tracing image cannot be read: ${floor?.tracing?.path ?? ''}`);
     // The light acts on the finished image, grid included (dungeondraft-lights.md); then the
     // look grades it (ADR-0021).
     const lit = (options.light ?? true) && light.active;
@@ -183,6 +216,7 @@ export async function renderMapImage(
           const target = targetFor(tile.width + 2 * pad, tile.height + 2 * pad);
           world.position.set(pad - tile.x - ox, pad - tile.y - oy);
           roofs?.root.position.copyFrom(world.position);
+          beside.position.copyFrom(world.position);
           if (lit)
             light.render(
               renderer,
@@ -222,6 +256,7 @@ export async function renderMapImage(
     background.mask = null;
     light.destroy();
     roofs?.destroy();
+    tracing?.destroy();
     content.destroy();
     scene.destroy({ children: true });
   }

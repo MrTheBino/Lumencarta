@@ -10,7 +10,8 @@ import type {
   PluginExporterDefinition,
   PluginRunResult,
 } from '../../src/plugin-commands/definitions';
-import { deepEqual, pluginResultPatch } from '../../src/plugin-commands/result-patch';
+import { pluginResultPatch } from '../../src/plugin-commands/result-patch';
+import { deepEqual } from '../../src/util/equal';
 import { createBuiltinRegistry } from '../../src/registry/builtins';
 import { handleSessionRequest } from '../../src/session/protocol';
 import { EditorSession, type FileAccess } from '../../src/session/session';

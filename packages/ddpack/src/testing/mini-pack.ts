@@ -80,6 +80,7 @@ export function miniPack(options: MiniPackOptions = {}): Uint8Array {
 /**
  * A pack with colourable images (phase 17): a mixed cushion with the tag "Colorable", and a brown
  * box whose colour fits the red rule (green and blue nearly equal) but which is not colourable.
+ * Its terrain texture is see-through, in half of it completely (phase 18).
  */
 export function colorPack(overrides?: Record<string, unknown>): Uint8Array {
   const base = 'packs/color001';
@@ -109,7 +110,17 @@ export function colorPack(overrides?: Record<string, unknown>): Uint8Array {
       data: testImage(64, 64, [200, 0, 0]),
     },
     { path: `${base}/textures/tilesets/simple.png`, data: testImage(64, 64, [200, 0, 0]) },
+    { path: `${base}/textures/terrain/faint.png`, data: encodePng(64, 64, faintTerrain()) },
   ]);
+}
+
+/** The pixels of the see-through terrain texture: 64 × 64, alpha 0 on the left, 48 on the right. */
+export function faintTerrain(): Uint8Array {
+  const px = new Uint8Array(64 * 64 * 4);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++)
+      px.set([60 + x * 2, 200 - y, 20 + ((x * y) % 64), x < 32 ? 0 : 48], (y * 64 + x) * 4);
+  return px;
 }
 
 export function packFile(fileName: string, bytes: Uint8Array): PackFile {

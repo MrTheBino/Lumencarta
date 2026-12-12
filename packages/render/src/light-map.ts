@@ -861,12 +861,12 @@ export class LightMap {
   }
 
   async #texture(light: LightElement): Promise<Texture | null> {
-    const own = await this.textures.get(light.texture, false, true);
+    const own = await this.textures.straight(light.texture);
     if (own) return own;
     console.warn(
       `Light ${light.id}: texture ${JSON.stringify(light.texture)} is not available; using the built-in soft light.`,
     );
-    return this.textures.get(FALLBACK, false, true);
+    return this.textures.straight(FALLBACK);
   }
 
   #blankSource: TextureSource | undefined;

@@ -3,28 +3,13 @@ import type { Element, MapState } from '../model/types';
 import { checkElements } from '../elements/validate';
 import { checkInvariants } from '../model/invariants';
 import type { ExtensionRegistry } from '../registry/registry';
+import { deepEqual } from '../util/equal';
 
 type LayerPatch = ReturnType<typeof layerPatch>;
 
 export type ResultPatch =
   | { readonly ok: true; readonly patches: readonly LayerPatch[] }
   | { readonly ok: false; readonly code: 'invalid_result' | 'no_change'; readonly message: string };
-
-/** Structural equality of JSON values; key order does not matter. */
-export function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((value, i) => deepEqual(value, b[i]));
-  }
-  const ka = Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined);
-  const kb = Object.keys(b).filter((k) => (b as Record<string, unknown>)[k] !== undefined);
-  return (
-    ka.length === kb.length &&
-    ka.every((k) => deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
-  );
-}
 
 /** The map without the element lists: what a plugin of API 1 must leave unchanged. */
 function frame(map: MapState): unknown {

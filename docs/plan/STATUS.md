@@ -42,7 +42,22 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 
 **Phase 18 – Tracing image, gradients, terrain colours** (version 0.18) · implementation plan:
 [phase-18-tracing-gradients.md](phase-18-tracing-gradients.md) · plan state: **approved**
-(2026-12-12; Q-152, Q-160 to Q-163 decided).
+(2026-12-12; Q-152, Q-160 to Q-163 decided). References approved (Q-165). Open: the
+acceptance and release 0.18 (P18-11).
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P18-01 | ADR-0028 tracing image; measure memory and loading of large pictures | approval | done | agent:claude | main | 2026-12-12 |
+| P18-02 | Core: `floor.setTracing`, fitting to the grid | P18-01 | done | agent:claude | main | 2026-12-12 |
+| P18-03 | Render and desktop: drawing, panel, two-click fit, missing file, export | P18-02 | done | agent:claude | main | 2026-12-12 |
+| P18-04 | MCP: `set_tracing_image`, `tracing` in previews | P18-03 | done | agent:claude | main | 2026-12-12 |
+| P18-05 | `avoid` for scattering: command, MCP, scatter tool | Q-152 | done | agent:claude | main | 2026-12-12 |
+| P18-06 | Measure exact colours of transparent terrain images; addition to ADR-0027 | approval | done | agent:claude | main | 2026-12-12 |
+| P18-07 | Terrain slot colours: core, render, panel | P18-06 | done | agent:claude | main | 2026-12-12 |
+| P18-08 | Gradients: core, `recolorPixels`, editor of stops | approval | done | agent:claude | main | 2026-12-12 |
+| P18-09 | Saved gradients, built-in ones, import and export | P18-08 | done | agent:claude | main | 2026-12-12 |
+| P18-10 | Format 22, skills, website guide | all above | done | agent:claude | main | 2026-12-12 |
+| P18-11 | Acceptance: the maintainer rebuilds a map from a picture; release 0.18 | all | todo | maintainer | – | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

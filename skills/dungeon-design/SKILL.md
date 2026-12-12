@@ -48,13 +48,18 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 - Objects: find them with `search_assets` (or the lists from `list_styles`), place them with
   `place_asset` (x, y in **map pixels**: cell × 256 + 128 is a cell's centre) or scatter clutter
   with `scatter_assets`. Put objects on a layer above the floor (`add_layer` "Objects").
+- A meadow around things: one `scatter_assets` over the whole area with `avoid`, e.g.
+  `{"kinds": ["path", "water", "room", "asset"], "distance": 0.25}`. It keeps whole images off them;
+  inside a room, `"wall"` alone keeps its walls free. Read `notes`: they say when fewer objects fit.
 - Many pack objects have a **red part** meant to be coloured (tag or folder "Colorable"): give them a
   colour with `update_assets` `tint` ("rrggbb", e.g. "6e6a64" stone, "a08a6a" clay, "e8dcc0" wax).
   Only that part takes it: a bed keeps its wooden frame. On other images `tint` replaces all colours;
   `tintMode` "multiply" keeps them visible.
 - Make the assets fit together with small colour changes instead of looking for others: `adjust`
   (hue, saturation, brightness, contrast) on objects, and `color` on walls, doors, paths and painted
-  floors (`wallColor` and `floorColor` on rooms). Saturation −0.2 to −0.4 makes a crypt; keep the
+  floors (`wallColor` and `floorColor` on rooms), also on terrain (`set_terrain_slot` with `color`: one
+  grass texture serves for a green and a withered meadow in two slots). `gradient` instead of a tint
+  gives every brightness its own colour: rust, ice, gold, old wood. Saturation −0.2 to −0.4 makes a crypt; keep the
   number of different colours small.
 - Soft transitions: `paint_floor` with `edge` {"width": 1} lets moss, sand, a rug or a blood-stained
   floor fade out; a path with `taperEnd` runs to a point (streams, cracks, claw marks), `offset` makes
@@ -144,7 +149,8 @@ silently:
 
 - Cap every loop that looks for a random free spot ("try until 190 plants are placed"): at most
   about 50 tries per object, then stop and print how many were placed. Never `continue` without
-  counting the try. Use `scatter_assets` where it is enough.
+  counting the try. Mostly no such loop is needed: `scatter_assets` with `avoid` does it in one
+  call and one undo step.
 - Distance to a path: guard against segments of length 0 (doubled points, a path joined with its
   reverse). They give 0/0 = `NaN`, and every comparison with `NaN` is false, so no spot is ever
   free.

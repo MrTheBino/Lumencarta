@@ -49,6 +49,10 @@ import {
   type DistributeMode,
   type ElementMove,
   type SurfaceColor,
+  alignTracing,
+  fitTracing,
+  type TracingImage,
+  type FootprintKind,
 } from '@lumencarta/core';
 import {
   findBuiltin,
@@ -93,6 +97,7 @@ import {
 } from './exporting';
 import { APP_VERSION } from './pack-editor.svelte';
 import { similarElements } from './similar';
+import { savedGradients } from './gradients.svelte';
 import { unsaved } from './unsaved.svelte';
 import {
   chooseExportPath,
@@ -113,6 +118,7 @@ import { continueWall, snapToWalls } from './wall-snap';
 import { packsOff, type PackService } from './packs';
 import { PluginManager, type Decision, type PluginHost } from './plugins';
 import { installQuestion, previewInstall, type PluginFile } from './plugin-install';
+import { MemoryPictures, type PictureFiles } from './pictures';
 import { ToolState, type ShapeKind, type ToolContext, type ToolKind } from './tools';
 import { FrameTracer, type GestureTrace } from './frame-tracer';
 import type { ColorSlot, EditorUiState } from './ui-state.svelte';
@@ -130,6 +136,9 @@ interface StrokeTarget {
   readonly painter: StrokePainter;
 }
 
+/** Kinds the scatter brush keeps off outside of rooms. */
+const OUTDOORS: readonly FootprintKind[] = ['room', 'roof'];
+
 /** How strongly the floor below shows through in the editor (phase 12). */
 const FLOOR_BELOW_ALPHA = 0.3;
 
@@ -142,10 +151,11 @@ const SELECTION_COLOR = 0x6ad0ff;
 const REFERENCE_COLOR = 0x7fd67f;
 
 /** The view's textures, with the packs' rules for colourable images. */
-function textureCache(packs: PackService): TextureCache {
+function textureCache(packs: PackService, pictures: PictureFiles): TextureCache {
   return new TextureCache(
     (ref) => packs.loadTexture(ref),
     (ref) => ('builtin' in ref ? undefined : packs.catalog.colorLimits(ref.pack, ref.path)),
+    (path) => pictures.read(path),
   );
 }
 
@@ -218,6 +228,7 @@ export class EditorController {
     private readonly files: FileAccess,
     readonly packs: PackService,
     readonly exportSink: ExportSink,
+    readonly pictures: PictureFiles = new MemoryPictures(),
   ) {
     this.#registry = createBuiltinRegistry();
     this.session = new EditorSession({
@@ -225,7 +236,7 @@ export class EditorController {
       ids: randomIdGenerator,
       files,
     });
-    this.#view = new MapView(textureCache(packs), app.renderer);
+    this.#view = new MapView(textureCache(packs, pictures), app.renderer);
     this.#view.overlay.addChild(this.#preview);
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
@@ -467,9 +478,10 @@ export class EditorController {
 
   /**
    * Runs a command made by hand in the editor. Refused when it would change a locked layer (UI-2);
-   * MCP and plugins go through the session directly and are not bound by the lock.
+   * MCP and plugins go through the session directly and are not bound by the lock. `quiet`: what
+   * the command says about the change is plain to see and not shown as a message.
    */
-  #run(invocation: Invocation): ReturnType<EditorSession['dispatch']> {
+  #run(invocation: Invocation, quiet = false): ReturnType<EditorSession['dispatch']> {
     const locked = lockedLayerHit(this.session.document.state, invocation);
     if (locked !== null)
       return {
@@ -481,7 +493,7 @@ export class EditorController {
       };
     const result = this.session.dispatch(invocation);
     // What the command says about the change (e.g. doors a merge removed) is shown, never lost.
-    if (result.ok && result.notes) this.#info(result.notes.join(' '));
+    if (result.ok && result.notes && !quiet) this.#info(result.notes.join(' '));
     return result;
   }
 
@@ -955,7 +967,8 @@ export class EditorController {
   packsChanged(): void {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
-    this.#view = new MapView(textureCache(this.packs), this.app.renderer);
+    this.#view = new MapView(textureCache(this.packs, this.pictures), this.app.renderer);
+    this.#tracingPath = null;
     this.#preview = new Graphics({ label: 'tool-preview' });
     this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);
@@ -1096,6 +1109,113 @@ export class EditorController {
   /** Resolves when all asset textures in view are loaded (screenshot tests). */
   whenIdle(): Promise<void> {
     return this.#view.whenIdle();
+  }
+
+  // --- tracing image (ADR-0028) -------------------------------------------------------------
+
+  /** The tracing image last looked at, so a missing file is reported once. */
+  #tracingPath: string | null = null;
+
+  /** The shown floor and its tracing image. */
+  #tracingFloor(): { floorId: string; tracing: TracingImage | undefined } | null {
+    const floorId = this.activeLayer()?.floorId;
+    const floor = this.session.document.state.floors.find((f) => f.id === floorId);
+    return floor ? { floorId: floor.id, tracing: floor.tracing } : null;
+  }
+
+  /** Changes the shown floor's tracing image: one undo step. */
+  setTracing(change: Partial<TracingImage> | { path: null }): void {
+    const at = this.#tracingFloor();
+    if (at)
+      this.dispatchQuiet({ type: 'floor.setTracing', params: { floorId: at.floorId, ...change } });
+    if ('path' in change) this.pickTracing(null);
+  }
+
+  /** Takes a picture file as tracing image; the same file again reads it anew. */
+  chooseTracing(path: string): void {
+    this.#view.reloadPicture(path);
+    this.#tracingPath = null;
+    this.setTracing({ path });
+    this.#sync();
+  }
+
+  /** The next clicks on the map choose points of the picture; null ends that. */
+  pickTracing(mode: 'fit' | 'corner' | null): void {
+    this.ui.tracingPick = mode === null ? null : { mode, first: null, second: null };
+    this.#drawPreview();
+  }
+
+  #tracingClick(screen: Point): void {
+    const pick = this.ui.tracingPick;
+    const tracing = this.#tracingFloor()?.tracing;
+    if (!pick || !tracing) return;
+    const cell = this.session.document.state.cellSizePx;
+    const world = screenToWorld(this.#camera, screen);
+    const p = { x: world.x / cell, y: world.y / cell };
+    if (pick.mode === 'corner') {
+      const { x, y } = alignTracing(tracing, p);
+      this.setTracing({ x, y });
+      this.pickTracing(null);
+      return;
+    }
+    this.ui.tracingPick =
+      pick.first && !pick.second ? { ...pick, second: p } : { mode: 'fit', first: p, second: null };
+    this.#drawPreview();
+  }
+
+  /** Scales the picture so that the two clicked points lie this many cells apart. */
+  fitTracing(cells: number): void {
+    const { first, second } = this.ui.tracingPick ?? {};
+    const tracing = this.#tracingFloor()?.tracing;
+    if (!first || !second || !tracing) return;
+    const fitted = fitTracing(tracing, first, second, cells);
+    if (!fitted) {
+      this.#error('The picture cannot be scaled like this: choose two points farther apart.');
+      return;
+    }
+    this.setTracing({ x: fitted.x, y: fitted.y, width: fitted.width });
+    this.pickTracing(null);
+  }
+
+  /** Says so once when the shown floor's picture cannot be read. */
+  #checkTracing(): void {
+    const tracing = this.#tracingFloor()?.tracing;
+    const path = tracing?.visible ? tracing.path : null;
+    if (path === this.#tracingPath) return;
+    this.#tracingPath = path;
+    this.ui.tracingMissing = null;
+    const picture = path === null ? undefined : this.#view.textures?.picture(path);
+    void picture?.texture.then((texture) => {
+      picture.release();
+      if (texture || this.#tracingPath !== path) return;
+      this.ui.tracingMissing = path;
+      this.#info(
+        `The tracing image cannot be read: ${path ?? ''}. Choose it again under Map → Tracing image.`,
+      );
+    });
+  }
+
+  /** The points clicked in the picture, and the line between them. */
+  #drawTracingPick(g: Graphics): void {
+    const pick = this.ui.tracingPick;
+    if (!pick) return;
+    const cell = this.session.document.state.cellSizePx;
+    const points = [pick.first, pick.second].flatMap((p) =>
+      p ? [{ x: p.x * cell, y: p.y * cell }] : [],
+    );
+    const [a, b] = points;
+    const s = 1 / this.#camera.zoom;
+    if (a && b)
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ color: SELECTION_COLOR, width: 2 * s });
+    for (const p of points)
+      g.circle(p.x, p.y, 7 * s)
+        .stroke({ color: 0x12151b, width: 4 * s })
+        .circle(p.x, p.y, 7 * s)
+        .stroke({ color: SELECTION_COLOR, width: 2 * s })
+        .circle(p.x, p.y, 1.5 * s)
+        .fill({ color: SELECTION_COLOR });
   }
 
   // --- drawing tools ----------------------------------------------------------------------
@@ -1384,6 +1504,16 @@ export class EditorController {
     if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
   }
 
+  /** The colours of a terrain slot (1–8) of the active layer (one undo step); null: none. */
+  setTerrainColor(slot: number, color: SurfaceColor | null): void {
+    const target = this.activeLayer();
+    if (target)
+      this.dispatchQuiet({
+        type: 'terrain.setSlot',
+        params: { layerId: target.layerId, slot, color },
+      });
+  }
+
   /** Paints a stroke through screen points like a mouse drag (tests and the performance scene). */
   paintStrokeAt(screenPoints: readonly Point[]): void {
     const [first, ...rest] = screenPoints;
@@ -1413,6 +1543,56 @@ export class EditorController {
 
   // --- scatter brush (ADR-0015) -------------------------------------------------------------
 
+  /** What the brush keeps off (Q-152). Where a stroke starts inside a room, only its walls. */
+  #scatterAvoid(from: Point): { kinds: FootprintKind[]; distance: number } | null {
+    const { scatterOffGround, scatterOffObjects, scatterDistance } = this.ui;
+    if (!scatterOffGround && !scatterOffObjects) return null;
+    const indoors = this.#floorElements().some(
+      ({ element }) => isRoomElement(element) && pointInArea(element.polygons, from),
+    );
+    const kinds: FootprintKind[] = [];
+    if (scatterOffGround)
+      kinds.push('path', 'water', 'wall', 'opening', 'connection', ...(indoors ? [] : OUTDOORS));
+    if (scatterOffObjects) kinds.push('asset');
+    return { kinds, distance: scatterDistance * this.session.document.state.cellSizePx };
+  }
+
+  /** Pack images whose size the brush needs: the chosen objects, and those on the floor. */
+  #scatterImages(): { pack: string; path: string }[] {
+    const out = new Map<string, { pack: string; path: string }>();
+    const add = ({ pack, path }: { pack: string; path: string }) => {
+      out.set(`${pack}\0${path}`, { pack, path });
+    };
+    this.ui.scatterSet.forEach(add);
+    for (const { element } of this.#floorElements()) {
+      if (isAssetElement(element)) add(element);
+      const texture = isPathElement(element)
+        ? element.texture
+        : isWallElement(element) || isRoomElement(element)
+          ? element.wall
+          : null;
+      if (texture && 'pack' in texture) add(texture);
+    }
+    return [...out.values()];
+  }
+
+  /** Loads the images whose size the brush needs; null when all sizes are known. */
+  #loadScatterSizes(): Promise<unknown> | null {
+    const textures = this.#view.textures;
+    if (!textures || !(this.ui.scatterOffGround || this.ui.scatterOffObjects)) return null;
+    const unknown = this.#scatterImages().filter(
+      (ref) => !textures.sizeOf(ref) && !this.#scatterAsked.has(`${ref.pack}\0${ref.path}`),
+    );
+    if (unknown.length === 0) return null;
+    return Promise.all(
+      unknown.map(async (ref) => {
+        await textures.get(ref);
+        this.#scatterAsked.add(`${ref.pack}\0${ref.path}`); // missing ones are not asked again
+      }),
+    );
+  }
+  readonly #scatterAsked = new Set<string>();
+
   #scatterParams(stroke: { layerId: string; points: Point[]; seed: number }, idPrefix: string) {
     const map = this.session.document.state;
     return {
@@ -1427,8 +1607,19 @@ export class EditorController {
       rotation: { min: this.ui.scatterRotation[0], max: this.ui.scatterRotation[1] },
       scale: { min: this.ui.scatterScale[0], max: this.ui.scatterScale[1] },
       mirror: this.ui.scatterMirror,
+      ...this.#scatterKeepOff(stroke.points[0]),
       seed: stroke.seed,
     };
+  }
+
+  #scatterKeepOff(from: Point | undefined) {
+    const avoid = from ? this.#scatterAvoid(from) : null;
+    if (!avoid) return {};
+    const imageSizes = this.#scatterImages().flatMap((ref) => {
+      const size = this.#view.textures?.sizeOf(ref);
+      return size ? [{ ...ref, ...size }] : [];
+    });
+    return { avoid, imageSizes };
   }
 
   #scatterStart(p: Point): void {
@@ -1532,15 +1723,21 @@ export class EditorController {
   #scatterEnd(): void {
     const stroke = this.#scatter;
     this.#scatter = null;
-    this.#shown = null;
-    if (stroke) {
-      const result = this.#run({
-        type: 'assets.scatter',
-        params: this.#scatterParams(stroke, randomIdGenerator()),
-      });
-      if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
-    }
-    this.#sync();
+    const commit = (): void => {
+      this.#shown = null;
+      if (stroke) {
+        const result = this.#run(
+          { type: 'assets.scatter', params: this.#scatterParams(stroke, randomIdGenerator()) },
+          true,
+        );
+        if (!result.ok && result.error.code !== 'no_change') this.#error(result.error.message);
+      }
+      this.#sync();
+    };
+    // A stroke faster than the images load waits for their sizes, so nothing overlaps.
+    const sizes = this.#loadScatterSizes();
+    if (sizes) void sizes.then(commit);
+    else commit();
   }
 
   /** Scatters along screen points like a mouse drag (tests and the performance scene). */
@@ -2627,6 +2824,7 @@ export class EditorController {
   #drawPreview(): void {
     const g = this.#preview;
     g.clear();
+    this.#drawTracingPick(g);
     if (this.ui.tool === 'select') this.#drawSelection(g);
     const editedPath = this.#editedPathId();
     if (editedPath) {
@@ -2865,6 +3063,9 @@ export class EditorController {
         `Cannot read the settings: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+    savedGradients.connect(this.ui.settings.gradients, (gradients) =>
+      this.saveSettings({ ...this.ui.settings, gradients }),
+    );
     this.ui.gridVisible = this.ui.settings.gridAtStart;
     this.ui.snap = this.ui.settings.snapAtStart;
     this.#applyAutosave();
@@ -3008,6 +3209,7 @@ export class EditorController {
       roofs: this.ui.showRoofs ? 'full' : 'outline',
       outlines: this.ui.showOutlines,
     });
+    this.#checkTracing();
     this.ui.map = map;
     this.ui.path = this.session.path;
     this.ui.history = this.session.document.history;
@@ -3052,6 +3254,11 @@ export class EditorController {
           this.#spaceDown || e.button === 1 ? 'pan' : this.ui.tool,
           this.#mapSize(),
         );
+      // Points of the tracing image come before every tool; space still moves the view.
+      if (this.ui.tracingPick && e.button === 0 && !this.#spaceDown) {
+        this.#tracingClick({ x: e.global.x, y: e.global.y });
+        return;
+      }
       if (e.button === 1 || (e.button === 0 && (this.#spaceDown || this.ui.tool === 'navigate'))) {
         this.#panning = { last: { x: e.global.x, y: e.global.y } };
         return;
@@ -3149,6 +3356,7 @@ export class EditorController {
       }
       if (this.ui.tool === 'scatter') {
         this.#pointer = screenToWorld(this.#camera, screen);
+        void this.#loadScatterSizes();
         if (this.#scatter) this.#scatterMove(this.#pointer);
         this.#drawPreview();
         return;
@@ -3315,7 +3523,8 @@ export class EditorController {
         this.#drawPreview();
       },
       'drawing.cancel': () => {
-        if (this.#pathExtend) this.cancelPathExtend();
+        if (this.ui.tracingPick) this.pickTracing(null);
+        else if (this.#pathExtend) this.cancelPathExtend();
         else if (this.#stamp) this.#endStamp();
         else if (this.#tools.busy) this.#tools.cancel();
         else if (this.#selection.length > 0) this.select([]);

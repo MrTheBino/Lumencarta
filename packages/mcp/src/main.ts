@@ -9,6 +9,7 @@ import { grantsFile, loadPlugins, pluginsDir, readDisabled, readGrants } from '.
 import { listPluginsTool } from './tools';
 import { CatalogService } from './catalog-service';
 import { createServer } from './server';
+import { nodePictureSize } from './tracing-tool';
 import { cacheDir, resolvePacksDir } from './settings';
 
 /** Entry point: `node packages/mcp/dist/server.js`, started by Claude Code / Claude Desktop over stdio. */
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
     call: router.call,
     mode: router.mode,
     resolvePath: (path) => resolve(process.cwd(), path),
+    pictureSize: nodePictureSize,
     catalog: new CatalogService({
       packsDir: () => resolvePacksDir(),
       indexCacheDir: join(cacheDir(), 'index'),

@@ -14,7 +14,7 @@ import { addRoom, drawWall, extendWall, subtractRoom } from './rooms';
 import { fillTerrain, paintTerrain, setTerrainSlot } from './terrain';
 import { drawPath, updatePath } from './paths';
 import { addWater, subtractWater } from './water';
-import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor } from './floors';
+import { addFloor, moveFloor, removeFloor, renameFloor, restoreFloor, setTracing } from './floors';
 import {
   addLayer,
   moveLayer,
@@ -56,6 +56,7 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   restoreFloor,
   renameFloor,
   moveFloor,
+  setTracing,
   addLayer,
   removeLayer,
   restoreLayer,

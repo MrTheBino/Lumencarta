@@ -253,6 +253,7 @@
               tint: color?.tint ?? null,
               tintMode: color?.tintMode ?? 'recolor',
               adjust: color?.adjust ?? null,
+              gradient: color?.gradient ?? null,
             });
           }}
         />

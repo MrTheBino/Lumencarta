@@ -5,6 +5,7 @@ import { EditorController } from './editor/controller';
 import { MemoryExportSink, tauriExportSink } from './editor/exporting';
 import { memoryFiles, tauriFiles } from './editor/files';
 import { memoryPackHost, PackService, tauriPackHost, type PackHost } from './editor/packs';
+import { MemoryPictures, tauriPictures } from './editor/pictures';
 import { memoryPluginHost, tauriPluginHost } from './editor/plugins';
 import { localRecoveryStore, tauriRecoveryStore } from './editor/recovery';
 import { localSettingsHost, tauriSettingsHost } from './editor/settings';
@@ -110,6 +111,7 @@ export async function startScene(
         isTauri() ? tauriFiles : memoryFiles(),
         new PackService(isTauri() ? tauriPackHost : await testPackHost()),
         isTauri() ? tauriExportSink : new MemoryExportSink(),
+        isTauri() ? tauriPictures : new MemoryPictures(),
       );
       const c = controller;
       app.renderer.on('resize', () => {

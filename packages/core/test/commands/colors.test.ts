@@ -135,6 +135,51 @@ describe('object colours', () => {
     expect(plain).toEqual(map);
   });
 
+  it('a gradient takes the place of a tint and the other way round; undo is exact (phase 18)', () => {
+    const gradient = [
+      { at: 0, color: '101010' },
+      { at: 1, color: 'f0e0c0' },
+    ];
+    const tinted = run(scene(), 'asset.update', {
+      assets: [{ id: 'crate', ...TINT, tintMode: 'multiply' }],
+    }).state;
+    const { after, undone } = executeAndUndo(tinted, 'asset.update', {
+      assets: [{ id: 'crate', gradient: [...gradient].reverse() }],
+    });
+    expect(asset(after)).toMatchObject({ tint: null, gradient });
+    expect(asset(after)).not.toHaveProperty('tintMode');
+    expect(assetColor(asset(after))).toEqual({ gradient });
+    expect(undone).toEqual(tinted);
+    expect(checkElements(after, registry)).toEqual([]);
+    const back = run(after, 'asset.update', { assets: [{ id: 'crate', ...TINT }] }).state;
+    expect(asset(back)).toMatchObject(TINT);
+    expect(asset(back)).not.toHaveProperty('gradient');
+    const none = run(after, 'asset.update', { assets: [{ id: 'crate', gradient: null }] }).state;
+    expect(none).toEqual(scene());
+    expect(
+      runFailing(scene(), 'asset.update', { assets: [{ id: 'crate', ...TINT, gradient }] }).message,
+    ).toMatch(/not both/);
+    const placed = { id: 'n', layerId: 'id-3', pack: 'mini0001', path: 'textures/objects/a.png' };
+    const at = { ...placed, x: 1, y: 1, gradient };
+    expect(executeAndUndo(scene(), 'asset.place', at).undone).toEqual(scene());
+    expect(runFailing(scene(), 'asset.place', { ...at, ...TINT }).message).toMatch(/not both/);
+  });
+
+  it.each([
+    ['room.setStyle', 'room', 'floorColor'],
+    ['wall.setStyle', 'wall', 'color'],
+    ['path.update', 'path', 'color'],
+    ['pattern.setStyle', 'floor', 'color'],
+  ])('%s takes a gradient; undo is exact', (type, id, field) => {
+    const gradient = [
+      { at: 0, color: '101010' },
+      { at: 1, color: 'f0e0c0' },
+    ];
+    const { after, undone } = executeAndUndo(scene(), type, { id, [field]: { gradient } });
+    expect(find(after, id)).toMatchObject({ [field]: { gradient } });
+    expect(undone).toEqual(scene());
+  });
+
   it('a plain tint replaces the colours, as in older maps', () => {
     const m = run(scene(), 'asset.update', { assets: [{ id: 'crate', ...TINT }] }).state;
     expect(asset(m)).not.toHaveProperty('tintMode');
