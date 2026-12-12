@@ -52,7 +52,6 @@ import {
   type WallLine,
 } from '@lumencarta/geometry';
 import {
-  BlurFilter,
   BufferImageSource,
   Container,
   Graphics,
@@ -65,6 +64,7 @@ import {
   UniformGroup,
   earcut,
 } from 'pixi.js';
+import { CleanBlurFilter } from './clean-blur';
 import { edgeField } from './edge-field';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { PaintView } from './paint-view';
@@ -101,7 +101,7 @@ interface Built {
 interface ShadowGroup {
   readonly softness: number;
   readonly strength: number;
-  readonly filter: BlurFilter;
+  readonly filter: CleanBlurFilter;
 }
 
 /**
@@ -400,7 +400,7 @@ export class FloorContent {
       place(display, Math.cos(angle) * d, Math.sin(angle) * d);
       const group = `${String(style.softness)}|${String(style.strength)}|${shadows.objects.color}`;
       if (!this.#groups.has(group)) {
-        const filter = new BlurFilter({
+        const filter = new CleanBlurFilter({
           strength: style.softness * cellSizePx * this.#zoom,
           quality: 4,
         });

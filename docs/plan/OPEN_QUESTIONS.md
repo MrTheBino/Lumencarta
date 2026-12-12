@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+None.
+
+## Resolved
+
 ### Q-172 · Rendering · The first preview differs from later ones along the bottom edge
 
 Found while comparing previews for Q-171. "Winter's Daughter – Tower Exterior" at 2000 px: the first preview
@@ -24,7 +28,16 @@ it is hard to see.
 
 Raised by: agent, 2026-12-12.
 
-## Resolved
+**Fixed** 2026-12-12 (decided: (a)). Cause: PixiJS's blur (`BlurFilterPass`, 8.23) takes its pictures in
+between from a pool and, with WebGL, does not clear them. They are larger than what is blurred. The shader
+keeps its reads inside the picture, but filters are compiled with `mediump` precision, and on a graphics
+card the clamped coordinate lands next to the edge, where an earlier picture's rest was. SwiftShader (the
+browser tests) computes exactly, so no browser test can show it. `CleanBlurFilter`
+(`packages/render/src/clean-blur.ts`) clears every picture in between; a lint rule keeps PixiJS's blur out.
+Checked in the real app: "Tower Exterior" drawn four times, with another map between, is now always the
+same picture, the one the first preview gave before. "The Ensorcelled Cellar" changed in 349 pixels (at most
+8 levels) of a narrow strip: there, too, rests were in the first picture already. No reference image
+changed. Test: `clean-blur.test.ts` (every pass but the last clears its output), fails without the fix.
 
 ### Q-171 · Phase 19 · Previews without the app open: draw the map once, keep the shadows?
 

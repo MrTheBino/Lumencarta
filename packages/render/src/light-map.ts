@@ -34,7 +34,6 @@ import {
   type Segment,
 } from '@lumencarta/geometry';
 import {
-  BlurFilter,
   BufferImageSource,
   Container,
   Graphics,
@@ -53,6 +52,7 @@ import {
   type Texture,
   type TextureSource,
 } from 'pixi.js';
+import { CleanBlurFilter } from './clean-blur';
 import { ShadowStore } from './shadow-store';
 import { textureKey, type AlphaMask, type TextureCache } from './textures';
 
@@ -335,7 +335,7 @@ export class LightMap {
   /** Moon or sun light (ADR-0023): the shadow mask, its target, and the mesh that adds it. */
   readonly #sunMask = new Container({ label: 'sun-mask' });
   readonly #sunShadow = new Graphics({ label: 'sun-shadows' });
-  readonly #sunBlur = new BlurFilter({ strength: 0, quality: 4 });
+  readonly #sunBlur = new CleanBlurFilter({ strength: 0, quality: 4 });
   #sunTarget: RenderTexture;
   #sunMesh: Mesh<MeshGeometry, Shader> | undefined;
   readonly #sunUniforms = new UniformGroup({

@@ -48,6 +48,25 @@ export default tseslint.config(
     },
   },
   {
+    // Q-172: PixiJS's blur does not clear its pictures in between; use CleanBlurFilter.
+    files: ['packages/*/src/**/*.ts', 'apps/desktop/src/**/*.ts', 'apps/desktop/src/**/*.svelte'],
+    ignores: ['packages/render/src/clean-blur.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'pixi.js',
+              importNames: ['BlurFilter'],
+              message: 'Use CleanBlurFilter (packages/render/src/clean-blur.ts, Q-172).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: {
       parserOptions: { parser: tseslint.parser },
