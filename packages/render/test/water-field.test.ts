@@ -1,5 +1,6 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { dashes, waterField, WATER_DARKEN } from '../src/water-field';
+import { dashes, shadeField, waterField, WATER_DARKEN } from '../src/water-field';
 
 const square = [
   {
@@ -55,5 +56,70 @@ describe('dashes', () => {
     expect(drawn / 4096).toBeGreaterThan(0.55);
     expect(drawn / 4096).toBeLessThan(0.9);
     expect(dashes([], 10, 10, 1)).toEqual([]);
+  });
+});
+
+describe('shadeField', () => {
+  const point = fc.record({
+    x: fc.integer({ min: -300, max: 600 }),
+    y: fc.integer({ min: -300, max: 600 }),
+  });
+  const line = fc.record({
+    points: fc.array(point, { minLength: 1, maxLength: 7 }),
+    closed: fc.boolean(),
+  });
+
+  it('fades with the distance to the nearest wall, at every sample', () => {
+    fc.assert(
+      fc.property(
+        fc.array(line, { minLength: 1, maxLength: 3 }),
+        fc.integer({ min: 5, max: 200 }),
+        fc.integer({ min: 4, max: 20 }),
+        (lines, reach, step) => {
+          const f = shadeField(lines, reach, 0.5, '102030', step);
+          if (!f) throw new Error('no field');
+          for (let j = 0; j < f.height; j++)
+            for (let i = 0; i < f.width; i++) {
+              const x = f.x + (i + 0.5) * step;
+              const y = f.y + (j + 0.5) * step;
+              // The slow, plain way: every sample against every edge.
+              let d = Infinity;
+              for (const { points, closed } of lines)
+                points.forEach((a, k) => {
+                  if (!closed && k === points.length - 1) return;
+                  const b = points[(k + 1) % points.length] ?? a;
+                  const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+                  const along = (x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y);
+                  const t = l2 > 0 ? Math.max(0, Math.min(1, along / l2)) : 0;
+                  d = Math.min(d, Math.hypot(x - a.x - t * (b.x - a.x), y - a.y - t * (b.y - a.y)));
+                });
+              const alpha = f.rgba[(j * f.width + i) * 4 + 3] ?? -1;
+              const expected = 127.5 * Math.max(0, 1 - d / reach);
+              if (Math.abs(alpha - expected) > 0.5 + 1e-6)
+                throw new Error(`sample ${i}, ${j}: ${alpha} instead of ${expected}`);
+            }
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  it('stays fast for a large room with many walls (Q-164)', () => {
+    // 149 x 72 cells at 256 px with 450 wall edges: measuring every sample against every edge
+    // took minutes, measuring only near the edges takes about a quarter of a second.
+    const cell = 256;
+    const bays = 112;
+    const bay = (149 * cell) / bays;
+    const points = Array.from({ length: bays }, (_, i) => [
+      { x: i * bay, y: 0 },
+      { x: i * bay, y: 30 * cell },
+      { x: (i + 0.5) * bay, y: 30 * cell },
+      { x: (i + 0.5) * bay, y: 0 },
+    ]).flat();
+    points.push({ x: 149 * cell, y: 72 * cell }, { x: 0, y: 72 * cell });
+    const start = performance.now();
+    const f = shadeField([{ points, closed: true }], cell / 4, 0.5, '000000', cell / 32);
+    expect(performance.now() - start).toBeLessThan(3000);
+    expect(f?.width).toBeGreaterThan(4000);
   });
 });

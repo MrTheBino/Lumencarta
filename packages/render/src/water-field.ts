@@ -113,6 +113,9 @@ export function dashes(
  * Wall shadow (ADR-0015): `strength × (1 − d / width)` as alpha in `color`, by the distance `d` to
  * the nearest of the given lines, sampled every `step` map pixels over the lines' box grown by
  * `width`. Rooms clip it to their inside; free walls draw it on both sides.
+ *
+ * Each edge is measured only at the samples within `width` of it, so the time grows with the length
+ * of the walls and not with the size of the room times its edges (Q-164).
  */
 export function shadeField(
   lines: readonly { points: readonly { x: number; y: number }[]; closed: boolean }[],
@@ -127,33 +130,41 @@ export function shadeField(
   const y = Math.floor((Math.min(...pts.map((p) => p.y)) - widthPx) / step) * step;
   const width = Math.ceil((Math.max(...pts.map((p) => p.x)) + widthPx - x) / step) + 1;
   const height = Math.ceil((Math.max(...pts.map((p) => p.y)) + widthPx - y) / step) + 1;
+  const edges = lines.flatMap(({ points, closed }) =>
+    points.slice(0, closed ? points.length : -1).map((a, k) => {
+      const c = points[(k + 1) % points.length] ?? a;
+      return { a, dx: c.x - a.x, dy: c.y - a.y };
+    }),
+  );
   const [r, g, b] = rgb(color);
   const rgba = new Uint8Array(width * height * 4);
+  for (let o = 0; o < rgba.length; o += 4) {
+    rgba[o] = r;
+    rgba[o + 1] = g;
+    rgba[o + 2] = b;
+  }
+  const nearest = new Float64Array(width); // distances of one row of samples
   for (let j = 0; j < height; j++) {
-    for (let i = 0; i < width; i++) {
-      const p = { x: x + (i + 0.5) * step, y: y + (j + 0.5) * step };
-      let d = Infinity;
-      for (const line of lines) {
-        const n = line.points.length;
-        const segs = line.closed ? n : n - 1;
-        for (let k = 0; k < segs; k++) {
-          const a = line.points[k];
-          const c = line.points[(k + 1) % n];
-          if (!a || !c) continue;
-          const dx = c.x - a.x;
-          const dy = c.y - a.y;
-          const l2 = dx * dx + dy * dy;
-          const t =
-            l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
-          d = Math.min(d, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
-        }
+    const py = y + (j + 0.5) * step;
+    nearest.fill(widthPx); // no shadow from here on
+    for (const { a, dx, dy } of edges) {
+      if (py < Math.min(a.y, a.y + dy) - widthPx || py > Math.max(a.y, a.y + dy) + widthPx)
+        continue;
+      const l2 = dx * dx + dy * dy;
+      // One sample more on both sides, so rounding never leaves one out.
+      const from = Math.floor((Math.min(a.x, a.x + dx) - widthPx - x) / step) - 1;
+      const to = Math.ceil((Math.max(a.x, a.x + dx) + widthPx - x) / step) + 1;
+      for (let i = Math.max(0, from); i <= Math.min(width - 1, to); i++) {
+        const px = x + (i + 0.5) * step;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
+        const d = Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
+        if (d < (nearest[i] ?? 0)) nearest[i] = d;
       }
-      const o = (j * width + i) * 4;
-      rgba[o] = r;
-      rgba[o + 1] = g;
-      rgba[o + 2] = b;
-      rgba[o + 3] = Math.round(255 * strength * Math.max(0, 1 - d / widthPx));
     }
+    for (let i = 0; i < width; i++)
+      rgba[(j * width + i) * 4 + 3] = Math.round(
+        255 * strength * Math.max(0, 1 - (nearest[i] ?? widthPx) / widthPx),
+      );
   }
   return { x, y, width, height, step, rgba };
 }
