@@ -1,3 +1,4 @@
+import { distanceToEdges, pointInArea } from '@lumencarta/geometry';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { dashes, shadeField, waterField, WATER_DARKEN } from '../src/water-field';
@@ -29,6 +30,46 @@ describe('waterField', () => {
     // Outside the water the shore colour, so filtering does not darken the edge.
     expect(at(-16, 512)).toBe(Math.round(200 * WATER_DARKEN));
     expect(f.rgba[3]).toBe(255);
+  });
+
+  it('follows the distance to the nearest shore, islands included, at every sample', () => {
+    // Multiples of 16 put many shores exactly on sample centres.
+    const at = fc.integer({ min: 0, max: 60 }).map((n) => n * 16);
+    const ring = fc.array(fc.record({ x: at, y: at }), { minLength: 3, maxLength: 8 });
+    const polygon = fc.record({ outer: ring, holes: fc.array(ring, { maxLength: 2 }) });
+    fc.assert(
+      fc.property(
+        fc.array(polygon, { minLength: 1, maxLength: 2 }),
+        fc.integer({ min: 20, max: 500 }),
+        (area, blend) => {
+          const f = waterField(area, '000000', 'ffffff', blend, 32);
+          for (let j = 0; j < f.height; j++)
+            for (let i = 0; i < f.width; i++) {
+              const p = { x: f.x + (i + 0.5) * 32, y: f.y + (j + 0.5) * 32 };
+              const t = pointInArea(area, p) ? Math.min(1, distanceToEdges(area, p) / blend) : 0;
+              const red = f.rgba[(j * f.width + i) * 4] ?? -1;
+              const expected = 255 * (1 - t) * WATER_DARKEN;
+              if (Math.abs(red - expected) > 0.5 + 1e-6)
+                throw new Error(`sample ${i}, ${j}: ${red} instead of ${expected}`);
+            }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it('stays fast for a large lake with a detailed shore (Q-164)', () => {
+    // 60 cells across, 400 shore edges: took 4 s with every sample measured against every edge,
+    // takes about 20 ms now.
+    const r = 30 * 256;
+    const outer = Array.from({ length: 400 }, (_, i) => ({
+      x: r + r * Math.cos((i / 200) * Math.PI),
+      y: r + r * Math.sin((i / 200) * Math.PI),
+    }));
+    const start = performance.now();
+    const f = waterField([{ outer, holes: [] }], '000000', 'ffffff', 384, 32);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(f.width).toBeGreaterThan(400);
   });
 });
 

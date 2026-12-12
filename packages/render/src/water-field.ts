@@ -1,4 +1,4 @@
-import { distanceToEdges, pointInArea, ringsOf, type Area } from '@lumencarta/geometry';
+import { ringsOf, type Area } from '@lumencarta/geometry';
 
 /** DungeonDraft darkens water colours by this factor (measured: dungeondraft-water.md). */
 export const WATER_DARKEN = 0.8667;
@@ -19,6 +19,68 @@ const rgb = (hex: string): [number, number, number] => [
   parseInt(hex.slice(2, 4), 16),
   parseInt(hex.slice(4, 6), 16),
 ];
+
+interface Line {
+  readonly points: readonly { x: number; y: number }[];
+  readonly closed: boolean;
+}
+
+interface Edge {
+  readonly ax: number;
+  readonly ay: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+const edgesOf = (lines: readonly Line[]): Edge[] =>
+  lines.flatMap(({ points, closed }) =>
+    points.slice(0, closed ? points.length : -1).map((a, k) => {
+      const b = points[(k + 1) % points.length] ?? a;
+      return { ax: a.x, ay: a.y, dx: b.x - a.x, dy: b.y - a.y };
+    }),
+  );
+
+/**
+ * Distances to the nearest edge for one row of samples at `x + (i + 0.5) × step`, never more than
+ * `reach`. Each edge is measured only at the samples within `reach` of it, so the time grows with
+ * the length of the edges and not with the size of the field times their number (Q-164).
+ */
+function measureRow(
+  out: Float64Array,
+  edges: readonly Edge[],
+  x: number,
+  py: number,
+  step: number,
+  reach: number,
+): void {
+  out.fill(reach);
+  for (const { ax, ay, dx, dy } of edges) {
+    if (py < Math.min(ay, ay + dy) - reach || py > Math.max(ay, ay + dy) + reach) continue;
+    const l2 = dx * dx + dy * dy;
+    // One sample more on both sides, so rounding never leaves one out.
+    const from = Math.floor((Math.min(ax, ax + dx) - reach - x) / step) - 1;
+    const to = Math.ceil((Math.max(ax, ax + dx) + reach - x) / step) + 1;
+    for (let i = Math.max(0, from); i <= Math.min(out.length - 1, to); i++) {
+      const px = x + (i + 0.5) * step;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+      if (d < (out[i] ?? 0)) out[i] = d;
+    }
+  }
+}
+
+/** The stretches [from, to) of the horizontal line at `py` that lie inside a ring (even-odd). */
+function insideRow(ring: readonly { x: number; y: number }[], py: number): [number, number][] {
+  const at: number[] = [];
+  ring.forEach((a, i) => {
+    const b = ring.at(i - 1) ?? a;
+    if (a.y > py !== b.y > py) at.push(((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x);
+  });
+  at.sort((a, b) => a - b);
+  const out: [number, number][] = [];
+  for (let i = 0; i + 1 < at.length; i += 2) out.push([at[i] ?? 0, at[i + 1] ?? 0]);
+  return out;
+}
 
 /**
  * Colours of a water area sampled every `step` map pixels (pixel centres): shallow at the shore,
@@ -41,15 +103,25 @@ export function waterField(
   const height = Math.max(1, Math.ceil((Math.max(...ys) - y) / step) + 1);
   const d = rgb(deep);
   const s = rgb(shallow);
+  const colour = (t: number, k: number): number =>
+    Math.round(((s[k] ?? 0) + t * ((d[k] ?? 0) - (s[k] ?? 0))) * WATER_DARKEN);
   const rgba = new Uint8Array(width * height * 4);
+  const edges = edgesOf(ringsOf(area).map((ring) => ({ points: ring, closed: true })));
+  const nearest = new Float64Array(width);
   for (let j = 0; j < height; j++) {
+    const py = y + (j + 0.5) * step;
+    measureRow(nearest, edges, x, py, step, blendPx);
+    const rows = area.map((polygon) => ({
+      outer: insideRow(polygon.outer, py),
+      holes: polygon.holes.flatMap((hole) => insideRow(hole, py)),
+    }));
     for (let i = 0; i < width; i++) {
-      const p = { x: x + (i + 0.5) * step, y: y + (j + 0.5) * step };
-      const inside = pointInArea(area, p);
-      const t = inside ? Math.min(1, distanceToEdges(area, p) / blendPx) : 0;
+      const px = x + (i + 0.5) * step;
+      const within = ([from, to]: [number, number]): boolean => px >= from && px < to;
+      const inside = rows.some((row) => row.outer.some(within) && !row.holes.some(within));
+      const t = !inside ? 0 : blendPx > 0 ? (nearest[i] ?? 0) / blendPx : 1;
       const o = (j * width + i) * 4;
-      for (let k = 0; k < 3; k++)
-        rgba[o + k] = Math.round(((s[k] ?? 0) + t * ((d[k] ?? 0) - (s[k] ?? 0))) * WATER_DARKEN);
+      for (let k = 0; k < 3; k++) rgba[o + k] = colour(t, k);
       rgba[o + 3] = 255;
     }
   }
@@ -113,12 +185,9 @@ export function dashes(
  * Wall shadow (ADR-0015): `strength × (1 − d / width)` as alpha in `color`, by the distance `d` to
  * the nearest of the given lines, sampled every `step` map pixels over the lines' box grown by
  * `width`. Rooms clip it to their inside; free walls draw it on both sides.
- *
- * Each edge is measured only at the samples within `width` of it, so the time grows with the length
- * of the walls and not with the size of the room times its edges (Q-164).
  */
 export function shadeField(
-  lines: readonly { points: readonly { x: number; y: number }[]; closed: boolean }[],
+  lines: readonly Line[],
   widthPx: number,
   strength: number,
   color: string,
@@ -130,12 +199,7 @@ export function shadeField(
   const y = Math.floor((Math.min(...pts.map((p) => p.y)) - widthPx) / step) * step;
   const width = Math.ceil((Math.max(...pts.map((p) => p.x)) + widthPx - x) / step) + 1;
   const height = Math.ceil((Math.max(...pts.map((p) => p.y)) + widthPx - y) / step) + 1;
-  const edges = lines.flatMap(({ points, closed }) =>
-    points.slice(0, closed ? points.length : -1).map((a, k) => {
-      const c = points[(k + 1) % points.length] ?? a;
-      return { a, dx: c.x - a.x, dy: c.y - a.y };
-    }),
-  );
+  const edges = edgesOf(lines);
   const [r, g, b] = rgb(color);
   const rgba = new Uint8Array(width * height * 4);
   for (let o = 0; o < rgba.length; o += 4) {
@@ -143,24 +207,9 @@ export function shadeField(
     rgba[o + 1] = g;
     rgba[o + 2] = b;
   }
-  const nearest = new Float64Array(width); // distances of one row of samples
+  const nearest = new Float64Array(width);
   for (let j = 0; j < height; j++) {
-    const py = y + (j + 0.5) * step;
-    nearest.fill(widthPx); // no shadow from here on
-    for (const { a, dx, dy } of edges) {
-      if (py < Math.min(a.y, a.y + dy) - widthPx || py > Math.max(a.y, a.y + dy) + widthPx)
-        continue;
-      const l2 = dx * dx + dy * dy;
-      // One sample more on both sides, so rounding never leaves one out.
-      const from = Math.floor((Math.min(a.x, a.x + dx) - widthPx - x) / step) - 1;
-      const to = Math.ceil((Math.max(a.x, a.x + dx) + widthPx - x) / step) + 1;
-      for (let i = Math.max(0, from); i <= Math.min(width - 1, to); i++) {
-        const px = x + (i + 0.5) * step;
-        const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0;
-        const d = Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
-        if (d < (nearest[i] ?? 0)) nearest[i] = d;
-      }
-    }
+    measureRow(nearest, edges, x, y + (j + 0.5) * step, step, widthPx);
     for (let i = 0; i < width; i++)
       rgba[(j * width + i) * 4 + 3] = Math.round(
         255 * strength * Math.max(0, 1 - (nearest[i] ?? widthPx) / widthPx),

@@ -38,8 +38,8 @@ Workaround until then: turn wall shadows off before building, or hide the layer 
 
 Raised by: agent, 2026-12-12.
 **Decision (maintainer, 2026-12-12):** (a). A room of that size with 451 edges now takes about 0.25 s
-instead of minutes, with the same picture. Large lakes (`waterField`) have the same cause and get the
-same fix.
+instead of minutes, with the same picture. Large lakes (`waterField`) had the same
+cause and got the same fix: 60 cells across with 400 shore edges take 20 ms instead of 4 s.
 
 ### Q-163 · Phase 18 · Where saved gradients are kept
 
