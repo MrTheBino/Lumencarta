@@ -126,6 +126,7 @@ takes 21 s without any object colours (P19-06).
 | P19-04 | Only after the gate: batcher, colour table, ADR, comparison tests | Q after gate |
 | P19-06 | Find out why the abbey takes 21 s without object colours          | P19-03       |
 | P19-07 | Draw once in the hidden app; keep shadows, outlines and copies    | Q-171        |
+| P19-08 | Pictures do not depend on earlier ones (Q-172)                    | –            |
 | P19-05 | Acceptance: the maintainer opens a large map; release 0.18.1      | P19-03       |
 
 ## Risks
