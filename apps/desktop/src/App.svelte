@@ -52,13 +52,7 @@
     void (async () => {
       const options = await launchOptions();
       scene = options.scene;
-      const started = await startScene(
-        canvasHost,
-        options.scene,
-        options.perfSprites,
-        ui,
-        options.smoke,
-      );
+      const started = await startScene(canvasHost, options.scene, options, ui, options.smoke);
       controller = started.controller;
       stop = started.stop;
       if (import.meta.env.DEV)

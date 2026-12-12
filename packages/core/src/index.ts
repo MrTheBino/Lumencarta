@@ -129,6 +129,16 @@ export {
   type AssetElement,
   type AssetShadow,
 } from './elements/asset';
+export {
+  cleanAdjust,
+  cleanSurfaceColor,
+  colorAdjustSchema,
+  surfaceColorSchema,
+  tintModeSchema,
+  type ColorAdjust,
+  type SurfaceColor,
+  type TintMode,
+} from './elements/surface-color';
 export { checkElements } from './elements/validate';
 export {
   DEFAULT_FLOOR,

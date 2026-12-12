@@ -13,6 +13,7 @@ export { readEntry, readPckIndex, type PckEntry, type PckIndex } from './pck/rea
 
 export { parseTolerantJson } from './pack/tolerant-json';
 export { loadPack } from './pack/load-pack';
+export { colorableImages, DEFAULT_COLOR_LIMITS } from './pack/colorable';
 export { ROOF_PARTS, roofStyles, type RoofPart, type RoofStyle } from './pack/roof-styles';
 export {
   loadLibrary,
@@ -23,6 +24,7 @@ export {
 export {
   ASSET_KINDS,
   type AssetKind,
+  type ColorLimits,
   type PackContents,
   type PackInfo,
   type TextureEntry,

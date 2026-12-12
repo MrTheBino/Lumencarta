@@ -1,4 +1,5 @@
-import type { AssetKind, PackContents, PackInfo } from '../pack/types';
+import type { AssetKind, ColorLimits, PackContents, PackInfo } from '../pack/types';
+import { colorableImages, DEFAULT_COLOR_LIMITS } from '../pack/colorable';
 import type { PckEntry } from '../pck/reader';
 
 /** Size in grid cells, from the `_WxH` file name convention (Forgotten Adventures). */
@@ -75,11 +76,15 @@ export class Catalog {
   readonly #byKey = new Map<string, CatalogEntry>();
   readonly #setTags = new Map<string, Set<string>>(); // "packId\0set" → tags
   readonly #packs: PackContents[];
+  /** Colourable images by key, with their pack's limits. */
+  readonly #colorable = new Map<string, ColorLimits>();
 
   constructor(packs: readonly PackContents[]) {
     this.#packs = [...packs];
     this.#items = [];
     for (const pack of packs) {
+      for (const path of colorableImages(pack))
+        this.#colorable.set(key(pack.info.id, path), pack.colorLimits ?? DEFAULT_COLOR_LIMITS);
       const tagsByPath = new Map<string, string[]>();
       for (const [tag, paths] of pack.tags) {
         for (const p of paths) {
@@ -119,6 +124,11 @@ export class Catalog {
 
   get(packId: string, path: string): CatalogEntry | undefined {
     return this.#byKey.get(key(packId, path));
+  }
+
+  /** The limits of an image with a colourable part; undefined for every other image. */
+  colorLimits(packId: string, path: string): ColorLimits | undefined {
+    return this.#colorable.get(key(packId, path));
   }
 
   search(query: CatalogQuery = {}): CatalogPage {

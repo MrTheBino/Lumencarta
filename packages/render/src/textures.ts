@@ -1,11 +1,24 @@
 import type { TextureRef } from '@lumencarta/core';
 import { ImageSource, Texture } from 'pixi.js';
+import { recolorKey, recolorPixels, type ColorableLimits, type Recolor } from './recolor';
 
 /** Loads the bytes of a texture (pack file or built-in); null if it is not available. */
 export type TextureBytesLoader = (ref: TextureRef) => Promise<Uint8Array | null>;
 
 export function textureKey(ref: TextureRef): string {
   return 'builtin' in ref ? `builtin\0${ref.builtin}` : `${ref.pack}\0${ref.path}`;
+}
+
+/** The limits of an image with a colourable part; undefined for every other image. */
+export type ColorLimitsOf = (ref: TextureRef) => ColorableLimits | undefined;
+
+/** Recoloured copies nobody draws any more that are kept for undo and redo. */
+const IDLE_COPIES = 32;
+
+/** A recoloured copy of an image (ADR-0027) and how many displays draw it. */
+interface ColoredCopy {
+  readonly texture: Promise<Texture | null>;
+  users: number;
 }
 
 /** An image's alpha channel at reduced size, with the image's own size. */
@@ -29,7 +42,91 @@ export class TextureCache {
   #pending = 0;
   #idle: (() => void)[] = [];
 
-  constructor(private readonly load: TextureBytesLoader) {}
+  /** Recoloured copies by image and colour; the least recently released come first. */
+  readonly #colored = new Map<string, ColoredCopy>();
+
+  constructor(
+    private readonly load: TextureBytesLoader,
+    private readonly colorLimits: ColorLimitsOf = () => undefined,
+  ) {}
+
+  /**
+   * A copy of the image in other colours, made once per image and colour. Call `release` when the
+   * display that draws it is destroyed: copies without users are freed, oldest first.
+   */
+  colored(
+    ref: TextureRef,
+    repeat: boolean,
+    color: Recolor,
+  ): { readonly texture: Promise<Texture | null>; readonly release: () => void } {
+    const key = `${textureKey(ref)}\0${repeat ? 'repeat' : 'clamp'}\0${recolorKey(color)}`;
+    let copy = this.#colored.get(key);
+    if (!copy) {
+      copy = { texture: this.#track(this.#decodeColored(ref, repeat, color)), users: 0 };
+      this.#colored.set(key, copy);
+    }
+    const used = copy;
+    used.users++;
+    let released = false;
+    return {
+      texture: used.texture,
+      release: () => {
+        if (released) return;
+        released = true;
+        used.users--;
+        if (used.users > 0) return;
+        this.#colored.delete(key);
+        this.#colored.set(key, used); // now the most recently released
+        this.#freeIdleCopies();
+      },
+    };
+  }
+
+  /** How many recoloured copies are held (tests, measurements). */
+  get coloredCopies(): number {
+    return this.#colored.size;
+  }
+
+  #freeIdleCopies(): void {
+    const idle = [...this.#colored].filter(([, c]) => c.users === 0);
+    for (const [key, copy] of idle.slice(0, Math.max(0, idle.length - IDLE_COPIES))) {
+      this.#colored.delete(key);
+      void copy.texture.then((t) => t?.destroy(true));
+    }
+  }
+
+  /** Counts a load, so that `whenIdle` waits for it. */
+  #track<T>(load: Promise<T>): Promise<T> {
+    this.#pending++;
+    return load.finally(() => {
+      this.#pending--;
+      if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
+    });
+  }
+
+  async #decodeColored(ref: TextureRef, repeat: boolean, color: Recolor): Promise<Texture | null> {
+    try {
+      const bytes = await this.load(ref);
+      if (!bytes) return null;
+      const bitmap = await createImageBitmap(new Blob([bytes.slice()]));
+      const { width, height } = bitmap;
+      const context = new OffscreenCanvas(width, height).getContext('2d', {
+        willReadFrequently: true,
+      });
+      if (!context) throw new Error('no 2D canvas');
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const image = context.getImageData(0, 0, width, height);
+      recolorPixels(image.data, color, this.colorLimits(ref));
+      const texture = Texture.from(await createImageBitmap(image));
+      if (repeat) texture.source.style.addressMode = 'repeat';
+      this.#sizes.set(textureKey(ref), { width, height });
+      return texture;
+    } catch (error) {
+      console.error(`Cannot recolour texture ${textureKey(ref)}:`, error);
+      return null;
+    }
+  }
 
   /**
    * `straight`: keep the colours as stored, without multiplying them by alpha. Terrain needs this:
@@ -40,16 +137,12 @@ export class TextureCache {
     const key = `${textureKey(ref)}\0${repeat ? 'repeat' : 'clamp'}${straight ? '\0straight' : ''}`;
     let texture = this.#cache.get(key);
     if (!texture) {
-      this.#pending++;
-      texture = this.#decode(ref, repeat, straight)
-        .then((t) => {
+      texture = this.#track(
+        this.#decode(ref, repeat, straight).then((t) => {
           if (t) this.#sizes.set(textureKey(ref), { width: t.width, height: t.height });
           return t;
-        })
-        .finally(() => {
-          this.#pending--;
-          if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
-        });
+        }),
+      );
       this.#cache.set(key, texture);
     }
     return texture;
@@ -63,11 +156,7 @@ export class TextureCache {
     const key = `${textureKey(ref)}\0${String(maxSize)}`;
     let mask = this.#masks.get(key);
     if (!mask) {
-      this.#pending++;
-      mask = this.#decodeMask(ref, maxSize).finally(() => {
-        this.#pending--;
-        if (this.#pending === 0) for (const resolve of this.#idle.splice(0)) resolve();
-      });
+      mask = this.#track(this.#decodeMask(ref, maxSize));
       this.#masks.set(key, mask);
     }
     return mask;

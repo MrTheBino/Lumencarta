@@ -29,3 +29,20 @@ per frame; that environment is not representative for the GPU.
 80 % of the frame budget and the slowest 1–5 % of frames exceed it slightly. Candidates to make
 room: cache the shadow layers as a texture while only panning, or skip shadows of objects outside
 the view.
+
+## Tinted objects (phase 17, 2026-12-12)
+
+The same scene in a window of 2648 × 1430 with **every** object tinted, in 1, 20 or 200 different
+colours (`LUMENCARTA_PERF_COLORS`); two runs each, work time per frame:
+
+| Colours | Filter per object (until 0.16) | Recoloured copies (ADR-0027) |
+| ------- | ------------------------------ | ---------------------------- |
+| none    | 13.3 / 13.7 ms (60 fps)        | 13.7 / 13.7 ms (59 fps)      |
+| 1       | 186 ms (5 fps), one run        | 13.9 / 13.4 ms (59 fps)      |
+| 20      | not finished within 70 s       | 19.4 / 19.8 ms (49 / 48 fps) |
+| 200     | not finished within 70 s       | 21.6 / 22.3 ms (42 / 41 fps) |
+
+With a filter per object, tinting every object took the map from 60 to 5 frames per second.
+Objects without a tint are as fast as before. The cost of many colours comes from the number of
+different textures in view: the GPU binds only a few per batch. 5,000 objects in 200 colours is far
+more than a real map has.

@@ -7,6 +7,7 @@ import { parseTolerantJson } from './tolerant-json';
 import {
   ASSET_KINDS,
   type AssetKind,
+  type ColorLimits,
   type PackContents,
   type PackInfo,
   type TextureEntry,
@@ -24,6 +25,28 @@ const packJsonSchema = z.looseObject({
   author: z.string().default(''),
   allow_3rd_party_mapping_software_to_read: z.boolean().optional(),
 });
+
+/** Tolerant: a broken value only means that the default limits apply. */
+const colorOverridesSchema = z.looseObject({
+  custom_color_overrides: z.looseObject({
+    enabled: z.literal(true),
+    min_redness: z.number().min(0).max(1),
+    min_saturation: z.number().min(0).max(1),
+    red_tolerance: z.number().min(0).max(1),
+  }),
+});
+
+/** A pack's `custom_color_overrides`, if it has them and they are switched on. */
+function colorLimitsOf(packJson: unknown): ColorLimits | undefined {
+  const parsed = colorOverridesSchema.safeParse(packJson);
+  if (!parsed.success) return undefined;
+  const o = parsed.data.custom_color_overrides;
+  return {
+    minRedness: o.min_redness,
+    minSaturation: o.min_saturation,
+    redTolerance: o.red_tolerance,
+  };
+}
 
 const tagsSchema = z.looseObject({
   tags: z.record(z.string(), z.array(z.string())).default({}),
@@ -68,7 +91,9 @@ export async function loadPack(source: ByteSource, fileName: string): Promise<Pa
     );
   }
   const folder = packJson.path.slice(0, -'pack.json'.length); // "packs/<id>/"
-  const info = parsePackInfo(await readJson(source, packJson, fileName), fileName);
+  const packJsonData = await readJson(source, packJson, fileName);
+  const info = parsePackInfo(packJsonData, fileName);
+  const colorLimits = colorLimitsOf(packJsonData);
   const warnings: string[] = [];
   if (`packs/${info.id}/` !== folder) {
     warnings.push(`pack.json says ID "${info.id}" but lives in "${folder}".`);
@@ -133,7 +158,17 @@ export async function loadPack(source: ByteSource, fileName: string): Promise<Pa
     }
   }
 
-  return { fileName, info, textures, tags, sets, walls, tilesets, warnings };
+  return {
+    fileName,
+    info,
+    textures,
+    tags,
+    sets,
+    walls,
+    tilesets,
+    ...(colorLimits && { colorLimits }),
+    warnings,
+  };
 }
 
 function parsePackInfo(raw: unknown, fileName: string): PackInfo {

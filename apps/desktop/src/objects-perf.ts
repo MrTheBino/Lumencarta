@@ -12,7 +12,7 @@ const FRAMES = 600;
  * default drop shadows and wall shadows (a room) over a 60 × 40 map, then pans and zooms every
  * frame and reports frame interval and work time (like the other perf scenes).
  */
-export function startObjectsPerf(app: Application, controller: EditorController): void {
+export function startObjectsPerf(app: Application, controller: EditorController, colors = 0): void {
   const session = controller.session;
   const t0 = performance.now();
   session.createMap({ name: 'Objects perf', widthCells: 60, heightCells: 40 }, true);
@@ -66,6 +66,18 @@ export function startObjectsPerf(app: Application, controller: EditorController)
       break;
     }
   }
+  // Phase 17: every object tinted, in `colors` different colours (ADR-0027).
+  if (colors > 0) {
+    const ids = (session.document.state.floors[0]?.layers[0]?.elements ?? [])
+      .filter((e) => e.kind === 'asset')
+      .map((e) => e.id);
+    const tint = (i: number) =>
+      (0x404040 + ((((i % colors) * 0x9e3779b1) >>> 8) % 0xbfbfbf)).toString(16).padStart(6, '0');
+    session.dispatch({
+      type: 'asset.update',
+      params: { assets: ids.map((id, i) => ({ id, tint: tint(i) })) },
+    });
+  }
   controller.fit();
   void logInfo(
     `[objects-perf] setup ${String(placed())} objects in ${(performance.now() - t0).toFixed(0)} ms`,
@@ -106,6 +118,7 @@ export function startObjectsPerf(app: Application, controller: EditorController)
         JSON.stringify({
           scene: 'objects-perf',
           objects: placed(),
+          colors,
           shadows: session.document.state.shadows.objects.enabled,
           viewport: `${String(app.screen.width)}x${String(app.screen.height)}`,
           frameInterval: stats(frameTimes),

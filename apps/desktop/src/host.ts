@@ -19,6 +19,8 @@ export interface LaunchOptions {
   readonly scene: Scene;
   /** Sprite count for the performance scene. */
   readonly perfSprites: number;
+  /** LUMENCARTA_PERF_COLORS: tints of the objects in `objects-perf` (0: none). */
+  readonly perfColors: number;
   /** LUMENCARTA_SMOKE: run the start-up self-test and exit. */
   readonly smoke: boolean;
 }
@@ -43,11 +45,17 @@ function sceneFromQuery(): Scene {
 export async function launchOptions(): Promise<LaunchOptions> {
   if (!isTauri()) {
     const sprites = new URLSearchParams(window.location.search).get('sprites');
-    return { scene: sceneFromQuery(), perfSprites: parseCount(sprites), smoke: false };
+    return {
+      scene: sceneFromQuery(),
+      perfSprites: parseCount(sprites),
+      perfColors: 0,
+      smoke: false,
+    };
   }
   const options = await invoke<{
     scene: string | null;
     perf_sprites: number | null;
+    perf_colors: number | null;
     smoke: boolean;
   }>('launch_options');
   return {
@@ -56,6 +64,7 @@ export async function launchOptions(): Promise<LaunchOptions> {
         (sc) => sc === options.scene,
       ) ?? 'editor',
     perfSprites: parseCount(options.perf_sprites?.toString()),
+    perfColors: options.perf_colors ?? 0,
     smoke: options.smoke,
   };
 }

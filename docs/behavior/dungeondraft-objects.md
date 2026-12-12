@@ -67,3 +67,33 @@ Measuring DungeonDraft's tint of RGB images and its mirror axis (P7-01) is dropp
 longer imports DungeonDraft maps (Q-074), so maps need not look the same after an import. Tint
 (image × colour) and mirror (horizontal) are Lumencarta's own look. If tinted pack assets (e.g.
 "Colorable" objects) look wrong to the maintainer, that becomes a UI item judged on screenshots.
+
+## Which part of an image is colourable (phase 17, 2026-12-12)
+
+Measured on the maintainer's collection (51 packs), random samples of up to 40 images per pack and
+group. The rule is the one the mod "Colour and Modify Things" 1.5.2 uses for DungeonDraft's custom
+colours; a pack can set its limits in `pack.json`:
+
+- a pixel is colourable when |green − blue| ≤ `red_tolerance`,
+  1 − (green + blue) / 2 ≥ `min_saturation` and red − (green + blue) / 2 > `min_redness`
+  (channels 0–1);
+- `custom_color_overrides` holds these limits and `enabled`; 10 packs have them switched on.
+  Otherwise 0.04, 0 and 0.1.
+
+| Question                                                           | Result       |
+| ------------------------------------------------------------------ | ------------ |
+| Objects tagged "Colorable" that are mixed (5–95 % pure red)        | 617 of 1,451 |
+| Tagged objects where the rule misses more than 5 % of the red part | 2 of 1,423   |
+| Objects **without** the tag with more than 1 % fitting pixels      | 143 of 484   |
+| … with more than 10 %                                              | 78 of 484    |
+
+So the rule needs to know **which** images are colourable; applied to all of them it would recolour
+brown wood. Packs mark them in three ways, and all three are needed:
+
+- the tag "Colorable" (most objects);
+- the word in the path: Forgotten Adventures' glassware has only that, and patterns in
+  `textures/patterns/colorable/`;
+- a tileset definition of the type `custom_color` (6 in the collection, e.g. Dysonesque).
+
+Pure red images without any of the three are blood trails, red crystals and red carpets: not
+colourable, and left alone.

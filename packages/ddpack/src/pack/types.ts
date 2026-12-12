@@ -33,6 +33,16 @@ export interface TextureEntry {
   readonly entry: PckEntry;
 }
 
+/**
+ * Which pixels of a colourable image take the chosen colour (docs/behavior/dungeondraft-objects.md):
+ * green and blue nearly equal, red clearly stronger. All values 0–1.
+ */
+export interface ColorLimits {
+  readonly minRedness: number;
+  readonly minSaturation: number;
+  readonly redTolerance: number;
+}
+
 export interface WallDefinition {
   readonly file: string;
   readonly texture: string;
@@ -58,6 +68,8 @@ export interface PackContents {
   readonly sets: ReadonlyMap<string, readonly string[]>;
   readonly walls: readonly WallDefinition[];
   readonly tilesets: readonly TilesetDefinition[];
+  /** The pack's own limits for colourable images (`custom_color_overrides`); absent: the defaults. */
+  readonly colorLimits?: ColorLimits;
   /** Problems that did not stop the pack from loading, e.g. a broken definition file. */
   readonly warnings: readonly string[];
 }

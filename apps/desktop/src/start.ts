@@ -37,7 +37,7 @@ export interface Started {
 export async function startScene(
   host: HTMLElement,
   scene: Scene,
-  perfSprites: number,
+  perf: { readonly perfSprites: number; readonly perfColors: number },
   ui: EditorUiState,
   smoke = false,
 ): Promise<Started> {
@@ -83,7 +83,7 @@ export async function startScene(
       antialias: true,
     });
     if (scene === 'perf') {
-      startPerfScene(app, perfSprites);
+      startPerfScene(app, perf.perfSprites);
     } else if (scene === 'objects-perf') {
       controller = new EditorController(
         app,
@@ -93,7 +93,7 @@ export async function startScene(
         new MemoryExportSink(),
       );
       await controller.loadPacks();
-      startObjectsPerf(app, controller);
+      startObjectsPerf(app, controller, perf.perfColors);
     } else if (scene === 'terrain-perf') {
       controller = new EditorController(
         app,
@@ -174,7 +174,7 @@ export async function startScene(
 
 /** Self-made test packs for the browser build (no purchased content). Loaded on demand only. */
 async function testPackHost(): Promise<PackHost> {
-  const { largeLcpack, miniPack, patternLcpack, wallLcpack } =
+  const { colorPack, largeLcpack, miniPack, patternLcpack, wallLcpack } =
     await import('@lumencarta/ddpack/testing');
   const query = new URLSearchParams(window.location.search);
   // `?largepack=<n>`: also a generated Lumencarta pack of n assets (phase 9 scale test).
@@ -183,11 +183,14 @@ async function testPackHost(): Promise<PackHost> {
   const patterns = query.has('patternpack');
   // `?wallpack`: also a small pack with a wall that has no wall definition (UI-6).
   const walls = query.has('wallpack');
+  // `?colorpack`: also a small pack with colourable images (phase 17).
+  const colors = query.has('colorpack');
   return memoryPackHost([
     { fileName: 'mini.dungeondraft_pack', bytes: miniPack() },
     ...(large > 0 ? [{ fileName: 'large.lcpack', bytes: largeLcpack(large) }] : []),
     ...(patterns ? [{ fileName: 'patterns.lcpack', bytes: patternLcpack() }] : []),
     ...(walls ? [{ fileName: 'walls.lcpack', bytes: wallLcpack() }] : []),
+    ...(colors ? [{ fileName: 'colors.dungeondraft_pack', bytes: colorPack() }] : []),
   ]);
 }
 

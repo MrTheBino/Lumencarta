@@ -125,6 +125,14 @@ const FLOOR_BELOW_ALPHA = 0.3;
  * Connects an EditorSession (model, history, files) with the PixiJS view and the Svelte UI.
  * All map changes go through the session (CLAUDE.md rule 2); view state stays here.
  */
+/** The view's textures, with the packs' rules for colourable images. */
+function textureCache(packs: PackService): TextureCache {
+  return new TextureCache(
+    (ref) => packs.loadTexture(ref),
+    (ref) => ('builtin' in ref ? undefined : packs.catalog.colorLimits(ref.pack, ref.path)),
+  );
+}
+
 export class EditorController {
   readonly session: EditorSession;
   /** The session's registry (previews run commands without changing the document). */
@@ -199,7 +207,7 @@ export class EditorController {
       ids: randomIdGenerator,
       files,
     });
-    this.#view = new MapView(new TextureCache((ref) => packs.loadTexture(ref)), app.renderer);
+    this.#view = new MapView(textureCache(packs), app.renderer);
     this.#view.overlay.addChild(this.#preview);
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
@@ -927,10 +935,7 @@ export class EditorController {
   packsChanged(): void {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
-    this.#view = new MapView(
-      new TextureCache((ref) => this.packs.loadTexture(ref)),
-      this.app.renderer,
-    );
+    this.#view = new MapView(textureCache(this.packs), this.app.renderer);
     this.#preview = new Graphics({ label: 'tool-preview' });
     this.#view.overlay.addChild(this.#preview);
     this.app.stage.addChildAt(this.#view.root, 0);
@@ -1593,6 +1598,11 @@ export class EditorController {
     return undefined;
   }
 
+  /** The textures the view draws with (tests, measurements). */
+  get textures(): TextureCache | undefined {
+    return this.#view.textures;
+  }
+
   /** The selected elements (select tool). */
   selected(): Element[] {
     const ids = new Set(this.#selection);
@@ -1860,22 +1870,13 @@ export class EditorController {
           const id = randomIdGenerator();
           const layerId =
             this.#floorElements().find((x) => x.element.id === a.id)?.layerId ?? target.layerId;
+          // Every field of the object, also those added later: what is not copied is named here.
+          const look = Object.fromEntries(
+            Object.entries(a).filter(([key]) => key !== 'id' && key !== 'kind'),
+          );
           const result = this.#run({
             type: 'asset.place',
-            params: {
-              id,
-              layerId,
-              pack: a.pack,
-              path: a.path,
-              x: a.x + offset,
-              y: a.y + offset,
-              rotation: a.rotation,
-              scale: a.scale,
-              mirror: a.mirror,
-              tint: a.tint,
-              shadow: a.shadow,
-              blocksLight: a.blocksLight === true,
-            },
+            params: { ...look, id, layerId, x: a.x + offset, y: a.y + offset },
           });
           if (!result.ok) throw new Error(result.error.message);
           ids.push(id);

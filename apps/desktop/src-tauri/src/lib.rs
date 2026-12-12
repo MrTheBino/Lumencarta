@@ -10,6 +10,7 @@
 //! - `LUMENCARTA_SCENE=render-service`: hidden render mode for the MCP server (ADR-0017): no
 //!   window is shown; the bridge answers render requests that carry the map.
 //! - `LUMENCARTA_PERF_SPRITES=<n>`: sprite count for the performance scene (default 5000).
+//! - `LUMENCARTA_PERF_COLORS=<n>`: tints the objects of `objects-perf` in n colours (phase 17).
 //! - `LUMENCARTA_PERF_EXIT=1`: exit after the performance report is printed.
 //! - `LUMENCARTA_NO_BRIDGE=1`: do not start the live MCP bridge.
 //! - `LUMENCARTA_DISCOVERY_DIR=<dir>`: where the bridge writes its discovery file (tests).
@@ -35,6 +36,7 @@ fn env_flag(name: &str) -> bool {
 struct LaunchOptions {
     scene: Option<String>,
     perf_sprites: Option<u32>,
+    perf_colors: Option<u32>,
     smoke: bool,
 }
 
@@ -42,6 +44,9 @@ struct LaunchOptions {
 fn launch_options() -> LaunchOptions {
     LaunchOptions {
         scene: env::var("LUMENCARTA_SCENE").ok(),
+        perf_colors: env::var("LUMENCARTA_PERF_COLORS")
+            .ok()
+            .and_then(|v| v.parse().ok()),
         perf_sprites: env::var("LUMENCARTA_PERF_SPRITES")
             .ok()
             .and_then(|v| v.parse().ok()),

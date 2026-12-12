@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { PackContents } from '../pack/types';
 
 /** Bump when the cached shape changes; old cache entries are then ignored and rebuilt. */
-export const INDEX_CACHE_VERSION = 1;
+export const INDEX_CACHE_VERSION = 2;
 
 /** Stores the parsed contents of packs so a warm start does not reread the pack files. */
 export interface IndexCache {
@@ -34,6 +34,9 @@ const cachedSchema = z.object({
       color: z.string().nullable(),
     }),
   ),
+  colorLimits: z
+    .object({ minRedness: z.number(), minSaturation: z.number(), redTolerance: z.number() })
+    .optional(),
   warnings: z.array(z.string()),
 });
 
@@ -49,6 +52,7 @@ export function serializePackContents(pack: PackContents): string {
     sets: [...pack.sets],
     walls: pack.walls,
     tilesets: pack.tilesets,
+    colorLimits: pack.colorLimits,
     warnings: pack.warnings,
   });
 }
@@ -77,6 +81,7 @@ export function parsePackContents(text: string): PackContents | null {
     sets: new Map(c.sets),
     walls: c.walls,
     tilesets: c.tilesets,
+    ...(c.colorLimits && { colorLimits: c.colorLimits }),
     warnings: c.warnings,
   };
 }

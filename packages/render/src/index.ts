@@ -11,6 +11,13 @@ export { OUTLINE_COLORS } from './outline-view';
 export { FloorContent, type FloorContentOptions } from './floor-content';
 export { TextureCache, textureKey, type TextureBytesLoader } from './textures';
 export {
+  isColorablePixel,
+  recolorOf,
+  recolorPixels,
+  type ColorableLimits,
+  type Recolor,
+} from './recolor';
+export {
   blitTile,
   exportImageSize,
   planImageBands,

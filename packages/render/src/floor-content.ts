@@ -27,7 +27,9 @@ import {
   type Posts,
   type ShadowStyle,
   type RoomElement,
+  type SurfaceColor,
   type TextureRef,
+  type TintMode,
   type WallElement,
   type WaterElement,
 } from '@lumencarta/core';
@@ -49,7 +51,6 @@ import {
 import {
   BlurFilter,
   BufferImageSource,
-  ColorMatrixFilter,
   Container,
   Graphics,
   Matrix,
@@ -63,6 +64,7 @@ import {
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
 import { PaintView } from './paint-view';
 import { drawnShadows, type DrawnShadows } from './sun-shadows';
+import { recolorOf } from './recolor';
 import { TerrainView } from './terrain-view';
 import type { TextureCache } from './textures';
 
@@ -401,12 +403,13 @@ export class FloorContent {
       }
       shadow = { display, group };
     }
-    void this.textures.get({ pack: element.pack, path: element.path }).then((texture) => {
+    const ref = { pack: element.pack, path: element.path };
+    const color = element.tint === null ? undefined : { tint: element.tint };
+    void this.#texture(main, ref, false, color, 'recolor').then((texture) => {
       if (main.destroyed) return;
       if (texture) {
         const sprite = new Sprite(texture);
         sprite.anchor.set(0.5);
-        if (element.tint) sprite.filters = [tintFilter(element.tint)];
         main.addChild(sprite);
         if (shadow && !shadow.display.destroyed) {
           const silhouette = new Sprite(texture);
@@ -421,6 +424,24 @@ export class FloorContent {
       }
     });
     return { element, cellSizePx, portals: [], main, shadows, ...(shadow && { shadow }) };
+  }
+
+  /**
+   * A texture in the colours it is drawn with. Recoloured copies are shared (ADR-0027) and released
+   * when `owner`, the display that uses them, is destroyed.
+   */
+  #texture(
+    owner: Container,
+    ref: TextureRef,
+    repeat: boolean,
+    color: SurfaceColor | undefined,
+    mode: TintMode = 'multiply',
+  ): Promise<Texture | null> {
+    const recolor = recolorOf(color, mode);
+    if (!recolor) return this.textures.get(ref, repeat);
+    const copy = this.textures.colored(ref, repeat, recolor);
+    owner.once('destroyed', copy.release);
+    return copy.texture;
   }
 
   #room(
@@ -1034,16 +1055,4 @@ function fieldFill(field: WaterField, area: RoomElement['polygons'] | null): Gra
     texture.destroy(true);
   });
   return g;
-}
-
-/**
- * DungeonDraft's tint (measured, dungeondraft-objects.md): every channel is the image's red channel
- * times the tint colour, so red-only mask images take the tint's colour. (How DungeonDraft tints
- * coloured images is not measured yet.)
- */
-function tintFilter(hex: string): ColorMatrixFilter {
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const filter = new ColorMatrixFilter();
-  filter.matrix = [r ?? 1, 0, 0, 0, 0, g ?? 1, 0, 0, 0, 0, b ?? 1, 0, 0, 0, 0, 0, 0, 0, 1, 0];
-  return filter;
 }

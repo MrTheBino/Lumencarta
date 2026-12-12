@@ -1,10 +1,12 @@
 #!/bin/sh
 # Refuses a commit while `pnpm check` fails (Q-079, CLAUDE.md: the gate before every commit).
 # Installed by `pnpm install` (the root "prepare" script sets core.hooksPath to .githooks).
+# In a worktree .git is a file, so git is asked where the log belongs.
+log=$(git rev-parse --git-path pre-commit-check.log)
 echo "pre-commit: running pnpm check (about a minute)…"
-if ! pnpm check > .git/pre-commit-check.log 2>&1; then
-  tail -n 40 .git/pre-commit-check.log
-  echo "pre-commit: pnpm check failed – commit refused. Full output: .git/pre-commit-check.log"
+if ! pnpm check > "$log" 2>&1; then
+  tail -n 40 "$log"
+  echo "pre-commit: pnpm check failed – commit refused. Full output: $log"
   exit 1
 fi
 echo "pre-commit: pnpm check passed."

@@ -1,6 +1,6 @@
 import { memorySource } from '../pck/byte-source';
 import type { PackFile } from '../pack/library';
-import { testImage } from './png';
+import { encodePng, testImage } from './png';
 import { buildPck, type PackFile as PckFile } from './build-pack';
 
 export interface MiniPackOptions {
@@ -13,6 +13,21 @@ export interface MiniPackOptions {
   /** Raw tags file text, overriding the generated one. */
   readonly tags?: string;
   readonly extra?: readonly PckFile[];
+}
+
+/**
+ * A colourable object of mixed colours (phase 17): a red cushion (pure red, darker at the left) in
+ * a brown wooden frame, 256 × 256.
+ */
+export function cushionImage(): Uint8Array {
+  const n = 256;
+  const px = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const frame = x < 48 || y < 48 || x >= n - 48 || y >= n - 48;
+      px.set(frame ? [140, 92, 50, 255] : [x < n / 2 ? 120 : 220, 0, 0, 255], (y * n + x) * 4);
+    }
+  return encodePng(n, n, px);
 }
 
 /**
@@ -59,6 +74,41 @@ export function miniPack(options: MiniPackOptions = {}): Uint8Array {
     { path: `${base}/textures/unknownfolder/thing.png`, data: testImage(64, 64, [128, 128, 128]) },
     { path: `${base}/textures/objects/readme.txt`, data: 'not an image' },
     ...(options.extra ?? []),
+  ]);
+}
+
+/**
+ * A pack with colourable images (phase 17): a mixed cushion with the tag "Colorable", and a brown
+ * box whose colour fits the red rule (green and blue nearly equal) but which is not colourable.
+ */
+export function colorPack(overrides?: Record<string, unknown>): Uint8Array {
+  const base = 'packs/color001';
+  return buildPck([
+    {
+      path: `${base}/pack.json`,
+      data: JSON.stringify({
+        name: 'Colour Pack',
+        id: 'color001',
+        version: '1.0',
+        author: 'Lumencarta tests',
+        ...(overrides && { custom_color_overrides: overrides }),
+      }),
+    },
+    {
+      path: `${base}/data/default.dungeondraft_tags`,
+      data: '{"tags":{"Colorable":["textures/objects/cushion_1x1.png"]},"sets":{}}',
+    },
+    {
+      path: `${base}/data/tilesets/simple.dungeondraft_tileset`,
+      data: '{"path":"textures/tilesets/simple.png","name":"Simple","type":"custom_color"}',
+    },
+    { path: `${base}/textures/objects/cushion_1x1.png`, data: cushionImage() },
+    { path: `${base}/textures/objects/box_1x1.png`, data: testImage(256, 256, [150, 80, 76]) },
+    {
+      path: `${base}/textures/patterns/colorable/carpet.png`,
+      data: testImage(64, 64, [200, 0, 0]),
+    },
+    { path: `${base}/textures/tilesets/simple.png`, data: testImage(64, 64, [200, 0, 0]) },
   ]);
 }
 
