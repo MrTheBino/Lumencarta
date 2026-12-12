@@ -245,7 +245,8 @@ describe('assets.scatter avoid', () => {
     ).toMatch(/is a light, which takes up no ground/);
   });
 
-  it('stays quick on a full map', () => {
+  // Measures time: not while Stryker's slower code runs (Q-168).
+  it.skipIf(process.env['MUTATION_RUN'])('stays quick on a full map', () => {
     let m = meadow();
     for (let i = 0; i < 4; i++)
       m = run(m, 'assets.scatter', {

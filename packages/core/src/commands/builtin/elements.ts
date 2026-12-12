@@ -50,6 +50,7 @@ export const placeAsset = defineCommand({
     'x and y are the centre in map pixels (cell size × cells; with 256 px per cell, the centre of cell (2, 3) is x 640, y 896). ' +
     'rotation is in degrees clockwise, scale 1 is the authored size, mirror flips it horizontally, tint colours its colourable part, or all of an image without one ("rrggbb"); ' +
     'tintMode "multiply" then keeps its own colours visible (default "recolor": replaced); adjust changes its own colours: {"hue": −180…180, "saturation", "brightness", "contrast": −1…1}; ' +
+    'every different colour of an image is a copy of its own, so give many objects three or four fixed colours, not a random one each; ' +
     'gradient instead of a tint gives every brightness a colour: [{"at": 0, "color": "rrggbb"}, …, {"at": 1, …}], 2–8 of them from dark to bright; ' +
     'shadow is "default" (the map\'s shadow style, see set_shadow_style), "none" or own values; blocksLight makes it cast light shadows by its outline; height (cells) is how long a shadow it throws in moon or sun light (default by kind, see set_sun); opacity 0–1 makes it see-through (default 1; its drop shadow fades with it). Without index the asset goes on top of the layer.',
   params: z

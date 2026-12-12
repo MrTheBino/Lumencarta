@@ -8,6 +8,10 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+None.
+
+## Resolved
+
 ### Q-168 · CI · The nightly mutation tests have never got past their first test run
 
 All three scheduled runs so far (2026-12-10 to 2026-12-12) stopped after about a minute: Stryker first
@@ -23,6 +27,12 @@ slow tests are looked at; **(c)** switch the nightly run off.
 Not known yet: whether all 11,826 changes can be tested within the time GitHub allows for one job.
 
 Raised by: agent, 2026-12-12.
+
+**Decided** 2026-12-12 (maintainer): (a). `vitest.mutation.config.ts` sets 60 s for the mutation run only.
+Two tests that measure time are left out of it (`MUTATION_RUN`): scattering on a full map, and the union
+of many long shadows, which took more than 60 s there. Stryker's own limit for its first run is 30
+minutes instead of 5. Checked locally: the first run passes (668 tests, 1 min 53 s). Still open: whether
+the whole run fits into the job's 120 minutes; the next nightly run shows it.
 
 ### Q-166 · Rendering · Many slightly different object colours make a map slow to draw
 
@@ -59,7 +69,8 @@ about 500 different copies and draws normally after the first load.
 
 Raised by: agent, 2026-12-12.
 
-## Resolved
+**Decided** 2026-12-12 (maintainer): (c) now, (b) as its own task after 0.18.0 (listed in STATUS.md). The
+advice is in `skills/dungeon-design` and in the descriptions of `place_asset` and `update_assets`.
 
 ### Q-167 · Rendering · A soft-edged floor below an opening makes the rest of its layer disappear
 

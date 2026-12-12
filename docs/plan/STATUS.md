@@ -45,6 +45,9 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 (2026-12-12; Q-152, Q-160 to Q-163 decided). References approved (Q-165). Open: the
 acceptance and release 0.18 (P18-11).
 
+**After 0.18.0:** recolour in a shader instead of one copy per image and colour (Q-166 (b)); needs a plan
+first.
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P18-01 | ADR-0028 tracing image; measure memory and loading of large pictures | approval | done | agent:claude | main | 2026-12-12 |
