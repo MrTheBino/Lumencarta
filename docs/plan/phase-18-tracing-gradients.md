@@ -15,24 +15,25 @@ whole colour gradients. In this order, by how much it helps when building maps:
 
 ## Done when
 
-- [ ] A picture of a map can be laid into a map and fitted to its grid with two clicks; walls drawn
+- [x] A picture of a map can be laid into a map and fitted to its grid with two clicks; walls drawn
       over it line up with the picture.
-- [ ] Claude can set a tracing image and see it over its own map in a preview.
-- [ ] A meadow can be scattered around a path, a pond and a house, by hand and through MCP, without
+- [x] Claude can set a tracing image and see it over its own map in a preview.
+- [x] A meadow can be scattered around a path, a pond and a house, by hand and through MCP, without
       an object on any of them.
-- [ ] The grass of a terrain can be turned brown, by hand and through MCP, also with a pack texture
+- [x] The grass of a terrain can be turned brown, by hand and through MCP, also with a pack texture
       that is mostly transparent.
-- [ ] A gradient can be applied to an object, a wall, a path and a floor, saved, exported to a file
+- [x] A gradient can be applied to an object, a wall, a path and a floor, saved, exported to a file
       and imported again.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command and parameter: execute and undo tests, MCP description and example;
+- [x] Every new command and parameter: execute and undo tests, MCP description and example;
       screenshot tests for what changes the view, zoomed in for small details.
-- [ ] Tiled export gives the same image as a one-pass export.
-- [ ] Maps of format 21 look the same.
+- [x] Tiled export gives the same image as a one-pass export.
+- [x] Maps of format 21 look the same, apart from see-through terrain textures, which the app drew too
+      dark before (see below).
 - [x] Painting terrain with coloured slots is not slower than before (`perf-terrain-brush.md`).
-- [ ] New reference images and files approved.
+- [x] New reference images and files approved.
 
 ## What is known
 

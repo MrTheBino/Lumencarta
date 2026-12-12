@@ -42,8 +42,8 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 
 **Phase 18 – Tracing image, gradients, terrain colours** (version 0.18) · implementation plan:
 [phase-18-tracing-gradients.md](phase-18-tracing-gradients.md) · plan state: **approved**
-(2026-12-12; Q-152, Q-160 to Q-163 decided). References approved (Q-165). Open: the
-acceptance and release 0.18 (P18-11).
+(2026-12-12; Q-152, Q-160 to Q-163 decided). **Done** 2026-12-12 (P18-11 accepted;
+references: Q-165). Version set to 0.18.0, not released yet.
 
 **After 0.18.0:** recolour in a shader instead of one copy per image and colour (Q-166 (b)); needs a plan
 first.
@@ -60,7 +60,7 @@ first.
 | P18-08 | Gradients: core, `recolorPixels`, editor of stops | approval | done | agent:claude | main | 2026-12-12 |
 | P18-09 | Saved gradients, built-in ones, import and export | P18-08 | done | agent:claude | main | 2026-12-12 |
 | P18-10 | Format 22, skills, website guide | all above | done | agent:claude | main | 2026-12-12 |
-| P18-11 | Acceptance: the maintainer rebuilds a map from a picture; release 0.18 | all | todo | maintainer | – | 2026-12-12 |
+| P18-11 | Acceptance: the maintainer rebuilds a map from a picture; release 0.18 | all | done | maintainer | main | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

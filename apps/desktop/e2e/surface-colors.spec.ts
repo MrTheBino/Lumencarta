@@ -320,6 +320,21 @@ test('tiled export of colours, soft edges and pointed paths gives the one-pass i
   page,
 }) => {
   await map(page, 10, 8);
+  // Coloured terrain and gradients (phase 18).
+  await dispatch(page, 'terrain.setSlot', {
+    slot: 1,
+    texture: { builtin: 'terrain-grass' },
+    color: { adjust: { hue: -40, saturation: -0.2 } },
+  });
+  await dispatch(page, 'pattern.add', {
+    shape: rect(6.5, 0.5, 3, 3),
+    color: {
+      gradient: [
+        { at: 0, color: '203040' },
+        { at: 1, color: 'f0e8c0' },
+      ],
+    },
+  });
   await dispatch(page, 'room.add', {
     shape: rect(1, 1, 5, 4),
     wallColor: { tint: 'c8a070' },

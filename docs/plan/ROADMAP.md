@@ -488,10 +488,10 @@ from DungeonDraft mods the maintainer uses.
 
 **Done when:**
 
-- [ ] A picture can be laid into a map and fitted to its grid, and Claude can compare its map with it.
-- [ ] A meadow can be scattered around a path, a pond and a house without an object on them.
-- [ ] Terrain textures can be recoloured, also mostly transparent ones.
-- [ ] Gradients can be applied, saved, exported and imported.
+- [x] A picture can be laid into a map and fitted to its grid, and Claude can compare its map with it.
+- [x] A meadow can be scattered around a path, a pond and a house without an object on them.
+- [x] Terrain textures can be recoloured, also mostly transparent ones.
+- [x] Gradients can be applied, saved, exported and imported.
 
 ---
 
