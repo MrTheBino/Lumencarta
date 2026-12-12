@@ -202,6 +202,7 @@ export {
 } from './elements/water';
 export { isPatternElement, patternElementSchema, type PatternElement } from './elements/pattern';
 export { lightBlockers } from './elements/light-blockers';
+export { wallLines, type WallLines } from './elements/wall-lines';
 export {
   DEFAULT_ROOF,
   isRoofElement,

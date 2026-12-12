@@ -12,6 +12,15 @@ _None._
 
 ## Resolved
 
+### Q-150 · Phase 10 · Reference images of the outline view (UI-28)
+
+New in `apps/desktop/e2e/__reference__/`: `outlines.png` (two rooms with every kind of door, a
+window, a light and an object that blocks light), `outlines-zoom.png` (three times closer) and
+`outline-legend.png`. Candidates: `~/Daten/tmp/lumencarta_abnahme_ui28/`.
+
+Raised by: agent, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** approved as references.
+
 ### Q-149 · Phase 11 · The Foundry module becomes its own project
 
 Before 0.16.0 was published, the maintainer decided that the Foundry module leaves this repository.

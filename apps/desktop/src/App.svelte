@@ -28,6 +28,7 @@
   import MessageBanner from './components/MessageBanner.svelte';
   import ToolBar from './components/ToolBar.svelte';
   import TopBar from './components/TopBar.svelte';
+  import OutlineLegend from './components/OutlineLegend.svelte';
   import MenuBar from './components/MenuBar.svelte';
   import AboutDialog from './components/AboutDialog.svelte';
   import type { MenuHost } from './editor/menu';
@@ -194,6 +195,7 @@
     <div class="canvas-area">
       {#if controller && isEditor}
         <ToolBar {controller} {ui} />
+        {#if ui.showOutlines}<OutlineLegend />{/if}
         {#if ui.tool === 'terrain'}<TerrainPanel {controller} {ui} />{/if}
         {#if ui.tool === 'mood'}<MoodPanel {ui} />{/if}
         {#if ui.tool === 'path'}<PathPanel {controller} {ui} />{/if}

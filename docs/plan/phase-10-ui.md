@@ -356,6 +356,14 @@ the batched outline update); when they finished they updated and redrew the dest
 **Decided (maintainer, 2026-12-11):** the window title shows the version next to "Lumencarta",
 e.g. "Untitled map – Lumencarta 0.16.0".
 
+### UI-28 · Outline view
+
+**Asked (maintainer, 2026-12-12):** a mode that shows the lines of all walls, the doors and so on.
+
+**Decided (maintainer, 2026-12-12):** View → Outlines, a switch with a key. The map stays visible,
+dimmed, below the lines (a); not lines alone (b), nor a cycle of both (c). Editing goes on as
+usual, exports never show the lines.
+
 _(More items follow.)_
 
 ## Implementation (UI-1, UI-2)
@@ -742,3 +750,27 @@ drawn by the same code as before.
 - `ui.title` adds `LUMENCARTA_VERSION`; the window's first title in `tauri.conf.json` too, set by
   `pnpm version:set` and checked by the version test. E2E `menu-bar.spec.ts` reads the version
   from the root `package.json` and expects it in the page title.
+
+## Implementation (UI-28)
+
+- **One function for the lines:** `wallLines(floor, {cutSecretDoors})` in core gives the wall
+  pieces and the chords of doors and windows of the visible layers. It replaces three near copies:
+  the dd2vtt export, the Foundry scene and the light blockers use it, and the outline view too, so
+  the view shows the lines an export writes. All export references are unchanged.
+- **`OutlineView`** (render), above the dimmed map (60 % background colour) and below the light
+  markers and tool previews:
+  - walls with their corner points (on curves only some of them);
+  - doors by state (closed, open as a thin line, locked), secret doors and windows, each with ticks
+    across the wall at both ends;
+  - the reach of lights, stairs, openings, and objects that block light by the outline the light
+    map uses; roofs as outlines.
+  - Lines are 2 to 5 screen pixels wide at every zoom; they are drawn again in quarter-octave
+    steps of the zoom.
+- **Switch:** `view.outlines`, key **N**, View → Outlines. `OutlineLegend` names the colours at the
+  bottom of the map; the mouse goes through it. As with roofs shown as outlines, a click picks a
+  roof at its edge only. Not saved, off at start.
+- A secret door has its own colour; in `.lcscene` it is a secret door, in dd2vtt a plain wall
+  (Q-026).
+- **Tests:** core `wall-lines.test.ts`; E2E `outlines.spec.ts`: key and menu, the normal view comes
+  back exactly, export and undo history do not change; screenshots of the view, zoomed in, and of
+  the legend (Q-150).

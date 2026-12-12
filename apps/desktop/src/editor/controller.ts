@@ -401,6 +401,12 @@ export class EditorController {
     this.#sync();
   }
 
+  /** The outline view on or off (UI-28). */
+  toggleOutlines(): void {
+    this.ui.showOutlines = !this.ui.showOutlines;
+    this.#sync();
+  }
+
   toggleGrid(): void {
     this.ui.gridVisible = !this.ui.gridVisible;
     this.#sync();
@@ -1557,7 +1563,7 @@ export class EditorController {
       // Roofs lie above everything else; as outlines only their edge is picked (ADR-0024).
       (e) =>
         isRoofElement(e) &&
-        (this.ui.showRoofs
+        (this.ui.showRoofs && !this.ui.showOutlines
           ? pointInArea([{ outer: e.outline, holes: [] }], p)
           : nearestOnPolyline(e.outline, true, p).offset <= near),
       (e) => isAssetElement(e) && this.#onAsset(e, p),
@@ -2720,6 +2726,7 @@ export class EditorController {
       lightMarkers: this.ui.tool === 'light' || this.ui.tool === 'select',
       floorBelow: this.ui.settings.floorBelow ? FLOOR_BELOW_ALPHA : 0,
       roofs: this.ui.showRoofs ? 'full' : 'outline',
+      outlines: this.ui.showOutlines,
     });
     this.ui.map = map;
     this.ui.path = this.session.path;
@@ -3031,6 +3038,9 @@ export class EditorController {
       },
       'view.grid': () => {
         this.toggleGrid();
+      },
+      'view.outlines': () => {
+        this.toggleOutlines();
       },
       'view.snap': () => {
         this.toggleSnap();

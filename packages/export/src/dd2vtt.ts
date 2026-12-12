@@ -1,14 +1,5 @@
-import {
-  cutHostLine,
-  isLightElement,
-  isPortalElement,
-  isRoomElement,
-  isWallElement,
-  type Floor,
-  type MapState,
-  type PortalElement,
-} from '@lumencarta/core';
-import { ringsOf, type Point } from '@lumencarta/geometry';
+import { isLightElement, wallLines, type Floor, type MapState } from '@lumencarta/core';
+import type { Point } from '@lumencarta/geometry';
 import { toBase64 } from './base64';
 
 /** A point in grid cells, as dd2vtt stores it. */
@@ -95,13 +86,7 @@ export function toDd2vtt(map: MapState, options: Dd2vttOptions = {}): Dd2vttFile
 
   for (const layer of floor.layers) {
     if (!layer.visible) continue;
-    const byHost = new Map<string, PortalElement[]>();
-    for (const e of layer.elements) {
-      if (isPortalElement(e))
-        byHost.set(e.host.element, [...(byHost.get(e.host.element) ?? []), e]);
-    }
-    const lines: { points: readonly Point[]; closed: boolean; portals: PortalElement[] }[] = [];
-    for (const e of layer.elements) {
+    for (const e of layer.elements)
       if (isLightElement(e) && e.export)
         lights.push({
           position: toCell(e),
@@ -110,33 +95,22 @@ export function toDd2vtt(map: MapState, options: Dd2vttOptions = {}): Dd2vttFile
           color: `ff${e.color}`,
           shadows: e.shadows,
         });
-      const own = byHost.get(e.id) ?? [];
-      if (isRoomElement(e)) {
-        ringsOf(e.polygons).forEach((points, ring) =>
-          lines.push({ points, closed: true, portals: own.filter((p) => p.host.ring === ring) }),
-        );
-      } else if (isWallElement(e)) {
-        lines.push({ points: e.points, closed: e.closed, portals: own });
-      }
-    }
-    for (const line of lines) {
-      const { pieces, chords } = cutHostLine(line, line.portals);
-      for (const piece of pieces) {
-        const pts = piece.points.map(toCell);
-        const first = pts[0];
-        if (piece.closed && first) pts.push(first);
-        lineOfSight.push(pts);
-      }
-      for (const { portal, a, b } of chords) {
-        portals.push({
-          position: toCell({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),
-          bounds: [toCell(a), toCell(b)],
-          rotation: round(Math.atan2(b.y - a.y, b.x - a.x)),
-          closed: portal.state !== 'open',
-          freestanding: false,
-        });
-      }
-    }
+  }
+  const { pieces, chords } = wallLines(floor);
+  for (const piece of pieces) {
+    const pts = piece.points.map(toCell);
+    const first = pts[0];
+    if (piece.closed && first) pts.push(first);
+    lineOfSight.push(pts);
+  }
+  for (const { portal, a, b } of chords) {
+    portals.push({
+      position: toCell({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),
+      bounds: [toCell(a), toCell(b)],
+      rotation: round(Math.atan2(b.y - a.y, b.x - a.x)),
+      closed: portal.state !== 'open',
+      freestanding: false,
+    });
   }
 
   return {

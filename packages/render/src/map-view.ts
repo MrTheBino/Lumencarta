@@ -4,6 +4,7 @@ import { FloorContent, openingsGraphics } from './floor-content';
 import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
+import { OUTLINE_DIM, OutlineView } from './outline-view';
 import { RoofView, type RoofMode } from './roof-view';
 import type { TextureCache } from './textures';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
@@ -23,6 +24,8 @@ export interface ViewState {
   readonly floorBelow?: number;
   /** Roofs drawn in full (default) or as outlines only, so the inside stays editable (ADR-0024). */
   readonly roofs?: RoofMode;
+  /** The outline view (UI-28): the map dimmed, its wall lines, doors, lights … on top. */
+  readonly outlines?: boolean;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -45,6 +48,11 @@ export class MapView {
   /** Colour grading and vignette of the map's look (ADR-0021), after the light. */
   readonly #grading = new GradingFilter();
   readonly #markers = new LightMarkers();
+  readonly #outlines = new OutlineView();
+  /** Covers the map while its outlines show. */
+  readonly #dim = new Graphics({ label: 'outline-dim' });
+  /** Draws the outlines again when an object's outline finished loading. */
+  #refreshOutlines: (() => void) | undefined;
   #lightDirty = false;
   /** Drawn above the map in map pixels (tool previews). */
   readonly overlay = new Container({ label: 'overlay' });
@@ -82,6 +90,7 @@ export class MapView {
         this.#light.onChange = () => {
           this.#lightDirty = true;
           this.#drawLight();
+          this.#refreshOutlines?.();
         };
         this.#lit.addChild(this.#light.sprite);
       }
@@ -89,7 +98,9 @@ export class MapView {
     if (textures) this.#roofs = new RoofView(textures);
     this.#world.addChild(
       this.#lit,
+      this.#dim,
       ...(this.#roofs ? [this.#roofs.root] : []),
+      this.#outlines.root,
       this.#markers.root,
       this.overlay,
     );
@@ -104,6 +115,10 @@ export class MapView {
     if (gridKey !== this.#gridKey) {
       this.#gridKey = gridKey;
       this.#background.clear().rect(0, 0, width, height).fill({ color: MAP_BACKGROUND });
+      this.#dim
+        .clear()
+        .rect(0, 0, width, height)
+        .fill({ color: MAP_BACKGROUND, alpha: OUTLINE_DIM });
       this.#grid?.destroy();
       this.#grid = createGridLayer(
         { widthCells: map.widthCells, heightCells: map.heightCells, cellSize: map.cellSizePx },
@@ -115,12 +130,21 @@ export class MapView {
     }
     if (this.#grid) this.#grid.visible = view.gridVisible;
     this.#content?.update(map, view.floorId);
-    this.#roofs?.update(map, view.floorId, view.roofs ?? 'full');
+    const outlines = view.outlines === true;
+    this.#roofs?.update(map, view.floorId, outlines ? 'outline' : (view.roofs ?? 'full'));
     this.#updateBelow(map, view, width, height);
-    this.#markers.update(map, view.floorId, view.lightMarkers ?? false);
+    this.#markers.update(map, view.floorId, outlines || (view.lightMarkers ?? false));
     this.#content?.setZoom(view.camera.zoom);
     this.#below?.setZoom(view.camera.zoom);
     if (this.#light?.update(map, view.floorId)) this.#lightDirty = true;
+    this.#dim.visible = outlines;
+    this.#refreshOutlines = () => {
+      const floor = map.floors.find((f) => f.id === view.floorId) ?? map.floors[0];
+      this.#outlines.update(map, floor, outlines, view.camera.zoom, () =>
+        floor ? (this.#light?.blockerOutlines(map, floor) ?? []) : [],
+      );
+    };
+    this.#refreshOutlines();
     this.#grading.update(map.look, width, height);
     this.#mapSize = { width, height };
     this.#drawLight();
@@ -200,6 +224,7 @@ export class MapView {
   }
 
   destroy(): void {
+    this.#refreshOutlines = undefined;
     this.#light?.destroy();
     this.#roofs?.destroy();
     this.#veil.mask = null;

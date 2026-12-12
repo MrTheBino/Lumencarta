@@ -339,6 +339,11 @@ export class LightMap {
    */
   readonly #shadows = new WeakMap<object, CachedShadow>();
   readonly #wallCaster = {};
+  /** The placed outlines given to the outline view, per object. */
+  readonly #blockerRings = new WeakMap<
+    AssetElement,
+    { rings: readonly Ring[] | null; cell: number; placed: readonly Ring[] }
+  >();
   /** An outline finished loading since the blockers were made. */
   #outlinesLoaded = false;
   /** Destroyed (the view was rebuilt): callbacks of loads still in flight do nothing. */
@@ -771,6 +776,25 @@ export class LightMap {
    */
   #assetBlockers(asset: AssetElement, cellSizePx: number): Segment[] {
     return ringSegments(this.#placedOutline(asset, cellSizePx));
+  }
+
+  /**
+   * The outlines of the floor's objects that block light, map pixels (the outline view, UI-28).
+   * The same objects give the same rings; images still loading are missing until `onChange`.
+   */
+  blockerOutlines(map: MapState, floor: Floor): readonly Ring[] {
+    return floor.layers
+      .filter((l) => l.visible)
+      .flatMap((l) => l.elements.filter(isAssetElement))
+      .filter((a) => a.blocksLight === true)
+      .flatMap((a) => {
+        const rings = this.#outlineRings(a);
+        const old = this.#blockerRings.get(a);
+        if (old?.rings === rings && old.cell === map.cellSizePx) return old.placed;
+        const placed = this.#placedOutline(a, map.cellSizePx);
+        this.#blockerRings.set(a, { rings, cell: map.cellSizePx, placed });
+        return placed;
+      });
   }
 
   /**

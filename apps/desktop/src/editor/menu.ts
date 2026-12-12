@@ -138,6 +138,7 @@ export const MENUS: readonly Menu[] = [
           host.toggleRoofs();
         },
       },
+      shortcut('view.outlines', 'Outlines', { checked: (ui) => ui.showOutlines }),
       null,
       shortcut('panel.layers', 'Layer bar', { checked: (ui) => ui.layersOpen }),
       shortcut('panel.assets', 'Asset browser', { checked: (ui) => ui.browserOpen }),

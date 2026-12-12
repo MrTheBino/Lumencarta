@@ -131,6 +131,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'view.floorUp', keys: 'PageUp', title: 'Go to the floor above', area: 'View' },
   { id: 'view.floorDown', keys: 'PageDown', title: 'Go to the floor below', area: 'View' },
   { id: 'view.grid', keys: 'G', title: 'Show or hide the grid', area: 'View' },
+  { id: 'view.outlines', keys: 'N', title: 'Outlines of walls, doors and lights', area: 'View' },
   { id: 'view.snap', keys: 'S', title: 'Snap to the grid on or off', area: 'View' },
   { id: 'view.fit', keys: 'F / 0', title: 'Fit the map into the window', area: 'View' },
   { id: 'view.zoomIn', keys: '+', title: 'Zoom in', area: 'View' },

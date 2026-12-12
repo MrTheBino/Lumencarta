@@ -4,21 +4,18 @@
  * connection and a floor surface per upper floor. Pure: the images are rendered by the caller.
  */
 import {
-  cutHostLine,
   DEFAULT_STORY_HEIGHT_CELLS,
   isConnectionElement,
   isLightElement,
   isOpeningElement,
   isRoofElement,
   isPatternElement,
-  isPortalElement,
   isRoomElement,
-  isWallElement,
+  wallLines,
   type Floor,
   type MapState,
-  type PortalElement,
 } from '@lumencarta/core';
-import { ringsOf, subtractArea, unionAreas, type Area, type Point } from '@lumencarta/geometry';
+import { subtractArea, unionAreas, type Area, type Point } from '@lumencarta/geometry';
 
 export interface FoundrySceneOptions {
   /** Pixels per grid cell of the images (and of the scene). Default: the map's cell size. */
@@ -145,7 +142,7 @@ export function toFoundryScene(
 
   map.floors.forEach((floor, i) => {
     const level = levelId.get(floor.id) ?? '';
-    const { pieces, chords } = floorLines(floor);
+    const { pieces, chords } = wallLines(floor, { cutSecretDoors: true });
     let n = 0;
     const wall = (a: Point, b: Point, extra: Record<string, unknown>) => {
       walls.push({
@@ -161,10 +158,10 @@ export function toFoundryScene(
         ...extra,
       });
     };
-    for (const piece of pieces)
-      for (let k = 0; k + 1 < piece.length; k++) {
-        const a = piece[k];
-        const b = piece[k + 1];
+    for (const { points, closed } of pieces)
+      for (let k = 0; k < points.length - (closed ? 0 : 1); k++) {
+        const a = points[k];
+        const b = points[(k + 1) % points.length];
         if (a && b) wall(a, b, {});
       }
     for (const { portal, a, b } of chords) {
@@ -366,49 +363,6 @@ export function toFoundryScene(
     ]),
     warnings,
   };
-}
-
-/** Wall pieces (map pixels) and portal chords of the visible layers of a floor, as for dd2vtt –
- * but secret doors are cut out too: Foundry has secret doors (`door: 2`). */
-function floorLines(floor: Floor): {
-  pieces: Point[][];
-  chords: { portal: PortalElement; a: Point; b: Point }[];
-} {
-  const pieces: Point[][] = [];
-  const chords: { portal: PortalElement; a: Point; b: Point }[] = [];
-  for (const layer of floor.layers) {
-    if (!layer.visible) continue;
-    const byHost = new Map<string, PortalElement[]>();
-    for (const e of layer.elements)
-      if (isPortalElement(e))
-        byHost.set(e.host.element, [...(byHost.get(e.host.element) ?? []), e]);
-    for (const e of layer.elements) {
-      const own = byHost.get(e.id) ?? [];
-      const lines: { points: readonly Point[]; closed: boolean; portals: PortalElement[] }[] = [];
-      if (isRoomElement(e))
-        ringsOf(e.polygons).forEach((points, ring) =>
-          lines.push({ points, closed: true, portals: own.filter((p) => p.host.ring === ring) }),
-        );
-      else if (isWallElement(e)) lines.push({ points: e.points, closed: e.closed, portals: own });
-      for (const line of lines) {
-        // Cut secret doors like doors; keep the original portal for its kind.
-        const asDoor = line.portals.map((p) =>
-          p.portal === 'secret-door' ? { ...p, portal: 'door' as const } : p,
-        );
-        const original = new Map(line.portals.map((p) => [p.id, p]));
-        const cut = cutHostLine(line, asDoor);
-        for (const piece of cut.pieces) {
-          const pts = [...piece.points];
-          const first = pts[0];
-          if (piece.closed && first) pts.push(first);
-          pieces.push(pts);
-        }
-        for (const c of cut.chords)
-          chords.push({ ...c, portal: original.get(c.portal.id) ?? c.portal });
-      }
-    }
-  }
-  return { pieces, chords };
 }
 
 /** The floor of a storey: its rooms and painted floors, without its openings (map pixels). */
