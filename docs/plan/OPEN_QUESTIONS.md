@@ -8,7 +8,21 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-None.
+### Q-172 · Rendering · The first preview differs from later ones along the bottom edge
+
+Found while comparing previews for Q-171. "Winter's Daughter – Tower Exterior" at 2000 px: the first preview
+after the hidden app starts differs from all later ones in a band along the bottom edge, about 75 px high
+(67,269 pixels, at most 18 of 255 levels). Later ones are equal to each other. It was so before phase 19's
+changes to previews too. Four other maps show no difference.
+
+Not known: the cause, which of the two pictures is right, and whether exports have it as well. A guess, not
+checked: a blur (drop shadows, or the soft edge of sun shadows) reads past the edge of its picture and finds
+what an earlier one left there.
+
+Options: **(a)** find the cause and fix it with a test that fails before (**recommended**); **(b)** leave it, as
+it is hard to see.
+
+Raised by: agent, 2026-12-12.
 
 ## Resolved
 

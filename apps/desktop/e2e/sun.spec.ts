@@ -350,7 +350,7 @@ test('outlines that finish loading together update the long shadows once (UI-16)
   expect(after.shadows - before.shadows).toBe(3);
   // One mask for the three outlines (before the fix: one update of the light map per outline).
   expect(after.masks - before.masks).toBe(1);
-  // The export (its own light map, outlines loaded anew) has the crate's shadow: 2 cells long at
+  // The export (its own light map) has the crate's shadow: 2 cells long at
   // 45°, to the right of the crate at (3, 2).
   const [shade, lit] = await exportCells(page, [
     [4.8, 2], // in the shadow, next to the crate

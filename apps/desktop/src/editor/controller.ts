@@ -150,12 +150,26 @@ const FLOOR_BELOW_ALPHA = 0.3;
 const SELECTION_COLOR = 0x6ad0ff;
 const REFERENCE_COLOR = 0x7fd67f;
 
+/**
+ * Recoloured copies the hidden render mode keeps after a picture is done: nothing on screen holds
+ * them there, and the next picture is mostly of the same map. The app ends after a minute without
+ * requests, and the memory with it.
+ */
+const HIDDEN_IDLE_COPIES = 500;
+
+/** Whether two maps choose the same packs; null: every pack. */
+function sameChoice(a: readonly string[] | null, b: readonly string[] | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
 /** The view's textures, with the packs' rules for colourable images. */
-function textureCache(packs: PackService, pictures: PictureFiles): TextureCache {
+function textureCache(packs: PackService, pictures: PictureFiles, hidden: boolean): TextureCache {
   return new TextureCache(
     (ref) => packs.loadTexture(ref),
     (ref) => ('builtin' in ref ? undefined : packs.catalog.colorLimits(ref.pack, ref.path)),
     (path) => pictures.read(path),
+    hidden ? HIDDEN_IDLE_COPIES : undefined,
   );
 }
 
@@ -229,6 +243,11 @@ export class EditorController {
     readonly packs: PackService,
     readonly exportSink: ExportSink,
     readonly pictures: PictureFiles = new MemoryPictures(),
+    /**
+     * The hidden render mode (ADR-0017): nobody sees the editor's view, so the map is not drawn
+     * there, only into the pictures asked for.
+     */
+    private readonly hidden = false,
   ) {
     this.#registry = createBuiltinRegistry();
     this.session = new EditorSession({
@@ -236,7 +255,7 @@ export class EditorController {
       ids: randomIdGenerator,
       files,
     });
-    this.#view = new MapView(textureCache(packs, pictures), app.renderer);
+    this.#view = new MapView(textureCache(packs, pictures, hidden), app.renderer);
     this.#view.overlay.addChild(this.#preview);
     app.stage.addChild(this.#view.root);
     this.#cleanup.push(
@@ -249,7 +268,7 @@ export class EditorController {
         // An opened map may use packs that are off or missing even with the same choice.
         if (reason === 'replace' && this.#packChoice !== undefined)
           this.ui.packsOff = packsOff(this.session.document.state, this.packs);
-        void this.#followPackChoice();
+        this.#packsFollowed = Promise.all([this.#packsFollowed, this.#followPackChoice()]);
       }),
     );
     this.#bindInput();
@@ -675,6 +694,15 @@ export class EditorController {
 
   /** The map's pack choice the loaded packs follow (UI-3). */
   #packChoice: readonly string[] | null | undefined = undefined;
+  #packsFollowed: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Resolves when the packs the open map chooses are loaded. Pictures wait for it: the change takes
+   * the view's textures away, also from a picture already being drawn.
+   */
+  async packsFollowed(): Promise<void> {
+    await this.#packsFollowed;
+  }
 
   #showPacks(): void {
     this.ui.packStatuses = this.packs.statuses;
@@ -690,7 +718,9 @@ export class EditorController {
    */
   async #followPackChoice(): Promise<void> {
     const chosen = this.session.document.state.packs ?? null;
-    if (this.#packChoice === undefined || chosen === this.#packChoice) return;
+    // By content: a map opened anew, or sent by Claude for a picture, has a list of its own, and
+    // loading the packs again would throw every texture away (Q-171).
+    if (this.#packChoice === undefined || sameChoice(chosen, this.#packChoice)) return;
     this.#packChoice = chosen;
     try {
       await this.packs.choose(chosen);
@@ -967,7 +997,10 @@ export class EditorController {
   packsChanged(): void {
     this.app.stage.removeChild(this.#view.root);
     this.#view.destroy();
-    this.#view = new MapView(textureCache(this.packs, this.pictures), this.app.renderer);
+    this.#view = new MapView(
+      textureCache(this.packs, this.pictures, this.hidden),
+      this.app.renderer,
+    );
     this.#tracingPath = null;
     this.#preview = new Graphics({ label: 'tool-preview' });
     this.#view.overlay.addChild(this.#preview);
@@ -3200,6 +3233,15 @@ export class EditorController {
 
   #sync(): void {
     const map = this.session.document.state;
+    if (!this.hidden) this.#drawMap(map);
+    this.#checkTracing();
+    this.ui.map = map;
+    this.ui.path = this.session.path;
+    this.ui.history = this.session.document.history;
+    this.ui.zoom = this.#camera.zoom;
+  }
+
+  #drawMap(map: MapState): void {
     this.#view.update(this.#shown ?? map, {
       camera: this.#camera,
       gridVisible: this.ui.gridVisible,
@@ -3209,11 +3251,6 @@ export class EditorController {
       roofs: this.ui.showRoofs ? 'full' : 'outline',
       outlines: this.ui.showOutlines,
     });
-    this.#checkTracing();
-    this.ui.map = map;
-    this.ui.path = this.session.path;
-    this.ui.history = this.session.document.history;
-    this.ui.zoom = this.#camera.zoom;
   }
 
   #guard(action: () => void): void {

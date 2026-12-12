@@ -64,6 +64,9 @@ const item = async (page: Page) => {
 test('N and View → Outlines switch the view; it changes neither the map nor the export', async ({
   page,
 }) => {
+  // Two exports and four pictures of the canvas: 5 s alone, up to 30 s while all tests run. Only the
+  // time is longer (decided by the maintainer 2026-12-12).
+  test.setTimeout(60_000);
   await scene(page);
   const exported = () =>
     page.evaluate(async () => {

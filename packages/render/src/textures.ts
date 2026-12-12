@@ -14,7 +14,7 @@ export function textureKey(ref: TextureRef): string {
 /** The limits of an image with a colourable part; undefined for every other image. */
 export type ColorLimitsOf = (ref: TextureRef) => ColorableLimits | undefined;
 
-/** Recoloured copies nobody draws any more that are kept for undo and redo. */
+/** Recoloured copies nobody draws any more that are kept for undo and redo (the default). */
 const IDLE_COPIES = 32;
 
 /** Loads the bytes of a picture file by its path; null if it cannot be read. */
@@ -70,6 +70,7 @@ export class TextureCache {
     private readonly load: TextureBytesLoader,
     private readonly colorLimits: ColorLimitsOf = () => undefined,
     private readonly loadPicture: PictureBytesLoader = () => Promise.resolve(null),
+    private readonly idleCopies = IDLE_COPIES,
   ) {}
 
   /**
@@ -78,7 +79,7 @@ export class TextureCache {
    */
   colored(ref: TextureRef, repeat: boolean, color: Recolor): SharedUse {
     const key = `${textureKey(ref)}\0${repeat ? 'repeat' : 'clamp'}\0${recolorKey(color)}`;
-    return this.#share(this.#colored, key, IDLE_COPIES, () =>
+    return this.#share(this.#colored, key, this.idleCopies, () =>
       this.#decodeColored(ref, repeat, color),
     );
   }
@@ -226,7 +227,7 @@ export class TextureCache {
   terrain(ref: TextureRef, color: Recolor | null): SharedUse {
     const key = `${textureKey(ref)}\0terrain`;
     if (color)
-      return this.#share(this.#colored, `${key}\0${recolorKey(color)}`, IDLE_COPIES, () =>
+      return this.#share(this.#colored, `${key}\0${recolorKey(color)}`, this.idleCopies, () =>
         this.#decodeStraight(ref, { color }),
       );
     return {

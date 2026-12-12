@@ -55,7 +55,7 @@ then measure and decide, Q-169).
 | P19-02 | Decode each image once for copies asked for together | P19-01 | done | agent:claude | main | 2026-12-12 |
 | P19-03 | Measure both maps in the release build; gate; docs and advice | P19-02 | done (Q-170) | agent:claude | main | 2026-12-12 |
 | P19-06 | Find out why the abbey takes 21 s without object colours | P19-03 | done (Q-171) | agent:claude | main | 2026-12-12 |
-| P19-07 | Draw once in the hidden app; keep shadows, outlines and copies | Q-171 | in-progress | agent:claude | main | 2026-12-12 |
+| P19-07 | Draw once in the hidden app; keep shadows, outlines and copies | Q-171 | done | agent:claude | main | 2026-12-12 |
 | P19-05 | Acceptance: the maintainer opens a large map; release 0.18.1 | P19-03 | todo | maintainer | – | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |

@@ -53,6 +53,7 @@ import {
   type Texture,
   type TextureSource,
 } from 'pixi.js';
+import { ShadowStore } from './shadow-store';
 import { textureKey, type AlphaMask, type TextureCache } from './textures';
 
 /** The built-in texture a light falls back to when its own texture cannot be loaded. */
@@ -287,6 +288,15 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
+/** One store per texture cache: loading packs makes a new cache, and everything in it anew. */
+const stores = new WeakMap<TextureCache, ShadowStore>();
+
+function storeOf(textures: TextureCache): ShadowStore {
+  const store = stores.get(textures) ?? new ShadowStore();
+  stores.set(textures, store);
+  return store;
+}
+
 /** A rectangle in map pixels. */
 export interface MapRegion {
   readonly x: number;
@@ -317,8 +327,10 @@ export class LightMap {
   /** The walls, rooms and portals the blockers were made from (same objects = same blockers). */
   #blockerSources: readonly Element[] = [];
   #lightKey: readonly LightElement[] = [];
-  /** Outlines of light-blocking objects, by image (pack and path); null = not available. */
-  readonly #outlines = new Map<string, readonly Ring[] | null>();
+  /** Outlines of images and shadows of objects, shared with the other light maps. */
+  readonly #store: ShadowStore;
+  /** The images whose outlines this light map waits for. */
+  readonly #loading = new Set<string>();
   #last: { map: MapState; floorId: string | null } | undefined;
   /** Moon or sun light (ADR-0023): the shadow mask, its target, and the mesh that adds it. */
   readonly #sunMask = new Container({ label: 'sun-mask' });
@@ -334,7 +346,7 @@ export class LightMap {
   /** The shadow areas in the mask, one per caster (the same areas = the same mask). */
   #sunAreas: readonly Area[] = [];
   /**
-   * The shadow of each caster (an object or roof element, or `#wallCaster` for the walls), kept
+   * The shadow of each roof element and of the walls (`#wallCaster`), kept
    * while the caster and the sun stay the same: a change computes the shadows that changed only.
    */
   readonly #shadows = new WeakMap<object, CachedShadow>();
@@ -359,6 +371,7 @@ export class LightMap {
   onChange: (() => void) | undefined;
 
   constructor(private readonly textures: TextureCache) {
+    this.#store = storeOf(textures);
     this.#target = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
     this.#glowTarget = RenderTexture.create({ width: 1, height: 1, format: 'rgba16float' });
     this.#sunTarget = RenderTexture.create({ width: 1, height: 1 });
@@ -581,6 +594,7 @@ export class LightMap {
         length: wallLength,
       })),
     ];
+    this.#store.begin();
     for (const layer of layers)
       for (const e of layer.elements) {
         if (isAssetElement(e)) {
@@ -588,10 +602,21 @@ export class LightMap {
           if (!(height > 0)) continue;
           const length = shadowLengthCells(height, sun) * cell;
           const rings = this.#outlineRings(e);
+          if (!rings) {
+            this.#store.incomplete();
+            continue;
+          }
+          const direction = sun.direction;
+          // Everything the shadow depends on. The image stands for its outline.
+          const key = [
+            textureKey({ pack: e.pack, path: e.path }),
+            ...[e.x, e.y, e.scale, e.rotation, e.mirror ? 1 : 0, length, cell, direction],
+          ].join('\0');
           areas.push(
-            this.#shadow(e, sun.direction, [length, cell, rings], () => {
+            this.#store.shadow(key, () => {
+              this.sunStats.shadows++;
               const own = this.#placedOutline(e, cell);
-              return { segments: ringSegments(own), own, length };
+              return casterShadow({ segments: ringSegments(own), own, length }, direction);
             }),
           );
         } else if (isRoofElement(e)) {
@@ -602,6 +627,7 @@ export class LightMap {
           );
         }
       }
+    this.#store.end();
     if (sun === this.#sun && sameList(areas, this.#sunAreas)) return false;
     const colorChanged = sun.color !== this.#sun?.color || sun.intensity !== this.#sun.intensity;
     this.#sun = sun;
@@ -804,22 +830,25 @@ export class LightMap {
   #outlineRings(asset: AssetElement): readonly Ring[] | null {
     const ref = { pack: asset.pack, path: asset.path };
     const key = textureKey(ref);
-    if (!this.#outlines.has(key)) {
-      this.#outlines.set(key, null);
+    const known = this.#store.outlines.get(key);
+    if (known) return known;
+    if (!this.#loading.has(key)) {
+      this.#loading.add(key);
       void this.textures.alphaMask(ref).then((mask) => {
         if (this.#destroyed) return;
         if (!mask) {
           console.warn(
             `Object ${asset.id}: no image to take its outline from (light blocking, long shadows).`,
           );
-          return;
         }
-        this.#outlines.set(key, outlineOf(mask));
+        // Another light map may have been faster: the same image keeps the same rings.
+        if (!this.#store.outlines.has(key))
+          this.#store.outlines.set(key, mask ? outlineOf(mask) : []);
         this.#outlinesLoaded = true;
         this.#refreshOutlines();
       });
     }
-    return this.#outlines.get(key) ?? null;
+    return null;
   }
 
   /**

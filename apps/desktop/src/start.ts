@@ -75,6 +75,8 @@ export async function startScene(
       memoryFiles(),
       new PackService(await testPackHost()),
       new MemoryExportSink(),
+      new MemoryPictures(),
+      new URLSearchParams(window.location.search).has('hidden'),
     );
   } else {
     await app.init({
@@ -112,6 +114,7 @@ export async function startScene(
         new PackService(isTauri() ? tauriPackHost : await testPackHost()),
         isTauri() ? tauriExportSink : new MemoryExportSink(),
         isTauri() ? tauriPictures : new MemoryPictures(),
+        scene === 'render-service',
       );
       const c = controller;
       app.renderer.on('resize', () => {

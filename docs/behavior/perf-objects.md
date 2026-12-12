@@ -100,3 +100,24 @@ place, size, turn, light). Whether the pictures stay equal was not compared yet.
 Without the editor view nothing holds the recoloured copies between two previews, so the second one colours
 them again (2.1 s); a real change should keep them. How long opening the map takes in the visible editor was
 not measured.
+
+## Previews drawn once, with what is known kept (phase 19, Q-171, 2026-12-12)
+
+- **Changes:** the hidden app does not draw its editor view; outlines and the long shadows of objects are
+  shared by all light maps of a texture cache and kept by value; the hidden app keeps up to 500 coloured
+  copies that nothing draws.
+- **Found on the way:** every map sent for a picture made the app load the packs again and drop all its
+  textures, because the map's choice of packs was compared as an object, not by its content. Without this
+  fix, second previews of small maps became slower than before (3.1 → 6.1 s).
+- **Method:** as above, real maps, release builds before (`9a642d7`) and after; one run, two for the abbey.
+
+| Map                                | First preview      | Later previews  |
+| ---------------------------------- | ------------------ | --------------- |
+| Ruined Abbey – Surface             | 24.0–24.6 → 13.5 s | 11.4–12.8 → 3 s |
+| Ruined Abbey – Crypts              | 13.6 → 8.0 s       | 3.1 → 1.6 s     |
+| Ruined Abbey – Bell Tower          | 6.8 → 4.8 s        | 2.0 → 1.6 s     |
+| Winter's Daughter – Tower Exterior | 9.9 → 6.4 s        | 3.1 → 1.5 s     |
+| The Ensorcelled Cellar             | 7.7 → 5.6 s        | 2.0 → 1.5 s     |
+
+All pictures are equal to those from before, pixel by pixel. One map gives a slightly different first picture
+before and after the change alike (Q-172).

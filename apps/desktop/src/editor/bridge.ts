@@ -22,10 +22,14 @@ interface BridgeRequest {
 export function appHandlers(controller: EditorController): SessionHostHandlers {
   return {
     writeExport: (path, text) => invoke<undefined>('write_text_file', { path, contents: text }),
-    preview: (r) => controller.previewImage(r),
+    preview: async (r) => {
+      await controller.packsFollowed();
+      return controller.previewImage(r);
+    },
     frameTrace: (r) => Promise.resolve(controller.frameTraces(r.clear)),
     stroke: (r) => controller.scriptedStroke(r),
     export: async (r) => {
+      await controller.packsFollowed();
       const { ambient, format, gridDistance, ...rest } = r;
       const pixelsPerGrid = r.pixelsPerGrid ?? controller.session.document.state.cellSizePx;
       const done =
