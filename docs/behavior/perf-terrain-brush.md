@@ -32,3 +32,28 @@ dispatched as one `terrain.paint` command.
 The stroke runs at 60 fps with about 13 % of the frame budget used. The stroke is one undo step.
 Releasing a long stroke (600 points) costs about 60 ms once, because the command paints the whole
 stroke again from its parameters (pure and repeatable, ADR-0014); watch this on larger brushes.
+
+## With coloured slots (phase 18, 2026-12-12)
+
+- **Question:** is painting slower when the terrain slots have colours or gradients of their own?
+- **Builds:** Tauri 2 release builds from before phase 18 (about 0.17.0) and of phase 18, WebKitGTK,
+  CachyOS, load average 1.5–4.
+- **Method:** `measure_stroke` with slot 2 and a brush of 3 cells in a visible window; all 8 slots set to
+  the built-in textures. "Coloured": every slot has an `adjust` or a gradient. Three rounds, the builds
+  taking turns. Painted is only slot 2; the drawing mixes all 8.
+
+Each cell shows the range over the three rounds, in ms:
+
+| Build              | Map       | Frames | Interval mean | Interval worst | Work mean | Work worst | Commit on release |
+| ------------------ | --------- | ------ | ------------- | -------------- | --------- | ---------- | ----------------- |
+| before phase 18    | 40 × 40   | 290    | 16.66–16.67   | 33–35          | 0.39–0.53 | 2          | 25–33             |
+| phase 18, plain    | 40 × 40   | 290    | 16.68–16.81   | 34–57          | 0.42–0.68 | 1–46       | 25–32             |
+| phase 18, coloured | 40 × 40   | 290    | 16.67         | 20–24          | 0.36–0.59 | 1–2        | 17–23             |
+| before phase 18    | 100 × 100 | 763    | 16.67         | 19–27          | 0.37–0.50 | 3–4        | 49–54             |
+| phase 18, plain    | 100 × 100 | 763    | 16.67         | 19–26          | 0.39–0.60 | 2–3        | 55–57             |
+| phase 18, coloured | 100 × 100 | 763    | 16.67         | 20–27          | 0.40–0.60 | 2–8        | 42–45             |
+
+**Conclusion:** coloured slots do not make painting slower; every case runs at 60 fps with under 1 ms of
+work per frame on average. One frame of 57 ms (46 ms of it work) came up in the first phase 18 run only.
+The coloured strokes always ran after the plain ones in the same window, so their shorter commits are
+not an effect of the colours.

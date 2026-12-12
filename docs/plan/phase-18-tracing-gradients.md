@@ -31,7 +31,7 @@ Additional exit checks derived from CLAUDE.md:
       screenshot tests for what changes the view, zoomed in for small details.
 - [ ] Tiled export gives the same image as a one-pass export.
 - [ ] Maps of format 21 look the same.
-- [ ] Painting terrain with coloured slots is not slower than before (`perf-terrain-brush.md`).
+- [x] Painting terrain with coloured slots is not slower than before (`perf-terrain-brush.md`).
 - [ ] New reference images and files approved.
 
 ## What is known
