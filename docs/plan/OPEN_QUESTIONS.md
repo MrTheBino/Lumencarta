@@ -12,6 +12,21 @@ None.
 
 ## Resolved
 
+### Q-171 · Phase 19 · Previews without the app open: draw the map once, keep the shadows?
+
+The abbey's 21 s without object colours are explained (`docs/behavior/perf-objects.md`): the hidden app
+draws each map twice, and computes about 5,300 long shadows anew each time. Tried in a throwaway build, the
+first preview of the whole abbey falls from 24–26 s to 14 s, the second from 12–14 s to 9 s.
+
+Options: **(a)** do both: the hidden app does not draw its editor view, and shadows, outlines and coloured
+copies are kept between previews and exports (**recommended**; nothing may look different, checked pixel by
+pixel). Keeping the shadows should also help exports and previews in the open app (not measured);
+**(b)** only leave out the editor view: smaller, less gain; **(c)** leave it.
+
+Raised by: agent, 2026-12-12.
+
+**Decided** 2026-12-12 (maintainer): (a).
+
 ### Q-170 · Phase 19 · Step 1 is done, its time goals are missed: go on with the shader?
 
 The first preview of the abbey takes 24–26 s instead of 63–66 s, and colours of objects add about 4 s of

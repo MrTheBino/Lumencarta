@@ -70,4 +70,33 @@ more than a real map has.
 - **Same picture:** the abbey drawn with and without the faster recolouring is equal in every pixel.
   Compared with 0.18.0, 122 of 2.7 million pixels differ by more than 2; they come from the way soft floors
   are drawn since then (Q-167).
-- **Not explained yet:** the abbey takes 21 s even when its objects have no colours.
+
+## Why the abbey takes 21 s without object colours (phase 19, 2026-12-12)
+
+Measured with timers in a throwaway release build. One preview through the hidden app, one run each:
+
+| Map                                | First preview | Second preview |
+| ---------------------------------- | ------------- | -------------- |
+| Abbey without object colours       | 21.2 s        | 11.5 s         |
+| The same with the sun switched off | 13.0 s        | 5.0 s          |
+
+- **The hidden app draws every map twice:** once for the preview, and before that in its editor view, which
+  nobody sees. Floors, soft edges, light and shadows are all made again for it.
+- **The long shadows in sunlight are the largest single part:** about 5,300 shadows (objects, roofs and the
+  walls), 2.7 s each time on the main thread. They are kept per light map and per object of the map, but
+  the preview has a light map of its own, and every request sends the whole map again, so nothing kept
+  fits. The timers counted 5.4–5.7 s per preview.
+- **The rest of the first preview** is loading images, colouring walls, paths and terrain (about 2.4 s in
+  both passes) and soft floors (0.9 s in both passes).
+
+**Tried in the same build:** no drawing in the hidden editor view, and object shadows kept by value (image,
+place, size, turn, light). Whether the pictures stay equal was not compared yet.
+
+| Map                          | First preview  | Second preview |
+| ---------------------------- | -------------- | -------------- |
+| Abbey without object colours | 21.2 → 11.9 s  | 11.5 → 6.6 s   |
+| Abbey, as it is              | 24–26 → 14.2 s | 12–14 → 8.8 s  |
+
+Without the editor view nothing holds the recoloured copies between two previews, so the second one colours
+them again (2.1 s); a real change should keep them. How long opening the map takes in the visible editor was
+not measured.
