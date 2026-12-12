@@ -329,8 +329,15 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   That is the phase's "Done when" without a person. The release workflow runs it after the
   builds, also in a dry run: the .deb and the AppImage on Ubuntu 24.04 (built on 22.04), the
   silent Windows installer, the app from the DMG (also: both architectures, the ad-hoc
-  signature, and what Gatekeeper says). Passed locally with the release build; on CI not run
-  yet.
+  signature, and what Gatekeeper says). Passed locally with the release build.
+  - **Run of 2026-12-12** (`092f9b0`, run 48940011080): .deb, Windows installer and DMG pass
+    every step, so the app also starts and renders on a Mac without a person (Q-002 left macOS to
+    a manual check). The Mac app has both architectures and a valid ad-hoc signature; Gatekeeper
+    rejects it, as `docs/install.md` says.
+  - The AppImage did not start: `libEGL.so.1` missing. AppImages leave the graphics libraries to
+    the system, and the CI runner is a server. Ubuntu's desktop needs them itself
+    (`libmutter-14-0` depends on `libegl1`, `libgl1` and `libgbm1`), so the job installs that
+    package instead of single libraries. To be confirmed by the next run.
 - **R-05 (install notes):** `docs/install.md` for people who download a release; linked from the
   README and the release notes. Checked against the vendors' pages on 2026-12-12: Apple
   describes only System Settings → Privacy & Security → Open Anyway, so the right click named

@@ -155,7 +155,10 @@ jobs:
         if: matrix.package == 'AppImage'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libfuse2t64
+          # An AppImage leaves the graphics libraries (libEGL, libGL, libgbm) to the system. The
+          # runner is a server without them; libmutter is the desktop of Ubuntu 24.04 and brings
+          # what every Ubuntu desktop has, nothing picked for Lumencarta.
+          sudo apt-get install -y --no-install-recommends xvfb xauth libfuse2t64 libmutter-14-0
           image=$(find "$PWD/installers" -name '*.AppImage')
           chmod +x "$image"
           xvfb-run -a pnpm install-check "$image"
