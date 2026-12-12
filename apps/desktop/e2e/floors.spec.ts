@@ -174,8 +174,9 @@ test('an opening changes only its own area: soft floors, objects, a layer above'
   await dispatch(page, 'room.add', { shape: rect(0.5, 4.5, 3, 3) });
   await dispatch(page, 'room.add', { layerId: 'rooms', shape: rect(6, 2, 5, 5) });
   await dispatch(page, 'pattern.add', { layerId: 'top', shape: rect(9, 0.5, 2, 2) });
-  const image = (): Promise<number[]> =>
-    page.evaluate(async () => {
+  // Exports the map and keeps the image in the page: too large to send back and forth.
+  const image = (name: 'before' | 'after') =>
+    page.evaluate(async (key) => {
       const c = window.__lumencarta?.controller;
       const sink = c?.exportSink as unknown as { last: { rgba: Uint8Array } | null };
       const ok = await c?.exportMap({
@@ -187,29 +188,33 @@ test('an opening changes only its own area: soft floors, objects, a layer above'
         maxTile: 4096,
       });
       if (!ok || !sink.last) throw new Error('export failed');
-      return Array.from(sink.last.rgba);
-    });
-  const before = await image();
+      (window as unknown as Record<string, Uint8Array>)[key] = sink.last.rgba.slice();
+    }, name);
+  await image('before');
   // Two overlapping openings: over the soft floor and the room.
   await dispatch(page, 'opening.add', { layerId: 'rooms', shape: rect(7, 3, 2, 2) });
   await dispatch(page, 'opening.add', { layerId: 'rooms', shape: rect(8, 4, 2, 2) });
   // An island of floor left in the first one.
   await dispatch(page, 'opening.subtract', { layerId: 'rooms', shape: rect(7.25, 3.25, 0.5, 0.5) });
-  const after = await image();
-  const width = 12 * 32;
-  const within = (x: number, y: number, at: number, top: number, size = 2) =>
-    x >= at * 32 && x < (at + size) * 32 && y >= top * 32 && y < (top + size) * 32;
-  let wrongOutside = 0;
-  const background = before.slice(0, 3);
-  let keptInside = 0;
-  for (let i = 0; i < before.length; i += 4) {
-    const x = (i / 4) % width;
-    const y = Math.floor(i / 4 / width);
-    const cut = (within(x, y, 7, 3) && !within(x, y, 7.25, 3.25, 0.5)) || within(x, y, 8, 4);
-    const expected = cut ? background : before.slice(i, i + 3);
-    if (expected.every((v, k) => v === after[i + k])) continue;
-    if (cut) keptInside++;
-    else wrongOutside++;
-  }
-  expect({ wrongOutside, keptInside }).toEqual({ wrongOutside: 0, keptInside: 0 });
+  await image('after');
+  const result = await page.evaluate(() => {
+    const { before, after } = window as unknown as { before: Uint8Array; after: Uint8Array };
+    const width = 12 * 32;
+    const within = (x: number, y: number, at: number, top: number, size = 2) =>
+      x >= at * 32 && x < (at + size) * 32 && y >= top * 32 && y < (top + size) * 32;
+    let wrongOutside = 0;
+    let keptInside = 0;
+    for (let i = 0; i < before.length; i += 4) {
+      const x = (i / 4) % width;
+      const y = Math.floor(i / 4 / width);
+      const cut = (within(x, y, 7, 3) && !within(x, y, 7.25, 3.25, 0.5)) || within(x, y, 8, 4);
+      const from = cut ? 0 : i; // the first pixel shows the background
+      if ([0, 1, 2].every((k) => before[from + k] === after[i + k])) continue;
+      if (cut) keptInside++;
+      else wrongOutside++;
+    }
+    return { wrongOutside, keptInside, size: [before.length, after.length] };
+  });
+  const size = 12 * 32 * 8 * 32 * 4;
+  expect(result).toEqual({ wrongOutside: 0, keptInside: 0, size: [size, size] });
 });

@@ -1,6 +1,6 @@
 import type { MapState } from '@lumencarta/core';
 import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
-import { FloorContent, exceptOpenings } from './floor-content';
+import { FloorContent, openingsGraphics } from './floor-content';
 import { drawnShadows } from './sun-shadows';
 import { GradingFilter } from './grading';
 import { LightMap } from './light-map';
@@ -141,9 +141,9 @@ export async function renderMapImage(
       options.transparentBackground === true ||
       roofMode === 'only';
     if (transparent && content.openings.length > 0) {
-      const mask = exceptOpenings(content.openings);
-      background.addChild(mask);
-      background.mask = mask;
+      const holes = openingsGraphics(content.openings);
+      background.addChild(holes);
+      background.setMask({ mask: holes, inverse: true });
     }
     light.update(
       options.ambient === undefined

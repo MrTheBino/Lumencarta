@@ -38,7 +38,6 @@ import {
 import {
   curveTolerancePx,
   extendEnds,
-  normalizeArea,
   offsetArea,
   pathCurve,
   ringsOf,
@@ -64,6 +63,7 @@ import {
   Sprite,
   Texture,
   UniformGroup,
+  earcut,
 } from 'pixi.js';
 import { edgeField } from './edge-field';
 import { dashes, shadeField, waterField, type WaterField } from './water-field';
@@ -292,10 +292,10 @@ export class FloorContent {
       cut = [...cut, ...(layerOpenings[i] ?? [])];
       const group = layers[i];
       if (!group || cut.length === 0) continue;
-      const mask = exceptOpenings(cut);
+      const mask = openingsGraphics(cut);
       this.#masks.push(mask);
       group.addChild(mask);
-      group.mask = mask;
+      group.setMask({ mask, inverse: true });
     }
     this.#openings = cut;
     if (layers.length > 0) this.root.addChild(...layers);
@@ -956,7 +956,7 @@ void main() {
   finalColor = texture(uTexture, vPos / uTile) * texture(uField, vField).r;
 }`;
 
-/** A painted floor with a soft edge (phase 17): the edge field over it, cut to its exact shape. */
+/** A painted floor with a soft edge (phase 17): its exact shape, faded by the edge field. */
 function softFloor(
   polygons: PatternElement['polygons'],
   edge: FloorEdge,
@@ -979,11 +979,14 @@ function softFloor(
     alphaMode: 'premultiplied-alpha',
     scaleMode: 'linear',
   });
-  // The quad from the first to the last sample; texel centres lie on the samples.
-  const x1 = field.x + (field.width - 1) * field.step;
-  const y1 = field.y + (field.height - 1) * field.step;
-  const u = 0.5 / field.width;
-  const v = 0.5 / field.height;
+  // Drawn as triangles of its exact shape, not cut by a mask (see openingsGraphics). Texel centres
+  // of the field lie on its samples.
+  const { positions, indices } = triangles(polygons);
+  const uvs = positions.map((value, i) =>
+    i % 2 === 0
+      ? ((value - field.x) / field.step + 0.5) / field.width
+      : ((value - field.y) / field.step + 0.5) / field.height,
+  );
   const shader = Shader.from({
     gl: { vertex: softFloorVertex, fragment: softFloorFragment, name: 'lumencarta-soft-floor' },
     resources: {
@@ -998,16 +1001,10 @@ function softFloor(
     },
   });
   const mesh = new Mesh<MeshGeometry, Shader>({
-    geometry: new MeshGeometry({
-      positions: new Float32Array([field.x, field.y, x1, field.y, x1, y1, field.x, y1]),
-      uvs: new Float32Array([u, v, 1 - u, v, 1 - u, 1 - v, u, 1 - v]),
-      indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
-    }),
+    geometry: new MeshGeometry({ positions, uvs, indices }),
     shader,
   });
-  const shape = areaGraphics(polygons);
-  const container = new Container({ children: [mesh, shape] });
-  container.mask = shape;
+  const container = new Container({ children: [mesh] });
   container.on('destroyed', () => {
     shader.destroy(); // lets go of the field before it is freed; the floor texture stays
     source.destroy();
@@ -1046,9 +1043,13 @@ function drawPosts(
   }
 }
 
-/** The area as one shape (used as a mask). */
-function areaGraphics(polygons: Area): Graphics {
-  const g = new Graphics({ label: 'area' });
+/**
+ * The areas of openings as one shape, used as an inverse mask. Nothing inside what it cuts may have
+ * a mask of its own: PixiJS then hides all that is drawn after it (Q-167). A normal mask of
+ * everything else nests, but fills the whole view twice per layer and frame.
+ */
+export function openingsGraphics(polygons: OpeningElement['polygons']): Graphics {
+  const g = new Graphics({ label: 'openings' });
   for (const polygon of polygons) {
     g.poly(polygon.outer.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
     for (const hole of polygon.holes) g.poly(hole.flatMap((p) => [p.x, p.y])).cut();
@@ -1056,24 +1057,22 @@ function areaGraphics(polygons: Area): Graphics {
   return g;
 }
 
-/** How far the mask around openings reaches from the map's origin, in map pixels. */
-const MASK_REACH = 2 ** 18;
-
-/**
- * Everything except the openings, as a mask for what they cut. PixiJS's own inverse masks must not
- * be used for this: a mask inside one (a floor with a soft edge) hides all that is drawn after it
- * (Q-167).
- */
-export function exceptOpenings(openings: OpeningElement['polygons']): Graphics {
-  const g = new Graphics({ label: 'except-openings' });
-  // Holes of one shape must not overlap, openings may.
-  const merged = normalizeArea(openings);
-  const size = 2 * MASK_REACH;
-  g.rect(-MASK_REACH, -MASK_REACH, size, size).fill({ color: 0xffffff });
-  for (const { outer } of merged) g.poly(outer.flatMap((p) => [p.x, p.y])).cut();
-  for (const { holes } of merged)
-    for (const hole of holes) g.poly(hole.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
-  return g;
+/** The area as triangles, holes left out. */
+function triangles(area: Area): { positions: Float32Array; indices: Uint32Array } {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const { outer, holes } of area) {
+    const points = outer.flatMap((p) => [p.x, p.y]);
+    const starts: number[] = [];
+    for (const hole of holes) {
+      starts.push(points.length / 2);
+      points.push(...hole.flatMap((p) => [p.x, p.y]));
+    }
+    const base = positions.length / 2;
+    for (const i of earcut(points, starts, 2)) indices.push(base + i);
+    for (const v of points) positions.push(v);
+  }
+  return { positions: new Float32Array(positions), indices: new Uint32Array(indices) };
 }
 
 const STONE = 0x8a8178;
