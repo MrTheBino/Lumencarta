@@ -8,7 +8,7 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
 - Several **floors** per map with stairs and openings, **roofs**, and directional sun or moon light
 - **Bakes lighting** into the map image; colour grading, vignette and mood painting
 - Exports PNG/WebP, **Universal VTT (`.dd2vtt`)**, and a Foundry scene with one level per floor
-  (`.lcscene`, imported by the included Foundry V14 module)
+  (`.lcscene`, imported by the [Lumencarta Importer](https://github.com/MrTheBino/lumencarta-importer) module for Foundry V14)
 - A **pack editor** to make and share your own asset packs (`.lcpack`)
 - Can be driven completely by **Claude through MCP**, live in the open editor or without it
 - Extensible through a sandboxed plugin system
@@ -85,7 +85,6 @@ pnpm build:mcp        # build the MCP server (packages/mcp/dist/server.js)
 pnpm install-check <app>   # first use of an installed app: start, load a pack, build and export a map
 pnpm live-check       # real app + MCP server over the live bridge (needs pnpm smoke first)
 pnpm build:plugins    # bundle the example plugins; --install copies them to the plugin folder
-pnpm build:foundry    # build the Foundry module zip (foundry/lumencarta-importer/dist/)
 pnpm lumencarta-pack build <folder> [out.lcpack]   # build an asset pack from a folder
 ```
 
@@ -121,8 +120,9 @@ background. `pnpm live-check` demonstrates live mode with the real app.
 ## Foundry VTT
 
 Two export paths: `.dd2vtt` works with any Universal VTT importer; the `.lcscene` package keeps
-floors as Foundry V14 levels and needs the included module. Build and install it as described in
-[foundry/lumencarta-importer/README.md](foundry/lumencarta-importer/README.md).
+floors as Foundry V14 levels and needs the module
+[Lumencarta Importer](https://github.com/MrTheBino/lumencarta-importer), a project of its own. The
+file between the two is described in [docs/scene-format.md](docs/scene-format.md).
 
 ## Repository layout
 
@@ -137,7 +137,6 @@ floors as Foundry V14 levels and needs the included module. Build and install it
 | `packages/render`     | PixiJS rendering and shaders                                  |
 | `apps/desktop`        | Tauri app with Svelte UI                                      |
 | `plugins/`            | Example plugins and template                                  |
-| `foundry/`            | Foundry VTT module that imports `.lcscene`                    |
 | `skills/`             | Skills for Claude                                             |
 | `scripts/`            | Build, smoke and repository check scripts                     |
 | `docs/`               | Plan, ADRs, measured behaviour, MCP and pack format docs      |

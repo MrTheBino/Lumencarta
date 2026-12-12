@@ -1,7 +1,8 @@
 name: Release
 
 # Phase 11 part 2 (R-03): a tag v<x.y.z> builds the installers on Linux, Windows and macOS and
-# attaches them, with the Foundry module, to a draft release; the maintainer publishes it.
+# attaches them to a draft release; the maintainer publishes it. The Foundry module has its own
+# repository and releases (MrTheBino/lumencarta-importer).
 # Unsigned (decided 2026-12-11; macOS ad-hoc signed), no automatic updates.
 # Started by hand ("Run workflow"), it only builds and keeps the files as workflow artifacts:
 # a dry run that publishes nothing.
@@ -191,40 +192,11 @@ jobs:
           spctl --assess --type execute --verbose /Applications/Lumencarta.app || true
           pnpm install-check "$binary"
 
-  foundry:
-    name: Foundry module
-    needs: draft
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: Build the module zip
-        run: node scripts/build-foundry-module.mjs
-      - name: Attach the zip and module.json to the draft release
-        if: env.RELEASE == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "$GITHUB_REF_NAME" \
-            foundry/lumencarta-importer/dist/lumencarta-importer.zip \
-            foundry/lumencarta-importer/module.json
-      - name: Keep the module (dry run)
-        if: env.RELEASE != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: foundry-module
-          path: |
-            foundry/lumencarta-importer/dist/lumencarta-importer.zip
-            foundry/lumencarta-importer/module.json
-          retention-days: 7
-
   # A release without its files must not look green.
   complete:
     name: Draft release is complete
     if: github.event_name == 'push'
-    needs: [draft, app, foundry]
+    needs: [draft, app]
     runs-on: ubuntu-latest
     steps:
       - name: All files are attached
@@ -237,8 +209,7 @@ jobs:
           echo "$names"
           missing=0
           for f in "Lumencarta_${V}_amd64.AppImage" "Lumencarta_${V}_amd64.deb" \
-            "Lumencarta_${V}_x64-setup.exe" "Lumencarta_${V}_universal.dmg" \
-            lumencarta-importer.zip module.json; do
+            "Lumencarta_${V}_x64-setup.exe" "Lumencarta_${V}_universal.dmg"; do
             if ! grep -qxF "$f" <<< "$names"; then
               echo "::error::The draft release lacks $f"
               missing=1

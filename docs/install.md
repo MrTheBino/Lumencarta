@@ -82,7 +82,7 @@ install the importer in Foundry V14: **Add-on Modules → Install Module**, past
 **Manifest URL** and click **Install**:
 
 ```text
-https://github.com/MrTheBino/Lumencarta/releases/latest/download/module.json
+https://github.com/MrTheBino/lumencarta-importer/releases/latest/download/module.json
 ```
 
 Then enable "Lumencarta Importer" in your world's module settings.

@@ -298,21 +298,6 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)
 
-  foundry/lumencarta-importer:
-    devDependencies:
-      '@lumencarta/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@lumencarta/ddpack':
-        specifier: workspace:*
-        version: link:../../packages/ddpack
-      '@lumencarta/export':
-        specifier: workspace:*
-        version: link:../../packages/export
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-
   packages/core:
     dependencies:
       '@lumencarta/geometry':

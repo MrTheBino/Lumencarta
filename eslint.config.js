@@ -64,19 +64,6 @@ export default tseslint.config(
     },
   },
   {
-    // The Foundry module runs in the browser inside Foundry VTT.
-    files: ['foundry/*/scripts/**/*.mjs'],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        foundry: 'readonly',
-        game: 'readonly',
-        ui: 'readonly',
-        Hooks: 'readonly',
-      },
-    },
-  },
-  {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

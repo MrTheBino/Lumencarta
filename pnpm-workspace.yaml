@@ -2,7 +2,6 @@ packages:
   - packages/*
   - apps/*
   - plugins/*
-  - foundry/*
 permissions:
   esbuild:
     build: true

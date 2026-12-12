@@ -57,7 +57,8 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    and the list of images to render); the app renders the images (like the PNG export) and writes
    the package with the pack writer. MCP `export_foundry_scene` uses the same path (the hidden app
    renders, ADR-0017).
-9. **The module** `foundry/lumencarta-importer` (Foundry V14, plain JavaScript, no build step):
+9. _(Since 2026-12-12 its own project, https://github.com/MrTheBino/lumencarta-importer; the interface between the two is
+   [docs/scene-format.md](../scene-format.md).)_ **The module** `lumencarta-importer` (Foundry V14, plain JavaScript, no build step):
    "Import Lumencarta scene" in the Scenes directory; it reads the package with a small stored-zip
    reader, uploads the images to `lumencarta/<scene-id>/` in the user's data (FilePicker), replaces
    the image paths and creates the scene with its embedded documents in one `Scene.create` call

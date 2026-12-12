@@ -12,6 +12,16 @@ _None._
 
 ## Resolved
 
+### Q-149 · Phase 11 · The Foundry module becomes its own project
+
+Before 0.16.0 was published, the maintainer decided that the Foundry module leaves this repository.
+A module installed from a Lumencarta release would look for updates here for good. Options: **(a)**
+move it first, then publish (**recommended**); **(b)** publish 0.16.0 without it.
+
+Raised by: maintainer, 2026-12-12.
+**Decision (maintainer, 2026-12-12):** (a). The module is `MrTheBino/lumencarta-importer` with its
+own version; `docs/scene-format.md` is the agreement between the projects.
+
 ### Q-148 · Phase 11 · Reference image of the Settings dialog with "Claude (MCP)" (R-04)
 
 `apps/desktop/e2e/__reference__/settings-dialog.png` changes: a new section "Claude (MCP)" at

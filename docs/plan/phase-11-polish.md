@@ -356,6 +356,12 @@ Q-142 to Q-146 in `OPEN_QUESTIONS.md`.
   server is registered only for the folder the command runs in.
 - **Open:** Node.js 22 as the minimum for the MCP server is the build target, not tested; all
   runs used Node 26.
+- **The Foundry module is its own project** (Q-149, 2026-12-12): `foundry/`, its build script, its
+  job in the release workflow and its place in `version:set` and the version test are gone. The
+  code moved unchanged (three comments aside) to `MrTheBino/lumencarta-importer`, version 0.1.0,
+  with its own checks and releases. Its tests read a package written by `toFoundryScene` at
+  0.16.0 instead of calling it, so this repository no longer tests that the module reads what
+  Lumencarta writes: a change to the package follows `docs/scene-format.md`.
 - **Tests that assumed `/`:** the discovery folder and plugin folder tests compared fixed `/`
   paths, while the code joins with the system's separator. They compare with `join()` now; what
   they check is unchanged.

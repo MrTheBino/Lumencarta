@@ -13,7 +13,6 @@
     "build": "pnpm --filter @lumencarta/desktop tauri build",
     "build:mcp": "pnpm --filter @lumencarta/mcp build",
     "build:plugins": "node scripts/build-plugins.mjs",
-    "build:foundry": "node scripts/build-foundry-module.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "live-check": "pnpm build:mcp && pnpm --filter @lumencarta/mcp live-check",
     "install-check": "node packages/mcp/scripts/install-check.mjs",
