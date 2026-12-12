@@ -43,7 +43,7 @@ plan state: **approved** (2026-12-10). **Done** 2026-12-10 (P12-09 accepted in F
 **Phase 18 – Tracing image, gradients, terrain colours** (version 0.18) · implementation plan:
 [phase-18-tracing-gradients.md](phase-18-tracing-gradients.md) · plan state: **approved**
 (2026-12-12; Q-152, Q-160 to Q-163 decided). **Done** 2026-12-12 (P18-11 accepted;
-references: Q-165). Version set to 0.18.0, not released yet.
+references: Q-165). Released as 0.18.0 on 2026-12-12.
 
 **After 0.18.0:** recolour in a shader instead of one copy per image and colour (Q-166 (b)); needs a plan
 first.
