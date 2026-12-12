@@ -17,24 +17,24 @@ DungeonDraft mods the maintainer uses (Colour and Modify Things 1.5.2, Essential
 
 ## Done when
 
-- [ ] A bed with a red blanket becomes a bed with a blue blanket and wooden posts, in the editor
+- [x] A bed with a red blanket becomes a bed with a blue blanket and wooden posts, in the editor
       and in the PNG.
-- [ ] Objects, walls, paths, floors and doors can be tinted and changed in hue, saturation,
+- [x] Objects, walls, paths, floors and doors can be tinted and changed in hue, saturation,
       brightness and contrast, by hand and through MCP.
-- [ ] By hand: pick an element and go on drawing with its settings; select everything that looks
+- [x] By hand: pick an element and go on drawing with its settings; select everything that looks
       alike; align and distribute objects and lights. Each change is one undo step.
-- [ ] A path can be reversed, its texture mirrored and shifted, its ends pointed and its curve made
+- [x] A path can be reversed, its texture mirrored and shifted, its ends pointed and its curve made
       tighter.
-- [ ] A painted floor fades out at its edge over a chosen width.
+- [x] A painted floor fades out at its edge over a chosen width.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command and parameter: execute and undo tests, MCP description and example;
+- [x] Every new command and parameter: execute and undo tests, MCP description and example;
       screenshot tests for what changes the view, zoomed in for small details.
-- [ ] Tiled export gives the same image as a one-pass export.
-- [ ] A map of the previous format looks the same, except for the objects of Q-153.
-- [ ] The scene with 5,000 objects is not slower than before, measured with and without colours.
-- [ ] New reference images and files approved.
+- [x] Tiled export gives the same image as a one-pass export.
+- [x] A map of the previous format looks the same, except for the objects of Q-153.
+- [x] The scene with 5,000 objects is not slower than before, measured with and without colours.
+- [x] New reference images and files approved.
 
 ## What is known
 
@@ -256,7 +256,8 @@ terrain, free-standing doors (Lumencarta's doors always sit in a wall).
 
 ## State on 2026-12-12
 
-Built, tested and committed on the branch `phase-17`; the references are approved (Q-158).
+Built, tested and merged into `main`; the references are approved (Q-158). Version set to 0.17.0.
+Still open from P17-12: the website guide, which is not in the repository yet.
 
 | Check                                             | Result                                 |
 | ------------------------------------------------- | -------------------------------------- |
@@ -265,4 +266,4 @@ Built, tested and committed on the branch `phase-17`; the references are approve
 | Maps of format 20 load unchanged                  | done (migration test)                  |
 | 5,241 objects, none tinted and all tinted         | not slower; tinted 59 instead of 5 fps |
 | Reference images and file                         | approved (Q-158)                       |
-| Acceptance by the maintainer (P17-13)             | open                                   |
+| Acceptance by the maintainer (P17-13)             | accepted, 2026-12-12                   |

@@ -3,4 +3,4 @@
  * source and a test checks that every place agrees. Shown in About, written into recordings,
  * Foundry scenes and packs.
  */
-export const LUMENCARTA_VERSION = '0.16.0';
+export const LUMENCARTA_VERSION = '0.17.0';

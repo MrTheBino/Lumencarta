@@ -471,11 +471,11 @@ from DungeonDraft mods the maintainer uses.
 
 **Done when:**
 
-- [ ] A bed with a red blanket becomes a bed with a blue blanket and wooden posts, in the editor
+- [x] A bed with a red blanket becomes a bed with a blue blanket and wooden posts, in the editor
       and in the PNG.
-- [ ] Objects, walls, paths, floors and doors can be recoloured, by hand and through MCP.
-- [ ] Picking, selecting alike elements and aligning work by hand, each change in one undo step.
-- [ ] Paths can be reversed and pointed, and painted floors fade out at their edge.
+- [x] Objects, walls, paths, floors and doors can be recoloured, by hand and through MCP.
+- [x] Picking, selecting alike elements and aligning work by hand, each change in one undo step.
+- [x] Paths can be reversed and pointed, and painted floors fade out at their edge.
 
 ### Phase 18 – Gradients, terrain colours, tracing image (version 0.18)
 
