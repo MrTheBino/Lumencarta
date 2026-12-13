@@ -187,8 +187,8 @@ describe('recolouring', () => {
     });
 
     it('is several times faster', () => {
-      // Both run here at the same time, so a busy machine slows both alike.
-      const px = Uint8ClampedArray.from({ length: 4_000_000 }, (_, i) => (i * 7919) % 256);
+      // Both run here in turn, so a busy machine slows both alike.
+      const px = Uint8ClampedArray.from({ length: 800_000 }, (_, i) => (i * 7919) % 256);
       const c = recolorOf(
         { tint: '3c6eb4', adjust: { hue: 30, saturation: -0.2, brightness: 0.1, contrast: 0.2 } },
         'recolor',
@@ -200,8 +200,13 @@ describe('recolouring', () => {
         apply(copy, c);
         return performance.now() - start;
       };
-      const before = time(referencePixels);
-      const now = time(recolorPixels);
+      // The best of five rounds: a pause of the machine in one of them does not count.
+      let before = Infinity;
+      let now = Infinity;
+      for (let round = 0; round < 5; round++) {
+        before = Math.min(before, time(referencePixels));
+        now = Math.min(now, time(recolorPixels));
+      }
       expect(now, `${now.toFixed(0)} ms instead of ${before.toFixed(0)} ms`).toBeLessThan(
         before / 2,
       );
