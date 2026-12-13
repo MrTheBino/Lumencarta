@@ -5,18 +5,36 @@
  */
 import {
   DEFAULT_STORY_HEIGHT_CELLS,
+  dropShadowFactor,
+  footprint,
+  isAssetElement,
   isConnectionElement,
   isLightElement,
   isOpeningElement,
+  isPathElement,
   isRoofElement,
   isPatternElement,
   isRoomElement,
   isTerrainElement,
+  isWallElement,
+  isWaterElement,
   wallLines,
+  type Element,
   type Floor,
+  type ImageSizeOf,
   type MapState,
 } from '@lumencarta/core';
-import { subtractArea, unionAll, unionAreas, type Area, type Point } from '@lumencarta/geometry';
+import {
+  closeGaps,
+  intersectAreas,
+  obstacleArea,
+  rectangle,
+  subtractArea,
+  unionAll,
+  unionAreas,
+  type Area,
+  type Point,
+} from '@lumencarta/geometry';
 
 export interface FoundrySceneOptions {
   /** Pixels per grid cell of the images (and of the scene). Default: the map's cell size. */
@@ -26,6 +44,11 @@ export interface FoundrySceneOptions {
   readonly gridUnits?: string;
   /** The Lumencarta version written into the file. */
   readonly app?: string;
+  /**
+   * Sizes of pack images: how much of a floor its objects and paths cover (Q-180). Objects whose
+   * size is not known are left out.
+   */
+  readonly imageSize?: ImageSizeOf;
 }
 
 /** One image to render for the package: a floor, its path in the package, transparent or opaque. */
@@ -93,6 +116,9 @@ const DOOR_STATE = { closed: 0, open: 1, locked: 2 } as const;
 const WALL = { light: 20, sight: 20, sound: 20, move: 20 } as const;
 const THRESHOLD = { light: null, sight: null, sound: null, attenuation: false } as const;
 
+/** Gaps between things drawn on a floor up to this many cells are closed in the ceiling (Q-180). */
+const CEILING_GAP_CELLS = 0.5;
+
 /** The full-light factor of the dd2vtt export (Q-060), applied the same way. */
 const FULL_LIGHT_FACTOR = 10;
 
@@ -105,6 +131,7 @@ export function toFoundryScene(
   const s = ppg / map.cellSizePx;
   const px = (v: number) => round(v * s);
   const story = (map.storyHeightCells ?? DEFAULT_STORY_HEIGHT_CELLS) * distance;
+  const sizeOf: ImageSizeOf = options.imageSize ?? (() => undefined);
   const warnings: string[] = [];
   const levelId = new Map(map.floors.map((f) => [f.id, foundryId(`level:${f.id}`)]));
   const bottomOf = (i: number) => i * story;
@@ -301,7 +328,7 @@ export function toFoundryScene(
         ]),
       );
     if (i > 0) {
-      const area = floorArea(floor, map);
+      const area = floorArea(floor, map, sizeOf);
       if (area.length > 0)
         regions.push({
           _id: foundryId(`surface:${floor.id}`),
@@ -336,9 +363,10 @@ export function toFoundryScene(
   // openings, so without it a token on stairs or under a gallery is under nothing, and Foundry draws
   // the floor above over it. It covers the storey's own rooms, so a hall is seen whole also where only
   // a part of it is built over, and everything drawn above it – not the storey's own terrain, or a
-  // house would vanish for a token in its garden.
+  // house would vanish for a token in its garden. Foundry fades exactly what lies in the region, so it
+  // has to cover all that is drawn.
   map.floors.forEach((floor, i) => {
-    const above = unionAll(map.floors.slice(i + 1).map((f) => drawnArea(f, map)));
+    const above = unionAll(map.floors.slice(i + 1).map((f) => seenArea(f, map, sizeOf)));
     if (above.length > 0)
       regions.push(
         ceiling(
@@ -406,32 +434,74 @@ function builtArea(floor: Floor): Area {
   return area;
 }
 
-/**
- * What a storey's image covers, its openings included (map pixels): the whole map when it has terrain,
- * else its rooms and painted floors. Without the terrain only a carpet painted on it would fade
- * (Q-177).
- */
-function drawnArea(floor: Floor, map: MapState): Area {
-  const terrain = floor.layers.some((l) => l.visible && l.elements.some(isTerrainElement));
-  if (!terrain) return builtArea(floor);
-  const w = map.widthCells * map.cellSizePx;
-  const h = map.heightCells * map.cellSizePx;
-  const corners = [
-    { x: 0, y: 0 },
-    { x: w, y: 0 },
-    { x: w, y: h },
-    { x: 0, y: h },
-  ];
-  return [{ outer: corners, holes: [] }];
+/** Terrain counts as the whole map (Q-177: else only a carpet painted on it would fade). */
+const hasTerrain = (floor: Floor) =>
+  floor.layers.some((l) => l.visible && l.elements.some(isTerrainElement));
+
+const wholeMap = (map: MapState): Area => [
+  rectangle(0, 0, map.widthCells * map.cellSizePx, map.heightCells * map.cellSizePx),
+];
+
+/** Paths and objects may reach over the edge of the map, where nothing is drawn. */
+const withinMap = (areas: readonly Area[], map: MapState): Area =>
+  intersectAreas(unionAll(areas), wholeMap(map));
+
+/** How far the drop shadow of an object or the soft shadow of a wall reaches, in cells. */
+function shadowReach(e: Element, map: MapState): number {
+  const { objects, walls } = map.shadows;
+  if (isWallElement(e)) return walls.enabled && e['shadow'] !== 'none' ? walls.width : 0;
+  if (!isAssetElement(e) || !objects.enabled || e.shadow === 'none') return 0;
+  const own = e.shadow === 'default' ? {} : e.shadow;
+  const sun = map.lighting.sun;
+  const factor = sun?.enabled ? dropShadowFactor(sun) : 1;
+  return (own.distance ?? objects.distance) * factor + 2 * (own.softness ?? objects.softness);
 }
 
-/** The floor of a storey one can stand on: what is drawn without its openings (map pixels). */
-function floorArea(floor: Floor, map: MapState): Area {
+/**
+ * What a storey's image shows, its openings included (map pixels): the whole map when it has terrain,
+ * else its rooms and painted floors and, with narrow gaps between them closed, its paths, objects,
+ * free walls, water and stairs with their shadows (Q-180). Roofs have ceilings of their own.
+ */
+function seenArea(floor: Floor, map: MapState, sizeOf: ImageSizeOf): Area {
+  if (hasTerrain(floor)) return wholeMap(map);
+  const built = builtArea(floor);
+  const things: Area[] = [];
+  for (const layer of floor.layers) {
+    if (!layer.visible) continue;
+    for (const e of layer.elements) {
+      const counts =
+        isPathElement(e) ||
+        isWallElement(e) ||
+        isWaterElement(e) ||
+        isConnectionElement(e) ||
+        isAssetElement(e);
+      const taken = counts ? footprint(e, map.cellSizePx, sizeOf) : null;
+      if (!taken) continue;
+      const radius = taken.radius + shadowReach(e, map) * map.cellSizePx;
+      // Walls have round ends with a shadow around them.
+      things.push(obstacleArea({ ...taken, radius }, isWallElement(e) ? 'square' : 'flat'));
+    }
+  }
+  if (things.length === 0) return built;
+  return closeGaps(unionAreas(built, withinMap(things, map)), CEILING_GAP_CELLS * map.cellSizePx);
+}
+
+/**
+ * The floor of a storey one can stand on (map pixels): its terrain, or its rooms, painted floors and
+ * paths (walkways, bridges), without its openings. Objects are none: a tree top or a barrel would
+ * block sight and movement like a floor.
+ */
+function floorArea(floor: Floor, map: MapState, sizeOf: ImageSizeOf): Area {
   let openings: Area = [];
+  const paths: Area[] = [];
   for (const layer of floor.layers)
     if (layer.visible)
-      for (const e of layer.elements)
+      for (const e of layer.elements) {
         if (isOpeningElement(e)) openings = unionAreas(openings, e.polygons);
-  const area = drawnArea(floor, map);
+        const path = isPathElement(e) ? footprint(e, map.cellSizePx, sizeOf) : null;
+        if (path) paths.push(obstacleArea(path));
+      }
+  let area = hasTerrain(floor) ? wholeMap(map) : builtArea(floor);
+  if (paths.length > 0) area = unionAreas(area, withinMap(paths, map));
   return openings.length > 0 ? subtractArea(area, openings) : area;
 }

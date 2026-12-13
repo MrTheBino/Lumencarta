@@ -1,4 +1,4 @@
-import { areaOf } from '@lumencarta/geometry';
+import { areaOf, pointInRing } from '@lumencarta/geometry';
 import {
   applyInvocation,
   createBuiltinRegistry,
@@ -273,6 +273,177 @@ describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
       m = run(m, 'room.add', { id: 'bay', layerId: 'top-main', shape: rect(7, 1, 4, 2) });
       // The loft (8 × 5) and what the bay has beyond it (2 × 2).
       expect(areas(m)['Upper floor ceiling']).toBeCloseTo(8 * 5 + 2 * 2, 6);
+    });
+  });
+
+  describe('storeys drawn with paths, objects, free walls or water only (Q-180)', () => {
+    interface Ring {
+      points: number[];
+      hole: boolean;
+    }
+    const CRATE = { pack: 'mini', path: 'textures/objects/crate.png' };
+    const imageSize = () => ({ width: 512, height: 256 }); // 2 × 1 cells
+    const empty = () => {
+      const m = createMap(
+        { ...NEW_MAP_DEFAULTS, widthCells: 16, heightCells: 12 },
+        sequentialIdGenerator(),
+      );
+      return run(m, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper' });
+    };
+    /** The floor surface and the ceiling below it, in cells. */
+    const regions = (m: MapState, size: typeof imageSize | null = imageSize) => {
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100, ...(size && { imageSize: size }) }).file
+        .scene as { regions: { name: string; shapes: Ring[] }[] };
+      const area = (name: string) =>
+        scene.regions
+          .filter((r) => r.name === name)
+          .flatMap((r) => r.shapes)
+          .map((s) => ({
+            hole: s.hole,
+            points: Array.from({ length: s.points.length / 2 }, (_, i) => ({
+              x: (s.points[2 * i] ?? 0) / 100,
+              y: (s.points[2 * i + 1] ?? 0) / 100,
+            })),
+          }));
+      const covers = (name: string, x: number, y: number) =>
+        area(name).filter((r) => pointInRing(r.points, { x, y })).length % 2 === 1;
+      return {
+        names: scene.regions.map((r) => r.name),
+        floor: (x: number, y: number) => covers('Upper floor', x, y),
+        ceiling: (x: number, y: number) => covers('Ground floor ceiling', x, y),
+        ceilings: area('Ground floor ceiling'),
+      };
+    };
+    const line = (y: number, id: string, more: object = {}) => ({
+      id,
+      layerId: 'up-main',
+      points: [
+        { x: 1, y },
+        { x: 10, y },
+      ],
+      ...more,
+    });
+
+    it('a walkway is a floor to stand on and fades, in its width', () => {
+      const r = regions(run(empty(), 'path.draw', line(3, 'walk', { width: 1.5 })));
+      expect(r.names).toEqual(['Upper floor', 'Ground floor ceiling']);
+      for (const at of [r.floor, r.ceiling]) {
+        expect([at(5, 3), at(5, 2.3), at(5, 3.7)]).toEqual([true, true, true]);
+        expect([at(5, 2.2), at(5, 3.8), at(0.9, 3), at(10.1, 3)]).toEqual([
+          false,
+          false,
+          false,
+          false,
+        ]);
+      }
+    });
+
+    it('a path without a width of its own takes the height of its image', () => {
+      const texture = { pack: 'mini', path: 'textures/paths/planks.png' };
+      const m = run(empty(), 'path.draw', line(3, 'walk', { texture }));
+      expect([regions(m).floor(5, 3.45), regions(m).floor(5, 3.55)]).toEqual([true, false]);
+    });
+
+    it('an opening cuts the floor of a walkway, not the ceiling', () => {
+      let m = run(empty(), 'path.draw', line(3, 'walk', { width: 1.5 }));
+      m = run(m, 'opening.add', { id: 'hatch', layerId: 'up-main', shape: rect(4, 2, 1, 2) });
+      const r = regions(m);
+      expect([r.floor(4.5, 3), r.ceiling(4.5, 3), r.floor(6, 3)]).toEqual([false, true, true]);
+    });
+
+    it('narrow gaps are closed in the ceiling, not in the floor; wide ones stay open', () => {
+      let m = run(empty(), 'path.draw', line(2, 'a', { width: 1 }));
+      m = run(m, 'path.draw', line(3.4, 'b', { width: 1 })); // 0.4 cells apart
+      m = run(m, 'path.draw', line(5, 'c', { width: 1 })); // 0.6 cells apart
+      const r = regions(m);
+      expect([r.ceiling(5, 2.7), r.floor(5, 2.7)]).toEqual([true, false]);
+      expect([r.ceiling(5, 4.2), r.floor(5, 4.2)]).toEqual([false, false]);
+    });
+
+    it('objects fade with their turned image and drop shadow, but are no floor', () => {
+      let m = run(empty(), 'asset.place', {
+        id: 'crate',
+        layerId: 'up-main',
+        ...CRATE,
+        x: 5 * 256,
+        y: 5 * 256,
+        rotation: 90, // 1 cell wide, 2 high
+      });
+      const r = regions(m);
+      expect(r.names).toEqual(['Ground floor ceiling']);
+      expect([r.ceiling(5, 5.9), r.ceiling(5.1, 6.1), r.ceiling(5.9, 5)]).toEqual([
+        true,
+        true, // its shadow: 0.08 + 2 × 0.05 cells
+        false,
+      ]);
+      // Without a shadow only the image itself.
+      m = run(m, 'asset.update', { assets: [{ id: 'crate', shadow: 'none' }] });
+      expect([regions(m).ceiling(5, 5.95), regions(m).ceiling(5.1, 6.1)]).toEqual([true, false]);
+    });
+
+    it('free walls and water fade, but are no floor; a hidden layer does not count', () => {
+      let m = run(empty(), 'wall.draw', line(3, 'rail'));
+      m = run(m, 'water.add', { id: 'pool', layerId: 'up-main', shape: rect(3, 7, 3, 2) });
+      const r = regions(m);
+      expect(r.names).toEqual(['Ground floor ceiling']);
+      expect([r.ceiling(5, 3), r.ceiling(5, 3.3), r.ceiling(5, 3.4)]).toEqual([true, true, false]);
+      // The round ends and their shadow too, or they stay behind when the rest fades.
+      expect([r.ceiling(0.7, 3), r.ceiling(10.3, 3), r.ceiling(10.4, 3)]).toEqual([
+        true,
+        true,
+        false,
+      ]);
+      expect([r.ceiling(4, 8), r.ceiling(2.9, 8)]).toEqual([true, false]);
+      const hidden = run(m, 'layer.setVisible', { id: 'up-main', visible: false });
+      expect(regions(hidden).names).toEqual([]);
+    });
+
+    it('an object whose image is not known is left out', () => {
+      const m = run(empty(), 'asset.place', {
+        id: 'crate',
+        layerId: 'up-main',
+        ...CRATE,
+        x: 1280,
+        y: 1280,
+      });
+      expect(regions(m, null).names).toEqual([]);
+    });
+
+    it('nothing reaches over the edge of the map, with terrain and without', () => {
+      const over = {
+        points: [
+          { x: -3, y: 0 },
+          { x: 20, y: 0 },
+        ],
+        width: 2,
+      };
+      let m = run(empty(), 'path.draw', line(0, 'edge', over));
+      const inside = (map: MapState) =>
+        (
+          toFoundryScene(map, { pixelsPerGrid: 100, imageSize }).file.scene as {
+            regions: { shapes: Ring[] }[];
+          }
+        ).regions.map((r) => {
+          const all = r.shapes.flatMap((s) => s.points);
+          return [Math.min(...all), Math.max(...all)];
+        });
+      expect(inside(m)).toEqual([
+        [0, 1600],
+        [0, 1600],
+      ]);
+      const grass = { slot: 1, texture: { builtin: 'terrain-grass' } };
+      m = run(m, 'terrain.setSlot', { id: 't', layerId: 'up-main', ...grass });
+      expect(inside(m)).toEqual([
+        [0, 1600],
+        [0, 1600],
+      ]);
+    });
+
+    it('rooms alone keep their exact outline', () => {
+      const r = regions(
+        run(empty(), 'room.add', { id: 'r', layerId: 'up-main', shape: rect(2, 2, 4, 3) }),
+      );
+      expect(r.ceilings.map((c) => c.points.length)).toEqual([4]);
     });
   });
 

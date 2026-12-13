@@ -12,6 +12,7 @@ import {
   trimCollinear,
 } from 'clipper2-ts';
 import { pointInRing, signedArea } from './measure';
+import type { Obstacle } from './obstacles';
 import type { Area, Point, Polygon, Ring } from './types';
 
 /** Map pixels are scaled to integers for Clipper2: 1/100 px precision. */
@@ -207,6 +208,51 @@ export function offsetArea(area: Area, delta: number): Area {
   );
   const tree = new PolyTree64();
   booleanOpWithPolyTree(ClipType.Union, paths, [], tree, FillRule.NonZero);
+  return fromTree(tree);
+}
+
+/** Clipper's miter limit for bands and closed gaps: sharper corners are cut off. */
+const MITER = 2;
+
+/**
+ * The area an obstacle covers: its inside and its lines as bands of twice its radius.
+ * Open lines end straight at their end points ("flat") or one radius beyond them ("square").
+ */
+export function obstacleArea(obstacle: Obstacle, ends: 'flat' | 'square' = 'flat'): Area {
+  const end = ends === 'flat' ? EndType.Butt : EndType.Square;
+  const bands = obstacle.lines.flatMap(({ points, closed }) =>
+    obstacle.radius > 0 && points.length > 1
+      ? inflatePaths(
+          [toPath(points)],
+          obstacle.radius * CLIPPER_SCALE,
+          JoinType.Miter,
+          closed ? EndType.Joined : end,
+          MITER,
+        )
+      : [],
+  );
+  const tree = new PolyTree64();
+  const inside = toPaths(normalizeArea(obstacle.area ?? []));
+  booleanOpWithPolyTree(ClipType.Union, [...bands, ...inside], [], tree, FillRule.NonZero);
+  return fromTree(tree);
+}
+
+/**
+ * The area with gaps up to `gap` map pixels wide filled, between its parts and in its holes. Its
+ * outside stays as it is.
+ */
+export function closeGaps(area: Area, gap: number): Area {
+  const half = (gap / 2) * CLIPPER_SCALE;
+  const grown = inflatePaths(
+    toPaths(normalizeArea(area)),
+    half,
+    JoinType.Miter,
+    EndType.Polygon,
+    MITER,
+  );
+  const closed = inflatePaths(grown, -half, JoinType.Miter, EndType.Polygon, MITER);
+  const tree = new PolyTree64();
+  booleanOpWithPolyTree(ClipType.Union, [...closed, ...toPaths(area)], [], tree, FillRule.NonZero);
   return fromTree(tree);
 }
 

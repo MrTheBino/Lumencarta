@@ -408,22 +408,17 @@ export async function exportFoundryScene(
   if (!(request.pixelsPerGrid >= 16 && request.pixelsPerGrid <= 1024))
     throw new Error('Pixels per grid cell must be between 16 and 1024.');
   const exported = request.floorId ? oneFloor(map, request.floorId) : map;
-  const scene = toFoundryScene(exported, {
+  const options = {
     pixelsPerGrid: request.pixelsPerGrid,
     ...(request.gridDistance !== undefined && { gridDistance: request.gridDistance }),
     ...(request.app !== undefined && { app: request.app }),
-  });
+  };
+  const { images } = toFoundryScene(exported, options);
   const size = exportImageSize(map, request.pixelsPerGrid);
-  const plan: PlannedFile[] = [
-    {
-      path: 'scene.json',
-      type: 'bytes',
-      bytes: new TextEncoder().encode(`${JSON.stringify(scene.file, null, 1)}\n`),
-    },
-  ];
-  const total = scene.images.length;
+  const files: PlannedFile[] = [];
+  const total = images.length;
   const report = progressReporter(onProgress);
-  for (const [i, image] of scene.images.entries()) {
+  for (const [i, image] of images.entries()) {
     const tmp = `${request.path}.image-${String(i)}.webp`;
     const id = await sink.begin(
       tmp,
@@ -459,8 +454,18 @@ export async function exportFoundryScene(
       await sink.cancel(id);
       throw error;
     }
-    plan.push({ path: image.path, type: 'file', file: tmp });
+    files.push({ path: image.path, type: 'file', file: tmp });
   }
+  // Only now are the sizes of all drawn images known, which the ceilings need (Q-180).
+  const scene = toFoundryScene(exported, { ...options, imageSize: (ref) => textures.sizeOf(ref) });
+  const plan: PlannedFile[] = [
+    {
+      path: 'scene.json',
+      type: 'bytes',
+      bytes: new TextEncoder().encode(`${JSON.stringify(scene.file, null, 1)}\n`),
+    },
+    ...files,
+  ];
   const bytes = await sink.writePackage(plan, request.path);
   // One level per floor; a floor with roofs has two images.
   const levels = exported.floors.length;

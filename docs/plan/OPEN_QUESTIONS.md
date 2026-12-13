@@ -25,7 +25,45 @@ To settle when it is built:
 
 Raised by: maintainer, 2026-12-13.
 
+### Q-181 · Foundry · Roofs do not fade over a token in the house
+
+Found 2026-12-13 while checking Q-180 in Foundry 14.371, with an exported house with a roof, on one and on two
+floors: a token in the house triggers the roof's ceiling, but the roof stays and hides the token. **Cause** (read
+in Foundry's code, seen in the scene): a level's foreground is not faded by a surface at its own elevation
+(`_occludedBySameElevationSurfaces = false` in `canvas/groups/primary.mjs`), and our roof ceilings end exactly
+there, at the top of the level. P15-13 accepted the roofs on 2026-12-11; why it was not noticed then is not known.
+
+Tried in the test scene: with the ceiling 0.1 ft lower the roof fades and the room and the token show.
+
+Also: a floor with nothing but a roof has no ceiling below it, so a token in the house under it stays hidden.
+
+Options: **(a)** end the roof ceilings a little below the top of their level, and count roofs among what the
+ceiling below fades when their floor has nothing else drawn there (**recommended**); **(b)** only the first half.
+To check in Foundry before it is done: a token beside the house must keep the roof, and the floors above a roof.
+Scenes must be exported and imported again.
+
+Raised by: agent, 2026-12-13.
+
 ## Resolved
+
+### Q-180 · Foundry · Floors drawn only with paths or objects did not fade
+
+Left over from Q-177. Reproduced in Foundry 14.371: under a walkway or a table of the floor above a token was
+hidden and nothing faded, as the scene had no region there.
+
+**Decided and built** 2026-12-13 (maintainer):
+
+- The **ceiling** of a floor, which blocks nothing, also covers the paths, objects, free walls, water and
+  stairs of the floors above, with their drop shadows. An object counts with the box of its image. Gaps up to
+  half a cell between them are closed, so the view does not flicker under two walkways side by side.
+- The **floor surface**, which blocks sight, light and movement, also covers paths in their width, but no
+  objects, walls or water: a tree top or a barrel is no floor. A floor made of objects alone therefore fades, but
+  one can see and move through it; paint a floor there to change that.
+- Nothing reaches over the edge of the map.
+
+Every path counts as a floor to stand on, a rope or a railing too. Checked in Foundry with walkways (straight, curved, side by side), turned objects and a
+free wall, with a token below, beside and on top. On the maintainer's maps with several floors the regions stay
+the same, except for the ceilings of two. Scenes must be exported and imported again.
 
 ### Q-178 · Export · Floors one by one
 

@@ -163,3 +163,38 @@ test('floors exported one by one: a scene or an image for each, or one floor alo
   });
   expect(images).toEqual([`${map} – 1 Ground floor.png`, `${map} – 2 Upper floor.png`]);
 });
+
+test('a floor with objects only fades in Foundry: the ceiling knows the size of their images (Q-180)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await dispatch(page, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper floor' });
+  // On the floor that is not shown: only the export itself loads the image.
+  await dispatch(page, 'asset.place', {
+    layerId: 'up-main',
+    pack: 'mini0001',
+    path: 'textures/objects/crate_1x1.png',
+    x: 5 * 256,
+    y: 3 * 256,
+    shadow: 'none',
+  });
+  await settled(page);
+  const regions = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    await c.exportFoundryScene({ path: 'crate.lcscene', pixelsPerGrid: 32 });
+    const sink = c.exportSink as unknown as {
+      packages: Map<string, { plan: { path: string; bytes?: Uint8Array }[] }>;
+    };
+    const first = sink.packages.get('crate.lcscene')?.plan[0];
+    const file = JSON.parse(new TextDecoder().decode(first?.bytes)) as {
+      scene: { regions: { name: string; shapes: { points: number[] }[] }[] };
+    };
+    return file.scene.regions.map((r) => [
+      r.name,
+      r.shapes.map((s) => [Math.min(...s.points), Math.max(...s.points)]),
+    ]);
+  });
+  // One cell around 5, 3 at 32 px per cell.
+  expect(regions).toEqual([['Ground floor ceiling', [[2.5 * 32, 5.5 * 32]]]]);
+});

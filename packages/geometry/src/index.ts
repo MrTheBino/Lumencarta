@@ -21,9 +21,11 @@ export {
 export {
   areasConnect,
   CLIPPER_SCALE,
+  closeGaps,
   growRing,
   intersectAreas,
   normalizeArea,
+  obstacleArea,
   offsetArea,
   subtractArea,
   unionAll,
