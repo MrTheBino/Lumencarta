@@ -8,9 +8,67 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-None.
+### Q-175 · Export · To do: choose how strongly WebP images are compressed
+
+**Wanted** by the maintainer, 2026-12-13; to be built later (decided the same day). WebP exports and `.lcscene` files are very large. The
+quality should be a setting with a good default, for WebP images and for the images in a Foundry scene.
+
+Cause: the app writes WebP without loss only (`image-webp` 0.2 in `src-tauri/src/export.rs`, whose encoder has
+no lossy mode). Measured with Pillow (libwebp) on images exported by the app:
+
+| Image                                  | Today   | Quality 75 | Quality 85 | Quality 90 | Quality 95 |
+| -------------------------------------- | ------- | ---------- | ---------- | ---------- | ---------- |
+| Winter's Daughter – Mound, 3128 × 4080 | 15.0 MB | 0.8 MB     | 1.3 MB     | 1.8 MB     | 3.0 MB     |
+| Test house, ground floor, 1600 × 1500  | 2.4 MB  | 0.10 MB    | 0.17 MB    | 0.26 MB    | 0.47 MB    |
+| Test house, roofs, see-through         | 0.9 MB  | 0.05 MB    | 0.08 MB    | 0.10 MB    | 0.15 MB    |
+
+Proposal: quality 1–100 plus "lossless", default **90** (about an eighth of today's size or less), in the export
+panel, in `export_png` for WebP and in `export_foundry_scene`; remembered in the settings.
+
+To settle in the plan:
+
+- The encoder: libwebp through a Rust crate (C code in the build for Linux, Windows and macOS). The web view's
+  own encoder is not safe to rely on.
+- The alpha channel of upper floors stays lossless, or their edges get fringes.
+- By eye: dark gradients (gloom, vignette) at 85 and 90, and whether 90 is the right default.
+- dd2vtt files hold a PNG today; whether their importers read WebP is a question of its own.
+
+Raised by: maintainer, 2026-12-13.
 
 ## Resolved
+
+### Q-174 · Foundry · Upper levels hide the view on stairs and under galleries
+
+Read in Foundry 14.371, not yet seen in Foundry: upper levels fade only while a token is under a surface. Our
+floor surfaces leave out the openings, so a token on stairs or under a gallery hole is under none, and the next
+level is drawn over it. The official demo has a ceiling per room as well (`placement: "top"`, occlusion only);
+we write one only for roofs. The maintainer has two test scenes, without and with ceilings.
+
+Options: **(a)** write a ceiling for every storey with one above it, over its floor area with the openings
+(**recommended** if the second test scene behaves well); **(b)** leave it.
+
+Also: `export_foundry_scene` counts the roof image as a level in its answer ("levels": 4 instead of 3).
+
+Raised by: agent, 2026-12-13.
+
+**Decided and built** 2026-12-13 (maintainer): (a). The test scene with ceilings behaves well in Foundry; the
+export now writes exactly its regions. The answer of `export_foundry_scene` counts floors, not images.
+
+### Q-173 · Foundry · To do: global illumination on in exported scenes
+
+**Decided** by the maintainer, 2026-12-13. A scene imported from a `.lcscene` must have Global
+Illumination switched on, threshold 1. Today the export writes no `environment`, and Foundry's default is off
+(read in Foundry 14.371, `common/documents/scene.mjs`), so baked maps are dark where no light reaches.
+
+- Write `environment.globalLight` with `enabled: true` and the threshold (`darkness.max`) 1 in `scene.json`
+  (`packages/export/src/foundry-scene.ts`), with a test. The importer passes `scene` on unchanged, so it
+  should need no change (check in Foundry).
+- Update ADR-0020 (it says `environment` is not written) and `docs/scene-format.md`.
+- dd2vtt files are imported by Foundry or another module, not by ours: find out whether the file can ask for it.
+
+**Built** 2026-12-13 for `.lcscene`. For dd2vtt it is not possible from our side: the module that imports
+those files (`dd-import` 6.1.2) does not pass `environment` on to the scene, and Foundry itself has no
+importer for them. There it must be switched on by hand.
 
 ### Q-172 · Rendering · The first preview differs from later ones along the bottom edge
 

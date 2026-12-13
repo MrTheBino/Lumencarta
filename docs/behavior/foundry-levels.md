@@ -90,6 +90,22 @@ sight: false, sound: false, occlusion: true, exposure: false, culling: false}}`.
   occlusion. Presumably Foundry hides the foreground image (roof) over the region while a token is
   inside. **Not yet observed in Foundry**: measured in P15-02 with a test scene.
 
+## When upper levels fade (read in Foundry's code, 2026-12-13, 14.371)
+
+From `client/canvas/layers/masks/occlusion.mjs` and `client/documents/scene.mjs`:
+
+- While a level is viewed, the images of every level in its `visibility.levels` are drawn too, the upper
+  ones on top. Without a controlled token one sees the top of the building, also from the ground level.
+- A token fades the images at or above a surface with `occlusion` when one of its test points lies in the
+  surface's region. A flat surface (a floor) counts only where its polygon is, so not in its openings; only
+  the lowest such surfaces above the token count. A surface at the top of a region with height (a ceiling)
+  counts while the token is between the region's bottom and top.
+- So with floor surfaces alone, a token on stairs or under a gallery is under no surface of the next level,
+  and that level is drawn over it. A ceiling over the storey, openings included, fixes it. **Seen in
+  Foundry** by the maintainer with a three-storey test house, without and with ceilings (Q-174).
+- One region covers all buildings of a floor: a token in one house also fades the upper floors of the
+  others. Not changed.
+
 ## Not covered by this measurement
 
 - Tokens (the demo has none): whether a token stores one level or several is still unknown.

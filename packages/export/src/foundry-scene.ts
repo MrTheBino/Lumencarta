@@ -140,6 +140,49 @@ export function toFoundryScene(
   const regions: Record<string, unknown>[] = [];
   const lightFactor = map.lighting.foundry === 'full' ? FULL_LIGHT_FACTOR : 1;
 
+  const polygonShapes = (area: Area) =>
+    area.flatMap((poly) => [
+      { type: 'polygon', points: poly.outer.flatMap((p) => [px(p.x), px(p.y)]), hole: false },
+      ...poly.holes.map((h) => ({
+        type: 'polygon',
+        points: h.flatMap((p) => [px(p.x), px(p.y)]),
+        hole: true,
+      })),
+    ]);
+  /**
+   * A ceiling over an area of floor `i`, from the floor's bottom to its top: it blocks nothing, but
+   * while a token is inside, Foundry fades everything drawn at its top or higher.
+   */
+  const ceiling = (i: number, seed: string, name: string, area: Area) => ({
+    _id: foundryId(seed),
+    name,
+    color: '#c128cc',
+    shapes: polygonShapes(area),
+    elevation: { bottom: bottomOf(i), top: bottomOf(i + 1), topInclusive: false },
+    levels: allLevels,
+    restriction: { enabled: false, type: 'move', priority: 0 },
+    visibility: 4,
+    highlightMode: 'shapes',
+    behaviors: [
+      {
+        _id: foundryId(seed.replace('ceiling', 'ceiling-surface')),
+        name: 'Define Surface',
+        type: 'defineSurface',
+        system: {
+          placement: 'top',
+          light: false,
+          move: false,
+          sight: false,
+          sound: false,
+          occlusion: true,
+          exposure: false,
+          culling: false,
+        },
+        disabled: false,
+      },
+    ],
+  });
+
   map.floors.forEach((floor, i) => {
     const level = levelId.get(floor.id) ?? '';
     const { pieces, chords } = wallLines(floor, { cutSecretDoors: true });
@@ -248,41 +291,14 @@ export function toFoundryScene(
         }
       }
     }
-    // A ceiling per roof, as the demo has one per room: occlusion only, from the floor's bottom to
-    // its top – Foundry hides the roof (the foreground) over it while a token is inside
-    // (docs/behavior/foundry-levels.md, P15-02).
+    // A ceiling per roof, as the demo has one per room: Foundry hides the roof (the foreground)
+    // over it while a token is inside (docs/behavior/foundry-levels.md, P15-02).
     for (const roof of roofsOf(floor))
-      regions.push({
-        _id: foundryId(`ceiling:${roof.id}`),
-        name: `${floor.name} roof`,
-        color: '#c128cc',
-        shapes: [
-          { type: 'polygon', points: roof.outline.flatMap((p) => [px(p.x), px(p.y)]), hole: false },
-        ],
-        elevation: { bottom: bottomOf(i), top: bottomOf(i + 1), topInclusive: false },
-        levels: allLevels,
-        restriction: { enabled: false, type: 'move', priority: 0 },
-        visibility: 4,
-        highlightMode: 'shapes',
-        behaviors: [
-          {
-            _id: foundryId(`ceiling-surface:${roof.id}`),
-            name: 'Define Surface',
-            type: 'defineSurface',
-            system: {
-              placement: 'top',
-              light: false,
-              move: false,
-              sight: false,
-              sound: false,
-              occlusion: true,
-              exposure: false,
-              culling: false,
-            },
-            disabled: false,
-          },
-        ],
-      });
+      regions.push(
+        ceiling(i, `ceiling:${roof.id}`, `${floor.name} roof`, [
+          { outer: roof.outline, holes: [] },
+        ]),
+      );
     if (i > 0) {
       const area = floorArea(floor);
       if (area.length > 0)
@@ -290,14 +306,7 @@ export function toFoundryScene(
           _id: foundryId(`surface:${floor.id}`),
           name: `${floor.name} floor`,
           color: '#c128cc',
-          shapes: area.flatMap((poly) => [
-            { type: 'polygon', points: poly.outer.flatMap((p) => [px(p.x), px(p.y)]), hole: false },
-            ...poly.holes.map((h) => ({
-              type: 'polygon',
-              points: h.flatMap((p) => [px(p.x), px(p.y)]),
-              hole: true,
-            })),
-          ]),
+          shapes: polygonShapes(area),
           elevation: { bottom: bottomOf(i), top: bottomOf(i), topInclusive: false },
           levels: allLevels,
           behaviors: [
@@ -322,6 +331,15 @@ export function toFoundryScene(
     }
   });
 
+  // A ceiling per storey with another above it (Q-174): the surface of the floor above leaves out its
+  // openings, so without it a token on stairs or under a gallery is under nothing, and Foundry draws
+  // the floor above over it.
+  map.floors.forEach((floor, i) => {
+    const area = builtArea(floor);
+    if (area.length > 0 && map.floors.slice(i + 1).some((f) => builtArea(f).length > 0))
+      regions.push(ceiling(i, `ceiling:floor:${floor.id}`, `${floor.name} ceiling`, area));
+  });
+
   const initial =
     map.floors.find((f) => f.layers.some((l) => l.elements.some(isRoomElement))) ?? map.floors[0];
   return {
@@ -336,6 +354,9 @@ export function toFoundryScene(
         padding: 0,
         grid: { type: 1, size: ppg, distance, units: options.gridUnits ?? 'ft' },
         tokenVision: true,
+        // The light is in the images: without Foundry's global light they are dark for tokens
+        // wherever no light reaches (Q-173). At any darkness of the scene.
+        environment: { globalLight: { enabled: true, darkness: { min: 0, max: 1 } } },
         levels,
         initialLevel: levelId.get(initial?.id ?? '') ?? null,
         walls,
@@ -365,16 +386,23 @@ export function toFoundryScene(
   };
 }
 
-/** The floor of a storey: its rooms and painted floors, without its openings (map pixels). */
-function floorArea(floor: Floor): Area {
+/** Where a storey has rooms or painted floors, its openings included (map pixels). */
+function builtArea(floor: Floor): Area {
   let area: Area = [];
+  for (const layer of floor.layers)
+    if (layer.visible)
+      for (const e of layer.elements)
+        if (isRoomElement(e) || isPatternElement(e)) area = unionAreas(area, e.polygons);
+  return area;
+}
+
+/** The floor of a storey one can stand on: its built area without its openings (map pixels). */
+function floorArea(floor: Floor): Area {
   let openings: Area = [];
-  for (const layer of floor.layers) {
-    if (!layer.visible) continue;
-    for (const e of layer.elements) {
-      if (isRoomElement(e) || isPatternElement(e)) area = unionAreas(area, e.polygons);
-      if (isOpeningElement(e)) openings = unionAreas(openings, e.polygons);
-    }
-  }
+  for (const layer of floor.layers)
+    if (layer.visible)
+      for (const e of layer.elements)
+        if (isOpeningElement(e)) openings = unionAreas(openings, e.polygons);
+  const area = builtArea(floor);
   return openings.length > 0 ? subtractArea(area, openings) : area;
 }

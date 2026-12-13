@@ -399,5 +399,6 @@ export async function exportFoundryScene(
     plan.push({ path: image.path, type: 'file', file: tmp });
   }
   const bytes = await sink.writePackage(plan, request.path);
-  return { path: request.path, levels: total, bytes, warnings: scene.warnings };
+  // One level per floor; a floor with roofs has two images.
+  return { path: request.path, levels: map.floors.length, bytes, warnings: scene.warnings };
 }

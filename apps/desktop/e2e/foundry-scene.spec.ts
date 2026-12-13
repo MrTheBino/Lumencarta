@@ -76,7 +76,7 @@ test('the scene package: scene.json, the lowest floor opaque, the upper transpar
   ]);
   expect(result.format).toBe('lumencarta-scene');
   expect(result.levels).toEqual(['Ground floor', 'Upper floor']);
-  expect(result.behaviors).toEqual(['changeLevel', 'defineSurface']);
+  expect(result.behaviors).toEqual(['changeLevel', 'defineSurface', 'defineSurface']); // stairs, floor, ceiling
   expect(result.ground).toEqual([255, 255]); // the lowest floor: opaque everywhere
   // The upper floor: transparent outside its room and in the stairwell, opaque on its floor.
   expect(result.upper).toEqual([0, 255, 0]);

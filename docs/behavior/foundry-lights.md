@@ -29,7 +29,8 @@ skipped), the importer creates an `AmbientLightDocument`:
 
 `shadows` is not read: Foundry lights are always stopped by walls that block light. `environment`
 (`baked_lighting`, `ambient_light`) is only copied when several files are stitched; it does not
-change the scene. The light gets the level of the imported floor.
+change the scene, so a dd2vtt file cannot switch on global illumination (Q-173). The light gets the level
+of the imported floor.
 
 ## Conclusion for Lumencarta
 

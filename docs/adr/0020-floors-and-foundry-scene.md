@@ -24,7 +24,7 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    and creates documents: `{format: "lumencarta-scene", formatVersion: 1, lumencarta, scene}` where
    `scene` has `name`, `width`, `height`, `padding: 0`, `grid` (`size` = pixels per grid of the
    export, `distance` and `units` from the export options, default 5 ft), `levels` (embedded level
-   data), `initialLevel`, `walls`, `lights`, `regions`, `tokenVision`. `environment` is not written: Foundry's defaults stay, as with the dd2vtt importer, which does not change it either (foundry-lights.md). Field names and values follow the measurement; IDs are 16 characters
+   data), `initialLevel`, `walls`, `lights`, `regions`, `tokenVision`. `environment` switches global illumination on at any darkness (since 2026-12-13, Q-173: the light is in the images; before, Foundry's defaults stayed). Field names and values follow the measurement; IDs are 16 characters
    `[A-Za-z0-9]`, derived deterministically from the map's element IDs, so the same map gives the
    same file.
 3. **Levels:** one per floor, bottom to top. Floor _i_ has `elevation: {bottom: i × h, top: (i + 1)
@@ -53,6 +53,10 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    = top = the floor's bottom, `levels` all levels, and as shapes the floor's area – the union of
    its rooms and painted floors – without its openings (polygons; holes as `hole: true` shapes where
    the area has them).
+   **Ceilings** (since 2026-12-13, Q-174): every floor with another above it also gets one region with a
+   `defineSurface` behavior (`placement: "top"`, occlusion only), from its bottom to its top, over its
+   rooms and painted floors with their openings. Upper levels fade only while a token is under a
+   surface, and the floor surfaces leave out the openings.
 8. **Built by a pure function** `toFoundryScene(map, options)` in `packages/export` (scene.json data
    and the list of images to render); the app renders the images (like the PNG export) and writes
    the package with the pack writer. MCP `export_foundry_scene` uses the same path (the hidden app

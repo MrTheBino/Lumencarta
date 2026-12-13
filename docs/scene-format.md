@@ -36,7 +36,7 @@ levels/1-roofs.webp    the roofs of floor 1, only when it has any
 | `lumencarta`    | version of Lumencarta that wrote the file, for information only        |
 | `scene`         | data for Foundry V14's `Scene.create`, complete except for image paths |
 
-`scene` holds `name`, `width`, `height`, `padding`, `grid`, `tokenVision`, `initialLevel`, `levels`,
+`scene` holds `name`, `width`, `height`, `padding`, `grid`, `tokenVision`, `environment`, `initialLevel`, `levels`,
 `walls`, `lights` and `regions`. Field names and values are Foundry's own (measured in
 [foundry-levels.md](behavior/foundry-levels.md)). There is at least one level.
 

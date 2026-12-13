@@ -177,6 +177,61 @@ describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
     expect(area).toBeCloseTo((8 * 5 - 3) * 100 * 100, 3);
   });
 
+  it('a token in an opening is still under a ceiling, so the floor above fades (Q-174)', () => {
+    const { file } = toFoundryScene(house(), { pixelsPerGrid: 100 });
+    const scene = file.scene as { regions: Record<string, unknown>[]; levels: { _id: string }[] };
+    const ceilings = scene.regions.filter((r) => (r['name'] as string).endsWith('ceiling'));
+    // The ground floor only: nothing is above the upper floor.
+    expect(ceilings).toHaveLength(1);
+    expect(ceilings[0]).toMatchObject({
+      name: 'Ground floor ceiling',
+      elevation: { bottom: 0, top: 20, topInclusive: false },
+      levels: scene.levels.map((l) => l._id),
+      behaviors: [
+        {
+          type: 'defineSurface',
+          system: {
+            placement: 'top',
+            light: false,
+            move: false,
+            sight: false,
+            sound: false,
+            occlusion: true,
+            exposure: false,
+            culling: false,
+          },
+        },
+      ],
+    });
+    // The whole hall (8 × 5 cells), also under the stairwell.
+    const shapes = ceilings[0]?.['shapes'] as { points: number[]; hole: boolean }[];
+    expect(shapes).toHaveLength(1);
+    expect([...(shapes[0]?.points ?? [])].sort((a, b) => a - b)).toEqual(
+      [100, 100, 100, 100, 600, 600, 900, 900].sort((a, b) => a - b),
+    );
+  });
+
+  it('a storey with openings of its own has a ceiling over them too; its courtyard stays open', () => {
+    let m = run(house(), 'floor.add', { id: 'attic', layerId: 'attic-main', name: 'Attic' });
+    m = run(m, 'room.add', { id: 'top', layerId: 'attic-main', shape: rect(1, 1, 4, 3) });
+    m = run(m, 'room.subtract', { layerId: 'up-main', shape: rect(3, 3, 1, 1) });
+    const scene = toFoundryScene(m, { pixelsPerGrid: 100 }).file.scene as {
+      regions: { name: string; elevation: unknown; shapes: { hole: boolean }[] }[];
+    };
+    const ceilings = scene.regions.filter((r) => r.name.endsWith('ceiling'));
+    expect(ceilings.map((c) => [c.name, c.elevation, c.shapes.map((x) => x.hole)])).toEqual([
+      ['Ground floor ceiling', { bottom: 0, top: 20, topInclusive: false }, [false]],
+      // The courtyard is a hole; the stairwell is not.
+      ['Upper floor ceiling', { bottom: 20, top: 40, topInclusive: false }, [false, true]],
+    ]);
+  });
+
+  it('switches global illumination on, at any darkness (Q-173)', () => {
+    expect(toFoundryScene(house()).file.scene).toMatchObject({
+      environment: { globalLight: { enabled: true, darkness: { min: 0, max: 1 } } },
+    });
+  });
+
   it('the same map gives the same file; a connection to a removed floor is left out with a warning', () => {
     expect(JSON.stringify(toFoundryScene(house()))).toBe(JSON.stringify(toFoundryScene(house())));
     const dangling = run(house(), 'floor.remove', { id: 'up' });
