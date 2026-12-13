@@ -88,7 +88,7 @@ Counted over all `defineSurface` regions of the demo (same copy, same decoder):
 sight: false, sound: false, occlusion: true, exposure: false, culling: false}}`.
 - So a ceiling blocks nothing (light, movement, sight and sound pass); it only matters for
   occlusion. Presumably Foundry hides the foreground image (roof) over the region while a token is
-  inside. **Seen in Foundry** 2026-12-13: not while the ceiling ends at the height of the roof (Q-181).
+  inside. **Seen in Foundry** 2026-12-13, but only with a ceiling that ends below the height of the roof (Q-181).
 
 ## When upper levels fade (read in Foundry's code, 2026-12-13, 14.371)
 
@@ -107,7 +107,8 @@ From `client/canvas/layers/masks/occlusion.mjs` and `client/documents/scene.mjs`
   drop shadow of a wall, stays. **Seen in Foundry** (Q-180).
 - A level's **foreground** (our roofs) is not faded by a surface at its own elevation, only by a lower one
   (`_occludedBySameElevationSurfaces` in `client/canvas/groups/primary.mjs`); backgrounds are. **Seen in
-  Foundry**: our roof ceilings end at the level's top, where the foreground is, and the roof stays (Q-181).
+  Foundry**: a roof stayed while its ceiling ended at the level's top, where the foreground is, and fades with
+  the ceiling 0.1 ft lower (Q-181).
 - One region covers all buildings of a floor: a token in one house also fades the upper floors of the
   others. Not changed.
 

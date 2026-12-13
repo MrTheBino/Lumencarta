@@ -25,26 +25,22 @@ To settle when it is built:
 
 Raised by: maintainer, 2026-12-13.
 
-### Q-181 · Foundry · Roofs do not fade over a token in the house
-
-Found 2026-12-13 while checking Q-180 in Foundry 14.371, with an exported house with a roof, on one and on two
-floors: a token in the house triggers the roof's ceiling, but the roof stays and hides the token. **Cause** (read
-in Foundry's code, seen in the scene): a level's foreground is not faded by a surface at its own elevation
-(`_occludedBySameElevationSurfaces = false` in `canvas/groups/primary.mjs`), and our roof ceilings end exactly
-there, at the top of the level. P15-13 accepted the roofs on 2026-12-11; why it was not noticed then is not known.
-
-Tried in the test scene: with the ceiling 0.1 ft lower the roof fades and the room and the token show.
-
-Also: a floor with nothing but a roof has no ceiling below it, so a token in the house under it stays hidden.
-
-Options: **(a)** end the roof ceilings a little below the top of their level, and count roofs among what the
-ceiling below fades when their floor has nothing else drawn there (**recommended**); **(b)** only the first half.
-To check in Foundry before it is done: a token beside the house must keep the roof, and the floors above a roof.
-Scenes must be exported and imported again.
-
-Raised by: agent, 2026-12-13.
-
 ## Resolved
+
+### Q-181 · Foundry · Roofs did not fade over a token in the house
+
+Found 2026-12-13 while checking Q-180 in Foundry 14.371, on houses with one and two floors: a token in the house
+triggered the roof's ceiling, but the roof stayed and hid the token. **Our fault:** a level's foreground is not
+faded by a surface at its own elevation, and our roof ceilings ended exactly there, at the top of the level.
+P15-13 accepted the roofs on 2026-12-11; why it was not noticed then is not known. A floor with nothing but a
+roof had no ceiling below it either.
+
+**Decided and built** 2026-12-13 (maintainer): the ceiling of a roof ends 0.02 cells (0.1 ft) below the top of its
+level, and the ceiling of a floor also covers the roofs of the floors above, without their eaves. Checked in Foundry
+with a house of one floor, of two, with a floor that is only a roof, and with a roofed annex: the roof fades for a
+token inside, on each floor, and stays for a token right beside the wall. The eaves stay as a narrow rim. As before
+(one region per floor), a token in the annex also opens the upper floor of the house beside it. Scenes must be
+exported and imported again.
 
 ### Q-180 · Foundry · Floors drawn only with paths or objects did not fade
 

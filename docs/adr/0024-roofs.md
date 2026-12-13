@@ -86,7 +86,8 @@ What is measured and used:
      - the roofs of a floor are rendered alone into that floor's `foreground` image, transparent
        elsewhere;
      - each roof outline gets the demo's occlusion-only ceiling region (placement `top`, from the
-       floor's bottom to its top);
+       floor's bottom to 0.02 cells below its top: Foundry does not fade a foreground for a surface at
+       its own height, Q-181);
      - details follow P15-02.
 9. **Commands and MCP:**
    - `roof.add` (`add_roof`), `roof.update` (`update_roof`), `roof.move` (`move_roof`);

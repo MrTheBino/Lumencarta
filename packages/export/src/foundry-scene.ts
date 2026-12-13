@@ -116,6 +116,12 @@ const DOOR_STATE = { closed: 0, open: 1, locked: 2 } as const;
 const WALL = { light: 20, sight: 20, sound: 20, move: 20 } as const;
 const THRESHOLD = { light: null, sight: null, sound: null, attenuation: false } as const;
 
+/**
+ * How far below the top of its level a roof's ceiling ends, in cells. The roof is the level's
+ * foreground, at its top, and Foundry fades a foreground only for a surface below it (Q-181).
+ */
+const ROOF_CEILING_GAP_CELLS = 0.02;
+
 /** Gaps between things drawn on a floor up to this many cells are closed in the ceiling (Q-180). */
 const CEILING_GAP_CELLS = 0.5;
 
@@ -178,15 +184,16 @@ export function toFoundryScene(
       })),
     ]);
   /**
-   * A ceiling over an area of floor `i`, from the floor's bottom to its top: it blocks nothing, but
-   * while a token is inside, Foundry fades everything drawn at its top or higher.
+   * A ceiling over an area of floor `i`, from the floor's bottom to `top` (the floor's own): it
+   * blocks nothing, but while a token is inside, Foundry fades every background drawn at its top or
+   * higher, and every foreground above it.
    */
-  const ceiling = (i: number, seed: string, name: string, area: Area) => ({
+  const ceiling = (i: number, seed: string, name: string, area: Area, top = bottomOf(i + 1)) => ({
     _id: foundryId(seed),
     name,
     color: '#c128cc',
     shapes: polygonShapes(area),
-    elevation: { bottom: bottomOf(i), top: bottomOf(i + 1), topInclusive: false },
+    elevation: { bottom: bottomOf(i), top, topInclusive: false },
     levels: allLevels,
     restriction: { enabled: false, type: 'move', priority: 0 },
     visibility: 4,
@@ -323,9 +330,13 @@ export function toFoundryScene(
     // over it while a token is inside (docs/behavior/foundry-levels.md, P15-02).
     for (const roof of roofsOf(floor))
       regions.push(
-        ceiling(i, `ceiling:${roof.id}`, `${floor.name} roof`, [
-          { outer: roof.outline, holes: [] },
-        ]),
+        ceiling(
+          i,
+          `ceiling:${roof.id}`,
+          `${floor.name} roof`,
+          [{ outer: roof.outline, holes: [] }],
+          bottomOf(i + 1) - ROOF_CEILING_GAP_CELLS * distance,
+        ),
       );
     if (i > 0) {
       const area = floorArea(floor, map, sizeOf);
@@ -460,11 +471,13 @@ function shadowReach(e: Element, map: MapState): number {
 /**
  * What a storey's image shows, its openings included (map pixels): the whole map when it has terrain,
  * else its rooms and painted floors and, with narrow gaps between them closed, its paths, objects,
- * free walls, water and stairs with their shadows (Q-180). Roofs have ceilings of their own.
+ * free walls, water and stairs with their shadows (Q-180). Roofs count without their eaves, so a token
+ * beside the house leaves them shut (Q-181).
  */
 function seenArea(floor: Floor, map: MapState, sizeOf: ImageSizeOf): Area {
   if (hasTerrain(floor)) return wholeMap(map);
-  const built = builtArea(floor);
+  const roofs = roofsOf(floor).map((r): Area => [{ outer: r.outline, holes: [] }]);
+  const built = roofs.length > 0 ? unionAll([builtArea(floor), ...roofs]) : builtArea(floor);
   const things: Area[] = [];
   for (const layer of floor.layers) {
     if (!layer.visible) continue;

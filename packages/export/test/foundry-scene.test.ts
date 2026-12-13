@@ -559,7 +559,8 @@ describe('toFoundryScene: edge cases', () => {
     const ceiling = scene.regions.find((r) => r._id === foundryId('ceiling:roof'));
     expect(ceiling).toMatchObject({
       name: 'Upper floor roof',
-      elevation: { bottom: 20, top: 40, topInclusive: false },
+      // Below the roof's image at 40: Foundry does not fade a foreground at its own height (Q-181).
+      elevation: { bottom: 20, top: 39.9, topInclusive: false },
       levels: scene.levels.map((l) => l._id),
     });
     // The roof's outline as drawn (the building), not its eaves; in scene pixels.
@@ -576,5 +577,31 @@ describe('toFoundryScene: edge cases', () => {
       exposure: false,
       culling: false,
     });
+  });
+
+  it('a floor with nothing but a roof fades over the house below (Q-181)', () => {
+    const roofed = (shape: object, unit = 5) => {
+      let m = run(house(), 'room.subtract', { layerId: 'up-main', shape: rect(0, 0, 12, 8) });
+      m = run(m, 'opening.subtract', { layerId: 'up-main', shape: rect(0, 0, 12, 8) });
+      m = run(m, 'roof.add', { id: 'roof', layerId: 'up-main', overhang: 0.5, shape });
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100, gridDistance: unit }).file.scene as {
+        levels: { elevation: { top: number } }[];
+        regions: { name: string; elevation: { top: number }; shapes: { points: number[] }[] }[];
+      };
+      return scene;
+    };
+    const below = (shape: object) => {
+      const { regions } = roofed(shape);
+      expect(regions.filter((r) => r.name.endsWith(' floor'))).toEqual([]); // a roof is no floor
+      const ring = regions.find((r) => r.name === 'Ground floor ceiling')?.shapes[0]?.points ?? [];
+      return [Math.min(...ring), Math.max(...ring)];
+    };
+    expect(below(rect(1, 1, 8, 5))).toEqual([100, 900]); // as the hall, without the eaves
+    expect(below(rect(1, 1, 10, 5))).toEqual([100, 1100]); // a porch beside it
+    // Below the image in other units too.
+    const metres = roofed(rect(1, 1, 8, 5), 1.5);
+    const top = metres.regions.find((r) => r.name === 'Upper floor roof')?.elevation.top ?? 99;
+    expect(top).toBeLessThan(metres.levels[1]?.elevation.top ?? 0);
+    expect(top).toBeGreaterThan((metres.levels[1]?.elevation.top ?? 0) - 0.1);
   });
 });
