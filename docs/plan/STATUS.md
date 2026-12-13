@@ -52,6 +52,9 @@ then measure and decide, Q-169). **Done** 2026-12-12 for version 0.18.1; the sha
 **Version 0.18.2** (2026-12-13), outside a phase: Foundry scenes (Q-173, Q-174, Q-177), floors one by one (Q-178),
 quality of WebP images (Q-175), licences in the app (Q-176).
 
+**Version 0.18.3** (2026-12-13), outside a phase: what fades in Foundry: floors of paths or objects only (Q-180),
+roofs (Q-181), each house by itself (Q-182).
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P19-01 | `recolorPixels` without arrays per pixel, with both tests | approval | done | agent:claude | main | 2026-12-12 |
