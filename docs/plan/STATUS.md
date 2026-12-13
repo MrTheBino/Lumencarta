@@ -49,6 +49,9 @@ references: Q-165). Released as 0.18.0 on 2026-12-12.
 [phase-19-many-colours.md](phase-19-many-colours.md) · plan state: **approved** (2026-12-12; step 1,
 then measure and decide, Q-169). **Done** 2026-12-12 for version 0.18.1; the shader is not built (Q-170).
 
+**Version 0.18.2** (2026-12-13), outside a phase: Foundry scenes (Q-173, Q-174, Q-177), floors one by one (Q-178),
+quality of WebP images (Q-175), licences in the app (Q-176).
+
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
 | P19-01 | `recolorPixels` without arrays per pixel, with both tests | approval | done | agent:claude | main | 2026-12-12 |
