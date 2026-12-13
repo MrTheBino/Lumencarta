@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isLightElement } from '@lumencarta/core';
+  import { DEFAULT_WEBP_QUALITY, isLightElement, type WebpQuality } from '@lumencarta/core';
   import { exportImageSize } from '@lumencarta/render';
   import { AMBIENT_PRESETS } from '../editor/light-options';
   import {
@@ -66,20 +66,36 @@
   const tooLarge = $derived(format === 'webp' && (size.width > WEBP_MAX || size.height > WEBP_MAX));
   const running = $derived(ui.exportProgress !== null);
 
+  /** How strongly WebP images are compressed (Q-175): starts as in the last export. */
+  const lastQuality = untrack(() => ui.settings.webpQuality);
+  let lossless = $state(lastQuality === 'lossless');
+  let quality = $state(lastQuality === 'lossless' ? DEFAULT_WEBP_QUALITY : lastQuality);
+  const compressed = $derived(format === 'webp' || scene);
+  const webpQuality = $derived<WebpQuality>(lossless ? 'lossless' : quality);
+
+  /** The export worked: close the panel, and start with the same quality the next time. */
+  async function finished(): Promise<void> {
+    ui.exportOpen = false;
+    if (compressed && webpQuality !== ui.settings.webpQuality)
+      await controller.saveSettings({ ...ui.settings, webpQuality });
+  }
+
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (format === 'lcscene') {
       const done = await controller.exportSceneWithDialog({
         pixelsPerGrid,
+        quality: webpQuality,
         ...(light === 'none' && { light: false }),
       });
-      if (done) ui.exportOpen = false;
+      if (done) await finished();
       return;
     }
     const result = await controller.exportWithDialog({
       format,
       pixelsPerGrid,
       grid,
+      quality: webpQuality,
       floorId: floorId === '' ? null : floorId,
       ...(roofs && hasRoofs && { roofs: true }),
       ...(tracing && hasTracing && { tracing: true }),
@@ -89,7 +105,7 @@
           ambient: AMBIENT_PRESETS.find((p) => p.id === light)?.ambient ?? 'ffffff',
         }),
     });
-    if (result) ui.exportOpen = false;
+    if (result) await finished();
   }
 </script>
 
@@ -130,6 +146,26 @@
       oninput={() => (maxSide = 'own')}
     />
   </label>
+  {#if compressed}
+    <label>
+      Image quality (1–100)
+      <input
+        type="number"
+        bind:value={quality}
+        min="1"
+        max="100"
+        step="1"
+        required
+        disabled={lossless}
+        title="Lower makes smaller files. 90 is hard to tell from the original"
+        data-testid="export-quality"
+      />
+    </label>
+    <label class="check" title="Every pixel stays exact">
+      <input type="checkbox" bind:checked={lossless} data-testid="export-lossless" /> Without loss (much
+      larger file)
+    </label>
+  {/if}
   {#if (ui.map?.floors.length ?? 0) > 1 && !scene}
     <label>
       Floor
@@ -246,6 +282,9 @@
   .hint strong {
     color: #f0c46a;
     font-weight: normal;
+  }
+  input:disabled {
+    opacity: 0.4;
   }
   progress {
     width: 100%;

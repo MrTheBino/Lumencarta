@@ -43,3 +43,20 @@ doors in the dd2vtt file must sit exactly on the image. DungeonDraft's export is
 - **Stitch tiles in TypeScript:** works but holds the full image in the webview; Rust can stream
   rows to disk.
 - **Separate wall cutting in the exporter:** two implementations could drift apart.
+
+## Addition (2026-12-13, Q-175): WebP with loss
+
+WebP images, also those in a Foundry scene, are written with a quality from 1 to 100, 90 by default, or
+"lossless". Until then they were always without loss.
+
+- **Encoder:** libwebp through the crate `webp` (C code, linked in); `image-webp` stays for "lossless". The
+  web view's own encoder would differ between systems.
+- **Settings:** method 2 and sharp colour conversion. Method 4 gave 4 % smaller files but took 23 s instead
+  of 6 s for a very detailed map of 9728 × 6528 px. Alpha is always exact.
+- **Limit of the format:** lossy WebP holds at most 512 KB of block headers. The same detail at quality 90
+  fits up to 12288 × 12288 px; at 16383 × 16383 px it did not, with any setting. The writer tries a sparing
+  setting once more and then says what to do.
+- **Size** (quality 90, against lossless): 14.3 → 1.9 MB and 7.1 → 0.9 MB for two maps, 80.6 → 17.7 MB for the
+  very detailed one; a scene of three floors 20.9 → 2.5 MB. By eye, 90 is hard to tell from the original;
+  at 75 fine lines in dark areas blur.
+- Writing the file no longer runs on the app's main thread.

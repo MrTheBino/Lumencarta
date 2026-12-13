@@ -3,7 +3,13 @@
  * build), checked here, with defaults for everything missing or broken.
  */
 import { invoke } from '@tauri-apps/api/core';
-import { LIMITS, namedGradientSchema, NEW_MAP_DEFAULTS } from '@lumencarta/core';
+import {
+  DEFAULT_WEBP_QUALITY,
+  LIMITS,
+  namedGradientSchema,
+  NEW_MAP_DEFAULTS,
+  webpQualitySchema,
+} from '@lumencarta/core';
 import { z } from 'zod';
 
 const cells = z.number().int().min(LIMITS.minCells).max(LIMITS.maxCells);
@@ -35,6 +41,8 @@ const settingsSchema = z.object({
   snapAtStart: z.boolean().catch(false).default(false),
   /** Show the floor below faintly under the active floor (phase 12; editor only). */
   floorBelow: z.boolean().catch(true).default(true),
+  /** The quality of WebP images in the last export (Q-175); the export panel starts with it. */
+  webpQuality: webpQualitySchema.catch(DEFAULT_WEBP_QUALITY).default(DEFAULT_WEBP_QUALITY),
   /** The user's own colour gradients (phase 18, Q-163); one broken entry does not lose the others. */
   gradients: z
     .array(z.unknown())

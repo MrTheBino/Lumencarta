@@ -8,9 +8,23 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-176 · Release · The licences of the libraries in the app are not shipped with it
+
+Noticed while adding libwebp (BSD licence): its licence asks that its notice comes with the app. The same holds
+for many other libraries in it (MIT, BSD, Apache: Rust crates, PixiJS, Svelte and others), and so far only
+the fonts are named (Help → About). This is not new, but should be put right.
+
+Options: **(a)** make a file with all notices when building (for example with `cargo about` and a licence tool
+for pnpm), ship it with the app and link it in the About dialog (**recommended**, before the next release);
+**(b)** keep such a file by hand.
+
+Raised by: agent, 2026-12-13.
+
+## Resolved
+
 ### Q-175 · Export · To do: choose how strongly WebP images are compressed
 
-**Wanted** by the maintainer, 2026-12-13; to be built later (decided the same day). WebP exports and `.lcscene` files are very large. The
+**Wanted** by the maintainer, 2026-12-13. WebP exports and `.lcscene` files are very large. The
 quality should be a setting with a good default, for WebP images and for the images in a Foundry scene.
 
 Cause: the app writes WebP without loss only (`image-webp` 0.2 in `src-tauri/src/export.rs`, whose encoder has
@@ -35,7 +49,10 @@ To settle in the plan:
 
 Raised by: maintainer, 2026-12-13.
 
-## Resolved
+**Built** 2026-12-13: quality 1–100 or "lossless", default 90, in the export panel (remembered), in
+`export_foundry_scene` and in the new tool `export_webp`. Decisions and measurements: ADR-0013, addition.
+dd2vtt files still hold a PNG.
+Reference `export-panel.png` (the new fields) approved by the maintainer, 2026-12-13.
 
 ### Q-174 · Foundry · Upper levels hide the view on stairs and under galleries
 

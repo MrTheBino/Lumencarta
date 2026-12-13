@@ -57,7 +57,7 @@ then measure and decide, Q-169). **Done** 2026-12-12 for version 0.18.1; the sha
 | P19-06 | Find out why the abbey takes 21 s without object colours | P19-03 | done (Q-171) | agent:claude | main | 2026-12-12 |
 | P19-07 | Draw once in the hidden app; keep shadows, outlines and copies | Q-171 | done | agent:claude | main | 2026-12-12 |
 | P19-08 | Pictures do not depend on earlier ones (Q-172) | – | done | agent:claude | main | 2026-12-12 |
-| P19-05 | Release 0.18.1, ordered by the maintainer | P19-03 | in-progress | maintainer | main | 2026-12-12 |
+| P19-05 | Release 0.18.1, ordered by the maintainer | P19-03 | done | maintainer | main | 2026-12-12 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -86,7 +86,7 @@ export async function chooseExportPath(
   format: keyof typeof EXPORT_FILTERS,
   suggestedName: string,
 ): Promise<string | null> {
-  if (!isTauri()) return null;
+  if (!isTauri()) return `${suggestedName}.${format}`; // the browser build keeps it in memory
   const path = await save({
     filters: [{ ...EXPORT_FILTERS[format], extensions: [...EXPORT_FILTERS[format].extensions] }],
     defaultPath: `${suggestedName}.${format}`,

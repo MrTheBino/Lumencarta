@@ -56,6 +56,8 @@ struct Job {
     sink: Option<Sink>,
     /// dd2vtt: the JSON without the image value (ends with `"image":"`).
     dd2vtt_head: Option<String>,
+    /// WebP: 1 (smallest) to 100 (best); None: without loss.
+    quality: Option<u8>,
 }
 
 impl Job {
@@ -81,7 +83,8 @@ pub struct Exports {
 }
 
 impl Exports {
-    /// Starts an export to `path`. For dd2vtt, `dd2vtt` is the file's JSON with an empty image.
+    /// Starts an export to `path`. For dd2vtt, `dd2vtt` is the file's JSON with an empty image. For
+    /// WebP, `quality` is 1 to 100, or None for an image without loss (Q-175).
     pub fn begin(
         &self,
         path: String,
@@ -89,7 +92,11 @@ impl Exports {
         width: u32,
         height: u32,
         dd2vtt: Option<String>,
+        quality: Option<u8>,
     ) -> Result<u64, String> {
+        if quality.is_some_and(|q| !(1..=100).contains(&q)) {
+            return Err("The WebP quality must be between 1 and 100.".into());
+        }
         if !path.to_lowercase().ends_with(format.extension()) {
             return Err(format!(
                 "The file name must end in {}: {path}",
@@ -163,6 +170,7 @@ impl Exports {
                     rows: 0,
                     sink: Some(sink),
                     dd2vtt_head,
+                    quality,
                 },
             );
         Ok(id)
@@ -243,6 +251,59 @@ impl Exports {
     }
 }
 
+/// WebP with loss. The alpha channel stays exact: floors of a scene would get fringes otherwise.
+///
+/// The format holds at most 512 KB of block headers, and the encoder fails beyond that. Measured on a
+/// very detailed map at quality 90: the fast setting fits up to 12288 × 12288 px; the second one needs
+/// fewer headers and takes longer; at the largest size the format allows, neither may fit.
+fn encode_lossy(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    alpha: bool,
+    quality: u8,
+) -> Result<webp::WebPMemory, String> {
+    let mut config =
+        webp::WebPConfig::new().map_err(|()| "Cannot start the WebP encoder.".to_string())?;
+    config.quality = f32::from(quality);
+    config.alpha_quality = 100;
+    config.thread_level = 1;
+    // Keeps thin coloured lines sharp; WebP stores colour at half the resolution.
+    config.use_sharp_yuv = 1;
+    let layout = if alpha {
+        webp::PixelLayout::Rgba
+    } else {
+        webp::PixelLayout::Rgb
+    };
+    let mut encode = |method, partition_limit| {
+        config.method = method;
+        config.partition_limit = partition_limit;
+        webp::Encoder::new(pixels, layout, width, height)
+            .encode_advanced(&config)
+            .map_err(|e| format!("{e:?}"))
+    };
+    encode(2, 0)
+        .or_else(|e| {
+            if e.contains(HEADERS_FULL) {
+                encode(4, 100)
+            } else {
+                Err(e)
+            }
+        })
+        .map_err(|e| webp_problem(&e, width, height))
+}
+
+/// libwebp's name for "more than 512 KB of block headers".
+const HEADERS_FULL: &str = "PARTITION0_OVERFLOW";
+
+fn webp_problem(error: &str, width: u32, height: u32) -> String {
+    if error.contains(HEADERS_FULL) {
+        format!("The image of {width}×{height} px has too much detail for a compressed WebP. Lower the pixels per grid cell, or export without loss.")
+    } else {
+        format!("Cannot encode the WebP: {error}")
+    }
+}
+
 fn finish_job(job: &mut Job) -> Result<u64, String> {
     if job.rows != job.height {
         return Err(format!(
@@ -259,18 +320,24 @@ fn finish_job(job: &mut Job) -> Result<u64, String> {
             let file =
                 File::create(&tmp).map_err(|e| format!("Cannot write {}: {e}", tmp.display()))?;
             let mut out = BufWriter::new(file);
-            image_webp::WebPEncoder::new(&mut out)
-                .encode(
-                    &rgb,
-                    job.width,
-                    job.height,
-                    if job.format == Format::WebpAlpha {
-                        image_webp::ColorType::Rgba8
-                    } else {
-                        image_webp::ColorType::Rgb8
-                    },
-                )
-                .map_err(|e| format!("Cannot encode the WebP: {e}"))?;
+            let alpha = job.format == Format::WebpAlpha;
+            match job.quality {
+                Some(quality) => out
+                    .write_all(&encode_lossy(&rgb, job.width, job.height, alpha, quality)?)
+                    .map_err(|e| format!("Cannot write the WebP: {e}"))?,
+                None => image_webp::WebPEncoder::new(&mut out)
+                    .encode(
+                        &rgb,
+                        job.width,
+                        job.height,
+                        if alpha {
+                            image_webp::ColorType::Rgba8
+                        } else {
+                            image_webp::ColorType::Rgb8
+                        },
+                    )
+                    .map_err(|e| format!("Cannot encode the WebP: {e}"))?,
+            }
             out.flush()
                 .map_err(|e| format!("Cannot write the WebP: {e}"))?;
         }
@@ -371,7 +438,7 @@ mod tests {
         let path = d.join("map.png");
         let exports = Exports::default();
         let id = exports
-            .begin(path.to_string_lossy().into(), Format::Png, 3, 2, None)
+            .begin(path.to_string_lossy().into(), Format::Png, 3, 2, None, None)
             .unwrap();
         let all = rows();
         assert_eq!(exports.rows(id, &all[..12]).unwrap(), 1);
@@ -405,6 +472,7 @@ mod tests {
                 3,
                 2,
                 Some(json),
+                None,
             )
             .unwrap();
         exports.rows(id, &rows()).unwrap();
@@ -429,7 +497,14 @@ mod tests {
         let path = d.join("map.webp");
         let exports = Exports::default();
         let id = exports
-            .begin(path.to_string_lossy().into(), Format::Webp, 3, 2, None)
+            .begin(
+                path.to_string_lossy().into(),
+                Format::Webp,
+                3,
+                2,
+                None,
+                None,
+            )
             .unwrap();
         exports.rows(id, &rows()).unwrap();
         exports.finish(id).unwrap();
@@ -444,7 +519,14 @@ mod tests {
         let path = d.join("floor.webp");
         let exports = Exports::default();
         let id = exports
-            .begin(path.to_string_lossy().into(), Format::WebpAlpha, 3, 2, None)
+            .begin(
+                path.to_string_lossy().into(),
+                Format::WebpAlpha,
+                3,
+                2,
+                None,
+                None,
+            )
             .unwrap();
         let mut rgba = rows();
         rgba[3] = 0; // the first pixel transparent
@@ -465,22 +547,26 @@ mod tests {
         let p = |n: &str| d.join(n).to_string_lossy().into_owned();
         let exports = Exports::default();
         assert!(exports
-            .begin(p("a.jpg"), Format::Png, 3, 2, None)
+            .begin(p("a.jpg"), Format::Png, 3, 2, None, None)
             .unwrap_err()
             .contains(".png"));
         assert!(exports
-            .begin(p("a.webp"), Format::Webp, 20_000, 2, None)
+            .begin(p("a.webp"), Format::Webp, 20_000, 2, None, None)
             .unwrap_err()
             .contains("16383"));
-        assert!(exports.begin(p("a.png"), Format::Png, 0, 2, None).is_err());
         assert!(exports
-            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, None)
+            .begin(p("a.png"), Format::Png, 0, 2, None, None)
             .is_err());
         assert!(exports
-            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, Some("{}".into()))
+            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, None, None)
+            .is_err());
+        assert!(exports
+            .begin(p("a.dd2vtt"), Format::Dd2vtt, 3, 2, Some("{}".into()), None)
             .is_err());
 
-        let id = exports.begin(p("a.png"), Format::Png, 3, 2, None).unwrap();
+        let id = exports
+            .begin(p("a.png"), Format::Png, 3, 2, None, None)
+            .unwrap();
         assert!(exports
             .rows(id, &[0; 5])
             .unwrap_err()
@@ -493,10 +579,126 @@ mod tests {
         assert!(exports.finish(id).unwrap_err().contains("1 of 2 rows"));
         assert!(exports.finish(id).is_err(), "a failed export is gone");
 
-        let id = exports.begin(p("b.png"), Format::Png, 3, 2, None).unwrap();
+        let id = exports
+            .begin(p("b.png"), Format::Png, 3, 2, None, None)
+            .unwrap();
         exports.cancel(id);
         exports.cancel(999);
         assert!(exports.rows(id, &rows()).is_err());
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0, "no files left");
+    }
+
+    /// A soft gradient with fine irregular grain, like a map's textures, and a hard-edged see-through
+    /// corner.
+    fn picture(w: u32, h: u32) -> Vec<u8> {
+        (0..h)
+            .flat_map(|y| (0..w).map(move |x| (x, y)))
+            .flat_map(|(x, y)| {
+                let a = if x < w / 4 && y < h / 4 { 0 } else { 255 };
+                let mut n = x.wrapping_mul(0x9E37_79B9) ^ y.wrapping_mul(0x85EB_CA6B);
+                n = (n ^ (n >> 15)).wrapping_mul(0x2C1B_3C6D);
+                let noise = ((n ^ (n >> 12)) % 13) as u8;
+                [
+                    (x * 200 / w) as u8 + noise,
+                    (y * 200 / h) as u8 + noise,
+                    90 + noise,
+                    a,
+                ]
+            })
+            .collect()
+    }
+
+    fn export(dir: &std::path::Path, name: &str, format: Format, quality: Option<u8>) -> Vec<u8> {
+        let (w, h) = (256, 192);
+        let path = dir.join(name);
+        let exports = Exports::default();
+        let id = exports
+            .begin(path.to_string_lossy().into(), format, w, h, None, quality)
+            .unwrap();
+        exports.rows(id, &picture(w, h)).unwrap();
+        exports.finish(id).unwrap();
+        std::fs::read(&path).unwrap()
+    }
+
+    fn pixels(bytes: &[u8]) -> Vec<u8> {
+        let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut out = vec![0; decoder.output_buffer_size().unwrap()];
+        decoder.read_image(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn webp_quality_makes_files_smaller_and_stays_close() {
+        let d = dir("webp-quality");
+        let exact = export(&d, "exact.webp", Format::Webp, None);
+        let good = export(&d, "good.webp", Format::Webp, Some(90));
+        let small = export(&d, "small.webp", Format::Webp, Some(40));
+        assert!(
+            good.len() * 2 < exact.len(),
+            "{} vs {}",
+            good.len(),
+            exact.len()
+        );
+        assert!(small.len() < good.len());
+        let source: Vec<u8> = picture(256, 192)
+            .chunks(4)
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        assert_eq!(pixels(&exact), source, "without loss: every value the same");
+        let off = |bytes: &[u8]| {
+            pixels(bytes)
+                .iter()
+                .zip(&source)
+                .map(|(a, b)| f64::from(a.abs_diff(*b)))
+                .sum::<f64>()
+                / source.len() as f64
+        };
+        assert!(off(&good) < 3.0, "mean difference {}", off(&good));
+        assert!(off(&good) < off(&small));
+    }
+
+    #[test]
+    fn webp_with_loss_keeps_the_alpha_exactly() {
+        let d = dir("webp-quality-alpha");
+        let out = pixels(&export(&d, "floor.webp", Format::WebpAlpha, Some(50)));
+        let source = picture(256, 192);
+        assert_eq!(out.len(), source.len());
+        assert!(out
+            .iter()
+            .skip(3)
+            .step_by(4)
+            .eq(source.iter().skip(3).step_by(4)));
+    }
+
+    #[test]
+    fn refuses_a_quality_outside_its_range() {
+        let d = dir("webp-quality-range");
+        for q in [0, 101] {
+            let e = Exports::default()
+                .begin(
+                    d.join("a.webp").to_string_lossy().into(),
+                    Format::Webp,
+                    3,
+                    2,
+                    None,
+                    Some(q),
+                )
+                .unwrap_err();
+            assert!(e.contains("between 1 and 100"));
+        }
+    }
+
+    #[test]
+    fn says_what_to_do_when_the_format_is_full() {
+        let full = format!(
+            "{:?}",
+            webp::WebPEncodingError::VP8_ENC_ERROR_PARTITION0_OVERFLOW
+        );
+        assert!(
+            full.contains(HEADERS_FULL),
+            "the crate still names it so: {full}"
+        );
+        assert!(webp_problem(&full, 16_383, 16_383).contains("without loss"));
+        assert!(webp_problem("OUT_OF_MEMORY", 1, 1).contains("OUT_OF_MEMORY"));
     }
 }

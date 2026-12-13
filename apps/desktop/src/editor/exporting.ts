@@ -1,4 +1,4 @@
-import { toBase64, type MapState } from '@lumencarta/core';
+import { DEFAULT_WEBP_QUALITY, toBase64, type MapState, type WebpQuality } from '@lumencarta/core';
 import type { PlannedFile } from '@lumencarta/ddpack';
 import { serializeDd2vtt, toDd2vtt, toFoundryScene } from '@lumencarta/export';
 import { exportImageSize, renderMapImage, type TextureCache } from '@lumencarta/render';
@@ -29,6 +29,8 @@ export interface ExportRequest {
   readonly roofs?: boolean;
   /** Draw the floor's tracing image under the map (default off every time, Q-161). */
   readonly tracing?: boolean | undefined;
+  /** WebP: how strongly the image is compressed (Q-175). */
+  readonly quality?: WebpQuality | undefined;
 }
 
 export interface ExportResult {
@@ -46,6 +48,8 @@ export interface ExportSink {
     width: number,
     height: number,
     dd2vtt: string | null,
+    /** WebP only; null: without loss. */
+    quality: number | null,
   ): Promise<number>;
   rows(id: number, rgba: Uint8Array): Promise<void>;
   finish(id: number): Promise<number>;
@@ -58,8 +62,8 @@ export interface ExportSink {
 }
 
 export const tauriExportSink: ExportSink = {
-  begin: (path, format, width, height, dd2vtt) =>
-    invoke<number>('export_begin', { path, format, width, height, dd2vtt }),
+  begin: (path, format, width, height, dd2vtt, quality) =>
+    invoke<number>('export_begin', { path, format, width, height, dd2vtt, quality }),
   rows: async (id, rgba) => {
     await invoke('export_rows', rgba, { headers: { 'x-export-id': String(id) } });
   },
@@ -83,6 +87,7 @@ export class MemoryExportSink implements ExportSink {
     height: number;
     rgba: Uint8Array;
     dd2vtt: string | null;
+    quality: number | null;
   } | null = null;
   #open: {
     path: string;
@@ -91,6 +96,7 @@ export class MemoryExportSink implements ExportSink {
     height: number;
     rgba: Uint8Array;
     dd2vtt: string | null;
+    quality: number | null;
     offset: number;
   } | null = null;
 
@@ -100,6 +106,7 @@ export class MemoryExportSink implements ExportSink {
     width: number,
     height: number,
     dd2vtt: string | null,
+    quality: number | null,
   ): Promise<number> {
     this.#open = {
       path,
@@ -107,6 +114,7 @@ export class MemoryExportSink implements ExportSink {
       width,
       height,
       dd2vtt,
+      quality,
       rgba: new Uint8Array(width * height * 4),
       offset: 0,
     };
@@ -152,6 +160,10 @@ export class MemoryExportSink implements ExportSink {
     return Promise.resolve();
   }
 }
+
+/** The quality as the writer takes it: null is without loss. */
+const sinkQuality = (quality: WebpQuality = DEFAULT_WEBP_QUALITY): number | null =>
+  quality === 'lossless' ? null : quality;
 
 /** Largest export tile: the GPU's texture limit, at most 4096 (ADR-0013). */
 export function maxTileSize(renderer: Renderer): number {
@@ -277,7 +289,14 @@ export async function exportMap(
           }),
         )
       : null;
-  const id = await sink.begin(request.path, request.format, size.width, size.height, dd2vtt);
+  const id = await sink.begin(
+    request.path,
+    request.format,
+    size.width,
+    size.height,
+    dd2vtt,
+    request.format === 'webp' ? sinkQuality(request.quality) : null,
+  );
   try {
     await renderMapImage(
       renderer,
@@ -318,6 +337,8 @@ export interface SceneExportRequest {
   readonly light?: boolean;
   /** Tests: smaller tiles than the GPU allows. */
   readonly maxTile?: number;
+  /** How strongly the floors' images are compressed (Q-175). */
+  readonly quality?: WebpQuality | undefined;
   /** The Lumencarta version written into scene.json. */
   readonly app?: string;
 }
@@ -369,6 +390,7 @@ export async function exportFoundryScene(
       size.width,
       size.height,
       null,
+      sinkQuality(request.quality),
     );
     try {
       await renderMapImage(

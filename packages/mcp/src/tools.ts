@@ -1,4 +1,10 @@
-import { createExampleMap, type ExtensionRegistry, type SessionRequest } from '@lumencarta/core';
+import {
+  createExampleMap,
+  DEFAULT_WEBP_QUALITY,
+  webpQualitySchema,
+  type ExtensionRegistry,
+  type SessionRequest,
+} from '@lumencarta/core';
 import { z } from 'zod';
 
 /** Sends one session request to wherever the map lives (headless session or the running app). */
@@ -401,6 +407,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
       shape: shortSessionResult,
     }),
     exportTool('png', resolvePath),
+    exportTool('webp', resolvePath),
     sessionTool({
       name: 'export_foundry_scene',
       title: 'Export a Foundry scene with levels',
@@ -415,14 +422,16 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         pixelsPerGrid: z.number().min(16).max(1024).optional(),
         gridDistance: z.number().positive().optional(),
         light: z.boolean().optional().describe("Bake each floor's light (default true)"),
+        quality: QUALITY,
       }),
-      toRequest: ({ path, pixelsPerGrid, gridDistance, light }) => ({
+      toRequest: ({ path, pixelsPerGrid, gridDistance, light, quality }) => ({
         op: 'export',
         path: resolvePath(String(path)),
         format: 'lcscene',
         pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
         gridDistance: typeof gridDistance === 'number' ? gridDistance : 5,
         light: light !== false,
+        ...(quality !== undefined && { quality: webpQualitySchema.parse(quality) }),
       }),
     }),
     exportTool('dd2vtt', resolvePath),
@@ -435,16 +444,30 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
  * Export tools (ADR-0013): they render the map image in the running editor, or without it in the
  * hidden app (ADR-0017).
  */
-function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => string): ToolSpec {
+/** How WebP images are written (Q-175). */
+const QUALITY = webpQualitySchema
+  .optional()
+  .describe(
+    `Quality of the WebP images: 1 (smallest file) to 100 (best picture), default ${String(DEFAULT_WEBP_QUALITY)}; "lossless" keeps every pixel and makes the file many times larger`,
+  );
+
+function exportTool(
+  format: 'png' | 'webp' | 'dd2vtt',
+  resolvePath: (path: string) => string,
+): ToolSpec {
   const dd2vtt = format === 'dd2vtt';
   return sessionTool({
     name: `export_${format}`,
-    title: dd2vtt ? 'Export Universal VTT (.dd2vtt)' : 'Export PNG',
+    title: dd2vtt
+      ? 'Export Universal VTT (.dd2vtt)'
+      : `Export ${format === 'webp' ? 'WebP' : 'PNG'}`,
     description:
       (dd2vtt
         ? 'Exports the map as Universal VTT (.dd2vtt) for Foundry VTT: the map image plus walls, doors, windows and lights of the visible layers of one floor. Secret doors are written as walls; windows as doors (dd2vtt has no window type). ' +
           'Lights become Foundry lights (dim radius = range, bright = half); with set_lighting foundry "vision" (default) they are weak, so the baked light is not doubled. '
-        : 'Exports the map as a PNG image (visible layers of one floor). ') +
+        : format === 'webp'
+          ? 'Exports the map as a WebP image (visible layers of one floor), much smaller than a PNG; at most 16383 px per side. '
+          : 'Exports the map as a PNG image (visible layers of one floor), every pixel exact. ') +
       'Works with or without the editor running (without it, the app renders hidden). Large maps take a while. ' +
       `Returns the file path, image size and file size.\n\nExample: {"path":"exports/crypt.${format}","pixelsPerGrid":${dd2vtt ? '140' : '256'}}`,
     inputSchema: z.object({
@@ -476,8 +499,19 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
         .boolean()
         .optional()
         .describe("Draw the floor's tracing image under the map (default false)"),
+      ...(format === 'webp' && { quality: QUALITY }),
     }),
-    toRequest: ({ path, pixelsPerGrid, grid, floorId, light, ambient, roofs, tracing }) => ({
+    toRequest: ({
+      path,
+      pixelsPerGrid,
+      grid,
+      floorId,
+      light,
+      ambient,
+      roofs,
+      tracing,
+      quality,
+    }) => ({
       op: 'export',
       path: resolvePath(String(path)),
       format,
@@ -488,6 +522,7 @@ function exportTool(format: 'png' | 'dd2vtt', resolvePath: (path: string) => str
       ambient: typeof ambient === 'string' ? ambient : null,
       roofs: roofs === true,
       ...(tracing === true && { tracing }),
+      ...(quality !== undefined && { quality: webpQualitySchema.parse(quality) }),
     }),
   });
 }

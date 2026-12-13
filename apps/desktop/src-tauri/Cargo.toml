@@ -25,6 +25,8 @@ sha2 = "0.10"
 png = "0.18"
 base64 = "0.22"
 image-webp = "0.2"
+# libwebp, for WebP with loss (image-webp writes without loss only).
+webp = { version = "0.3", default-features = false }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["net", "sync", "time", "macros", "rt", "rt-multi-thread"] }

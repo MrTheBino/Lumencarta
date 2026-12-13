@@ -379,8 +379,9 @@ fn export_begin(
     width: u32,
     height: u32,
     dd2vtt: Option<String>,
+    quality: Option<u8>,
 ) -> Result<u64, String> {
-    exports.begin(path, format, width, height, dd2vtt)
+    exports.begin(path, format, width, height, dd2vtt, quality)
 }
 
 /// Appends whole RGBA rows (raw request body; header `x-export-id`).
@@ -399,7 +400,8 @@ fn export_rows(exports: tauri::State<'_, export::Exports>, request: tauri::ipc::
 }
 
 /// Completes the export file; returns its size in bytes.
-#[tauri::command]
+// Not on the main thread: compressing a large WebP takes seconds, and the window would stand still.
+#[tauri::command(async)]
 fn export_finish(exports: tauri::State<'_, export::Exports>, id: u64) -> Result<u64, String> {
     exports.finish(id)
 }

@@ -69,6 +69,7 @@ describe('MCP tools', () => {
         'open_map',
         'save_map',
         'export_png',
+        'export_webp',
         'export_dd2vtt',
         'export_foundry_scene',
         'bake_preview',
@@ -302,6 +303,38 @@ describe('MCP tools', () => {
         roofs: true,
       },
     ]);
+    await other.close();
+  });
+
+  it('WebP and scene exports take a quality; without one the app uses its default (Q-175)', async () => {
+    const requests: Record<string, unknown>[] = [];
+    const server = createServer({
+      registry: createBuiltinRegistry(),
+      call: (request) => {
+        requests.push(request);
+        return Promise.resolve({ ok: true });
+      },
+      mode: () => 'live',
+      resolvePath: (p) => p,
+    });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    const other = new Client({ name: 'test', version: '1.0.0' });
+    await Promise.all([server.connect(s), other.connect(c)]);
+    const send = (name: string, args: Record<string, unknown>) =>
+      other.callTool({ name, arguments: args });
+    await send('export_webp', { path: 'a.webp', quality: 75 });
+    await send('export_webp', { path: 'b.webp', quality: 'lossless' });
+    await send('export_foundry_scene', { path: 'c.lcscene', quality: 60 });
+    await send('export_foundry_scene', { path: 'd.lcscene' });
+    expect(requests.map((r) => [r['format'], r['quality']])).toEqual([
+      ['webp', 75],
+      ['webp', 'lossless'],
+      ['lcscene', 60],
+      ['lcscene', undefined],
+    ]);
+    for (const quality of [0, 101, 'best'])
+      expect((await send('export_webp', { path: 'e.webp', quality })).isError).toBe(true);
+    expect(requests).toHaveLength(4);
     await other.close();
   });
 

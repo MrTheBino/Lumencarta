@@ -259,6 +259,7 @@ describe('handleSessionRequest', () => {
         ambient: null,
         gridDistance: 5,
         roofs: false,
+        quality: 90,
       },
     ]);
     expect(await handleSessionRequest(session, { ...request, pixelsPerGrid: 5000 })).toMatchObject({

@@ -145,6 +145,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   (a `.lcscene` file, imported in Foundry with the Lumencarta importer module). Each floor becomes a
   level with its own image, walls, doors and lights; stairs, ladders and trapdoors let tokens
   change floors; tokens do not see through floors, but through openings.
+- Scenes and `export_webp` take `quality` (1–100, default 90): leave it out unless the user wants
+  smaller files (75) or exact ones ("lossless", many times larger).
 
 ## Building a big map with a script
 

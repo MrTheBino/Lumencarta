@@ -102,9 +102,12 @@ export {
   type SessionSnapshot,
 } from './session/session';
 export {
+  DEFAULT_WEBP_QUALITY,
   handleSessionRequest,
   SESSION_PROTOCOL_VERSION,
   sessionRequestSchema,
+  webpQualitySchema,
+  type WebpQuality,
   type ExportSessionRequest,
   type PreviewSessionRequest,
   type SessionHostHandlers,

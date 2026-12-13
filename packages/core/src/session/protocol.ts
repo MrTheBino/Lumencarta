@@ -7,6 +7,15 @@ import type { EditorSession } from './session';
  */
 export const SESSION_PROTOCOL_VERSION = 1;
 
+/**
+ * How WebP images are written (Q-175): a quality from 1 (smallest file) to 100 (best picture), or
+ * "lossless", where every pixel stays the same and the file is many times larger.
+ */
+export const webpQualitySchema = z.union([z.literal('lossless'), z.number().int().min(1).max(100)]);
+export type WebpQuality = z.infer<typeof webpQualitySchema>;
+/** About an eighth of the size without loss or less, and hard to tell from it by eye (measured). */
+export const DEFAULT_WEBP_QUALITY = 90;
+
 export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('getState') }),
   z.object({
@@ -59,6 +68,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
     roofs: z.boolean().default(false),
     /** Draw the floor's tracing image under the map (not lcscene). */
     tracing: z.boolean().optional(),
+    /** How WebP images are compressed (webp, lcscene). */
+    quality: webpQualitySchema.default(DEFAULT_WEBP_QUALITY),
   }),
   z.object({
     op: z.literal('preview'),

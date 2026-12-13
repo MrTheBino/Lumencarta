@@ -10,6 +10,7 @@ describe('app settings', () => {
       gridAtStart: true,
       snapAtStart: false,
       floorBelow: true,
+      webpQuality: 90,
       gradients: [],
     });
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
@@ -30,6 +31,7 @@ describe('app settings', () => {
       gridAtStart: true,
       snapAtStart: true,
       floorBelow: true,
+      webpQuality: 90,
       gradients: [],
     });
     expect(parseSettings({ floorBelow: false }).floorBelow).toBe(false);
@@ -52,6 +54,13 @@ describe('app settings', () => {
     expect(parseSettings(await host.load())).toEqual(next);
     items.set('lumencarta.settings', '{');
     expect(await host.load()).toBeNull();
+  });
+
+  it('keep the quality of the last export, within its range (Q-175)', () => {
+    for (const good of [1, 75, 100, 'lossless'])
+      expect(parseSettings({ webpQuality: good }).webpQuality).toBe(good);
+    for (const bad of [0, 101, 80.5, 'best', null])
+      expect(parseSettings({ webpQuality: bad }).webpQuality).toBe(90);
   });
 
   it('keep the saved gradients and drop only the broken ones (Q-163)', () => {

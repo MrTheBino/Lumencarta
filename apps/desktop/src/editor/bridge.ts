@@ -39,6 +39,7 @@ export function appHandlers(controller: EditorController): SessionHostHandlers {
               pixelsPerGrid,
               gridDistance,
               light: r.light,
+              quality: r.quality,
             })
           : await controller.exportMap({
               ...rest,
