@@ -95,6 +95,11 @@ export async function chooseExportPath(
   return path.toLowerCase().endsWith(`.${format}`) ? path : `${path}.${format}`;
 }
 
+/** Which of these files exist already (none in the browser build). */
+export function existingFiles(paths: readonly string[]): Promise<string[]> {
+  return isTauri() ? invoke<string[]>('existing_files', { paths }) : Promise.resolve([]);
+}
+
 /** Asks where to write a plugin export. Adds the extension if the user left it out. */
 export async function choosePluginExportPath(
   extension: string,

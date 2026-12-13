@@ -55,8 +55,9 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    the area has them).
    **Ceilings** (since 2026-12-13, Q-174): every floor with another above it also gets one region with a
    `defineSurface` behavior (`placement: "top"`, occlusion only), from its bottom to its top, over its
-   rooms and painted floors with their openings. Upper levels fade only while a token is under a
-   surface, and the floor surfaces leave out the openings.
+   rooms and painted floors and over all that the floors above draw, openings included. Upper levels
+   fade only while a token is under a surface, and the floor surfaces leave out the openings. A floor
+   with terrain draws the whole map, so its surface is the whole map (Q-177).
 8. **Built by a pure function** `toFoundryScene(map, options)` in `packages/export` (scene.json data
    and the list of images to render); the app renders the images (like the PNG export) and writes
    the package with the pack writer. MCP `export_foundry_scene` uses the same path (the hidden app

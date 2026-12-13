@@ -38,6 +38,12 @@
   }
   let grid = $state(false);
   let floorId = $state(untrack(() => ui.map?.floors[0]?.id ?? ''));
+  /** Every floor to a file of its own, instead of a floor's ID. */
+  const EACH = 'each';
+  /** A Foundry scene: every floor as a level, each as its own scene, or one floor's ID. */
+  let sceneFloors = $state('all');
+  const several = $derived((ui.map?.floors.length ?? 0) > 1);
+  const each = $derived(several && (scene ? sceneFloors : floorId) === EACH);
   /** Light in the image: as the map has it, without, or with a day or night ambient light. */
   let light = $state<'map' | 'none' | (typeof AMBIENT_PRESETS)[number]['id']>('map');
   const hasLight = $derived(
@@ -57,7 +63,10 @@
   /** The tracing image (ADR-0028): off every time, so no bought picture goes out by accident. */
   let tracing = $state(false);
   const hasTracing = $derived(
-    (ui.map?.floors.find((f) => f.id === floorId) ?? ui.map?.floors[0])?.tracing !== undefined,
+    (each
+      ? ui.map?.floors.some((f) => f.tracing !== undefined)
+      : (ui.map?.floors.find((f) => f.id === floorId) ?? ui.map?.floors[0])?.tracing !==
+        undefined) === true,
   );
 
   const size = $derived(
@@ -82,21 +91,10 @@
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (format === 'lcscene') {
-      const done = await controller.exportSceneWithDialog({
-        pixelsPerGrid,
-        quality: webpQuality,
-        ...(light === 'none' && { light: false }),
-      });
-      if (done) await finished();
-      return;
-    }
-    const result = await controller.exportWithDialog({
-      format,
+    const image = {
       pixelsPerGrid,
       grid,
       quality: webpQuality,
-      floorId: floorId === '' ? null : floorId,
       ...(roofs && hasRoofs && { roofs: true }),
       ...(tracing && hasTracing && { tracing: true }),
       ...(light === 'none' && { light: false }),
@@ -104,6 +102,26 @@
         light !== 'map' && {
           ambient: AMBIENT_PRESETS.find((p) => p.id === light)?.ambient ?? 'ffffff',
         }),
+    };
+    if (each) {
+      if (await controller.exportFloorsWithDialog({ format, floorId: null, ...image }))
+        await finished();
+      return;
+    }
+    if (format === 'lcscene') {
+      const done = await controller.exportSceneWithDialog({
+        pixelsPerGrid,
+        quality: webpQuality,
+        ...(several && sceneFloors !== 'all' && { floorId: sceneFloors }),
+        ...(light === 'none' && { light: false }),
+      });
+      if (done) await finished();
+      return;
+    }
+    const result = await controller.exportWithDialog({
+      ...image,
+      format,
+      floorId: floorId === '' ? null : floorId,
     });
     if (result) await finished();
   }
@@ -166,13 +184,25 @@
       larger file)
     </label>
   {/if}
-  {#if (ui.map?.floors.length ?? 0) > 1 && !scene}
+  {#if several && scene}
+    <label>
+      Floors
+      <select bind:value={sceneFloors} data-testid="export-scene-floors">
+        <option value="all">All as levels of one scene</option>
+        <option value={EACH}>Each as a scene of its own</option>
+        {#each ui.map?.floors ?? [] as floor (floor.id)}
+          <option value={floor.id}>Only: {floor.name}</option>
+        {/each}
+      </select>
+    </label>
+  {:else if several}
     <label>
       Floor
-      <select bind:value={floorId}>
+      <select bind:value={floorId} data-testid="export-floor">
         {#each ui.map?.floors ?? [] as floor (floor.id)}
           <option value={floor.id}>{floor.name}</option>
         {/each}
+        <option value={EACH}>Every floor (one file each)</option>
       </select>
     </label>
   {/if}
@@ -210,8 +240,12 @@
       Walls and doors of the visible layers are included; Foundry draws its own grid.
     {/if}
     {#if scene}
-      One image per floor, with walls, doors, lights, stairs and floors as levels. Import it in
-      Foundry V14 with the Lumencarta importer module.
+      {#if several && sceneFloors !== 'all'}
+        A scene with one level, without stairs to other floors.
+      {:else}
+        One image per floor, with walls, doors, lights, stairs and floors as levels.
+      {/if}
+      Import it in Foundry V14 with the Lumencarta importer module.
     {/if}
     {#if tooLarge}
       <strong>WebP allows at most {WEBP_MAX} px per side: lower the pixels per grid cell.</strong>

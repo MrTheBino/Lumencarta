@@ -213,7 +213,7 @@ describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
 
   it('a storey with openings of its own has a ceiling over them too; its courtyard stays open', () => {
     let m = run(house(), 'floor.add', { id: 'attic', layerId: 'attic-main', name: 'Attic' });
-    m = run(m, 'room.add', { id: 'top', layerId: 'attic-main', shape: rect(1, 1, 4, 3) });
+    m = run(m, 'room.add', { id: 'top', layerId: 'attic-main', shape: rect(4, 1, 4, 3) });
     m = run(m, 'room.subtract', { layerId: 'up-main', shape: rect(3, 3, 1, 1) });
     const scene = toFoundryScene(m, { pixelsPerGrid: 100 }).file.scene as {
       regions: { name: string; elevation: unknown; shapes: { hole: boolean }[] }[];
@@ -224,6 +224,56 @@ describe('toFoundryScene (ADR-0020, docs/behavior/foundry-levels.md)', () => {
       // The courtyard is a hole; the stairwell is not.
       ['Upper floor ceiling', { bottom: 20, top: 40, topInclusive: false }, [false, true]],
     ]);
+  });
+
+  describe('storeys drawn on terrain (Q-177)', () => {
+    const areas = (m: MapState) => {
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100 }).file.scene as {
+        regions: { name: string; shapes: { points: number[]; hole: boolean }[] }[];
+      };
+      return Object.fromEntries(
+        scene.regions
+          .filter((r) => /(floor|ceiling)$/.test(r.name))
+          .map((r) => [
+            r.name,
+            r.shapes.reduce((sum, s) => {
+              const outer = Array.from({ length: s.points.length / 2 }, (_, i) => ({
+                x: (s.points[2 * i] ?? 0) / 100,
+                y: (s.points[2 * i + 1] ?? 0) / 100,
+              }));
+              const cells = areaOf([{ outer, holes: [] }]);
+              return sum + (s.hole ? -cells : cells);
+            }, 0),
+          ]),
+      );
+    };
+    const grass = { texture: { builtin: 'terrain-grass' } };
+
+    it('terrain on an upper floor covers the whole map, not only a carpet painted on it', () => {
+      let m = house(); // 12 × 8 cells
+      m = run(m, 'floor.add', { id: 'top', layerId: 'top-main', name: 'Top' });
+      m = run(m, 'terrain.setSlot', { id: 't', layerId: 'top-main', slot: 1, ...grass });
+      m = run(m, 'pattern.add', { id: 'carpet', layerId: 'top-main', shape: rect(4, 0, 1, 8) });
+      m = run(m, 'opening.add', { id: 'hatch', layerId: 'top-main', shape: rect(2, 2, 2, 1) });
+      expect(areas(m)).toEqual({
+        'Upper floor floor': 8 * 5 - 3,
+        'Top floor': 12 * 8 - 2, // all but the hatch
+        'Ground floor ceiling': 12 * 8,
+        'Upper floor ceiling': 12 * 8, // the hatch too: a token on its ladder sees its own floor
+      });
+    });
+
+    it('terrain around a house is no ceiling: in the garden the house keeps its upper floor', () => {
+      const m = run(house(), 'terrain.setSlot', { id: 't', layerId: 'id-3', slot: 1, ...grass });
+      expect(areas(m)).toEqual({ 'Upper floor floor': 8 * 5 - 3, 'Ground floor ceiling': 8 * 5 });
+    });
+
+    it('a hall built over in part is seen whole, and so is what sticks out above it', () => {
+      let m = run(house(), 'floor.add', { id: 'top', layerId: 'top-main', name: 'Top' });
+      m = run(m, 'room.add', { id: 'bay', layerId: 'top-main', shape: rect(7, 1, 4, 2) });
+      // The loft (8 × 5) and what the bay has beyond it (2 × 2).
+      expect(areas(m)['Upper floor ceiling']).toBeCloseTo(8 * 5 + 2 * 2, 6);
+    });
   });
 
   it('switches global illumination on, at any darkness (Q-173)', () => {

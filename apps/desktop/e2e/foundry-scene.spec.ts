@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dispatch, openEditor, settled } from './scenes';
+import { dispatch, menu, openEditor, settled } from './scenes';
 
 // Phase 12 (P12-06, ADR-0020): a map with floors exported as one Foundry scene package.
 
@@ -80,4 +80,86 @@ test('the scene package: scene.json, the lowest floor opaque, the upper transpar
   expect(result.ground).toEqual([255, 255]); // the lowest floor: opaque everywhere
   // The upper floor: transparent outside its room and in the stairwell, opaque on its floor.
   expect(result.upper).toEqual([0, 255, 0]);
+});
+
+test('floors exported one by one: a scene or an image for each, or one floor alone', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await dispatch(page, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper: floor' });
+  await dispatch(page, 'room.add', { shape: rect(1, 1, 8, 5) });
+  await dispatch(page, 'connection.add', { x: 6, y: 2, width: 1, height: 3, toFloor: 'up' });
+  await dispatch(page, 'room.add', { layerId: 'up-main', shape: rect(1, 1, 8, 5) });
+  await settled(page);
+  const panel = page.getByTestId('export-panel');
+  const open = async (format: string) => {
+    await menu(page, 'file.export');
+    await page.getByTestId('export-format').selectOption(format);
+    await page.getByTestId('export-image-size').selectOption('2048');
+  };
+  const run = async () => {
+    await panel.getByRole('button', { name: 'Export…' }).click();
+    await expect(panel).toBeHidden();
+  };
+  /** The scenes written so far: file, levels and regions of each; then the sink is emptied. */
+  const scenes = () =>
+    page.evaluate(() => {
+      const sink = window.__lumencarta?.controller?.exportSink as unknown as {
+        packages: Map<
+          string,
+          { plan: { bytes?: Uint8Array }[]; images: Map<string, { format: string }> }
+        >;
+      };
+      const out = [...sink.packages].map(([path, p]) => {
+        const file = JSON.parse(new TextDecoder().decode(p.plan[0]?.bytes)) as {
+          scene: { name: string; levels: { name: string }[]; regions: { name: string }[] };
+        };
+        return {
+          path,
+          name: file.scene.name,
+          levels: file.scene.levels.map((l) => l.name),
+          regions: file.scene.regions.length,
+          images: [...p.images.values()].map((i) => i.format),
+        };
+      });
+      sink.packages.clear();
+      return out;
+    });
+  const map = 'Untitled map';
+
+  await open('lcscene');
+  await run(); // as before: one scene with both
+  expect((await scenes()).map((s) => [s.path, s.levels.length])).toEqual([[`${map}.lcscene`, 2]]);
+
+  await open('lcscene');
+  await page.getByTestId('export-scene-floors').selectOption('each');
+  await run();
+  const own = (path: string, name: string) => ({
+    path: `${map} – ${path}.lcscene`,
+    name: `${map} – ${name}`,
+    levels: [name],
+    regions: 0, // no stairs to nowhere, nothing above to fade
+    images: ['webp'], // the only level is opaque
+  });
+  expect(await scenes()).toEqual([
+    own('1 Ground floor', 'Ground floor'),
+    own('2 Upper floor', 'Upper: floor'),
+  ]);
+  await expect(page.getByText('Exported 2 floors to files of their own')).toBeVisible();
+
+  await open('lcscene');
+  await page.getByTestId('export-scene-floors').selectOption('up');
+  await run();
+  expect(await scenes()).toEqual([{ ...own('', 'Upper: floor'), path: `${map}.lcscene` }]);
+
+  await open('png');
+  await page.getByTestId('export-floor').selectOption('each');
+  await run();
+  const images = await page.evaluate(() => {
+    const sink = window.__lumencarta?.controller?.exportSink as unknown as {
+      all: Map<string, unknown>;
+    };
+    return [...sink.all.keys()];
+  });
+  expect(images).toEqual([`${map} – 1 Ground floor.png`, `${map} – 2 Upper floor.png`]);
 });

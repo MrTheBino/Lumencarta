@@ -144,7 +144,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
 - For Foundry V14, export the whole building as one scene with levels: `export_foundry_scene`
   (a `.lcscene` file, imported in Foundry with the Lumencarta importer module). Each floor becomes a
   level with its own image, walls, doors and lights; stairs, ladders and trapdoors let tokens
-  change floors; tokens do not see through floors, but through openings.
+  change floors; tokens do not see through floors, but through openings. `floorId` exports one floor as
+  a scene of its own.
 - Scenes and `export_webp` take `quality` (1–100, default 90): leave it out unless the user wants
   smaller files (75) or exact ones ("lossless", many times larger).
 

@@ -83,6 +83,7 @@ pnpm check:full       # check + smoke
 pnpm test:watch       # unit tests in watch mode
 pnpm dev              # run the desktop app in dev mode
 pnpm lint             # ESLint + dependency-cruiser + type check
+pnpm licenses:update  # list the licences of the shipped libraries again (after changing dependencies)
 pnpm test             # unit, Rust, property-based and screenshot tests
 pnpm test:packs       # tests against your local packs (needs LUMENCARTA_PACKS_DIR)
 pnpm test:mutation    # mutation testing (Stryker) for core and geometry; slow

@@ -48,7 +48,10 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('export'),
     path: z.string().min(1),
-    /** lcscene: every floor as one Foundry V14 scene package (ADR-0020); floorId is ignored. */
+    /**
+     * lcscene: a Foundry V14 scene package (ADR-0020) with every floor as a level, or with the floor
+     * `floorId` alone.
+     */
     format: z.enum(['png', 'webp', 'dd2vtt', 'lcscene']),
     /** Foundry's grid distance for the scene's elevations (lcscene). */
     gridDistance: z.number().positive().default(5),

@@ -87,7 +87,9 @@ import {
 import {
   exportFoundryScene,
   exportMap,
+  floorPaths,
   renderPreview,
+  type ExportFormat,
   type ExportRequest,
   type ExportResult,
   type ExportSink,
@@ -101,6 +103,7 @@ import { savedGradients } from './gradients.svelte';
 import { unsaved } from './unsaved.svelte';
 import {
   chooseExportPath,
+  existingFiles,
   chooseFileToOpen,
   chooseFileToSave,
   chooseFolder,
@@ -1078,7 +1081,7 @@ export class EditorController {
         },
       );
       this.#info(
-        `Exported ${String(result.levels)} floors to ${result.path}.` +
+        `Exported ${result.levels === 1 ? '1 floor' : `${String(result.levels)} floors`} to ${result.path}.` +
           (result.warnings.length > 0 ? ` ${result.warnings.join(' ')}` : ''),
       );
       return result;
@@ -1105,6 +1108,43 @@ export class EditorController {
     const path = await chooseExportPath(request.format, this.session.document.state.name);
     if (path === null) return null;
     return this.exportMap({ ...request, path });
+  }
+
+  /**
+   * Asks for a file name once, then exports every floor to a file of its own (the Export panel).
+   * Stops at the first floor that fails, with its message. Returns whether all were written.
+   */
+  async exportFloorsWithDialog(
+    request: Omit<ExportRequest, 'path' | 'format'> & { readonly format: ExportFormat | 'lcscene' },
+  ): Promise<boolean> {
+    const { name, floors } = this.session.document.state;
+    const chosen = await chooseExportPath(request.format, name);
+    if (chosen === null) return false;
+    const paths = floorPaths(chosen, floors);
+    const there = await existingFiles(paths);
+    if (
+      there.length > 0 &&
+      !(await ask(`These files exist already and will be replaced:\n${there.join('\n')}`, {
+        title: 'Export every floor',
+        kind: 'warning',
+        okLabel: 'Replace',
+        cancelLabel: 'Cancel',
+      }))
+    )
+      return false;
+    for (const [i, floor] of floors.entries()) {
+      const path = paths[i] ?? chosen;
+      const { format, ...rest } = request;
+      const done =
+        format === 'lcscene'
+          ? await this.exportFoundryScene({ ...rest, path, floorId: floor.id })
+          : await this.exportMap({ ...rest, format, path, floorId: floor.id });
+      if (!done) return false;
+    }
+    this.#info(
+      `Exported ${String(floors.length)} floors to files of their own, from ${paths[0] ?? chosen}.`,
+    );
+    return true;
   }
 
   /** A small image of the map with baked light (MCP `bake_preview`). */

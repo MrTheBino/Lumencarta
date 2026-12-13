@@ -1,4 +1,10 @@
-import { DEFAULT_WEBP_QUALITY, toBase64, type MapState, type WebpQuality } from '@lumencarta/core';
+import {
+  DEFAULT_WEBP_QUALITY,
+  isConnectionElement,
+  toBase64,
+  type MapState,
+  type WebpQuality,
+} from '@lumencarta/core';
 import type { PlannedFile } from '@lumencarta/ddpack';
 import { serializeDd2vtt, toDd2vtt, toFoundryScene } from '@lumencarta/export';
 import { exportImageSize, renderMapImage, type TextureCache } from '@lumencarta/render';
@@ -337,6 +343,8 @@ export interface SceneExportRequest {
   readonly light?: boolean;
   /** Tests: smaller tiles than the GPU allows. */
   readonly maxTile?: number;
+  /** Only this floor, as a scene with one level; null or absent: every floor as a level. */
+  readonly floorId?: string | null | undefined;
   /** How strongly the floors' images are compressed (Q-175). */
   readonly quality?: WebpQuality | undefined;
   /** The Lumencarta version written into scene.json. */
@@ -348,6 +356,38 @@ export interface SceneExportResult {
   readonly levels: number;
   readonly bytes: number;
   readonly warnings: readonly string[];
+}
+
+/**
+ * The map with one floor, for a scene of its own. Its stairs lead nowhere in that scene, so they are
+ * left out here; the image, drawn from the whole map, still shows them.
+ */
+function oneFloor(map: MapState, floorId: string): MapState {
+  const floor = map.floors.find((f) => f.id === floorId);
+  if (!floor) throw new Error(`No floor with ID "${floorId}".`);
+  const layers = floor.layers.map((l) => ({
+    ...l,
+    elements: l.elements.filter((e) => !isConnectionElement(e)),
+  }));
+  return { ...map, name: `${map.name} – ${floor.name}`, floors: [{ ...floor, layers }] };
+}
+
+/**
+ * The file of each floor when every floor gets its own: the chosen name, the floor's number (so they
+ * sort like the building) and its name, without characters that some systems refuse.
+ */
+export function floorPaths(path: string, floors: readonly { readonly name: string }[]): string[] {
+  const dot = path.lastIndexOf('.');
+  const digits = String(floors.length).length;
+  return floors.map((f, i) => {
+    const name = f.name
+      .replace(/[\p{Cc}<>:"/\\|?*]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .slice(0, 60)
+      .replace(/^[ .]+|[ .]+$/g, '');
+    const number = String(i + 1).padStart(digits, '0');
+    return `${path.slice(0, dot)} – ${number}${name ? ` ${name}` : ''}${path.slice(dot)}`;
+  });
 }
 
 /**
@@ -367,7 +407,8 @@ export async function exportFoundryScene(
     throw new Error(`A Foundry scene package must end in .lcscene: ${request.path}`);
   if (!(request.pixelsPerGrid >= 16 && request.pixelsPerGrid <= 1024))
     throw new Error('Pixels per grid cell must be between 16 and 1024.');
-  const scene = toFoundryScene(map, {
+  const exported = request.floorId ? oneFloor(map, request.floorId) : map;
+  const scene = toFoundryScene(exported, {
     pixelsPerGrid: request.pixelsPerGrid,
     ...(request.gridDistance !== undefined && { gridDistance: request.gridDistance }),
     ...(request.app !== undefined && { app: request.app }),
@@ -422,5 +463,6 @@ export async function exportFoundryScene(
   }
   const bytes = await sink.writePackage(plan, request.path);
   // One level per floor; a floor with roofs has two images.
-  return { path: request.path, levels: map.floors.length, bytes, warnings: scene.warnings };
+  const levels = exported.floors.length;
+  return { path: request.path, levels, bytes, warnings: scene.warnings };
 }

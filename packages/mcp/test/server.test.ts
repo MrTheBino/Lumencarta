@@ -325,7 +325,8 @@ describe('MCP tools', () => {
     await send('export_webp', { path: 'a.webp', quality: 75 });
     await send('export_webp', { path: 'b.webp', quality: 'lossless' });
     await send('export_foundry_scene', { path: 'c.lcscene', quality: 60 });
-    await send('export_foundry_scene', { path: 'd.lcscene' });
+    await send('export_foundry_scene', { path: 'd.lcscene', floorId: 'id-5' });
+    expect(requests.map((r) => r['floorId'])).toEqual([null, null, undefined, 'id-5']);
     expect(requests.map((r) => [r['format'], r['quality']])).toEqual([
       ['webp', 75],
       ['webp', 'lossless'],

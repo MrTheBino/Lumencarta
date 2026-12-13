@@ -90,6 +90,14 @@ test('Help → About Lumencarta opens a dialog with the version and licences (UI
   await expect(dialog).toContainText(/Version \d+\.\d+\.\d+/);
   await expect(dialog).toContainText('MIT licence');
   await expectPanelScreenshot(dialog, 'about-dialog.png');
+  // The licences of what the app contains (Q-176): the web parts, the Rust crates, the C code, the fonts.
+  await dialog.getByTestId('about-licences').click();
+  const licences = dialog.getByTestId('about-licences-text');
+  for (const name of ['pixi.js', 'svelte', 'tauri', 'libwebp-sys', 'Noto Sans'])
+    await expect(licences).toContainText(name);
+  await expect(licences).toContainText('Copyright (c) 2010, Google Inc.');
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  await expect(dialog).toContainText('MIT licence');
   await dialog.getByTestId('about-close').click();
   await expect(dialog).toBeHidden();
 });

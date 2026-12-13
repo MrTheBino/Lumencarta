@@ -370,6 +370,13 @@ fn cache_set(state: tauri::State<'_, packs::PackState>, request: tauri::ipc::Req
     packs::write_atomic(&packs::cache_file(&state, &area, &key, ext)?, bytes)
 }
 
+/// Which of these files exist. The save dialog asks before it replaces the file chosen there, but an
+/// export of every floor writes several files with names made from it.
+#[tauri::command]
+fn existing_files(paths: Vec<String>) -> Vec<String> {
+    paths.into_iter().filter(|p| std::path::Path::new(p).exists()).collect()
+}
+
 /// Starts writing an exported image or dd2vtt file (ADR-0013). Returns the export ID.
 #[tauri::command]
 fn export_begin(
@@ -561,6 +568,7 @@ pub fn run() {
             log_info,
             frame_rendered,
             report_perf,
+            existing_files,
             export_begin,
             export_rows,
             export_finish,

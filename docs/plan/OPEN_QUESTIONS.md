@@ -8,6 +8,46 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
+### Q-179 · User interface · To do: recently opened files
+
+**Wanted** by the maintainer, 2026-12-13; to be built later. The app should offer the maps opened last.
+
+Proposal: File → Open recent with the last 10 maps, newest first, by name with the folder beside it, and an
+entry that clears the list. Opening and saving under a new name put a map on top; the list is kept in the
+settings of the app, on this computer only.
+
+To settle when it is built:
+
+- A file that is gone: say so and offer to take it off the list, rather than hide it silently.
+- Unsaved changes: the same question as for File → Open (UI-29).
+- Whether maps that Claude opens in the running app count as well (proposed: yes, they are open in the editor),
+  and whether an empty start shows the list too, not only the menu.
+
+Raised by: maintainer, 2026-12-13.
+
+## Resolved
+
+### Q-178 · Export · Floors one by one
+
+**Wanted and built** 2026-12-13 (maintainer). The export panel offers, for maps with several floors, every floor
+as a file of its own, for all formats, and for a Foundry scene also one floor alone. File names get the
+floor's number and name; the app asks before it replaces any. `export_foundry_scene` takes `floorId`. A scene
+of one floor has one level, an opaque image that still shows the stairs, and no stairs region. Checked in
+Foundry with one floor of "Master of the Fallen Fortress".
+
+### Q-177 · Foundry · Only a carpet of the upper floor faded, not the whole floor
+
+Reported by the maintainer, 2026-12-13, with "Master of the Fallen Fortress": on the fourth floor only the
+corridors of the floor above faded under the mouse. Reproduced in Foundry 14.371. **Our fault:** the surfaces
+of a storey came from its rooms and painted floors only. This map draws its upper floors on terrain, which
+covers the whole map, and the only large painted floor of the fifth storey is a carpet in those corridors.
+
+**Fixed:** a storey with terrain counts as the whole map. Its ceiling covers the storey's own rooms and
+everything drawn above it, but not its own terrain, or a house would vanish for a token in its garden.
+Checked in Foundry on all five levels, with the mouse inside and outside and with a token. Scenes imported
+before must be exported and imported again. Storeys whose floor is drawn only with paths or objects, without
+terrain, room or painted floor, still have no surface there.
+
 ### Q-176 · Release · The licences of the libraries in the app are not shipped with it
 
 Noticed while adding libwebp (BSD licence): its licence asks that its notice comes with the app. The same holds
@@ -20,7 +60,13 @@ for pnpm), ship it with the app and link it in the About dialog (**recommended**
 
 Raised by: agent, 2026-12-13.
 
-## Resolved
+**Decided and built** 2026-12-13 (maintainer): (a), with a script of our own instead of two tools.
+`pnpm licenses:update` (`scripts/third-party.mjs`) writes `apps/desktop/src/licenses/third-party.txt` from what
+is really built in: the modules in the bundles of the app and the MCP server, the Rust crates linked on
+any supported system, the C code of libwebp and the fonts. Help → About shows it. `pnpm lint` fails when the
+libraries changed and the file did not. The AppImage already holds the notices of its system libraries
+(`usr/share/doc`, checked in 0.18.1).
+Reference `about-dialog.png` (the new button) approved by the maintainer, 2026-12-13.
 
 ### Q-175 · Export · To do: choose how strongly WebP images are compressed
 

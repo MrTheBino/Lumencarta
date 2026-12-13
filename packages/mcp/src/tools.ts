@@ -416,18 +416,24 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         'one image per floor (light baked per floor; the floors above are transparent where they have no floor and in openings), ' +
         'walls, doors, windows and lights per level, a Change Level region for each stairs, ladder or trapdoor, and floor surfaces so tokens do not see through floors. ' +
         "Story height: set_story_height; gridDistance is Foundry's grid distance (default 5 ft). Works with or without the editor running. " +
+        'floorId exports that floor alone, as a scene of its own without stairs to the others. ' +
         'Returns the path, the number of levels and warnings (e.g. stairs to a removed floor).\n\nExample: {"path":"exports/tower.lcscene","pixelsPerGrid":140}',
       inputSchema: z.object({
         path: z.string().min(1).describe('Output file, ending in .lcscene'),
+        floorId: z
+          .string()
+          .optional()
+          .describe('Only this floor; default: every floor as a level of one scene'),
         pixelsPerGrid: z.number().min(16).max(1024).optional(),
         gridDistance: z.number().positive().optional(),
         light: z.boolean().optional().describe("Bake each floor's light (default true)"),
         quality: QUALITY,
       }),
-      toRequest: ({ path, pixelsPerGrid, gridDistance, light, quality }) => ({
+      toRequest: ({ path, floorId, pixelsPerGrid, gridDistance, light, quality }) => ({
         op: 'export',
         path: resolvePath(String(path)),
         format: 'lcscene',
+        ...(typeof floorId === 'string' && { floorId }),
         pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
         gridDistance: typeof gridDistance === 'number' ? gridDistance : 5,
         light: light !== false,

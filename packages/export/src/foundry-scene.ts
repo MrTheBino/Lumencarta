@@ -11,11 +11,12 @@ import {
   isRoofElement,
   isPatternElement,
   isRoomElement,
+  isTerrainElement,
   wallLines,
   type Floor,
   type MapState,
 } from '@lumencarta/core';
-import { subtractArea, unionAreas, type Area, type Point } from '@lumencarta/geometry';
+import { subtractArea, unionAll, unionAreas, type Area, type Point } from '@lumencarta/geometry';
 
 export interface FoundrySceneOptions {
   /** Pixels per grid cell of the images (and of the scene). Default: the map's cell size. */
@@ -300,7 +301,7 @@ export function toFoundryScene(
         ]),
       );
     if (i > 0) {
-      const area = floorArea(floor);
+      const area = floorArea(floor, map);
       if (area.length > 0)
         regions.push({
           _id: foundryId(`surface:${floor.id}`),
@@ -333,11 +334,20 @@ export function toFoundryScene(
 
   // A ceiling per storey with another above it (Q-174): the surface of the floor above leaves out its
   // openings, so without it a token on stairs or under a gallery is under nothing, and Foundry draws
-  // the floor above over it.
+  // the floor above over it. It covers the storey's own rooms, so a hall is seen whole also where only
+  // a part of it is built over, and everything drawn above it – not the storey's own terrain, or a
+  // house would vanish for a token in its garden.
   map.floors.forEach((floor, i) => {
-    const area = builtArea(floor);
-    if (area.length > 0 && map.floors.slice(i + 1).some((f) => builtArea(f).length > 0))
-      regions.push(ceiling(i, `ceiling:floor:${floor.id}`, `${floor.name} ceiling`, area));
+    const above = unionAll(map.floors.slice(i + 1).map((f) => drawnArea(f, map)));
+    if (above.length > 0)
+      regions.push(
+        ceiling(
+          i,
+          `ceiling:floor:${floor.id}`,
+          `${floor.name} ceiling`,
+          unionAreas(builtArea(floor), above),
+        ),
+      );
   });
 
   const initial =
@@ -396,13 +406,32 @@ function builtArea(floor: Floor): Area {
   return area;
 }
 
-/** The floor of a storey one can stand on: its built area without its openings (map pixels). */
-function floorArea(floor: Floor): Area {
+/**
+ * What a storey's image covers, its openings included (map pixels): the whole map when it has terrain,
+ * else its rooms and painted floors. Without the terrain only a carpet painted on it would fade
+ * (Q-177).
+ */
+function drawnArea(floor: Floor, map: MapState): Area {
+  const terrain = floor.layers.some((l) => l.visible && l.elements.some(isTerrainElement));
+  if (!terrain) return builtArea(floor);
+  const w = map.widthCells * map.cellSizePx;
+  const h = map.heightCells * map.cellSizePx;
+  const corners = [
+    { x: 0, y: 0 },
+    { x: w, y: 0 },
+    { x: w, y: h },
+    { x: 0, y: h },
+  ];
+  return [{ outer: corners, holes: [] }];
+}
+
+/** The floor of a storey one can stand on: what is drawn without its openings (map pixels). */
+function floorArea(floor: Floor, map: MapState): Area {
   let openings: Area = [];
   for (const layer of floor.layers)
     if (layer.visible)
       for (const e of layer.elements)
         if (isOpeningElement(e)) openings = unionAreas(openings, e.polygons);
-  const area = builtArea(floor);
+  const area = drawnArea(floor, map);
   return openings.length > 0 ? subtractArea(area, openings) : area;
 }
