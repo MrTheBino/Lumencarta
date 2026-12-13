@@ -27,6 +27,16 @@ Raised by: maintainer, 2026-12-13.
 
 ## Resolved
 
+### Q-182 · Foundry · A token in one house opened all houses of the floor
+
+**Decided and built** 2026-12-13 (maintainer). Foundry fades a region as a whole, and a floor had one ceiling and
+one floor surface. Both are now split per house: what rooms, roofs or walkways connect on any floor above is one
+house. Walkways and objects away from every house share one region, so a wood does not become hundreds. A floor
+above with terrain still counts as the whole map, so there all houses open at once: paint terrain on the ground
+floor only. Checked in Foundry with a village of four houses (one to three storeys) and two walkways, with tokens
+outside, in each house, on two floors and in two houses at once. This also solves the annex of Q-181. Scenes must be
+exported and imported again.
+
 ### Q-181 · Foundry · Roofs did not fade over a token in the house
 
 Found 2026-12-13 while checking Q-180 in Foundry 14.371, on houses with one and two floors: a token in the house

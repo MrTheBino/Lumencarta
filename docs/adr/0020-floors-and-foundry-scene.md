@@ -59,7 +59,8 @@ writes its own package and ships its own Foundry module (Q-082). Light is baked 
    fade only while a token is under a surface, and the floor surfaces leave out the openings. A floor
    with terrain draws the whole map, so its surface is the whole map (Q-177). Paths count as floor. The
    ceiling below also covers objects, free walls, water and stairs with their shadows, which are no
-   floor to stand on (Q-180).
+   floor to stand on (Q-180). Floor surfaces and ceilings are split into one region per house, since
+   Foundry fades a region as a whole; loose things share one (Q-182).
 8. **Built by a pure function** `toFoundryScene(map, options)` in `packages/export` (scene.json data
    and the list of images to render); the app renders the images (like the PNG export) and writes
    the package with the pack writer. MCP `export_foundry_scene` uses the same path (the hidden app

@@ -34,6 +34,7 @@ import {
   unionAreas,
   type Area,
   type Point,
+  type Polygon,
 } from '@lumencarta/geometry';
 
 export interface FoundrySceneOptions {
@@ -103,6 +104,11 @@ export function foundryId(seed: string): string {
   }
   return out;
 }
+
+/** For the IDs and names of the regions of one floor: the first keeps the plain ID. */
+const part = (k: number) => (k === 0 ? '' : `:${String(k + 1)}`);
+const numbered = (name: string, k: number, count: number) =>
+  count === 1 ? name : `${name} ${String(k + 1)}`;
 
 const round = (v: number) => {
   const r = Math.round(v * 100) / 100;
@@ -217,6 +223,8 @@ export function toFoundryScene(
       },
     ],
   });
+
+  const houses = map.floors.map((_, i) => housesOf(map, i, sizeOf));
 
   map.floors.forEach((floor, i) => {
     const level = levelId.get(floor.id) ?? '';
@@ -339,18 +347,18 @@ export function toFoundryScene(
         ),
       );
     if (i > 0) {
-      const area = floorArea(floor, map, sizeOf);
-      if (area.length > 0)
+      const areas = splitBy(floorArea(floor, map, sizeOf), houses[i - 1] ?? []);
+      areas.forEach((area, k) => {
         regions.push({
-          _id: foundryId(`surface:${floor.id}`),
-          name: `${floor.name} floor`,
+          _id: foundryId(`surface:${floor.id}${part(k)}`),
+          name: numbered(`${floor.name} floor`, k, areas.length),
           color: '#c128cc',
           shapes: polygonShapes(area),
           elevation: { bottom: bottomOf(i), top: bottomOf(i), topInclusive: false },
           levels: allLevels,
           behaviors: [
             {
-              _id: foundryId(`define-surface:${floor.id}`),
+              _id: foundryId(`define-surface:${floor.id}${part(k)}`),
               name: 'Define Surface',
               type: 'defineSurface',
               system: {
@@ -367,26 +375,22 @@ export function toFoundryScene(
             },
           ],
         });
+      });
     }
   });
 
-  // A ceiling per storey with another above it (Q-174): the surface of the floor above leaves out its
+  // Ceilings for each storey with another above it (Q-174): the surface of the floor above leaves out its
   // openings, so without it a token on stairs or under a gallery is under nothing, and Foundry draws
-  // the floor above over it. It covers the storey's own rooms, so a hall is seen whole also where only
+  // the floor above over it. They cover the storey's own rooms, so a hall is seen whole also where only
   // a part of it is built over, and everything drawn above it – not the storey's own terrain, or a
   // house would vanish for a token in its garden. Foundry fades exactly what lies in the region, so it
-  // has to cover all that is drawn.
+  // has to cover all that is drawn. And it fades a region as a whole: one per house (Q-182).
   map.floors.forEach((floor, i) => {
-    const above = unionAll(map.floors.slice(i + 1).map((f) => seenArea(f, map, sizeOf)));
-    if (above.length > 0)
-      regions.push(
-        ceiling(
-          i,
-          `ceiling:floor:${floor.id}`,
-          `${floor.name} ceiling`,
-          unionAreas(builtArea(floor), above),
-        ),
-      );
+    const areas = houses[i] ?? [];
+    areas.forEach((area, k) => {
+      const name = numbered(`${floor.name} ceiling`, k, areas.length);
+      regions.push(ceiling(i, `ceiling:floor:${floor.id}${part(k)}`, name, area));
+    });
   });
 
   const initial =
@@ -476,7 +480,7 @@ function shadowReach(e: Element, map: MapState): number {
  */
 function seenArea(floor: Floor, map: MapState, sizeOf: ImageSizeOf): Area {
   if (hasTerrain(floor)) return wholeMap(map);
-  const roofs = roofsOf(floor).map((r): Area => [{ outer: r.outline, holes: [] }]);
+  const roofs = roofAreas(floor);
   const built = roofs.length > 0 ? unionAll([builtArea(floor), ...roofs]) : builtArea(floor);
   const things: Area[] = [];
   for (const layer of floor.layers) {
@@ -497,6 +501,45 @@ function seenArea(floor: Floor, map: MapState, sizeOf: ImageSizeOf): Area {
   }
   if (things.length === 0) return built;
   return closeGaps(unionAreas(built, withinMap(things, map)), CEILING_GAP_CELLS * map.cellSizePx);
+}
+
+/** The roofs of a storey without their eaves (map pixels). */
+const roofAreas = (floor: Floor) =>
+  roofsOf(floor).map((r): Area => [{ outer: r.outline, holes: [] }]);
+
+/**
+ * What has to fade over storey `i`, one area per house: its own rooms and all that the storeys above
+ * show, split where nothing connects it. Walkways, trees and the like away from every house share
+ * the last area: a wood must not become hundreds of regions. Empty when nothing is above.
+ */
+function housesOf(map: MapState, i: number, sizeOf: ImageSizeOf): Area[] {
+  const upper = map.floors.slice(i + 1);
+  const above = unionAll(upper.map((f) => seenArea(f, map, sizeOf)));
+  const own = map.floors[i];
+  if (above.length === 0 || !own) return [];
+  const all = unionAreas(builtArea(own), above);
+  if (all.length < 2) return [all];
+  const buildings = unionAll([
+    builtArea(own),
+    ...upper.flatMap((f) => [builtArea(f), ...roofAreas(f)]),
+  ]);
+  const houses: Area[] = [];
+  const loose: Polygon[] = [];
+  for (const polygon of all)
+    if (intersectAreas([polygon], buildings).length > 0) houses.push([polygon]);
+    else loose.push(polygon);
+  return loose.length > 0 ? [...houses, loose] : houses;
+}
+
+/** The parts of an area that lie in each of `houses`, without the empty ones. */
+function splitBy(area: Area, houses: readonly Area[]): Area[] {
+  if (area.length < 2 || houses.length < 2) return area.length > 0 ? [area] : [];
+  const parts = houses.map((): Polygon[] => []);
+  for (const polygon of area) {
+    const at = houses.findIndex((house) => intersectAreas([polygon], house).length > 0);
+    parts[Math.max(0, at)]?.push(polygon);
+  }
+  return parts.filter((p) => p.length > 0);
 }
 
 /**

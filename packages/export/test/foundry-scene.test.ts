@@ -604,4 +604,103 @@ describe('toFoundryScene: edge cases', () => {
     expect(top).toBeLessThan(metres.levels[1]?.elevation.top ?? 0);
     expect(top).toBeGreaterThan((metres.levels[1]?.elevation.top ?? 0) - 0.1);
   });
+
+  describe('several houses on one floor (Q-182)', () => {
+    const village = () => {
+      let m = createMap(
+        { ...NEW_MAP_DEFAULTS, widthCells: 30, heightCells: 12 },
+        sequentialIdGenerator(),
+      );
+      m = run(m, 'floor.add', { id: 'up', layerId: 'up-main', name: 'Upper' });
+      m = run(m, 'room.add', { id: 'a', layerId: 'id-3', shape: rect(1, 1, 6, 6) });
+      m = run(m, 'room.add', { id: 'a2', layerId: 'up-main', shape: rect(1, 1, 6, 6) });
+      m = run(m, 'room.add', { id: 'b', layerId: 'id-3', shape: rect(10, 1, 6, 6) });
+      m = run(m, 'room.add', { id: 'b2', layerId: 'up-main', shape: rect(10, 1, 6, 6) });
+      return run(m, 'room.add', { id: 'shed', layerId: 'id-3', shape: rect(19, 1, 3, 3) });
+    };
+    /** Name and reach (smallest and largest x, in cells) of the floors and ceilings. */
+    const spans = (m: MapState) => {
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100 }).file.scene as {
+        regions: { _id: string; name: string; shapes: { points: number[] }[] }[];
+      };
+      expect(new Set(scene.regions.map((r) => r._id)).size).toBe(scene.regions.length);
+      return scene.regions.map((r) => {
+        const xs = r.shapes
+          .flatMap((s) => s.points.filter((_, i) => i % 2 === 0))
+          .map((x) => x / 100);
+        return [r.name, Math.min(...xs), Math.max(...xs)] as const;
+      });
+    };
+    const reach = (m: MapState, kind: string) =>
+      spans(m)
+        .filter(([name]) => name.includes(kind))
+        .map(([, from, to]) => [from, to])
+        .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+
+    it('each house has a floor and a ceiling of its own', () => {
+      const m = village();
+      expect(reach(m, 'Upper floor')).toEqual([
+        [1, 7],
+        [10, 16],
+      ]);
+      expect(reach(m, 'Ground floor ceiling')).toEqual([
+        [1, 7],
+        [10, 16],
+        [19, 22],
+      ]);
+      expect(spans(m).map(([name]) => name)).toContain('Ground floor ceiling 3');
+    });
+
+    it('houses joined by a room or a walkway above are one', () => {
+      const bridge = { id: 'bridge', layerId: 'up-main', width: 1 };
+      const points = [
+        { x: 6, y: 3 },
+        { x: 11, y: 3 },
+      ];
+      const m = run(village(), 'path.draw', { ...bridge, points });
+      expect(reach(m, 'Upper floor')).toEqual([[1, 16]]);
+      expect(reach(m, 'Ground floor ceiling')).toEqual([
+        [1, 16],
+        [19, 22],
+      ]);
+    });
+
+    it('an opening that cuts a floor in two leaves it one house', () => {
+      const cut = { id: 'cut', layerId: 'up-main', shape: rect(3, 0, 1, 8) };
+      const m = run(village(), 'opening.add', cut);
+      expect(reach(m, 'Upper floor')).toEqual([
+        [1, 7],
+        [10, 16],
+      ]);
+    });
+
+    it('walkways and other loose things without a house share one region', () => {
+      let m = village();
+      for (const [i, y] of [9, 10.5].entries())
+        m = run(m, 'path.draw', {
+          id: `walk-${String(i)}`,
+          layerId: 'up-main',
+          points: [
+            { x: 2 + 6 * i, y },
+            { x: 6 + 6 * i, y },
+          ],
+          width: 0.5,
+        });
+      expect(reach(m, 'Upper floor')).toEqual([
+        [1, 7],
+        [2, 12],
+        [10, 16],
+      ]);
+      expect(reach(m, 'Ground floor ceiling')).toHaveLength(4);
+    });
+
+    it('terrain on the upper floor makes all one, as it covers the whole map', () => {
+      const grass = { slot: 1, texture: { builtin: 'terrain-grass' } };
+      const m = run(village(), 'terrain.setSlot', { id: 't', layerId: 'up-main', ...grass });
+      expect(spans(m)).toEqual([
+        ['Upper floor', 0, 30],
+        ['Ground floor ceiling', 0, 30],
+      ]);
+    });
+  });
 });

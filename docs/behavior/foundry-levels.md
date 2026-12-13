@@ -109,8 +109,8 @@ From `client/canvas/layers/masks/occlusion.mjs` and `client/documents/scene.mjs`
   (`_occludedBySameElevationSurfaces` in `client/canvas/groups/primary.mjs`); backgrounds are. **Seen in
   Foundry**: a roof stayed while its ceiling ended at the level's top, where the foreground is, and fades with
   the ceiling 0.1 ft lower (Q-181).
-- One region covers all buildings of a floor: a token in one house also fades the upper floors of the
-  others. Not changed.
+- A region fades as a whole, also where its polygons are far apart, and only the regions a token is in fade.
+  **Seen in Foundry** with a village: one region per house opens only the house a token is in (Q-182).
 
 ## Not covered by this measurement
 

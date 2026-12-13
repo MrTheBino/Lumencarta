@@ -146,6 +146,8 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   level with its own image, walls, doors and lights; stairs, ladders and trapdoors let tokens
   change floors; tokens do not see through floors, but through openings. `floorId` exports one floor as
   a scene of its own.
+- In a village, paint terrain on the ground floor only: in Foundry each house then opens by itself when a
+  token enters. An upper floor with terrain covers the whole map, so all houses open together.
 - Scenes and `export_webp` take `quality` (1–100, default 90): leave it out unless the user wants
   smaller files (75) or exact ones ("lossless", many times larger).
 
