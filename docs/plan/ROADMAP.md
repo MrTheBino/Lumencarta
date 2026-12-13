@@ -332,6 +332,7 @@ _Done 2026-12-10 (crypt accepted in Lumencarta and Foundry; phase-09-mcp-skills.
 **Done when:**
 
 - [ ] Every item of the maintainer's UI list is done and accepted on screenshots or in the app.
+      (2026-12-13: UI-1 to UI-29 are done; open on purpose, the list still grows)
 
 ### Phase 11 – Polish and release
 
@@ -347,8 +348,9 @@ _Done 2026-12-10 (crypt accepted in Lumencarta and Foundry; phase-09-mcp-skills.
 
 **Done when:**
 
-- [ ] A fresh install on each system loads packs, builds a map and exports it without manual
-      steps.
+- [x] A fresh install on each system loads packs, builds a map and exports it without manual
+      steps. (checked by the release workflow with the .deb, AppImage, Windows installer and DMG,
+      last for 0.18.2 on 2026-12-13; a check by hand on Windows and macOS comes later, Q-145)
 
 ### Phase 12 – Multiple floors
 

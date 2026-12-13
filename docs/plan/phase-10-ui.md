@@ -14,7 +14,8 @@ The editor is comfortable to use by hand, before it is released (roadmap phase 1
 
 - [ ] Every item of the maintainer's UI list is done and accepted on screenshots or in the app.
       (2026-12-10: UI-1 to UI-7 accepted by the maintainer – "Phase 10 ist derzeit ok"; the phase
-      stays open, more items follow.)
+      stays open, more items follow. 2026-12-13: UI-8 to UI-29 are done too; the new reference
+      images are approved, but the items without one have no recorded acceptance.)
 
 ## The maintainer's list (collected 2026-12-10)
 

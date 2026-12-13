@@ -9,15 +9,18 @@ Foundry V14 as one scene with levels, where tokens change floors by stairs.
 
 ## Done when (from the roadmap)
 
-- [ ] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
-      floors via the stairs.
+- [x] A tower with three floors and stairs stands in Foundry as one scene, and tokens change
+      floors via the stairs. (P12-09, accepted by the maintainer, 2026-12-10)
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests (property tests where geometry is involved), an MCP
+- [x] Every new command: execute and undo tests (property tests where geometry is involved), an MCP
       tool with a description and an example; screenshot tests for what changes the view.
-- [ ] The Foundry scene data Lumencarta writes matches what Foundry V14 itself writes for levels,
+      (checked 2026-12-13: `floor-features.test.ts`, `tool-descriptions.test.ts`, `floors.spec.ts`)
+- [x] The Foundry scene data Lumencarta writes matches what Foundry V14 itself writes for levels,
       walls, lights and Change Level regions (measured in P12-01, `docs/behavior/foundry-levels.md`).
+      (compared 2026-12-13 with `foundry-scene.ts` and its tests; one difference: floor surfaces
+      list every level, the demo's often leave out the lowest)
 
 ## What is known
 
