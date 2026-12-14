@@ -27,6 +27,13 @@ Raised by: maintainer, 2026-12-13.
 
 ## Resolved
 
+### Q-187 · Phase 20 · Reference images of text on maps
+
+Candidates: `texts-fonts.png`, `texts-boxes.png`, `texts-zoomed.png`.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** approved.
+
 ### Q-186 · Phase 20 · Reference file of format 23
 
 Candidate: `v23-example.lumencarta`, the example map of v22 with a label and a note for the game master.
@@ -43,7 +50,8 @@ Door type 4 of the dungeon file has no match. In Foundry a closed door blocks si
   door tools; a phase item of its own.
 
 Raised by: agent, 2026-12-14.
-**Decision (maintainer, 2026-12-14):** (a) a portcullis is a door with an image of bars.
+**Decision (maintainer, 2026-12-14):** (a) a portcullis is a door with an image of bars. Dropped the same day
+with the import it was for.
 
 ### Q-184 · Phase 20 · Which fonts come with the app
 
