@@ -27,6 +27,13 @@ Raised by: maintainer, 2026-12-13.
 
 ## Resolved
 
+### Q-186 · Phase 20 · Reference file of format 23
+
+Candidate: `v23-example.lumencarta`, the example map of v22 with a label and a note for the game master.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** approved.
+
 ### Q-185 · Phase 20 · The portcullis
 
 Door type 4 of the dungeon file has no match. In Foundry a closed door blocks sight; one sees through bars.

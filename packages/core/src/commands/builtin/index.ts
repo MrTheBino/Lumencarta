@@ -35,6 +35,7 @@ import {
 import { restoreLook, setLook } from './look';
 import { restoreSun, setSun } from './sun';
 import { addRoof, moveRoof, updateRoof } from './roofs';
+import { addText, updateText } from './texts';
 import { fillMood, paintMood, updateMood } from './mood';
 
 /** All built-in commands. They register through the extension registry like plugins (rule 7). */
@@ -105,6 +106,8 @@ export const BUILTIN_COMMANDS: readonly CommandDefinition[] = [
   addRoof,
   updateRoof,
   moveRoof,
+  addText,
+  updateText,
   generateCave,
   generateRooms,
   applyStyle,

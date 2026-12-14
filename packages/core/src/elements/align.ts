@@ -1,6 +1,7 @@
 import type { Element } from '../model/types';
 import { assetPixelScale, isAssetElement } from './asset';
 import { isLightElement } from './light';
+import { isTextElement, textExtent } from './text';
 
 /** A box around something on the map, map pixels. */
 export interface Box {
@@ -49,7 +50,7 @@ export function rotatedBox(
 
 /**
  * The box an element is aligned by: an object's drawn image (`imageSize` in image pixels; a cell
- * when it is not known), a light's centre. Null for other kinds: they cannot be aligned.
+ * when it is not known), a text with its outline and box, a light's centre. Null for other kinds: they cannot be aligned.
  */
 export function alignBox(
   element: Element,
@@ -61,6 +62,14 @@ export function alignBox(
 ): BoxedElement | null {
   if (isLightElement(element))
     return { id: element.id, x0: element.x, y0: element.y, x1: element.x, y1: element.y };
+  if (isTextElement(element)) {
+    const { width, height } = textExtent(element);
+    const { x, y, rotation } = element;
+    return {
+      id: element.id,
+      ...rotatedBox(x, y, width * cellSizePx, height * cellSizePx, rotation),
+    };
+  }
   if (!isAssetElement(element)) return null;
   const size = imageSize(element) ?? { width: 256, height: 256 };
   const f = assetPixelScale(cellSizePx, element.scale);

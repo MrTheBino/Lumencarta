@@ -10,6 +10,7 @@ import { waterElementSchema } from '../elements/water';
 import { patternElementSchema } from '../elements/pattern';
 import { lightElementSchema } from '../elements/light';
 import { roofElementSchema } from '../elements/roof';
+import { textElementSchema } from '../elements/text';
 import { ExtensionRegistry } from './registry';
 
 /** Registers all built-in extensions into `registry`. */
@@ -43,6 +44,7 @@ export function registerBuiltins(registry: ExtensionRegistry): void {
   });
   registry.elementKinds.register({ id: 'paint', title: 'Mood paint', schema: paintElementSchema });
   registry.elementKinds.register({ id: 'roof', title: 'Roof', schema: roofElementSchema });
+  registry.elementKinds.register({ id: 'text', title: 'Text', schema: textElementSchema });
   for (const command of BUILTIN_COMMANDS) registry.registerCommand(command);
 }
 

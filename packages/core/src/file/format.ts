@@ -74,9 +74,11 @@ export interface FormatSpec {
  * - v22 (phase 18): optional `tracing` on floors (ADR-0028; the picture's path is relative to the
  *   map file when the picture lies beside or below it), `colors` on terrain (by slot number) and
  *   `gradient` in colours and on assets. Nothing to migrate (absent: as before).
+ * - v23 (phase 20): text elements (`kind: "text"`, ADR-0029). v22 files contain none, so the
+ *   migration does not change data.
  */
 export const CURRENT_FORMAT: FormatSpec = {
-  currentVersion: 22,
+  currentVersion: 23,
   migrations: [
     { from: 1, migrate: (map) => map },
     { from: 2, migrate: (map) => map },
@@ -99,6 +101,7 @@ export const CURRENT_FORMAT: FormatSpec = {
     { from: 19, migrate: (map) => map },
     { from: 20, migrate: (map) => map },
     { from: 21, migrate: (map) => map },
+    { from: 22, migrate: (map) => map },
   ],
 };
 

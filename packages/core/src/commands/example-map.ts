@@ -220,6 +220,37 @@ export function createExampleMap(): MapState {
     overhang: 0.2,
     shade: 0.5,
   };
+  const label = {
+    id: 'id-20',
+    kind: 'text',
+    text: 'Die Goblinhöhle',
+    x: 3712,
+    y: 1280,
+    rotation: -5,
+    font: 'cinzel',
+    size: 1,
+    align: 'center',
+    color: '2a211a',
+    audience: 'all',
+    bold: true,
+    outline: { color: 'f5eed9', width: 0.08 },
+  };
+  const note = {
+    id: 'id-21',
+    kind: 'text',
+    text: '1. A chest with 35 gold pieces.\nThe lid is trapped.',
+    x: 5632,
+    y: 3840,
+    rotation: 0,
+    font: 'alegreya-sans',
+    size: 0.4,
+    align: 'left',
+    color: '2a211a',
+    audience: 'gm',
+    opacity: 0.9,
+    width: 5,
+    box: { fill: 'f5eed9', opacity: 0.9, border: '2a211a', padding: 0.5 },
+  };
   const stairwell = {
     id: 'id-17',
     kind: 'opening',
@@ -237,7 +268,7 @@ export function createExampleMap(): MapState {
   };
   const ground = createFloor('id-2', 'Ground floor', {
     ...main,
-    elements: [terrain, water, pattern, room, door, wall, path, light, stairs, gloom],
+    elements: [terrain, water, pattern, room, door, wall, path, light, stairs, gloom, label, note],
   });
   return {
     id: 'id-1',

@@ -72,6 +72,14 @@ export type Intent =
     }
   | { readonly op: 'setLook'; readonly preset: string; readonly exposure: number | null }
   | {
+      readonly op: 'addText' | 'updateText';
+      readonly pick: number;
+      readonly text: string;
+      readonly x: number;
+      readonly width: number | null;
+      readonly gm: boolean;
+    }
+  | {
       readonly op: 'paintMood';
       readonly pick: number;
       readonly x: number;
@@ -158,6 +166,14 @@ export const intentArb: fc.Arbitrary<Intent> = fc.oneof(
     x: fc.integer({ min: -20, max: 20 }),
     path: fc.constantFrom('/a.png', '/b.webp', null, undefined),
     place: fc.constantFrom('under' as const, 'over' as const),
+  }),
+  fc.record({
+    op: fc.constantFrom('addText' as const, 'updateText' as const),
+    pick: small,
+    text: fc.constantFrom('1', 'Die Goblinhöhle', 'A long note\nin two lines', '  ', 'Ω'),
+    x: fc.integer({ min: -2, max: 12 }),
+    width: fc.option(fc.integer({ min: 1, max: 8 })),
+    gm: fc.boolean(),
   }),
   fc.record({
     op: fc.constant('setLook' as const),
@@ -360,6 +376,26 @@ export function toInvocation(intent: Intent, state: MapState, nextId: () => stri
           shape: { type: 'rectangle', x: intent.x, y: intent.y, width: intent.w, height: intent.h },
         },
       };
+    case 'addText':
+    case 'updateText': {
+      const texts = layers.flatMap((l) => l.elements).filter((e) => e.kind === 'text');
+      const values = {
+        text: intent.text,
+        x: intent.x,
+        y: intent.pick,
+        width: intent.width,
+        audience: intent.gm ? 'gm' : 'all',
+      };
+      return intent.op === 'addText'
+        ? {
+            type: 'text.add',
+            params: { id: nextId(), layerId: layerAt(intent.pick)?.id, ...values },
+          }
+        : {
+            type: 'text.update',
+            params: { id: texts[intent.pick % Math.max(1, texts.length)]?.id ?? 'none', ...values },
+          };
+    }
     case 'setLook':
       return {
         type: 'map.setLook',

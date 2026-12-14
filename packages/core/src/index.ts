@@ -283,6 +283,36 @@ export {
   type RoofPart,
   type RoofStyle,
 } from './elements/roof';
+export {
+  isTextElement,
+  TEXT_BORDER,
+  TEXT_MAX_LENGTH,
+  TEXT_SIZE_LIMITS,
+  textElementSchema,
+  textExtent,
+  textLayout,
+  type TextBox,
+  type TextElement,
+  type TextOutline,
+} from './elements/text';
+export {
+  DEFAULT_FONT,
+  findFont,
+  fontFace,
+  MAP_FONTS,
+  type FaceName,
+  type FontFace,
+  type MapFont,
+} from './text/fonts';
+export {
+  layoutText,
+  measureText,
+  MISSING_LETTER_WIDTH,
+  type PlacedLetter,
+  type TextAlign,
+  type TextLayout,
+  type TextLine,
+} from './text/layout';
 export { roofProblem } from './commands/builtin/roofs';
 export {
   defaultObjectHeight,

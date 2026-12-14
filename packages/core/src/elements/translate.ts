@@ -6,6 +6,7 @@ import { isPathElement } from './path';
 import { isPatternElement } from './pattern';
 import { isRoofElement } from './roof';
 import { isRoomElement, isWallElement } from './structure';
+import { isTextElement } from './text';
 import { isWaterElement } from './water';
 
 /**
@@ -14,7 +15,12 @@ import { isWaterElement } from './water';
  */
 export function translateElement(element: Element, dx: number, dy: number): Element | null {
   const shift = (p: { readonly x: number; readonly y: number }) => ({ x: p.x + dx, y: p.y + dy });
-  if (isAssetElement(element) || isLightElement(element) || isConnectionElement(element))
+  if (
+    isAssetElement(element) ||
+    isLightElement(element) ||
+    isConnectionElement(element) ||
+    isTextElement(element)
+  )
     return { ...element, ...shift(element) };
   if (isWallElement(element) || isPathElement(element))
     return { ...element, points: element.points.map(shift) };
