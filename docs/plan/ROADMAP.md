@@ -507,8 +507,8 @@ from DungeonDraft mods the maintainer uses.
 
 **Done when:**
 
-- [ ] A label looks the same in the editor, the PNG and Foundry.
-- [ ] A map exports with and without the game master's texts.
+- [x] A label looks the same in the editor, the PNG and Foundry.
+- [x] A map exports with and without the game master's texts.
 
 ---
 

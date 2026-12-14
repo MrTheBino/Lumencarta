@@ -60,8 +60,12 @@ When the user has a picture of the map (a file on this computer), work from it i
   pixels: cell × 256 + 128). Water and pits: `add_water`, `subtract_room` (a hole).
 - Light as the text says: `add_light` for each light source (torch, brazier, candles), the
   ambient light with `set_lighting` ("dark" places low, outdoor day "ffffff").
-- Traps and hidden things: place an object only if players should see it; otherwise list them in
-  your report to the user (the map image is for the players).
+- Numbers: one `add_text` per location with the number of the key ("cinzel", bold, size about 1), in a free
+  spot of the room, so the map can be used with the text.
+- Traps and hidden things: place an object only if players should see it. What only the game master may
+  know goes into a short note beside the room with `audience` "gm" (`box` {}, size 0.4, `width` 5): the
+  number and the few words needed at the table, in your own words, not the whole paragraph of the adventure.
+  Exports leave these notes out; `render_preview` with `gmTexts` true shows them.
 
 ## 5. Check against the key
 
@@ -69,6 +73,7 @@ When the user has a picture of the map (a file on this computer), work from it i
   contents and light from the text? Fix differences.
 - Layer names help the game master: put objects on a layer named after the area if useful
   (`add_layer`, `rename_layer`).
-- `save_map`; `export_dd2vtt` for Foundry.
+- `save_map`; `export_dd2vtt` for Foundry. If the user wants a map for the game master, export a second file
+  with `gmTexts` true.
 - Report: which rooms you built, what you assumed (sizes, positions), what you could not place
   (missing objects), and the hidden things (traps, secret doors) with their room numbers.

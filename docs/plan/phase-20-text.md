@@ -1,6 +1,6 @@
 # Phase 20 – Text on maps (version 0.19): implementation plan
 
-**Plan state:** approved (maintainer, 2026-12-14; Q-183 to Q-185 decided as recommended).
+**Plan state:** approved (maintainer, 2026-12-14; Q-183 to Q-185 decided as recommended) · **Done:** 2026-12-14 (P20-11 accepted).
 The import of One Page Dungeon files was part of it and was taken out the same day (maintainer); its measurement and
 plan are in the history of the repository (commit `f5fc78c`).
 
@@ -10,17 +10,17 @@ Maps can carry text: place names, room numbers, titles, and notes that only the 
 
 ## Done when
 
-- [ ] A place name and a room number can be written on a map, by hand and through MCP, and look the same in the
+- [x] A place name and a room number can be written on a map, by hand and through MCP, and look the same in the
       editor, in the PNG and in Foundry.
-- [ ] One map exports as a players' image without the game master's texts and as a game master's image with them.
+- [x] One map exports as a players' image without the game master's texts and as a game master's image with them.
 
 Additional exit checks derived from CLAUDE.md:
 
-- [ ] Every new command: execute and undo tests, an MCP tool with description and example; screenshot tests, zoomed
+- [x] Every new command: execute and undo tests, an MCP tool with description and example; screenshot tests, zoomed
       in for small text.
-- [ ] Tiled export gives the same image as a one-pass export, also with a text across a tile edge.
-- [ ] Maps of format 22 look the same.
-- [ ] New reference images and files approved.
+- [x] Tiled export gives the same image as a one-pass export, also with a text across a tile edge.
+- [x] Maps of format 22 look the same.
+- [x] New reference images and files approved.
 
 ## What is known
 

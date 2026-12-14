@@ -34,6 +34,7 @@
         <a href="#tools">Tools</a>
         <a href="#select">Select and arrange</a>
         <a href="#colours">Colours and edges</a>
+        <a href="#text">Text and notes</a>
         <a href="#light">Light and mood</a>
         <a href="#floors">Floors and roofs</a>
         <a href="#export">Export</a>
@@ -283,6 +284,14 @@
                 <td>Roof</td>
                 <td>Draw the outline of a building.</td>
               </tr>
+              <tr>
+                <td><kbd>Z</kbd></td>
+                <td>Text</td>
+                <td>
+                  Type a name, a room number or a note, then click on the map. See
+                  <a href="#text">Text and notes</a>.
+                </td>
+              </tr>
             </tbody>
           </table>
         </section>
@@ -363,6 +372,38 @@
             <strong>Points, curve, texture</strong>. There you also choose how round it runs and
             where its texture starts. <strong>Reverse</strong> turns a selected path round, so a
             cliff faces the other way.
+          </p>
+        </section>
+
+        <section id="text">
+          <h2>Text and notes</h2>
+          <p>
+            Press <kbd>Z</kbd>, type, and click on the map. Start from a ready look:
+            <strong>Place name</strong>, <strong>Room number</strong> or <strong>Note</strong>. Then
+            change the font, size, colours, outline or box as you like.
+          </p>
+          <img
+            src="images/texts.webp"
+            alt="An inn by a stream with its name, two room numbers, the name of the stream and a note in a box"
+            width="1280"
+            height="800"
+            loading="lazy"
+          />
+          <p>
+            Click a text with the Select tool <kbd>E</kbd> to change its words, drag it or delete
+            it. Set a <strong>line width</strong> to break long notes into lines. Text stays
+            readable on dark maps, because it lies above the light.
+          </p>
+          <h3>Only for the game master</h3>
+          <p>
+            Tick <strong>Only for the game master</strong> for traps and secrets. Lumencarta marks
+            these texts violet, and exports leave them out. For a map of your own, tick
+            <strong>Draw the game master’s texts</strong> in the export window.
+          </p>
+          <p>
+            In a Foundry scene, text on a floor with a roof can be read on the closed roof and fades
+            with it. Keep the name of a house within its walls: what sticks out stays when the roof
+            opens.
           </p>
         </section>
 
@@ -579,8 +620,9 @@
         <section id="files">
           <h2>Files and updates</h2>
           <p>
-            Maps stay where you save them. Lumencarta also keeps a copy of unsaved work and offers
-            it after a crash. Your own file changes only when you save.
+            Maps stay where you save them. <strong>File → Open recent</strong> lists the last ten.
+            Lumencarta also keeps a copy of unsaved work and offers it after a crash. Your own file
+            changes only when you save.
           </p>
           <ul>
             <li>Settings and plugins: <code>.config/lumencarta</code> in your user folder</li>
@@ -592,7 +634,7 @@
           <p>These folders are the same on all systems. Uninstalling leaves them in place.</p>
           <p>
             Maps from older versions open as before. Maps saved with a newer version may not open in
-            an older one: maps saved with 0.18 need 0.18 or newer.
+            an older one: maps saved with 0.19 need 0.19 or newer.
           </p>
           <p>
             Lumencarta does not look for new versions. Download the new file and install it over the

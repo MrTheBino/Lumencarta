@@ -123,6 +123,22 @@ a glance, fun to fight in and has a mood. Work in this order and check yourself 
   when the export asks for roofs. With `set_sun`, roofs throw long shadows and their houses are
   dark inside, so light the inside with `add_light` (hearth, candles).
 
+## Text
+
+- `add_text` writes place names, room numbers and notes; `update_text` changes them. `x`, `y` is the middle
+  of the text. It lies above the light and the roofs, so it can be read on a night map too.
+- Sizes that work (in cells): room number 0.8–1.2 ("cinzel", bold), place name 1–1.5 ("cinzel" or
+  "grenze-gotisch"), note 0.4–0.5 ("alegreya-sans", `align` "left", `width` 4–6, `box` {}, `outline` null).
+  Give a river or road its name with `rotation` along it. One font for all names of a map, one for notes.
+- Put a number where nothing important lies, not on a door, a table or the light's centre.
+- **Secrets only with `audience` "gm":** traps, treasure, hidden doors, what a creature plans. Exports and
+  `render_preview` leave these texts out and say how many; `gmTexts` true shows them. Never write a secret
+  into a text for everybody.
+- Do not label every object: the picture shows a table is a table. Add texts when the user wants a keyed map
+  or names, not by yourself.
+- In Foundry the name of a house belongs on its top floor, within the walls: it is read on the closed roof and
+  fades with it. A text that reaches beyond the walls leaves its end standing; set `width`.
+
 ## 5. Buildings with several floors
 
 - Towers, inns with an upper storey, cellars: one map, several floors. Floors are ordered bottom to

@@ -6,6 +6,8 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
   shadows
 - Several **floors** per map with stairs and openings, **roofs**, and directional sun or moon light
 - **Bakes lighting** into the map image; colour grading, vignette and mood painting
+- **Text:** place names, room numbers and notes in six fonts; notes for the game master stay out of the
+  players' map
 - **Colours** for every texture: tint objects, walls, floors, doors, paths and terrain, lay a colour
   gradient over them, or change their hue, saturation, brightness and contrast
 - **Tracing image:** lay a picture of a map under your own, fit it to the grid with a few clicks, and
@@ -22,7 +24,7 @@ An open-source desktop editor for tabletop battle maps on Windows, Linux and mac
 **Install:** [docs/install.md](docs/install.md) – Windows, macOS and Linux, pack folder, Claude,
 Foundry module.
 
-> **Status:** usable. Phases 0–9 and 11–19 are done; phase 10 (user interface) takes new items while the
+> **Status:** usable. Phases 0–9 and 11–20 are done; phase 10 (user interface) takes new items while the
 > maintainer builds maps by hand. The current version is on the [releases page](https://github.com/MrTheBino/Lumencarta/releases/latest). Lumencarta is
 > used by hand on Linux; on Windows and macOS only automatic checks run so far. See the
 > [roadmap](docs/plan/ROADMAP.md) and the [status board](docs/plan/STATUS.md).
