@@ -28,7 +28,7 @@
           ><img src="images/icon.png" alt="" width="128" height="128" />Lumencarta</a
         >
         <a href="#features">Features</a>
-        <a href="#foundry">Foundry</a>
+        <a href="#foundry">Foundry VTT</a>
         <a href="guide.html">User guide</a>
         <a href="https://github.com/MrTheBino/Lumencarta">GitHub</a>
       </nav>
@@ -43,38 +43,18 @@
               whole buildings, light the scene, and export it to Foundry VTT.
             </p>
             <div class="buttons">
-              <a class="button main" href="#download">Download</a
+              <a class="button main" href="#download">Download<span id="version"></span></a
               ><a class="button" href="guide.html">Read the user guide</a>
             </div>
             <p class="small">Windows, macOS and Linux. Open source, MIT licence.</p>
           </div>
-          <div class="compare">
-            <div class="maps">
-              <img
-                src="images/day.webp"
-                alt="Three roofed buildings on grass in daylight"
-                width="889"
-                height="593"
-              />
-              <img
-                class="night"
-                src="images/night.webp"
-                alt="The same map in moonlight with long shadows"
-                width="889"
-                height="593"
-              />
-            </div>
-            <div class="control">
-              <span>Day</span
-              ><input
-                id="daynight"
-                type="range"
-                min="0"
-                max="100"
-                value="50"
-                aria-label="Share of the map shown in daylight, in percent"
-              /><span>Night</span>
-            </div>
+          <div class="shot">
+            <img
+              src="images/editor.webp"
+              alt="The Lumencarta editor: an inn at night with a lamp selected, its light falling out through the windows, and the settings of the light beside the tools"
+              width="1620"
+              height="1185"
+            />
           </div>
         </div>
       </section>
@@ -170,6 +150,24 @@
           </div>
           <h2 class="more-title">Also built in</h2>
           <dl class="more">
+            <div>
+              <dt>Text on the map</dt>
+              <dd>Place names, room numbers and notes in six fonts, readable on dark maps too.</dd>
+            </div>
+            <div>
+              <dt>Notes only for you</dt>
+              <dd>
+                Mark traps and secrets for the game master. Exports for players leave them out.
+              </dd>
+            </div>
+            <div>
+              <dt>Draw after a picture</dt>
+              <dd>Lay a sketch or scan under your map and fit it to the grid with a few clicks.</dd>
+            </div>
+            <div>
+              <dt>Recent maps</dt>
+              <dd>Pick up where you left off: the last ten maps are in the File menu.</dd>
+            </div>
             <div>
               <dt>Fast editing</dt>
               <dd>
@@ -295,8 +293,8 @@
             <div>
               <h3>Foundry scene, .lcscene</h3>
               <p>
-                All floors in one scene, with stairs between the levels. Needs the Lumencarta
-                Importer.
+                All floors in one scene, with stairs between the levels. Roofs fade when a token
+                walks in. Needs the Lumencarta Importer.
               </p>
             </div>
             <div>

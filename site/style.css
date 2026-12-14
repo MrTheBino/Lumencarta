@@ -164,7 +164,7 @@ p {
 .hero .words {
   flex: 1 1 300px;
 }
-.hero .compare {
+.hero .shot {
   flex: 1.5 1 480px;
 }
 .lead {
@@ -202,48 +202,13 @@ p {
   color: var(--muted);
 }
 
-/* Day and night comparison; script.js sets --split, the line between them */
-.compare {
-  --split: 50%;
-}
-.compare .maps {
-  position: relative;
-  aspect-ratio: 3 / 2;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.compare .maps img {
-  position: absolute;
-  inset: 0;
+/* The editor */
+.shot img {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.compare .maps .night {
-  clip-path: inset(0 0 0 var(--split));
-}
-.compare .maps::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--split);
-  width: 3px;
-  margin-left: -1.5px;
-  background: #fff;
-}
-.compare .control {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-  font-weight: 500;
-}
-.compare input {
-  flex: 1;
-  height: 44px;
-  margin: 0;
-  accent-color: var(--amber);
+  height: auto;
+  border: 1px solid #2c323d;
+  border-radius: 12px;
 }
 
 /* Features */
@@ -511,7 +476,7 @@ th {
   .hero {
     padding-top: 24px;
   }
-  .hero .compare {
+  .hero .shot {
     flex-basis: 100%;
   }
   .guide {

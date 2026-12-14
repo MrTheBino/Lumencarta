@@ -1,5 +1,10 @@
 # Lumencarta
 
+[![Version](https://img.shields.io/github/v/release/MrTheBino/Lumencarta?label=version&color=d9a441)](https://github.com/MrTheBino/Lumencarta/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MrTheBino/Lumencarta/total?color=d9a441)](https://github.com/MrTheBino/Lumencarta/releases)
+[![CI](https://github.com/MrTheBino/Lumencarta/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrTheBino/Lumencarta/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/github/license/MrTheBino/Lumencarta)](LICENSE)
+
 An open-source desktop editor for tabletop battle maps on Windows, Linux and macOS.
 
 - Rooms of any shape, walls, doors and windows, terrain painting, paths, water, objects and

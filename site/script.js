@@ -1,6 +1,13 @@
-// The day and night comparison on the landing page.
-const slider = document.querySelector('#daynight');
-const compare = document.querySelector('.compare');
-const show = () => compare.style.setProperty('--split', `${slider.value}%`);
-slider.addEventListener('input', show);
-show();
+// The number of the latest published version on the download button. Without an answer from GitHub
+// the button simply says "Download".
+const LATEST = 'https://api.github.com/repos/MrTheBino/Lumencarta/releases/latest';
+
+async function showVersion() {
+  const answer = await fetch(LATEST, { headers: { accept: 'application/vnd.github+json' } });
+  if (!answer.ok) return;
+  const { tag_name: tag } = await answer.json();
+  const version = /^v(\d+\.\d+\.\d+)$/.exec(tag)?.[1];
+  if (version) document.querySelector('#version').textContent = ` ${version}`;
+}
+
+showVersion().catch(() => undefined);
