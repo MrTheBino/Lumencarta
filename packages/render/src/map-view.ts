@@ -6,6 +6,8 @@ import { LightMap } from './light-map';
 import { LightMarkers } from './light-markers';
 import { OUTLINE_DIM, OutlineView } from './outline-view';
 import { RoofView, type RoofMode } from './roof-view';
+import { textResolution } from './text-pieces';
+import { TextView } from './text-view';
 import type { TextureCache } from './textures';
 import { TracingView } from './tracing-view';
 import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
@@ -27,6 +29,8 @@ export interface ViewState {
   readonly roofs?: RoofMode;
   /** The outline view (UI-28): the map dimmed, its wall lines, doors, lights … on top. */
   readonly outlines?: boolean;
+  /** Show the texts for the game master too (ADR-0029). Default true. */
+  readonly gmTexts?: boolean;
 }
 
 export const MAP_BACKGROUND = 0x232833;
@@ -61,6 +65,8 @@ export class MapView {
   readonly #content: FloorContent | undefined;
   /** Roofs above the lit map (ADR-0024). */
   readonly #roofs: RoofView | undefined;
+  /** Texts above light, look and roofs (ADR-0029). */
+  readonly #texts: TextView | undefined;
   /** The floor below this one (phase 12), under a veil of the background colour. */
   readonly #below: FloorContent | undefined;
   readonly #veil = new Container({ label: 'floor-below-veil' });
@@ -101,6 +107,7 @@ export class MapView {
     }
     if (textures) {
       this.#roofs = new RoofView(textures);
+      this.#texts = new TextView(textures);
       this.#tracingUnder = new TracingView(textures);
       this.#tracingOver = new TracingView(textures);
     }
@@ -109,6 +116,7 @@ export class MapView {
       this.#lit,
       this.#dim,
       ...(this.#roofs ? [this.#roofs.root] : []),
+      ...(this.#texts ? [this.#texts.root] : []),
       ...(this.#tracingOver ? [this.#tracingOver.root] : []),
       this.#outlines.root,
       this.#markers.root,
@@ -161,6 +169,15 @@ export class MapView {
     this.#drawLight();
 
     const { x, y, zoom } = view.camera;
+    const screen = this.renderer?.screen;
+    this.#texts?.update(map, view.floorId, {
+      gm: view.gmTexts ?? true,
+      unit: 1,
+      resolution: textResolution(zoom * (this.renderer?.resolution ?? 1)),
+      visible: screen
+        ? { x0: x, y0: y, x1: x + screen.width / zoom, y1: y + screen.height / zoom }
+        : null,
+    });
     this.#world.scale.set(zoom);
     this.#world.position.set(-x * zoom, -y * zoom);
   }
@@ -268,6 +285,7 @@ export class MapView {
     this.#refreshOutlines = undefined;
     this.#light?.destroy();
     this.#roofs?.destroy();
+    this.#texts?.destroy();
     this.#tracingUnder?.destroy();
     this.#tracingOver?.destroy();
     this.#veil.mask = null;

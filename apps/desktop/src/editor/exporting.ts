@@ -33,6 +33,8 @@ export interface ExportRequest {
   readonly maxTile?: number;
   /** Draw the roofs on top (default off: players need to see inside, Q-114). */
   readonly roofs?: boolean;
+  /** Draw the texts for the game master too (default off: players would read them, ADR-0029). */
+  readonly gmTexts?: boolean;
   /** Draw the floor's tracing image under the map (default off every time, Q-161). */
   readonly tracing?: boolean | undefined;
   /** WebP: how strongly the image is compressed (Q-175). */
@@ -317,6 +319,7 @@ export async function exportMap(
         ...(request.light !== undefined && { light: request.light }),
         ...(request.ambient !== undefined && { ambient: request.ambient }),
         ...(request.roofs === true && { roofs: 'with' as const }),
+        ...(request.gmTexts === true && { gmTexts: true }),
         ...(request.tracing === true && { tracing: 'under' as const }),
         onTile: progressReporter(onProgress),
       },

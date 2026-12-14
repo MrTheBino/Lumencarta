@@ -4,7 +4,9 @@
 Text on maps is set by ourselves, so it breaks and measures the same everywhere. This script reads
 the six fonts (Q-184, all SIL OFL 1.1, from https://github.com/google/fonts, folder ofl/) and writes
 `packages/core/src/text/font-metrics.json`: for every face the widths of the letters and how much
-closer pairs of them stand (kerning), in thousandths of the letter size.
+closer pairs of them stand (kerning), in thousandths of the letter size. The outlines of the letters go
+to `packages/render/src/text-outlines/`, one file per face, as SVG paths in the units of the font
+(y upwards), and the licences of the fonts beside them.
 
 Usage: python3 packages/core/scripts/text-fonts.py <folder with the font folders of ofl/>
 Needs fontTools.
@@ -15,11 +17,13 @@ import pathlib
 import sys
 import unicodedata
 
+from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / 'packages/core/src/text/font-metrics.json'
+OUTLINES = ROOT / 'packages/render/src/text-outlines'
 
 # id, title, {face: (file, place on the axes of a variable font)}
 FONTS = [
@@ -123,10 +127,27 @@ def rows_of(kerning):
     return {'kernRows': rows, 'kernRowOf': [''.join(row_of[i]) for i in range(len(rows))]}
 
 
-def face(path, axes):
+def open_font(path, axes):
     font = TTFont(path)
-    if axes is not None:
-        font = instantiateVariableFont(font, axes)
+    return font if axes is None else instantiateVariableFont(font, axes)
+
+
+def write_outlines(font, target):
+    cmap = font.getBestCmap()
+    glyphs = font.getGlyphSet()
+    letters = {}
+    for c in CHARS:
+        if ord(c) not in cmap:
+            continue
+        pen = SVGPathPen(glyphs, ntos=lambda v: str(round(v)))
+        glyphs[cmap[ord(c)]].draw(pen)
+        if pen.getCommands():
+            letters[c] = pen.getCommands()
+    data = {'em': font['head'].unitsPerEm, 'letters': letters}
+    target.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+
+
+def face(font):
     k = 1000 / font['head'].unitsPerEm
     cmap = font.getBestCmap()
     advance = font['hmtx'].metrics
@@ -157,19 +178,27 @@ def main():
         sys.exit(__doc__)
     folder = pathlib.Path(sys.argv[1])
     fonts = []
+    OUTLINES.mkdir(exist_ok=True)
+    licences = []
     for font_id, title, faces in FONTS:
         files = sorted({name for name, _ in faces.values()})
-        copyright_line = (folder / files[0]).parent.joinpath('OFL.txt').read_text().splitlines()[0].strip()
+        licence = (folder / files[0]).parent.joinpath('OFL.txt').read_text()
+        copyright_line = licence.splitlines()[0].strip()
+        licences.append(f'{title}\n\n{licence.strip()}\n')
+        opened = {name: open_font(folder / path, axes) for name, (path, axes) in faces.items()}
+        for name, font in opened.items():
+            write_outlines(font, OUTLINES / f'{font_id}-{name}.json')
         fonts.append({
             'id': font_id,
             'title': title,
             'copyright': copyright_line,
             'license': 'SIL Open Font License 1.1',
             'sources': {name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in files},
-            'faces': {name: face(folder / path, axes) for name, (path, axes) in faces.items()},
+            'faces': {name: face(font) for name, font in opened.items()},
         })
     data = {'generatedBy': 'packages/core/scripts/text-fonts.py', 'chars': ''.join(CHARS), 'fonts': fonts}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+    (OUTLINES / 'OFL.txt').write_text('\n\n'.join(licences), newline='\n')
     for f in fonts:
         print(f['id'], {n: (sum(w is None for w in x['widths']), sum(len(s) * len(r) for v, r in zip(x['kernRows'], x['kernRowOf']) for s in v.values())) for n, x in f['faces'].items()})
     print(OUT.relative_to(ROOT), OUT.stat().st_size // 1024, 'KB; per face: (letters missing, pairs)')

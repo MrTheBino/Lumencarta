@@ -8,6 +8,7 @@ import { createGridLayer, DEFAULT_GRID_STYLE } from './grid-layer';
 import { blitTile, exportImageSize, planImageBands, type ImageSize } from './image-plan';
 import { MAP_BACKGROUND } from './map-view';
 import { RoofView } from './roof-view';
+import { TextView } from './text-view';
 import type { TextureCache } from './textures';
 import { TracingView } from './tracing-view';
 
@@ -41,6 +42,11 @@ export interface MapImageOptions {
    * ("with"), or drawn alone on a transparent image ("only": a Foundry level's foreground).
    */
   readonly roofs?: 'none' | 'with' | 'only';
+  /**
+   * Draw the texts for the game master too (ADR-0029). Default: only the texts for all, so no
+   * secret gets into the players' image.
+   */
+  readonly gmTexts?: boolean;
   /**
    * The floor's tracing image (ADR-0028): `under` the map or `over` it, both with its own opacity,
    * or `only` the picture in full. Default: not drawn. Fails when the floor has none or its file
@@ -121,6 +127,10 @@ export async function renderMapImage(
   const roofs = roofMode === 'none' ? null : new RoofView(textures);
   // Roofs draw in output pixels themselves (see RoofView), so their root stays unscaled.
   if (roofs) scene.addChild(roofs.root);
+  // Texts lie above everything of the map. Not on an image of the roofs or the tracing image alone.
+  const texts = roofMode === 'only' || options.tracing === 'only' ? null : new TextView(textures);
+  if (texts) scene.addChild(texts.root);
+  const gmTexts = options.gmTexts === true;
   if (options.tracing === 'over') scene.addChild(beside);
   if (roofMode === 'only') world.visible = false;
   const light = new LightMap(textures);
@@ -152,6 +162,7 @@ export async function renderMapImage(
       options.floorId,
     );
     roofs?.update(map, options.floorId, 'full', scale, true);
+    texts?.load(map, options.floorId, gmTexts);
     if (tracing) {
       if (!floor?.tracing)
         throw new Error('This floor has no tracing image. Set one with set_tracing_image.');
@@ -217,6 +228,18 @@ export async function renderMapImage(
           world.position.set(pad - tile.x - ox, pad - tile.y - oy);
           roofs?.root.position.copyFrom(world.position);
           beside.position.copyFrom(world.position);
+          texts?.root.position.copyFrom(world.position);
+          texts?.update(map, options.floorId, {
+            gm: gmTexts,
+            unit: scale,
+            resolution: scale,
+            visible: {
+              x0: (tile.x + ox) / scale,
+              y0: (tile.y + oy) / scale,
+              x1: (tile.x + ox + tile.width) / scale,
+              y1: (tile.y + oy + tile.height) / scale,
+            },
+          });
           if (lit)
             light.render(
               renderer,
@@ -256,6 +279,7 @@ export async function renderMapImage(
     background.mask = null;
     light.destroy();
     roofs?.destroy();
+    texts?.destroy();
     tracing?.destroy();
     content.destroy();
     scene.destroy({ children: true });

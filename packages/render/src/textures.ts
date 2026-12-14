@@ -1,4 +1,5 @@
-import type { TextureRef } from '@lumencarta/core';
+import type { FontFace, TextureRef } from '@lumencarta/core';
+import { loadOutlines, type LetterOutlines } from './text-outlines';
 import { BufferImageSource, Texture } from 'pixi.js';
 import { recolorKey, recolorPixels, type ColorableLimits, type Recolor } from './recolor';
 import { straightPixels, type StraightImage } from './straight-pixels';
@@ -327,6 +328,36 @@ export class TextureCache {
   sizeOf(ref: TextureRef): { width: number; height: number } | undefined {
     return this.#sizes.get(textureKey(ref));
   }
+
+  /**
+   * The outlines of a font's letters (ADR-0029), or undefined while they load: then `onLoad` is
+   * called once when they are there, however often it was given. `whenIdle` waits for them.
+   */
+  outlines(face: FontFace, onLoad: () => void): LetterOutlines | undefined {
+    const key = `${face.font} ${face.name}`;
+    const held = this.#outlines.get(key) ?? { waiting: new Set<() => void>(), ready: undefined };
+    if (held.ready) return held.ready;
+    held.waiting.add(onLoad);
+    if (this.#outlines.has(key)) return undefined;
+    this.#outlines.set(key, held);
+    void this.#track(
+      loadOutlines(face).then(
+        (outlines) => {
+          held.ready = outlines;
+          for (const tell of held.waiting) tell();
+          held.waiting.clear();
+        },
+        (error: unknown) => {
+          console.error(`Cannot load the font ${key}:`, error);
+        },
+      ),
+    );
+    return undefined;
+  }
+  readonly #outlines = new Map<
+    string,
+    { readonly waiting: Set<() => void>; ready: LetterOutlines | undefined }
+  >();
 
   /** Resolves when no texture is being loaded (used by screenshot tests). */
   whenIdle(): Promise<void> {

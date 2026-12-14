@@ -160,7 +160,17 @@ if (process.argv.includes('--check')) {
     author: 'The Noto Project Authors',
     texts: [readFileSync(join(desktop, 'src/fonts/OFL.txt'), 'utf8')],
   };
-  const { text, problems } = render([fonts, ...withTexts(js), ...withTexts(rust())], marks);
+  const mapFonts = {
+    name: 'Alegreya Sans, Signika, IM Fell English, Cinzel, Grenze Gotisch, Kalam (text on maps)',
+    version: '',
+    licence: 'OFL-1.1',
+    author: 'see the notices',
+    texts: [readFileSync(join(root, 'packages/render/src/text-outlines/OFL.txt'), 'utf8')],
+  };
+  const { text, problems } = render(
+    [fonts, mapFonts, ...withTexts(js), ...withTexts(rust())],
+    marks,
+  );
   writeFileSync(out, text);
   console.log(`${out}: ${String(Math.round(text.length / 1024))} KB`);
   for (const p of problems) console.error(`  ${p}`);

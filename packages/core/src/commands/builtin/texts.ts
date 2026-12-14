@@ -38,7 +38,7 @@ const tidy = (text: string) =>
 const textParam = z.string().transform(tidy).pipe(textContentSchema);
 
 const outlineParam = textOutlineSchema.extend({
-  width: textOutlineSchema.shape.width.default(0.08),
+  width: textOutlineSchema.shape.width.default(0.05),
 });
 const boxParam = z
   .object({
@@ -95,7 +95,7 @@ export const addText = defineCommand({
       color: colorSchema.default('2a211a'),
       opacity: z.number().min(0).max(1).default(1),
       width: textWidthSchema.nullable().default(null),
-      outline: outlineParam.nullable().default({ color: 'f5eed9', width: 0.08 }),
+      outline: outlineParam.nullable().default({ color: 'f5eed9', width: 0.05 }),
       box: boxParam.nullable().default(null),
       audience: textAudienceSchema.default('all'),
     })

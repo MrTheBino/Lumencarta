@@ -43,7 +43,7 @@ describe('text.add', () => {
       align: 'center',
       color: '2a211a',
       audience: 'all',
-      outline: { color: 'f5eed9', width: 0.08 },
+      outline: { color: 'f5eed9', width: 0.05 },
     });
     expect(r.undone).toEqual(before);
   });
