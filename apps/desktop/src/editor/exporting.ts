@@ -350,6 +350,8 @@ export interface SceneExportRequest {
   readonly floorId?: string | null | undefined;
   /** How strongly the floors' images are compressed (Q-175). */
   readonly quality?: WebpQuality | undefined;
+  /** Draw the texts for the game master too (default off, ADR-0029). */
+  readonly gmTexts?: boolean;
   /** The Lumencarta version written into scene.json. */
   readonly app?: string;
 }
@@ -445,6 +447,7 @@ export async function exportFoundryScene(
           transparentBackground: image.transparent,
           // A level's foreground holds its roofs alone (ADR-0024); the background has none.
           roofs: image.layer === 'foreground' ? 'only' : 'none',
+          ...(request.gmTexts === true && { gmTexts: true }),
           ...(request.light !== undefined && { light: request.light }),
           onTile: (done) => report((i + done) / total),
         },

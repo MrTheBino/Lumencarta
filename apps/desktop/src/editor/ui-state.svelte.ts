@@ -1,3 +1,4 @@
+import { DEFAULT_TEXT, type TextValues } from './text-options';
 import type { FloorEdge, SurfaceColor } from '@lumencarta/core';
 import type { Grants, PluginStatus } from './plugins';
 import type { PackOff, PackSummary } from './packs';
@@ -135,6 +136,9 @@ export class EditorUiState {
   roofStyle = $state<Record<string, unknown>>({ builtin: 'roof-red-tiles' });
   roofPitch = $state(35);
   showRoofs = $state(true);
+  /** Text tool (ADR-0029): words and look of new texts; texts for the game master shown or not. */
+  textStyle = $state<TextValues>({ ...DEFAULT_TEXT });
+  showGmTexts = $state(true);
   /** The outline view (UI-28): wall lines, doors, lights over the dimmed map; not in exports. */
   showOutlines = $state(false);
   /** Recording actions for a bug report (ADR-0025). */

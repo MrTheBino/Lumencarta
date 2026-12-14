@@ -11,6 +11,7 @@ export interface MenuHost {
   runShortcutAction(id: string): boolean;
   toggleFloorBelow(): unknown;
   toggleRoofs(): void;
+  toggleGmTexts(): void;
   /** Closes the window (asks first about unsaved changes); absent in the browser build. */
   quit: (() => void) | null;
   /** Shows the version and licence. */
@@ -139,6 +140,14 @@ export const MENUS: readonly Menu[] = [
         checked: (ui) => ui.showRoofs,
         run: (host) => {
           host.toggleRoofs();
+        },
+      },
+      {
+        id: 'view.gmTexts',
+        label: 'Game master’s texts',
+        checked: (ui) => ui.showGmTexts,
+        run: (host) => {
+          host.toggleGmTexts();
         },
       },
       shortcut('view.outlines', 'Outlines', { checked: (ui) => ui.showOutlines }),

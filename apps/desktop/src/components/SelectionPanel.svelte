@@ -9,6 +9,7 @@
     isWaterElement,
     isLightElement,
     isRoofElement,
+    isTextElement,
     objectHeight,
     assetColor,
     assetOpacity,
@@ -24,6 +25,8 @@
   import type { EditorUiState } from '../editor/ui-state.svelte';
   import ColorFields from './ColorFields.svelte';
   import LightFields from './LightFields.svelte';
+  import TextFields from './TextFields.svelte';
+  import { textValues, type TextChange } from '../editor/text-options';
   import TexturePicker from './TexturePicker.svelte';
   import type { LightChange } from '../editor/light-options';
 
@@ -59,6 +62,7 @@
     pattern: ['Floor', 'floors'],
     water: ['Water', 'waters'],
     roof: ['Roof', 'roofs'],
+    text: ['Text', 'texts'],
   };
   const kinds = $derived([...new Set(selected.map((e) => e.kind))]);
   const mixed = $derived(kinds.length > 1);
@@ -78,7 +82,8 @@
       .join(', '),
   );
   const alignable = $derived(
-    selected.length > 1 && selected.every((e) => isAssetElement(e) || isLightElement(e)),
+    selected.length > 1 &&
+      selected.every((e) => isAssetElement(e) || isLightElement(e) || isTextElement(e)),
   );
   const ALIGN: { mode: AlignMode; icon: string; title: string }[] = [
     { mode: 'left', icon: 'M2 2v12M4 5h9M4 11h5', title: 'Align left edges' },
@@ -421,6 +426,15 @@
     {:else if lights.length > 0 && lights[0]}
       <h2>{lights.length > 1 ? `${String(lights.length)} lights` : 'Light'}</h2>
       <LightFields {ui} packs={controller.packs} values={lights[0]} onchange={changeLights} />
+    {:else if isTextElement(first)}
+      <h2>{heading('Text')}</h2>
+      <TextFields
+        values={textValues(first)}
+        words={selected.length === 1}
+        onchange={(change: TextChange) => {
+          controller.changeSelected('text.update', change);
+        }}
+      />
     {:else if isRoofElement(first)}
       {@const roof = first}
       <h2>{heading('Roof')}</h2>

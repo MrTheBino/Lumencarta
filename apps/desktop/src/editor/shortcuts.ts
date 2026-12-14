@@ -38,6 +38,7 @@ export const TOOL_KEYS: readonly { tool: ToolKind; key: string }[] = [
   { tool: 'connection', key: 'U' },
   { tool: 'mood', key: 'K' },
   { tool: 'roof', key: 'Q' },
+  { tool: 'text', key: 'Z' },
 ];
 
 const TOOL_TITLES: Record<ToolKind, string> = {
@@ -60,6 +61,7 @@ const TOOL_TITLES: Record<ToolKind, string> = {
   connection: 'Stairs',
   mood: 'Mood brush',
   roof: 'Roof',
+  text: 'Text',
 };
 
 export const SHORTCUTS: readonly Shortcut[] = [

@@ -37,6 +37,7 @@ import {
   type ExtensionRegistry,
   isPatternElement,
   isLightElement,
+  isTextElement,
   type LightElement,
   alignBox,
   alignMoves,
@@ -76,7 +77,7 @@ import {
   pointAtDistance,
   pointInArea,
 } from '@lumencarta/geometry';
-import { MapView, TextureCache } from '@lumencarta/render';
+import { MapView, textCorners, TextureCache } from '@lumencarta/render';
 import {
   Graphics,
   UPDATE_PRIORITY,
@@ -99,6 +100,7 @@ import {
 } from './exporting';
 import { APP_VERSION } from './pack-editor.svelte';
 import { similarElements } from './similar';
+import { textValues } from './text-options';
 import { savedGradients } from './gradients.svelte';
 import { unsaved } from './unsaved.svelte';
 import {
@@ -459,6 +461,12 @@ export class EditorController {
   /** Roofs in full or as outlines only (ADR-0024: the inside stays editable). */
   toggleRoofs(): void {
     this.ui.showRoofs = !this.ui.showRoofs;
+    this.#sync();
+  }
+
+  /** Texts for the game master shown in the editor or not (ADR-0029). */
+  toggleGmTexts(): void {
+    this.ui.showGmTexts = !this.ui.showGmTexts;
     this.#sync();
   }
 
@@ -1770,6 +1778,33 @@ export class EditorController {
     this.#drawPreview();
   }
 
+  /** The command that writes the tool's text at the pointer, or null. */
+  #textInvocation(id: string): Invocation | null {
+    const layerId = this.activeLayer()?.layerId;
+    if (!this.#pointer || !layerId || this.ui.textStyle.text.trim() === '') return null;
+    const { x, y } = this.#pointer;
+    const at = { x: Math.round(x), y: Math.round(y), unit: 'px' };
+    return { type: 'text.add', params: { ...this.ui.textStyle, id, layerId, ...at } };
+  }
+
+  /** Shows the text at the pointer: the same command on a copy of the map. */
+  #textPreview(): void {
+    const invocation = this.#textInvocation('text-preview');
+    const outcome = invocation
+      ? applyInvocation(this.#registry, this.session.document.state, invocation)
+      : null;
+    this.#shown = outcome?.ok ? outcome.state : null;
+    this.#sync();
+  }
+
+  #placeText(): void {
+    const invocation = this.#textInvocation(randomIdGenerator());
+    this.#shown = null;
+    if (invocation) this.dispatch(invocation);
+    else if (this.activeLayer()) this.#info('Type the text first, then click on the map.');
+    this.#sync();
+  }
+
   /** Changes the selected lights (several at once): one undo step. */
   updateSelectedLights(change: Record<string, unknown>): void {
     const lights = this.selected().filter(isLightElement);
@@ -1864,6 +1899,11 @@ export class EditorController {
       (e) =>
         isLightElement(e) &&
         Math.hypot(p.x - e.x, p.y - e.y) <= Math.max(0.2 * map.cellSizePx, 10 / this.#camera.zoom),
+      // Texts lie above all that is drawn.
+      (e) =>
+        isTextElement(e) &&
+        (this.ui.showGmTexts || e.audience === 'all') &&
+        pointInArea([{ outer: textCorners(e, map.cellSizePx), holes: [] }], p),
       // Roofs lie above everything else; as outlines only their edge is picked (ADR-0024).
       (e) =>
         isRoofElement(e) &&
@@ -2140,6 +2180,7 @@ export class EditorController {
     const within = (p: Point) => p.x >= box.x0 && p.x <= box.x1 && p.y >= box.y0 && p.y <= box.y1;
     const all = this.#floorElements().map((x) => x.element);
     const inside = (e: Element): boolean => {
+      if (isTextElement(e)) return (this.ui.showGmTexts || e.audience === 'all') && within(e);
       if (isAssetElement(e) || isLightElement(e)) return within(e);
       if (isWallElement(e) || isPathElement(e)) return e.points.every(within);
       if (isRoofElement(e)) return e.outline.every(within);
@@ -2250,16 +2291,16 @@ export class EditorController {
     });
   }
 
-  /** Copies the selected objects half a cell to the lower right and selects the copies. */
+  /** Copies the selected objects and texts half a cell to the lower right and selects the copies. */
   duplicateSelection(): void {
-    const assets = this.selected().filter(isAssetElement);
+    const copied = this.selected().filter((e) => isAssetElement(e) || isTextElement(e));
     const target = this.activeLayer();
-    if (assets.length === 0 || !target) return;
+    if (copied.length === 0 || !target) return;
     const offset = this.session.document.state.cellSizePx / 2;
     const ids: string[] = [];
     this.#guard(() => {
       this.session.document.transaction('Duplicate', () => {
-        for (const a of assets) {
+        for (const a of copied) {
           const id = randomIdGenerator();
           const layerId =
             this.#floorElements().find((x) => x.element.id === a.id)?.layerId ?? target.layerId;
@@ -2268,8 +2309,14 @@ export class EditorController {
             Object.entries(a).filter(([key]) => key !== 'id' && key !== 'kind'),
           );
           const result = this.#run({
-            type: 'asset.place',
-            params: { ...look, id, layerId, x: a.x + offset, y: a.y + offset },
+            type: isTextElement(a) ? 'text.add' : 'asset.place',
+            params: {
+              ...(isTextElement(a) ? { ...textValues(a), unit: 'px' } : look),
+              id,
+              layerId,
+              x: a.x + offset,
+              y: a.y + offset,
+            },
           });
           if (!result.ok) throw new Error(result.error.message);
           ids.push(id);
@@ -2355,6 +2402,8 @@ export class EditorController {
           return [e.x + x * Math.cos(r) - y * Math.sin(r), e.y + x * Math.sin(r) + y * Math.cos(r)];
         });
         g.poly(corners.flat()).stroke({ color, width });
+      } else if (isTextElement(e)) {
+        g.poly(textCorners(e, map.cellSizePx).flatMap((q) => [q.x, q.y])).stroke({ color, width });
       } else if (isLightElement(e)) {
         this.#lightOutline(g, e, map.cellSizePx, color, width);
       } else if (isRoofElement(e)) {
@@ -2440,6 +2489,9 @@ export class EditorController {
         texture: e.texture,
       };
       this.setTool('light');
+    } else if (isTextElement(e)) {
+      ui.textStyle = textValues(e);
+      this.setTool('text');
     } else if (isRoofElement(e)) {
       ui.roofForm = e.form;
       ui.roofStyle = e.style;
@@ -3290,6 +3342,7 @@ export class EditorController {
       floorBelow: this.ui.settings.floorBelow ? FLOOR_BELOW_ALPHA : 0,
       roofs: this.ui.showRoofs ? 'full' : 'outline',
       outlines: this.ui.showOutlines,
+      gmTexts: this.ui.showGmTexts,
     });
   }
 
@@ -3392,6 +3445,11 @@ export class EditorController {
         this.#startStroke(this.#brushPoint(screen));
         return;
       }
+      if (this.ui.tool === 'text') {
+        this.#pointer = this.#toolPoint(screen);
+        this.#placeText();
+        return;
+      }
       if (this.ui.tool === 'light') {
         const at = this.#toolPoint(screen);
         this.#lightDrag = { from: at, to: at };
@@ -3449,6 +3507,11 @@ export class EditorController {
         this.#pointer = this.#brushPoint(screen);
         if (this.#stroke) this.#extendStroke(this.#pointer);
         this.#drawPreview();
+        return;
+      }
+      if (this.ui.tool === 'text') {
+        this.#pointer = this.#toolPoint(screen);
+        this.#textPreview();
         return;
       }
       if (this.ui.tool === 'light') {

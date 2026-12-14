@@ -7,6 +7,7 @@ import { LightMarkers } from './light-markers';
 import { OUTLINE_DIM, OutlineView } from './outline-view';
 import { RoofView, type RoofMode } from './roof-view';
 import { textResolution } from './text-pieces';
+import { TextMarks } from './text-marks';
 import { TextView } from './text-view';
 import type { TextureCache } from './textures';
 import { TracingView } from './tracing-view';
@@ -67,6 +68,7 @@ export class MapView {
   readonly #roofs: RoofView | undefined;
   /** Texts above light, look and roofs (ADR-0029). */
   readonly #texts: TextView | undefined;
+  readonly #textMarks = new TextMarks();
   /** The floor below this one (phase 12), under a veil of the background colour. */
   readonly #below: FloorContent | undefined;
   readonly #veil = new Container({ label: 'floor-below-veil' });
@@ -119,6 +121,7 @@ export class MapView {
       ...(this.#texts ? [this.#texts.root] : []),
       ...(this.#tracingOver ? [this.#tracingOver.root] : []),
       this.#outlines.root,
+      this.#textMarks.root,
       this.#markers.root,
       this.overlay,
     );
@@ -169,6 +172,7 @@ export class MapView {
     this.#drawLight();
 
     const { x, y, zoom } = view.camera;
+    this.#textMarks.update(map, view.floorId, view.gmTexts ?? true);
     const screen = this.renderer?.screen;
     this.#texts?.update(map, view.floorId, {
       gm: view.gmTexts ?? true,

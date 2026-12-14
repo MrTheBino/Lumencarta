@@ -92,6 +92,14 @@ test('every visible control has an accessible name, in the main views and panels
     id: 'pond',
     shape: { type: 'ellipse', cx: 24, cy: 15, rx: 2, ry: 1.5 },
   });
+  await dispatch(page, 'text.add', {
+    id: 'label',
+    text: 'Crypt',
+    x: 8,
+    y: 14,
+    box: {},
+    audience: 'gm',
+  });
   await settled(page);
   const found = new Set<string>();
   const check = async (where: string) => {
@@ -116,6 +124,7 @@ test('every visible control has an accessible name, in the main views and panels
     'connection',
     'mood',
     'roof',
+    'text',
     'select',
   ]) {
     await page.evaluate((t) => {
@@ -141,7 +150,7 @@ test('every visible control has an accessible name, in the main views and panels
     else await page.keyboard.press('Escape');
   }
   // The selection panel of each kind of element.
-  for (const id of ['hall', 'door', 'fence', 'crate', 'roof', 'lamp', 'pond']) {
+  for (const id of ['hall', 'door', 'fence', 'crate', 'roof', 'lamp', 'pond', 'label']) {
     await page.evaluate((el) => {
       window.__lumencarta?.controller?.setTool('select');
       window.__lumencarta?.controller?.select([el]);

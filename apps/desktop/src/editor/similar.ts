@@ -7,6 +7,7 @@ import {
   isPortalElement,
   isRoofElement,
   isRoomElement,
+  isTextElement,
   isWallElement,
   isWaterElement,
   type Element,
@@ -24,6 +25,7 @@ function look(e: Element): unknown[] | null {
   if (isRoomElement(e)) return [e.wall, e.wallColor, e.floor, e.floorColor];
   if (isLightElement(e)) return [e.texture, e.color, e.intensity, e.range];
   if (isRoofElement(e)) return [e.style, e.form];
+  if (isTextElement(e)) return [e.font, e.size, e.bold, e.italic, e.color, e.box, e.audience];
   if (isWaterElement(e)) return [e.deep, e.shallow];
   return null;
 }

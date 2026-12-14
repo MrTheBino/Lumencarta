@@ -64,8 +64,8 @@ Dungeon files was taken out (maintainer, 2026-12-14).
 | P20-01 | ADR-0029 text; samples of the fonts; measure sharpness, speed, line breaks in WebKitGTK (six fonts chosen) | approval | done | agent:claude | main | 2026-12-14 |
 | P20-02 | Core: element `text`, commands, format 23 | P20-01 | done | agent:claude | main | 2026-12-14 |
 | P20-03 | Render: text, outline, box; tiled export | P20-02 | done | agent:claude | main | 2026-12-14 |
-| P20-04 | Desktop: text tool, panel, game master's texts in view and export | P20-03 | in-progress | agent:claude | main | 2026-12-14 |
-| P20-05 | MCP: `add_text`, `update_text`, previews and exports; ceilings in Foundry | P20-03 | todo |  | main | 2026-12-14 |
+| P20-04 | Desktop: text tool, panel, game master's texts in view and export | P20-03 | done | agent:claude | main | 2026-12-14 |
+| P20-05 | MCP: `add_text`, `update_text`, previews and exports; ceilings in Foundry | P20-03 | in-progress | agent:claude | main | 2026-12-14 |
 | P20-10 | Skills, website guide | all above | todo |  | main | 2026-12-14 |
 | P20-11 | Acceptance: a labelled map in the editor and in Foundry; release 0.19 | all | todo | maintainer | main | 2026-12-14 |
 

@@ -27,6 +27,19 @@ Raised by: maintainer, 2026-12-13.
 
 ## Resolved
 
+### Q-189 · Phase 20 · Text and closed roofs in Foundry
+
+Roofs are an image of their own there, so text of the floor would lie under a closed roof.
+
+**Decision (maintainer, 2026-12-14):** text lies over the roofs, as in the editor, and fades with them.
+
+### Q-188 · Phase 20 · Reference images of the text tool
+
+Candidates: `text-panel.png`, `texts-gm-marks.png`.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** approved.
+
 ### Q-187 · Phase 20 · Reference images of text on maps
 
 Candidates: `texts-fonts.png`, `texts-boxes.png`, `texts-zoomed.png`.

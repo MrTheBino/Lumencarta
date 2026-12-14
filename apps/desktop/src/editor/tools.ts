@@ -19,7 +19,8 @@ export type ToolKind =
   | 'opening'
   | 'connection'
   | 'mood'
-  | 'roof';
+  | 'roof'
+  | 'text';
 export type ShapeKind = 'rectangle' | 'ellipse' | 'polygon' | 'curve';
 
 /** What the tool would create right now, for the preview overlay (map pixels). */
@@ -114,6 +115,7 @@ export class ToolState {
       ctx.tool === 'select' ||
       ctx.tool === 'scatter' ||
       ctx.tool === 'light' ||
+      ctx.tool === 'text' ||
       ctx.tool === 'mood'
     )
       return null;
@@ -182,6 +184,7 @@ export class ToolState {
       ctx.tool === 'select' ||
       ctx.tool === 'scatter' ||
       ctx.tool === 'light' ||
+      ctx.tool === 'text' ||
       ctx.tool === 'mood'
     )
       return null;

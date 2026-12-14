@@ -99,6 +99,11 @@
       title:
         'Roof: draw the outline of a building (shapes like rooms); hip roofs fit any outline, gable roofs need a rectangle',
     },
+    {
+      id: 'text',
+      label: 'T',
+      title: 'Text: type a place name, a room number or a note, then click on the map',
+    },
   ];
   const roofStyles = $derived(ui.tool === 'roof' ? controller.roofStyleChoices() : []);
   const roofStyleKey = $derived(JSON.stringify(ui.roofStyle));

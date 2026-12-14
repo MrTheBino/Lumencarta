@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { DEFAULT_WEBP_QUALITY, isLightElement, type WebpQuality } from '@lumencarta/core';
+  import {
+    DEFAULT_WEBP_QUALITY,
+    isLightElement,
+    isTextElement,
+    type WebpQuality,
+  } from '@lumencarta/core';
   import { exportImageSize } from '@lumencarta/render';
   import { AMBIENT_PRESETS } from '../editor/light-options';
   import {
@@ -69,6 +74,18 @@
         undefined) === true,
   );
 
+  /** Texts for the game master (ADR-0029): off every time, so no secret goes out by accident. */
+  let gmTexts = $state(false);
+  const gmCount = $derived.by(() => {
+    const floors = ui.map?.floors ?? [];
+    const one = scene ? sceneFloors : floorId;
+    const exported = each || (scene && one === 'all') ? floors : floors.filter((f) => f.id === one);
+    return exported
+      .flatMap((f) => f.layers.filter((l) => l.visible))
+      .flatMap((l) => l.elements.filter(isTextElement))
+      .filter((t) => t.audience === 'gm').length;
+  });
+
   const size = $derived(
     ui.map && pixelsPerGrid > 0 ? exportImageSize(ui.map, pixelsPerGrid) : { width: 0, height: 0 },
   );
@@ -97,6 +114,7 @@
       quality: webpQuality,
       ...(roofs && hasRoofs && { roofs: true }),
       ...(tracing && hasTracing && { tracing: true }),
+      ...(gmTexts && { gmTexts: true }),
       ...(light === 'none' && { light: false }),
       ...(light !== 'none' &&
         light !== 'map' && {
@@ -114,6 +132,7 @@
         quality: webpQuality,
         ...(several && sceneFloors !== 'all' && { floorId: sceneFloors }),
         ...(light === 'none' && { light: false }),
+        ...(gmTexts && { gmTexts: true }),
       });
       if (done) await finished();
       return;
@@ -223,6 +242,19 @@
     <label class="check" title="The picture lies under the map, as opaque as in the editor">
       <input type="checkbox" bind:checked={tracing} data-testid="export-tracing" /> Draw the tracing image
     </label>
+  {/if}
+  {#if gmCount > 0}
+    <label class="check" title="Off: players cannot read them in the image">
+      <input type="checkbox" bind:checked={gmTexts} data-testid="export-gm-texts" /> Draw the game
+      master’s texts ({gmCount})
+    </label>
+    {#if !gmTexts}
+      <p class="hint" data-testid="export-gm-hint">
+        {gmCount === 1 ? '1 text' : `${String(gmCount)} texts`} for the game master {gmCount === 1
+          ? 'is'
+          : 'are'} left out.
+      </p>
+    {/if}
   {/if}
   {#if hasLight}
     <label>

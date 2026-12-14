@@ -13,6 +13,7 @@
   import ScatterPanel from './components/ScatterPanel.svelte';
   import ShadowPanel from './components/ShadowPanel.svelte';
   import LightPanel from './components/LightPanel.svelte';
+  import TextPanel from './components/TextPanel.svelte';
   import LightingPanel from './components/LightingPanel.svelte';
   import LayerBar from './components/LayerBar.svelte';
   import MapPropertiesPanel from './components/MapPropertiesPanel.svelte';
@@ -114,6 +115,9 @@
       toggleRoofs: () => {
         c.toggleRoofs();
       },
+      toggleGmTexts: () => {
+        c.toggleGmTexts();
+      },
       // Closing asks about unsaved changes (onCloseRequested above).
       quit: isTauri() ? () => void closeWindow() : null,
       about: () => {
@@ -210,6 +214,7 @@
         {#if ui.tool === 'select'}<SelectionPanel {controller} {ui} />{/if}
         {#if ui.tool === 'scatter'}<ScatterPanel {ui} />{/if}
         {#if ui.tool === 'light'}<LightPanel {ui} packs={controller.packs} />{/if}
+        {#if ui.tool === 'text'}<TextPanel {ui} />{/if}
         <PortalMenu {controller} {ui} />
         <LayerBar {controller} {ui} />
       {/if}
