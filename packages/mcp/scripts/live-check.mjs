@@ -112,6 +112,8 @@ const env = {
   LUMENCARTA_DISCOVERY_DIR: dir,
   LUMENCARTA_PLUGINS_DIR: pluginsDir,
   LUMENCARTA_PACKS_DIR: packsDir,
+  // Settings of its own: the maps of this check must not get into the user's list (Q-179).
+  XDG_CONFIG_HOME: join(dir, 'config'),
 };
 const app = spawn(appBinary, [], { env, stdio: ['ignore', 'inherit', 'inherit'] });
 

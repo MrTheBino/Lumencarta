@@ -8,24 +8,24 @@ Format: `Q-<number>` · phase · question · options (with a recommendation) · 
 
 ## Open
 
-### Q-179 · User interface · To do: recently opened files
-
-**Wanted** by the maintainer, 2026-12-13; to be built later. The app should offer the maps opened last.
-
-Proposal: File → Open recent with the last 10 maps, newest first, by name with the folder beside it, and an
-entry that clears the list. Opening and saving under a new name put a map on top; the list is kept in the
-settings of the app, on this computer only.
-
-To settle when it is built:
-
-- A file that is gone: say so and offer to take it off the list, rather than hide it silently.
-- Unsaved changes: the same question as for File → Open (UI-29).
-- Whether maps that Claude opens in the running app count as well (proposed: yes, they are open in the editor),
-  and whether an empty start shows the list too, not only the menu.
-
-Raised by: maintainer, 2026-12-13.
+None.
 
 ## Resolved
+
+### Q-190 · User interface · Reference images of the File menu and the recent maps
+
+Candidates: `menu-file.png` (changed: the entry "Open recent"), `menu-recent.png` (new).
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** approved.
+
+### Q-179 · User interface · Recently opened files
+
+**Wanted** by the maintainer, 2026-12-13; **built** 2026-12-14 as proposed: File → Open recent with the last ten maps,
+newest first, by file name with the folder beside it, and "Clear the list". Opening, saving under a new name and
+restoring unsaved work put a map on top, also when Claude does it in the running app. The list is kept in the settings on
+this computer. Unsaved changes are asked about as for File → Open. A map that cannot be read is named with the reason,
+and goes from the list only when the user wants it. No start screen with the list for now.
 
 ### Q-189 · Phase 20 · Text and closed roofs in Foundry
 

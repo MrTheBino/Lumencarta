@@ -2,6 +2,7 @@
  * The menu bar (UI-23, Q-136): drawn by the app. Every entry runs the same action as its button
  * or shortcut; entries with a shortcut name it by the shortcut's ID (`shortcuts.ts`).
  */
+import { recentLabel } from './recent';
 import type { EditorUiState } from './ui-state.svelte';
 
 /** What the menu needs from the editor. */
@@ -12,6 +13,9 @@ export interface MenuHost {
   toggleFloorBelow(): unknown;
   toggleRoofs(): void;
   toggleGmTexts(): void;
+  /** Opens a map of the list of recent ones (Q-179). */
+  openRecent(path: string): unknown;
+  clearRecent(): unknown;
   /** Closes the window (asks first about unsaved changes); absent in the browser build. */
   quit: (() => void) | null;
   /** Shows the version and licence. */
@@ -29,6 +33,10 @@ export interface MenuItem {
   /** A switch: shown with a check mark while on. */
   readonly checked?: (ui: EditorUiState) => boolean;
   readonly enabled?: (ui: EditorUiState, host: MenuHost) => boolean;
+  /** Shown dimmed at the right, e.g. the folder of a map. */
+  readonly detail?: string;
+  /** Opens a list of entries beside it instead of running something. */
+  readonly submenu?: (ui: EditorUiState) => readonly (MenuItem | null)[];
   run(host: MenuHost): void;
 }
 
@@ -70,6 +78,25 @@ const panel = (
   },
 });
 
+/** The maps opened or saved last, newest first, and an entry that empties the list (Q-179). */
+const recentMaps = (ui: EditorUiState): readonly (MenuItem | null)[] => [
+  ...ui.settings.recentMaps.map((path, i): MenuItem => {
+    const { name, folder } = recentLabel(path);
+    return {
+      id: `file.recent.${String(i)}`,
+      label: name,
+      detail: folder,
+      run: (host) => void host.openRecent(path),
+    };
+  }),
+  null,
+  {
+    id: 'file.recent.clear',
+    label: 'Clear the list',
+    run: (host) => void host.clearRecent(),
+  },
+];
+
 export const MENUS: readonly Menu[] = [
   {
     id: 'file',
@@ -78,6 +105,13 @@ export const MENUS: readonly Menu[] = [
     items: [
       shortcut('file.new', 'New map'),
       shortcut('file.open', 'Open…'),
+      {
+        id: 'file.recent',
+        label: 'Open recent',
+        enabled: (ui) => ui.settings.recentMaps.length > 0,
+        submenu: recentMaps,
+        run: () => undefined,
+      },
       shortcut('file.save', 'Save'),
       shortcut('file.saveAs', 'Save as…'),
       null,

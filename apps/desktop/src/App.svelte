@@ -118,6 +118,8 @@
       toggleGmTexts: () => {
         c.toggleGmTexts();
       },
+      openRecent: (path) => c.openRecent(path),
+      clearRecent: () => c.clearRecent(),
       // Closing asks about unsaved changes (onCloseRequested above).
       quit: isTauri() ? () => void closeWindow() : null,
       about: () => {

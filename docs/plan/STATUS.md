@@ -58,6 +58,7 @@ roofs (Q-181), each house by itself (Q-182). Released on 2026-12-14.
 **Phase 20 – Text on maps** (version 0.19) · implementation plan:
 [phase-20-text.md](phase-20-text.md) · plan state: **approved** (2026-12-14; Q-183 to Q-185 decided). The import of One Page
 Dungeon files was taken out (maintainer, 2026-12-14).
+Also in 0.19: recently opened maps (Q-179).
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +67,7 @@ Dungeon files was taken out (maintainer, 2026-12-14).
 | P20-03 | Render: text, outline, box; tiled export | P20-02 | done | agent:claude | main | 2026-12-14 |
 | P20-04 | Desktop: text tool, panel, game master's texts in view and export | P20-03 | done | agent:claude | main | 2026-12-14 |
 | P20-05 | MCP: `add_text`, `update_text`, previews and exports; ceilings in Foundry | P20-03 | done | agent:claude | main | 2026-12-14 |
-| P20-10 | Skills, website guide | all above | todo |  | main | 2026-12-14 |
+| P20-10 | Skills, website guide | all above | in-progress | agent:claude | main | 2026-12-14 |
 | P20-11 | Acceptance: a labelled map in the editor and in Foundry; release 0.19 | all | todo | maintainer | main | 2026-12-14 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |

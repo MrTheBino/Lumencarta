@@ -12,6 +12,7 @@ describe('app settings', () => {
       floorBelow: true,
       webpQuality: 90,
       gradients: [],
+      recentMaps: [],
     });
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
@@ -33,6 +34,7 @@ describe('app settings', () => {
       floorBelow: true,
       webpQuality: 90,
       gradients: [],
+      recentMaps: [],
     });
     expect(parseSettings({ floorBelow: false }).floorBelow).toBe(false);
     expect(parseSettings({ autosaveMinutes: 99, newMap: 'x' })).toMatchObject({
@@ -61,6 +63,12 @@ describe('app settings', () => {
       expect(parseSettings({ webpQuality: good }).webpQuality).toBe(good);
     for (const bad of [0, 101, 80.5, 'best', null])
       expect(parseSettings({ webpQuality: bad }).webpQuality).toBe(90);
+  });
+
+  it('keep the recent maps, at most ten, without broken entries (Q-179)', () => {
+    const many = Array.from({ length: 12 }, (_, i) => `/maps/${String(i)}.lumencarta`);
+    expect(parseSettings({ recentMaps: [7, '', ...many] }).recentMaps).toEqual(many.slice(0, 10));
+    expect(parseSettings({ recentMaps: 'x' }).recentMaps).toEqual([]);
   });
 
   it('keep the saved gradients and drop only the broken ones (Q-163)', () => {

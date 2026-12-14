@@ -74,6 +74,18 @@ export async function confirmRestore(name: string, when: string): Promise<boolea
   });
 }
 
+/** Asks whether a map that cannot be opened goes from the list of recent ones (Q-179). */
+export async function confirmForget(name: string, reason: string): Promise<boolean> {
+  const message = `"${name}" cannot be opened.\n${reason}\n\nTake it off the list of recent maps? The file itself is not touched.`;
+  if (!isTauri()) return window.confirm(message);
+  return ask(message, {
+    title: 'Open recent',
+    kind: 'warning',
+    okLabel: 'Take off the list',
+    cancelLabel: 'Keep',
+  });
+}
+
 const EXPORT_FILTERS = {
   png: { name: 'PNG image', extensions: ['png'] },
   webp: { name: 'WebP image', extensions: ['webp'] },

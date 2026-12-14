@@ -11,6 +11,7 @@ import {
   webpQualitySchema,
 } from '@lumencarta/core';
 import { z } from 'zod';
+import { RECENT_MAX } from './recent';
 
 const cells = z.number().int().min(LIMITS.minCells).max(LIMITS.maxCells);
 const NEW_MAP = {
@@ -18,6 +19,8 @@ const NEW_MAP = {
   heightCells: NEW_MAP_DEFAULTS.heightCells,
   cellSizePx: NEW_MAP_DEFAULTS.cellSizePx,
 };
+
+const isPath = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
 /** Every field falls back to its default on its own, so one bad value never loses the others. */
 const settingsSchema = z.object({
@@ -49,6 +52,12 @@ const settingsSchema = z.object({
     .catch([])
     .default([])
     .transform((list) => list.flatMap((g) => namedGradientSchema.safeParse(g).data ?? [])),
+  /** Files of the maps opened or saved last, newest first (Q-179). */
+  recentMaps: z
+    .array(z.unknown())
+    .catch([])
+    .default([])
+    .transform((list) => list.filter(isPath).slice(0, RECENT_MAX)),
 });
 
 export type AppSettings = z.output<typeof settingsSchema>;

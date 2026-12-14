@@ -101,6 +101,7 @@ import {
 } from './exporting';
 import { APP_VERSION } from './pack-editor.svelte';
 import { similarElements } from './similar';
+import { addRecent, recentLabel } from './recent';
 import { textValues } from './text-options';
 import { savedGradients } from './gradients.svelte';
 import { unsaved } from './unsaved.svelte';
@@ -113,6 +114,7 @@ import {
   chooseLcplugin,
   choosePluginFolder,
   confirmPluginInstall,
+  confirmForget,
   confirmRestore,
   chooseRecordingPath,
 } from './files';
@@ -260,6 +262,9 @@ export class EditorController {
       registry: this.#registry,
       ids: randomIdGenerator,
       files,
+      onFile: (path) => {
+        this.#rememberMap(path);
+      },
     });
     this.#view = new MapView(textureCache(packs, pictures, hidden), app.renderer);
     this.#view.overlay.addChild(this.#preview);
@@ -3125,13 +3130,42 @@ export class EditorController {
     const path = await chooseFileToOpen();
     if (path === null) return;
     const result = await this.session.open(path, true);
-    if (!result.ok) {
-      this.#error(result.error.message);
-    } else if (result.migratedFrom !== null) {
-      this.#info(
-        `Upgraded from file format ${result.migratedFrom}. Saving writes the current format.`,
-      );
+    if (!result.ok) this.#error(result.error.message);
+    else this.#opened(result.migratedFrom);
+  }
+
+  #opened(migratedFrom: number | null): void {
+    if (migratedFrom !== null)
+      this.#info(`Upgraded from file format ${migratedFrom}. Saving writes the current format.`);
+  }
+
+  // --- recent maps (Q-179) -----------------------------------------------------------------
+
+  /** Opens a map of the list. One that cannot be read can be taken off the list. */
+  async openRecent(path: string): Promise<void> {
+    if (!(await this.mayLeaveMap())) return;
+    const result = await this.session.open(path, true);
+    if (result.ok) this.#opened(result.migratedFrom);
+    else if (result.error.code !== 'file_error') this.#error(result.error.message);
+    else if (await confirmForget(recentLabel(path).name, result.error.message)) {
+      const recentMaps = this.ui.settings.recentMaps.filter((p) => p !== path);
+      await this.saveSettings({ ...this.ui.settings, recentMaps });
     }
+  }
+
+  async clearRecent(): Promise<void> {
+    await this.saveSettings({ ...this.ui.settings, recentMaps: [] });
+  }
+
+  /** The open map's file goes on top of the list, whoever opened or saved it (Claude too). */
+  #rememberMap(path: string): void {
+    if (this.hidden) return; // renders maps for Claude, nobody works in it
+    const { settings } = this.ui;
+    if (settings.recentMaps[0] === path) return;
+    const next = { ...settings, recentMaps: addRecent(settings.recentMaps, path) };
+    // Before the settings are read (a map opened at the very start) nothing may be written.
+    if (this.#settingsHost) void this.saveSettings(next);
+    else this.ui.settings = next;
   }
 
   async save(): Promise<void> {
@@ -3182,6 +3216,7 @@ export class EditorController {
     this.#settingsHost = host;
     this.#recoveryStore = store;
     this.#autosaveOverrideMs = autosaveOverrideMs;
+    const early = [...this.ui.settings.recentMaps];
     try {
       this.ui.settings = parseSettings(await host.load());
     } catch (error) {
@@ -3189,6 +3224,11 @@ export class EditorController {
         `Cannot read the settings: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+    if (early.length > 0)
+      await this.saveSettings({
+        ...this.ui.settings,
+        recentMaps: early.reduceRight(addRecent, this.ui.settings.recentMaps),
+      });
     savedGradients.connect(this.ui.settings.gradients, (gradients) =>
       this.saveSettings({ ...this.ui.settings, gradients }),
     );

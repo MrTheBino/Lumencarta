@@ -38,6 +38,8 @@
   async function save(): Promise<void> {
     const next: AppSettings = {
       ...draft,
+      // Claude may have opened a map meanwhile.
+      recentMaps: ui.settings.recentMaps,
       autosaveMinutes: autosaveOn ? Math.max(1, draft.autosaveMinutes || 2) : 0,
     };
     if (await controller.saveSettings(next)) ui.settingsOpen = false;

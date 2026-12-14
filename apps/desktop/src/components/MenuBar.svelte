@@ -12,6 +12,8 @@
 
   /** The open menu's index, or null. */
   let open = $state<number | null>(null);
+  /** The entry whose list of entries is open beside it (its ID), or null. */
+  let sub = $state<string | null>(null);
   let bar: HTMLElement | undefined = $state();
 
   const enabled = (item: MenuItem): boolean => item.enabled?.(ui, host) ?? true;
@@ -21,6 +23,7 @@
     focus: 'first' | 'last' | 'none' = 'first',
   ): Promise<void> {
     open = (index + MENUS.length) % MENUS.length;
+    sub = null;
     await tick();
     if (focus === 'none') return;
     const items = [
@@ -32,19 +35,44 @@
 
   function close(): void {
     open = null;
+    sub = null;
+  }
+
+  /** Opens the list beside an entry; by key its first entry gets the focus. */
+  async function openSub(item: MenuItem, focus: boolean): Promise<void> {
+    if (!item.submenu || !enabled(item)) return;
+    sub = item.id;
+    if (!focus) return;
+    await tick();
+    bar?.querySelector<HTMLButtonElement>('.items .items button')?.focus();
+  }
+
+  /** Closes the list beside an entry, back to that entry. Returns whether one had the focus. */
+  function leaveSub(): boolean {
+    const owner = sub;
+    if (owner === null || !focusedItem()?.closest('.items .items')) return false;
+    sub = null;
+    bar?.querySelector<HTMLButtonElement>(`[data-testid="menu-item-${owner}"]`)?.focus();
+    return true;
   }
 
   function run(item: MenuItem): void {
     if (!enabled(item)) return;
+    if (item.submenu) {
+      void openSub(item, true);
+      return;
+    }
     close();
     item.run(host);
   }
 
   /** Moves the focus within the open menu. */
   function move(step: number): void {
+    const list = focusedItem()?.closest('.items') ?? bar?.querySelector('.items');
     const items = [
-      ...(bar?.querySelectorAll<HTMLButtonElement>('.items [role^="menuitem"]:not([disabled])') ??
-        []),
+      ...(list?.querySelectorAll<HTMLButtonElement>(
+        ':scope > button:not([disabled]), :scope > .entry > button:not([disabled])',
+      ) ?? []),
     ];
     if (items.length === 0) return;
     const at = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -66,9 +94,19 @@
       ArrowUp: () => {
         move(-1);
       },
-      ArrowRight: () => void openMenu(open === null ? 0 : open + 1),
-      ArrowLeft: () => void openMenu(open === null ? 0 : open - 1),
-      Escape: close,
+      ArrowRight: () => {
+        const item = MENUS[open ?? 0]?.items.find(
+          (i) => i?.submenu && focusedItem()?.dataset['testid'] === `menu-item-${i.id}`,
+        );
+        if (item) void openSub(item, true);
+        else void openMenu(open === null ? 0 : open + 1);
+      },
+      ArrowLeft: () => {
+        if (!leaveSub()) void openMenu(open === null ? 0 : open - 1);
+      },
+      Escape: () => {
+        if (!leaveSub()) close();
+      },
       // Enter is also an editor shortcut (finish a shape): the menu runs the focused entry.
       Enter: () => {
         focusedItem()?.click();
@@ -114,6 +152,59 @@
   });
 </script>
 
+{#snippet entry(item: MenuItem | null, top: boolean)}
+  {#if item === null}
+    <div class="separator" role="separator"></div>
+  {:else if item.submenu}
+    <div class="entry">
+      <button
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={sub === item.id}
+        disabled={!enabled(item)}
+        onclick={() => {
+          run(item);
+        }}
+        onpointerenter={() => void openSub(item, false)}
+        data-testid="menu-item-{item.id}"
+      >
+        <span class="check"></span>
+        <span class="label">{item.label}</span>
+        <span class="keys">▸</span>
+      </button>
+      {#if sub === item.id}
+        <div class="items beside" role="menu" aria-label={item.label}>
+          {#each item.submenu(ui) as inner, n (inner?.id ?? `sep-${String(n)}`)}
+            {@render entry(inner, false)}
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <button
+      role={item.checked ? 'menuitemcheckbox' : 'menuitem'}
+      aria-checked={item.checked ? item.checked(ui) : undefined}
+      disabled={!enabled(item)}
+      title={item.detail === undefined ? undefined : `${item.label} – ${item.detail}`}
+      onclick={() => {
+        run(item);
+      }}
+      onpointerenter={() => {
+        if (top) sub = null;
+      }}
+      data-testid="menu-item-{item.id}"
+    >
+      <span class="check">{item.checked?.(ui) ? '✓' : ''}</span>
+      <span class="label">{item.labelNow?.(ui) ?? item.label}</span>
+      {#if item.detail === undefined}
+        <span class="keys">{item.shortcut ? keysOf(item.shortcut, mac) : ''}</span>
+      {:else}
+        <span class="keys detail"><bdi>{item.detail}</bdi></span>
+      {/if}
+    </button>
+  {/if}
+{/snippet}
+
 <div class="menubar" role="menubar" aria-label="Menu" bind:this={bar} data-testid="menu-bar">
   {#each MENUS as menu, i (menu.id)}
     <div class="menu">
@@ -137,23 +228,7 @@
       {#if open === i}
         <div class="items" role="menu" aria-label={menu.label}>
           {#each menu.items as item, k (item?.id ?? `sep-${String(k)}`)}
-            {#if item === null}
-              <div class="separator" role="separator"></div>
-            {:else}
-              <button
-                role={item.checked ? 'menuitemcheckbox' : 'menuitem'}
-                aria-checked={item.checked ? item.checked(ui) : undefined}
-                disabled={!enabled(item)}
-                onclick={() => {
-                  run(item);
-                }}
-                data-testid="menu-item-{item.id}"
-              >
-                <span class="check">{item.checked?.(ui) ? '✓' : ''}</span>
-                <span class="label">{item.labelNow?.(ui) ?? item.label}</span>
-                <span class="keys">{item.shortcut ? keysOf(item.shortcut, mac) : ''}</span>
-              </button>
-            {/if}
+            {@render entry(item, true)}
           {/each}
         </div>
       {/if}
@@ -206,6 +281,28 @@
     border: 1px solid #343b47;
     border-radius: 0 0 6px 6px;
     box-shadow: 0 6px 16px rgb(0 0 0 / 40%);
+  }
+  .entry {
+    position: relative;
+  }
+  .items.beside {
+    top: -5px;
+    left: 100%;
+    width: max-content;
+    max-width: min(620px, calc(100vw - 260px));
+    border-radius: 6px;
+  }
+  .items.beside button {
+    grid-template-columns: 18px auto minmax(0, 1fr);
+    gap: 6px 14px;
+  }
+  .detail {
+    overflow: hidden;
+    /* A long folder loses its start: its end tells the maps apart. */
+    direction: rtl;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .items button {
     display: grid;

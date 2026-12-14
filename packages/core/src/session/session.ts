@@ -58,6 +58,8 @@ export interface SessionOptions {
   readonly ids: IdGenerator;
   readonly files: FileAccess;
   readonly historyLimits?: HistoryLimits;
+  /** Called with the file of the open map after it was opened, saved or restored. */
+  readonly onFile?: (path: string) => void;
 }
 
 /**
@@ -134,6 +136,7 @@ export class EditorSession {
       return fail('invalid_map', `The map is not valid: ${problems.slice(0, 3).join('; ')}`);
     this.document.replace(map, { unsaved: true });
     this.#path = path;
+    if (path !== null) this.options.onFile?.(path);
     return { ok: true, ...this.snapshot() };
   }
 
@@ -246,6 +249,7 @@ export class EditorSession {
     // Pictures beside or below the map file are stored relative to it (Q-160).
     this.document.replace(withPicturePaths(parsed.map, (p) => openPicturePath(p, path)));
     this.#path = path;
+    this.options.onFile?.(path);
     return { ok: true, migratedFrom: parsed.migratedFrom, ...this.snapshot() };
   }
 
@@ -297,6 +301,7 @@ export class EditorSession {
     }
     this.#path = target;
     this.document.markSaved();
+    this.options.onFile?.(target);
     return { ok: true, ...this.snapshot() };
   }
 

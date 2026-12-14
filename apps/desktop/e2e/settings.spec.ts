@@ -35,6 +35,7 @@ test('settings are saved, survive a restart and apply', async ({ page }) => {
       floorBelow: true,
       webpQuality: 90,
       gradients: [],
+      recentMaps: [],
     },
     grid: false,
     snap: true,
