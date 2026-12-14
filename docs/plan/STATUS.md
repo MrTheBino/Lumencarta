@@ -56,7 +56,7 @@ quality of WebP images (Q-175), licences in the app (Q-176).
 roofs (Q-181), each house by itself (Q-182). Released on 2026-12-14.
 
 **Phase 20 – Text on maps** (version 0.19) · implementation plan:
-[phase-20-text.md](phase-20-text.md) · plan state: **approved** (2026-12-14; Q-183 to Q-185 decided). **Done** 2026-12-14 (P20-11 accepted). The import of One Page
+[phase-20-text.md](phase-20-text.md) · plan state: **approved** (2026-12-14; Q-183 to Q-185 decided). **Done** 2026-12-14 (P20-11 accepted). Released as 0.19.0 on 2026-12-14. The import of One Page
 Dungeon files was taken out (maintainer, 2026-12-14).
 Also in 0.19: recently opened maps (Q-179).
 
