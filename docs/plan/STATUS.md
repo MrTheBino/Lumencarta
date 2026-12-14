@@ -53,7 +53,24 @@ then measure and decide, Q-169). **Done** 2026-12-12 for version 0.18.1; the sha
 quality of WebP images (Q-175), licences in the app (Q-176).
 
 **Version 0.18.3** (2026-12-13), outside a phase: what fades in Foundry: floors of paths or objects only (Q-180),
-roofs (Q-181), each house by itself (Q-182).
+roofs (Q-181), each house by itself (Q-182). Released on 2026-12-14.
+
+**Phase 20 – Text on maps, One Page Dungeon import** (version 0.19) · implementation plan:
+[phase-20-text-import.md](phase-20-text-import.md) · plan state: **approved** (2026-12-14; Q-183 to Q-185 decided).
+
+| ID | Task | Depends on | State | Owner | Branch / PR | Updated |
+| --- | --- | --- | --- | --- | --- | --- |
+| P20-01 | ADR-0029 text; samples of the fonts; measure sharpness, speed, line breaks in WebKitGTK | approval | in-progress | agent:claude | main | 2026-12-14 |
+| P20-02 | Core: element `text`, commands, format 23 | P20-01 | todo |  | main | 2026-12-14 |
+| P20-03 | Render: text, outline, box; tiled export | P20-02 | todo |  | main | 2026-12-14 |
+| P20-04 | Desktop: text tool, panel, game master's texts in view and export | P20-03 | todo |  | main | 2026-12-14 |
+| P20-05 | MCP: `add_text`, `update_text`, previews and exports; ceilings in Foundry | P20-03 | todo |  | main | 2026-12-14 |
+| P20-06 | Importers in the registry, File → Import…, `import_map` | approval | todo |  | main | 2026-12-14 |
+| P20-07 | Built-in images `path-steps`, `door-bars` | Q-185 | todo |  | main | 2026-12-14 |
+| P20-08 | Read the dungeon file: rooms, doors, columns, water; fuzzing | P20-06, 07 | todo |  | main | 2026-12-14 |
+| P20-09 | Numbers, notes and story; compare the three dungeons with their pictures | P20-05, 08 | todo |  | main | 2026-12-14 |
+| P20-10 | Skills, website guide | all above | todo |  | main | 2026-12-14 |
+| P20-11 | Acceptance: a labelled map and an imported dungeon in Foundry; release 0.19 | all | todo | maintainer | main | 2026-12-14 |
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |

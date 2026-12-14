@@ -27,6 +27,39 @@ Raised by: maintainer, 2026-12-13.
 
 ## Resolved
 
+### Q-185 · Phase 20 · The portcullis
+
+Door type 4 of the dungeon file has no match. In Foundry a closed door blocks sight; one sees through bars.
+
+- **(a)** A door with a built-in image of bars that blocks sight until it is opened. Small (**recommended** for now).
+- **(b)** A new kind of door that blocks movement but not sight, also for prison cells. Changes the model, the export and the
+  door tools; a phase item of its own.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** (a) a portcullis is a door with an image of bars.
+
+### Q-184 · Phase 20 · Which fonts come with the app
+
+They must be free to ship and have German umlauts.
+
+- **(a)** Five of different character: plain, old book, engraved capitals, medieval, handwriting. The agent checks licences
+  and letters and shows samples before they are built in (**recommended**).
+- **(b)** Only the font of the app; more later.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** (a) five fonts; samples before they are built in.
+
+### Q-183 · Phase 20 · Text and the light
+
+Is text on the map lit like the ground, or drawn above the light?
+
+- **(a)** Above light and look, like roofs: always readable, also on a night map (**recommended**).
+- **(b)** Lit like the ground: a word painted on the floor gets dark with it.
+- **(c)** A choice per text; more to build and to explain.
+
+Raised by: agent, 2026-12-14.
+**Decision (maintainer, 2026-12-14):** (a) above light and look.
+
 ### Q-182 · Foundry · A token in one house opened all houses of the floor
 
 **Decided and built** 2026-12-13 (maintainer). Foundry fades a region as a whole, and a floor had one ceiling and

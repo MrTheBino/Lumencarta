@@ -28,3 +28,4 @@ and path; screenshots of our own test maps are fine.
 | [dungeondraft-lights.md](dungeondraft-lights.md)               | Light storage (image measurement pending)                                                | 8     |
 | [foundry-lights.md](foundry-lights.md)                         | How the dd2vtt importer turns lights into Foundry lights                                 | 8     |
 | [foundry-levels.md](foundry-levels.md)                         | Foundry V14 scene levels: levels, images, walls, lights, stairs and floor regions        | 12    |
+| [one-page-dungeon.md](one-page-dungeon.md)                     | JSON files of Watabou's One Page Dungeon: floor, door types, water                       | 20    |

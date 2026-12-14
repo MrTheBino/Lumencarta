@@ -497,6 +497,23 @@ from DungeonDraft mods the maintainer uses.
 
 ---
 
+## Phase 20: Text and import
+
+### Phase 20 – Text on maps, One Page Dungeon import (version 0.19)
+
+**Goal:** labels and game master's notes on maps, and dungeons from Watabou's generator as Lumencarta maps.
+
+- Text elements with built-in fonts, outline and box; texts only for the game master
+- Importers through the extension registry; the first reads One Page Dungeon files
+
+**Done when:**
+
+- [ ] A label looks the same in the editor, the PNG and Foundry.
+- [ ] A map exports with and without the game master's texts.
+- [ ] A dungeon from the generator opens as a map that matches its picture and works in Foundry.
+
+---
+
 ## Risks and decisions
 
 The biggest risk is graphics performance on Linux. It is therefore measured in phase 0, not at
