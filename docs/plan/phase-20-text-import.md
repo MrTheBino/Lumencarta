@@ -47,8 +47,8 @@ Additional exit checks derived from CLAUDE.md:
 - Doors are `door`, `secret-door` or `window`, with any image. There is no built-in image of bars.
 - The UI ships its own fonts (ADR-0026), so text looks the same on every computer.
 
-**Not known, measured first:** how sharp and how fast text stays in WebKitGTK when zooming and in large exports, and
-whether the app and Chromium break lines at the same place (P20-01).
+**Measured in P20-01** ([text-rendering.md](../behavior/text-rendering.md)): how sharp and how fast text is in WebKitGTK,
+and that the app and Chromium break the browser's text at different places.
 
 ## Design
 
@@ -65,8 +65,8 @@ whether the app and Chromium break lines at the same place (P20-01).
   not know falls back to the standard font with a message; the map keeps the name.
 - **Drawing:** above everything else of its floor, see Q-183. Text is drawn again at the zoom and the export size, not
   enlarged.
-- **Size of a text** for selecting, aligning and Foundry comes from the renderer; the core gets it handed in like the
-  sizes of images.
+- **Layout** in the core, from the numbers of the font files, and drawing from their outlines (ADR-0029): the browser's
+  text functions break lines differently per engine and size (measured in P20-01).
 - **Game master's texts** have a small mark in the editor. View → Game master's texts hides them.
 - **Export:** PNG, WebP, dd2vtt and Foundry scenes leave them out unless "Game master's texts" is ticked. The panel says
   how many are left out. Text for all is part of the image.

@@ -60,8 +60,8 @@ roofs (Q-181), each house by itself (Q-182). Released on 2026-12-14.
 
 | ID | Task | Depends on | State | Owner | Branch / PR | Updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| P20-01 | ADR-0029 text; samples of the fonts; measure sharpness, speed, line breaks in WebKitGTK | approval | in-progress | agent:claude | main | 2026-12-14 |
-| P20-02 | Core: element `text`, commands, format 23 | P20-01 | todo |  | main | 2026-12-14 |
+| P20-01 | ADR-0029 text; samples of the fonts; measure sharpness, speed, line breaks in WebKitGTK (six fonts chosen) | approval | done | agent:claude | main | 2026-12-14 |
+| P20-02 | Core: element `text`, commands, format 23 | P20-01 | in-progress | agent:claude | main | 2026-12-14 |
 | P20-03 | Render: text, outline, box; tiled export | P20-02 | todo |  | main | 2026-12-14 |
 | P20-04 | Desktop: text tool, panel, game master's texts in view and export | P20-03 | todo |  | main | 2026-12-14 |
 | P20-05 | MCP: `add_text`, `update_text`, previews and exports; ceilings in Foundry | P20-03 | todo |  | main | 2026-12-14 |

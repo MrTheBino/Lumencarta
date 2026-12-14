@@ -47,7 +47,8 @@ They must be free to ship and have German umlauts.
 - **(b)** Only the font of the app; more later.
 
 Raised by: agent, 2026-12-14.
-**Decision (maintainer, 2026-12-14):** (a) five fonts; samples before they are built in.
+**Decision (maintainer, 2026-12-14):** (a) samples first. Chosen from them the same day: Alegreya Sans,
+Signika (the font Foundry labels maps with), IM Fell English, Cinzel, Grenze Gotisch and Kalam.
 
 ### Q-183 · Phase 20 · Text and the light
 
