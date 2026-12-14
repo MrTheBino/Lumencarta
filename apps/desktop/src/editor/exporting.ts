@@ -34,7 +34,7 @@ export interface ExportRequest {
   /** Draw the roofs on top (default off: players need to see inside, Q-114). */
   readonly roofs?: boolean;
   /** Draw the texts for the game master too (default off: players would read them, ADR-0029). */
-  readonly gmTexts?: boolean;
+  readonly gmTexts?: boolean | undefined;
   /** Draw the floor's tracing image under the map (default off every time, Q-161). */
   readonly tracing?: boolean | undefined;
   /** WebP: how strongly the image is compressed (Q-175). */
@@ -222,6 +222,8 @@ export interface PreviewOptions {
   readonly region: { x: number; y: number; width: number; height: number } | null;
   /** The floor's tracing image over the map, or it alone (ADR-0028). */
   readonly tracing?: 'none' | 'over' | 'only' | undefined;
+  /** The texts for the game master too (ADR-0029). */
+  readonly gmTexts?: boolean | undefined;
 }
 
 /**
@@ -255,6 +257,7 @@ export async function renderPreview(
       ...(options.ambient !== null && { ambient: options.ambient }),
       ...(options.region !== null && { region: options.region }),
       ...(options.tracing && options.tracing !== 'none' && { tracing: options.tracing }),
+      ...(options.gmTexts === true && { gmTexts: true }),
     },
     (rows) => {
       rgba.set(rows.rgba, rows.y * size.width * 4);
@@ -351,7 +354,7 @@ export interface SceneExportRequest {
   /** How strongly the floors' images are compressed (Q-175). */
   readonly quality?: WebpQuality | undefined;
   /** Draw the texts for the game master too (default off, ADR-0029). */
-  readonly gmTexts?: boolean;
+  readonly gmTexts?: boolean | undefined;
   /** The Lumencarta version written into scene.json. */
   readonly app?: string;
 }
@@ -417,6 +420,7 @@ export async function exportFoundryScene(
     pixelsPerGrid: request.pixelsPerGrid,
     ...(request.gridDistance !== undefined && { gridDistance: request.gridDistance }),
     ...(request.app !== undefined && { app: request.app }),
+    ...(request.gmTexts === true && { gmTexts: true }),
   };
   const { images } = toFoundryScene(exported, options);
   const size = exportImageSize(map, request.pixelsPerGrid);

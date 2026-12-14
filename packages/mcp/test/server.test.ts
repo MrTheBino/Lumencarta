@@ -326,6 +326,7 @@ describe('MCP tools', () => {
     await send('export_webp', { path: 'b.webp', quality: 'lossless' });
     await send('export_foundry_scene', { path: 'c.lcscene', quality: 60 });
     await send('export_foundry_scene', { path: 'd.lcscene', floorId: 'id-5' });
+    expect(requests.some((r) => 'gmTexts' in r)).toBe(false);
     expect(requests.map((r) => r['floorId'])).toEqual([null, null, undefined, 'id-5']);
     expect(requests.map((r) => [r['format'], r['quality']])).toEqual([
       ['webp', 75],
@@ -336,6 +337,10 @@ describe('MCP tools', () => {
     for (const quality of [0, 101, 'best'])
       expect((await send('export_webp', { path: 'e.webp', quality })).isError).toBe(true);
     expect(requests).toHaveLength(4);
+    // Texts for the game master only when asked for, in every kind of image.
+    for (const name of ['export_png', 'export_dd2vtt', 'export_foundry_scene', 'render_preview'])
+      await send(name, { ...(name !== 'render_preview' && { path: 'f' }), gmTexts: true });
+    expect(requests.slice(4).map((r) => r['gmTexts'])).toEqual([true, true, true, true]);
     await other.close();
   });
 

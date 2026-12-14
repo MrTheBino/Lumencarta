@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { colorSchema } from '../model/color';
 import { idSchema } from '../model/schema';
-import type { Element } from '../model/types';
+import type { Element, Floor } from '../model/types';
 import { fontFace } from '../text/fonts';
 import { layoutText, type TextLayout } from '../text/layout';
 
@@ -113,4 +113,40 @@ export function textExtent(element: TextElement): {
     width: (width + 2 * around) * element.size,
     height: (height + 2 * around) * element.size,
   };
+}
+
+interface Corner {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The corners of all that is drawn for a text, turned, in map pixels; the upper left one first. */
+export function textCorners(
+  element: TextElement,
+  cellSizePx: number,
+): [Corner, Corner, Corner, Corner] {
+  const { width, height } = textExtent(element);
+  const [w, h] = [(width * cellSizePx) / 2, (height * cellSizePx) / 2];
+  const r = (element.rotation * Math.PI) / 180;
+  const at = (u: number, v: number) => ({
+    x: element.x + u * Math.cos(r) - v * Math.sin(r),
+    y: element.y + u * Math.sin(r) + v * Math.cos(r),
+  });
+  return [at(-w, -h), at(w, -h), at(w, h), at(-w, h)];
+}
+
+/** The texts an image of a floor shows: on visible layers, those for the game master only with `gm`. */
+export function shownTexts(floor: Floor, gm: boolean): TextElement[] {
+  return floor.layers
+    .filter((layer) => layer.visible)
+    .flatMap((layer) => layer.elements.filter(isTextElement))
+    .filter((text) => gm || text.audience === 'all');
+}
+
+/** How many texts for the game master images of these floors leave out. */
+export function gmTextCount(floors: readonly Floor[]): number {
+  return floors.reduce(
+    (sum, floor) => sum + shownTexts(floor, true).length - shownTexts(floor, false).length,
+    0,
+  );
 }

@@ -198,3 +198,65 @@ test('a floor with objects only fades in Foundry: the ceiling knows the size of 
   // One cell around 5, 3 at 32 px per cell.
   expect(regions).toEqual([['Ground floor ceiling', [[2.5 * 32, 5.5 * 32]]]]);
 });
+
+test('text over a roof is in the image of the roofs, what lies beside it only in that of the floor (Q-189)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  const house = rect(2, 2, 8, 5);
+  await dispatch(page, 'room.add', { shape: house });
+  await dispatch(page, 'roof.add', { shape: house, overhang: 0 });
+  // A box from 6 to 14: half on the roof, half beside it.
+  await dispatch(page, 'text.add', {
+    text: 'i',
+    x: 10,
+    y: 4.5,
+    size: 0.2,
+    box: { fill: '00ff00', opacity: 1, border: null, padding: 5 },
+  });
+  await dispatch(page, 'text.add', {
+    text: 'i',
+    x: 4,
+    y: 4.5,
+    size: 0.2,
+    audience: 'gm',
+    box: { fill: 'ff0000', opacity: 1, border: null, padding: 5 },
+  });
+  await settled(page);
+  const images = await page.evaluate(async () => {
+    const c = window.__lumencarta?.controller;
+    if (!c) throw new Error('editor not started');
+    const run = async (gmTexts: boolean) => {
+      await c.exportFoundryScene({ path: 'inn.lcscene', pixelsPerGrid: 32, gmTexts });
+      const sink = c.exportSink as unknown as {
+        packages: Map<string, { images: Map<string, { width: number; rgba: Uint8Array }> }>;
+      };
+      const images = sink.packages.get('inn.lcscene')?.images;
+      return (path: string, x: number, y: number) => {
+        const img = images?.get(path);
+        if (!img) throw new Error(`no ${path}`);
+        const i = (Math.round(y * 32) * img.width + Math.round(x * 32)) * 4;
+        return Array.from(img.rgba.slice(i, i + 4)).join();
+      };
+    };
+    const players = await run(false);
+    const result = {
+      onRoof: players('levels/0-roofs.webp', 9.5, 4.2),
+      beside: players('levels/0-roofs.webp', 10.5, 4.2),
+      floorUnderRoof: players('levels/0.webp', 9.5, 4.2),
+      floorBeside: players('levels/0.webp', 10.5, 4.2),
+      secret: players('levels/0-roofs.webp', 4, 4.2),
+    };
+    const master = await run(true);
+    return { ...result, secretForMaster: master('levels/0-roofs.webp', 4, 4.2) };
+  });
+  const green = '0,255,0,255';
+  expect(images).toMatchObject({
+    onRoof: green,
+    beside: '0,0,0,0',
+    floorUnderRoof: green, // seen when the roof fades
+    floorBeside: green,
+    secretForMaster: '255,0,0,255',
+  });
+  expect(images.secret).not.toBe('255,0,0,255');
+});

@@ -1,4 +1,5 @@
-import type { MapState } from '@lumencarta/core';
+import { isRoofElement, type Floor, type MapState } from '@lumencarta/core';
+import { growRing } from '@lumencarta/geometry';
 import { Container, Graphics, Rectangle, RenderTexture, type Renderer } from 'pixi.js';
 import { FloorContent, openingsGraphics } from './floor-content';
 import { drawnShadows } from './sun-shadows';
@@ -127,9 +128,16 @@ export async function renderMapImage(
   const roofs = roofMode === 'none' ? null : new RoofView(textures);
   // Roofs draw in output pixels themselves (see RoofView), so their root stays unscaled.
   if (roofs) scene.addChild(roofs.root);
-  // Texts lie above everything of the map. Not on an image of the roofs or the tracing image alone.
-  const texts = roofMode === 'only' || options.tracing === 'only' ? null : new TextView(textures);
+  // Texts lie above everything of the map, not on the tracing image alone. An image of the roofs has
+  // what of them lies over a roof (Q-189): the rest is in the image of the floor.
+  const texts = options.tracing === 'only' ? null : new TextView(textures);
   if (texts) scene.addChild(texts.root);
+  const overRoofs =
+    texts && roofMode === 'only' ? roofCover(floor, map.cellSizePx, options.pixelsPerGrid) : null;
+  if (texts && overRoofs) {
+    scene.addChild(overRoofs);
+    texts.root.mask = overRoofs;
+  }
   const gmTexts = options.gmTexts === true;
   if (options.tracing === 'over') scene.addChild(beside);
   if (roofMode === 'only') world.visible = false;
@@ -229,6 +237,7 @@ export async function renderMapImage(
           roofs?.root.position.copyFrom(world.position);
           beside.position.copyFrom(world.position);
           texts?.root.position.copyFrom(world.position);
+          overRoofs?.position.copyFrom(world.position);
           texts?.update(map, options.floorId, {
             gm: gmTexts,
             unit: scale,
@@ -279,12 +288,28 @@ export async function renderMapImage(
     background.mask = null;
     light.destroy();
     roofs?.destroy();
+    if (texts) texts.root.mask = null;
     texts?.destroy();
     tracing?.destroy();
     content.destroy();
     scene.destroy({ children: true });
   }
   return size;
+}
+
+/** The outlines of a floor's roofs with their eaves, in output pixels. */
+function roofCover(floor: Floor | undefined, cell: number, pixelsPerGrid: number): Graphics {
+  const g = new Graphics({ label: 'roof-cover' });
+  for (const layer of floor?.layers ?? [])
+    if (layer.visible)
+      for (const e of layer.elements)
+        if (isRoofElement(e)) {
+          const k = pixelsPerGrid / cell;
+          g.poly(growRing(e.outline, e.overhang * cell).flatMap((p) => [p.x * k, p.y * k])).fill({
+            color: 0xffffff,
+          });
+        }
+  return g;
 }
 
 /** Waits until every texture is decoded and drawn (draw callbacks run after the decode settles). */

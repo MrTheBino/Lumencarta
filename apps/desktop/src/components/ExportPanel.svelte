@@ -2,7 +2,7 @@
   import {
     DEFAULT_WEBP_QUALITY,
     isLightElement,
-    isTextElement,
+    gmTextCount,
     type WebpQuality,
   } from '@lumencarta/core';
   import { exportImageSize } from '@lumencarta/render';
@@ -80,10 +80,7 @@
     const floors = ui.map?.floors ?? [];
     const one = scene ? sceneFloors : floorId;
     const exported = each || (scene && one === 'all') ? floors : floors.filter((f) => f.id === one);
-    return exported
-      .flatMap((f) => f.layers.filter((l) => l.visible))
-      .flatMap((l) => l.elements.filter(isTextElement))
-      .filter((t) => t.audience === 'gm').length;
+    return gmTextCount(exported);
   });
 
   const size = $derived(

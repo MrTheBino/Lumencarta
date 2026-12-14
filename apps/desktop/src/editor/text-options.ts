@@ -1,4 +1,10 @@
-import type { TextBox, TextElement, TextOutline } from '@lumencarta/core';
+import {
+  gmTextCount,
+  type Floor,
+  type TextBox,
+  type TextElement,
+  type TextOutline,
+} from '@lumencarta/core';
 
 /** Values of a text shown in the text fields; null: none (no limit, outline or box). */
 export interface TextValues {
@@ -89,4 +95,25 @@ export function textValues(e: TextElement): TextValues {
     box: e.box ?? null,
     audience: e.audience,
   };
+}
+
+/**
+ * A note for Claude when an image does not show the texts for the game master, so nobody misses
+ * them. `allFloors`: what no floor ID means for this export (else the first floor).
+ */
+export function leftOut(
+  floors: readonly Floor[],
+  request: { readonly floorId: string | null; readonly gmTexts?: boolean | undefined },
+  allFloors: boolean,
+): { readonly notes?: readonly string[] } {
+  if (request.gmTexts === true) return {};
+  const shown =
+    request.floorId !== null
+      ? floors.filter((f) => f.id === request.floorId)
+      : floors.slice(0, allFloors ? undefined : 1);
+  const count = gmTextCount(shown);
+  if (count === 0) return {};
+  const texts = count === 1 ? '1 text' : `${String(count)} texts`;
+  const is = count === 1 ? 'is' : 'are';
+  return { notes: [`${texts} for the game master ${is} left out; gmTexts: true draws them.`] };
 }

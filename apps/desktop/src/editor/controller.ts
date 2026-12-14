@@ -38,6 +38,7 @@ import {
   isPatternElement,
   isLightElement,
   isTextElement,
+  textCorners,
   type LightElement,
   alignBox,
   alignMoves,
@@ -77,7 +78,7 @@ import {
   pointAtDistance,
   pointInArea,
 } from '@lumencarta/geometry';
-import { MapView, textCorners, TextureCache } from '@lumencarta/render';
+import { MapView, TextureCache } from '@lumencarta/render';
 import {
   Graphics,
   UPDATE_PRIORITY,

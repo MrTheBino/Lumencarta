@@ -18,6 +18,8 @@ import {
   isTerrainElement,
   isWallElement,
   isWaterElement,
+  shownTexts,
+  textCorners,
   wallLines,
   type Element,
   type Floor,
@@ -26,6 +28,7 @@ import {
 } from '@lumencarta/core';
 import {
   closeGaps,
+  growRing,
   intersectAreas,
   obstacleArea,
   rectangle,
@@ -50,6 +53,8 @@ export interface FoundrySceneOptions {
    * size is not known are left out.
    */
   readonly imageSize?: ImageSizeOf;
+  /** The images show the texts for the game master too (ADR-0029): then they have to fade as well. */
+  readonly gmTexts?: boolean;
 }
 
 /** One image to render for the package: a floor, its path in the package, transparent or opaque. */
@@ -224,7 +229,7 @@ export function toFoundryScene(
     ],
   });
 
-  const houses = map.floors.map((_, i) => housesOf(map, i, sizeOf));
+  const houses = map.floors.map((_, i) => housesOf(map, i, sizeOf, options.gmTexts === true));
 
   map.floors.forEach((floor, i) => {
     const level = levelId.get(floor.id) ?? '';
@@ -512,13 +517,35 @@ const roofAreas = (floor: Floor) =>
  * show, split where nothing connects it. Walkways, trees and the like away from every house share
  * the last area: a wood must not become hundreds of regions. Empty when nothing is above.
  */
-function housesOf(map: MapState, i: number, sizeOf: ImageSizeOf): Area[] {
+function housesOf(map: MapState, i: number, sizeOf: ImageSizeOf, gmTexts: boolean): Area[] {
   const upper = map.floors.slice(i + 1);
+  const houses = buildingsOf(map, i, upper, sizeOf);
+  // Texts have to fade too, but neither join houses nor open one for a token outside: what of them
+  // lies beside the houses goes to the loose things.
+  const words = upper.flatMap((f) =>
+    shownTexts(f, gmTexts).map((t): Area => [{ outer: textCorners(t, map.cellSizePx), holes: [] }]),
+  );
+  if (words.length === 0) return houses.areas;
+  const eaves = upper.flatMap((f) =>
+    roofsOf(f).map((r) => ({ outer: growRing(r.outline, r.overhang * map.cellSizePx), holes: [] })),
+  );
+  const beside = subtractArea(withinMap(words, map), [...houses.areas.flat(), ...eaves]);
+  if (beside.length === 0) return houses.areas;
+  if (!houses.loose) return [...houses.areas, beside];
+  return [...houses.areas.slice(0, -1), unionAreas(houses.areas.at(-1) ?? [], beside)];
+}
+
+/** The areas of `housesOf` without texts; `loose`: the last one holds the things without a house. */
+function buildingsOf(
+  map: MapState,
+  i: number,
+  upper: readonly Floor[],
+  sizeOf: ImageSizeOf,
+): { readonly areas: Area[]; readonly loose: boolean } {
   const above = unionAll(upper.map((f) => seenArea(f, map, sizeOf)));
   const own = map.floors[i];
-  if (above.length === 0 || !own) return [];
+  if (above.length === 0 || !own) return { areas: [], loose: false };
   const all = unionAreas(builtArea(own), above);
-  if (all.length < 2) return [all];
   const buildings = unionAll([
     builtArea(own),
     ...upper.flatMap((f) => [builtArea(f), ...roofAreas(f)]),
@@ -528,7 +555,9 @@ function housesOf(map: MapState, i: number, sizeOf: ImageSizeOf): Area[] {
   for (const polygon of all)
     if (intersectAreas([polygon], buildings).length > 0) houses.push([polygon]);
     else loose.push(polygon);
-  return loose.length > 0 ? [...houses, loose] : houses;
+  return loose.length > 0
+    ? { areas: [...houses, loose], loose: true }
+    : { areas: houses, loose: false };
 }
 
 /** The parts of an area that lie in each of `houses`, without the empty ones. */

@@ -417,6 +417,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         'walls, doors, windows and lights per level, a Change Level region for each stairs, ladder or trapdoor, and floor surfaces so tokens do not see through floors. ' +
         "Story height: set_story_height; gridDistance is Foundry's grid distance (default 5 ft). Works with or without the editor running. " +
         'floorId exports that floor alone, as a scene of its own without stairs to the others. ' +
+        'Texts are part of the images, over the roofs too; those for the game master are left out unless gmTexts is true. ' +
         'Returns the path, the number of levels and warnings (e.g. stairs to a removed floor).\n\nExample: {"path":"exports/tower.lcscene","pixelsPerGrid":140}',
       inputSchema: z.object({
         path: z.string().min(1).describe('Output file, ending in .lcscene'),
@@ -428,8 +429,9 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         gridDistance: z.number().positive().optional(),
         light: z.boolean().optional().describe("Bake each floor's light (default true)"),
         quality: QUALITY,
+        gmTexts: GM_TEXTS,
       }),
-      toRequest: ({ path, floorId, pixelsPerGrid, gridDistance, light, quality }) => ({
+      toRequest: ({ path, floorId, pixelsPerGrid, gridDistance, light, quality, gmTexts }) => ({
         op: 'export',
         path: resolvePath(String(path)),
         format: 'lcscene',
@@ -437,6 +439,7 @@ export function sessionTools(resolvePath: (path: string) => string): ToolSpec[] 
         pixelsPerGrid: typeof pixelsPerGrid === 'number' ? pixelsPerGrid : null,
         gridDistance: typeof gridDistance === 'number' ? gridDistance : 5,
         light: light !== false,
+        ...(gmTexts === true && { gmTexts }),
         ...(quality !== undefined && { quality: webpQualitySchema.parse(quality) }),
       }),
     }),
@@ -455,6 +458,14 @@ const QUALITY = webpQualitySchema
   .optional()
   .describe(
     `Quality of the WebP images: 1 (smallest file) to 100 (best picture), default ${String(DEFAULT_WEBP_QUALITY)}; "lossless" keeps every pixel and makes the file many times larger`,
+  );
+
+/** Texts for the game master (ADR-0029). */
+const GM_TEXTS = z
+  .boolean()
+  .optional()
+  .describe(
+    'Draw the texts for the game master too (add_text audience "gm"; default false: players must not read them)',
   );
 
 function exportTool(
@@ -505,6 +516,7 @@ function exportTool(
         .boolean()
         .optional()
         .describe("Draw the floor's tracing image under the map (default false)"),
+      gmTexts: GM_TEXTS,
       ...(format === 'webp' && { quality: QUALITY }),
     }),
     toRequest: ({
@@ -516,6 +528,7 @@ function exportTool(
       ambient,
       roofs,
       tracing,
+      gmTexts,
       quality,
     }) => ({
       op: 'export',
@@ -528,6 +541,7 @@ function exportTool(
       ambient: typeof ambient === 'string' ? ambient : null,
       roofs: roofs === true,
       ...(tracing === true && { tracing }),
+      ...(gmTexts === true && { gmTexts }),
       ...(quality !== undefined && { quality: webpQualitySchema.parse(quality) }),
     }),
   });
@@ -548,6 +562,7 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
       'Use it to check layout, textures and lighting after changes. region (cells) shows only a part, e.g. one room, larger. ' +
       'light false shows it without light; ambient "rrggbb" tries another ambient light (e.g. "4d4d4d" night) without changing the map. ' +
       'tracing "over" lays the floor\'s tracing image (set_tracing_image) over the map at its opacity, "only" shows the picture alone: the same region once with "only" and once without compares both. ' +
+      'Texts for the game master are left out as in an export; gmTexts true shows them. ' +
       'Works with or without the editor running (without it, the app renders hidden; the first call takes a few seconds).' +
       '\n\nExample: {"maxSize":768,"region":{"x":4,"y":2,"width":8,"height":6}}',
     inputSchema: z.object({
@@ -580,8 +595,9 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
         .enum(['none', 'over', 'only'])
         .optional()
         .describe("The floor's tracing image over the map, or it alone (default none)"),
+      gmTexts: GM_TEXTS,
     }),
-    toRequest: ({ maxSize, region, floorId, light, ambient, tracing }) => ({
+    toRequest: ({ maxSize, region, floorId, light, ambient, tracing, gmTexts }) => ({
       op: 'preview',
       ...(typeof maxSize === 'number' && { maxSize }),
       ...(region !== undefined && {
@@ -591,6 +607,7 @@ function previewTool(name: 'render_preview' | 'bake_preview'): ToolSpec {
       light: light !== false,
       ambient: typeof ambient === 'string' ? ambient : null,
       ...((tracing === 'over' || tracing === 'only') && { tracing }),
+      ...(gmTexts === true && { gmTexts }),
     }),
   });
 }

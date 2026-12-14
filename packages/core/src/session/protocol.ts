@@ -71,6 +71,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
     roofs: z.boolean().default(false),
     /** Draw the floor's tracing image under the map (not lcscene). */
     tracing: z.boolean().optional(),
+    /** Draw the texts for the game master too (ADR-0029). */
+    gmTexts: z.boolean().optional(),
     /** How WebP images are compressed (webp, lcscene). */
     quality: webpQualitySchema.default(DEFAULT_WEBP_QUALITY),
   }),
@@ -92,6 +94,8 @@ export const sessionRequestSchema = z.discriminatedUnion('op', [
     maxSize: z.number().int().min(64).max(2048).default(1024),
     /** The floor's tracing image over the map, or it alone. */
     tracing: z.enum(['none', 'over', 'only']).optional(),
+    /** Draw the texts for the game master too (ADR-0029). */
+    gmTexts: z.boolean().optional(),
     light: z.boolean().default(true),
     ambient: z
       .string()

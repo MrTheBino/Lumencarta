@@ -1,3 +1,4 @@
+import { leftOut } from './text-options';
 import {
   createBuiltinRegistry,
   CURRENT_FORMAT,
@@ -24,7 +25,8 @@ export function appHandlers(controller: EditorController): SessionHostHandlers {
     writeExport: (path, text) => invoke<undefined>('write_text_file', { path, contents: text }),
     preview: async (r) => {
       await controller.packsFollowed();
-      return controller.previewImage(r);
+      const result = (await controller.previewImage(r)) as object;
+      return { ...result, ...leftOut(controller.session.document.state.floors, r, false) };
     },
     frameTrace: (r) => Promise.resolve(controller.frameTraces(r.clear)),
     stroke: (r) => controller.scriptedStroke(r),
@@ -41,6 +43,7 @@ export function appHandlers(controller: EditorController): SessionHostHandlers {
               light: r.light,
               quality: r.quality,
               floorId: r.floorId,
+              gmTexts: r.gmTexts,
             })
           : await controller.exportMap({
               ...rest,
@@ -49,7 +52,11 @@ export function appHandlers(controller: EditorController): SessionHostHandlers {
               ...(ambient !== null && { ambient }),
             });
       return done
-        ? { ok: true, ...done }
+        ? {
+            ok: true,
+            ...done,
+            ...leftOut(controller.session.document.state.floors, r, format === 'lcscene'),
+          }
         : {
             ok: false,
             error: {

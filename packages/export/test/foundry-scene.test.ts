@@ -605,6 +605,69 @@ describe('toFoundryScene: edge cases', () => {
     expect(top).toBeGreaterThan((metres.levels[1]?.elevation.top ?? 0) - 0.1);
   });
 
+  describe('texts on the floors above (ADR-0029, Q-189)', () => {
+    const sign = (more: object, gmTexts = false) => {
+      let m = run(house(), 'floor.add', { id: 'top', layerId: 'top-main', name: 'Top' });
+      m = run(m, 'text.add', { id: 't', layerId: 'up-main', text: 'Inn', x: 10.5, y: 3, ...more });
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100, gmTexts }).file.scene as {
+        regions: { name: string; shapes: { points: number[] }[] }[];
+      };
+      return scene.regions
+        .filter((r) => r.name.startsWith('Ground floor ceiling'))
+        .map((r) => {
+          const xs = r.shapes.flatMap((s) => s.points.filter((_, i) => i % 2 === 0));
+          return [Math.min(...xs) / 100, Math.max(...xs) / 100];
+        });
+    };
+
+    it('fade too, but do not open the house for a token beside it', () => {
+      // The house (1 to 9) keeps its region; the text reaches from inside it to beyond its wall.
+      const [own, beside, more] = sign({ x: 9, size: 1 });
+      expect(own).toEqual([1, 9]);
+      expect(beside?.[0]).toBe(9);
+      expect(beside?.[1]).toBeGreaterThan(9.4);
+      expect(more).toBeUndefined();
+      // Inside the house it needs no region of its own.
+      expect(sign({ x: 5 })).toEqual([[1, 9]]);
+    });
+
+    it('leave the eaves of a roof whole for a token under them', () => {
+      let m = run(house(), 'roof.add', {
+        id: 'roof',
+        layerId: 'up-main',
+        shape: rect(1, 1, 8, 5),
+        overhang: 0.5,
+      });
+      m = run(m, 'text.add', { id: 't', layerId: 'up-main', text: 'Inn', x: 9, y: 3, size: 2 });
+      const scene = toFoundryScene(m, { pixelsPerGrid: 100 }).file.scene as {
+        regions: { name: string; shapes: { points: number[] }[] }[];
+      };
+      const beside = scene.regions.find((r) => r.name === 'Ground floor ceiling 2');
+      const xs = beside?.shapes.flatMap((s) => s.points.filter((_, i) => i % 2 === 0)) ?? [];
+      expect(Math.min(...xs)).toBe(950);
+    });
+
+    it('for the game master only when the images show them', () => {
+      expect(sign({ audience: 'gm' })).toHaveLength(1);
+      expect(sign({ audience: 'gm' }, true)).toHaveLength(2);
+    });
+
+    it('a long sign over two houses does not make them one', () => {
+      let m = run(house(), 'floor.remove', { id: 'up' });
+      m = run(m, 'room.subtract', { layerId: 'id-3', shape: rect(4, 0, 2, 8) });
+      m = run(m, 'floor.add', { id: 'up2', layerId: 'up2-main', name: 'Upper' });
+      m = run(m, 'room.add', { id: 'a', layerId: 'up2-main', shape: rect(1, 1, 3, 5) });
+      m = run(m, 'room.add', { id: 'b', layerId: 'up2-main', shape: rect(6, 1, 3, 5) });
+      const ceilings = (state: MapState) =>
+        (toFoundryScene(state).file.scene as { regions: { name: string }[] }).regions.filter((r) =>
+          r.name.startsWith('Ground floor ceiling'),
+        ).length;
+      expect(ceilings(m)).toBe(2);
+      const label = { id: 's', layerId: 'up2-main', text: 'Marktplatz', x: 5, y: 3, size: 1.5 };
+      expect(ceilings(run(m, 'text.add', label))).toBe(3); // and the part between them
+    });
+  });
+
   describe('several houses on one floor (Q-182)', () => {
     const village = () => {
       let m = createMap(

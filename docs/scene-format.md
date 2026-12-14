@@ -15,7 +15,7 @@ most 4 GB (no zip64):
 scene.json             first in the zip
 levels/0.webp          the lowest floor, opaque
 levels/1.webp          the floors above, transparent where the floor below shows
-levels/1-roofs.webp    the roofs of floor 1, only when it has any
+levels/1-roofs.webp    the roofs of floor 1 with the text over them, only when it has any
 ```
 
 ## `scene.json`

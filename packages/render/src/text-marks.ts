@@ -1,4 +1,4 @@
-import { isTextElement, textExtent, type MapState, type TextElement } from '@lumencarta/core';
+import { isTextElement, textCorners, type MapState, type TextElement } from '@lumencarta/core';
 import { Container, Graphics } from 'pixi.js';
 
 /** Violet, like the marks of secret doors: only the game master sees it. */
@@ -48,24 +48,4 @@ export class TextMarks {
       this.#g.poly([a, along(b), along(d)].flatMap((p) => [p.x, p.y])).fill({ color: MARK });
     }
   }
-}
-
-/** The corners of all that is drawn for a text, turned, in map pixels; the upper left one first. */
-export function textCorners(
-  text: TextElement,
-  cellSizePx: number,
-): [
-  { x: number; y: number },
-  { x: number; y: number },
-  { x: number; y: number },
-  { x: number; y: number },
-] {
-  const { width, height } = textExtent(text);
-  const [w, h] = [(width * cellSizePx) / 2, (height * cellSizePx) / 2];
-  const r = (text.rotation * Math.PI) / 180;
-  const at = (u: number, v: number) => ({
-    x: text.x + u * Math.cos(r) - v * Math.sin(r),
-    y: text.y + u * Math.sin(r) + v * Math.cos(r),
-  });
-  return [at(-w, -h), at(w, -h), at(w, h), at(-w, h)];
 }

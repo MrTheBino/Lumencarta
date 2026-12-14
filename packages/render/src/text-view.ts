@@ -1,7 +1,7 @@
 import {
   fontFace,
-  isTextElement,
   rotatedBox,
+  shownTexts,
   TEXT_BORDER,
   textExtent,
   textLayout,
@@ -148,10 +148,7 @@ const DESTROY = { children: true, texture: true, textureSource: true } as const;
 
 function textsOf(map: MapState, floorId: string | null, gm: boolean): TextElement[] {
   const floor = map.floors.find((f) => f.id === floorId) ?? map.floors[0];
-  return (floor?.layers ?? [])
-    .filter((layer) => layer.visible)
-    .flatMap((layer) => layer.elements.filter(isTextElement))
-    .filter((text) => gm || text.audience === 'all');
+  return floor ? shownTexts(floor, gm) : [];
 }
 
 /** The map pixels a text may touch. */

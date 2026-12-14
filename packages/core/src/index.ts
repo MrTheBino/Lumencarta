@@ -284,10 +284,13 @@ export {
   type RoofStyle,
 } from './elements/roof';
 export {
+  gmTextCount,
   isTextElement,
+  shownTexts,
   TEXT_BORDER,
   TEXT_MAX_LENGTH,
   TEXT_SIZE_LIMITS,
+  textCorners,
   textElementSchema,
   textExtent,
   textLayout,
